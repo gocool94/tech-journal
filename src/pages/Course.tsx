@@ -12,19 +12,20 @@ import {
   Circle,
   Clock,
   Code2,
-  ExternalLink,
+  FileSpreadsheet,
   Lightbulb,
   Loader2,
   Play,
   PlayCircle,
   RotateCcw,
-  Sparkles,
+  Terminal,
   XCircle,
 } from 'lucide-react';
-import { learnTopics } from '../data/learning';
-import { site } from '../data/site';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
 import { lessonKey, progress, useProgress } from '../lib/progress';
+import { useCourses } from '../lib/videosCsv';
+import VideoPlayer from '../components/VideoPlayer';
+import { openCsvManager } from '../components/CsvManagerModal';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js';
@@ -39,6 +40,7 @@ export default function Course() {
   const { slug, lessonId } = useParams();
   const navigate = useNavigate();
   const p = useProgress();
+  const { topics: learnTopics } = useCourses();
 
   const topic = learnTopics.find((t) => t.slug === slug) ?? learnTopics[0];
   const lessonIndex = Math.max(
@@ -115,10 +117,6 @@ export default function Course() {
   const passed = output?.results.filter((r) => r.pass).length ?? 0;
   const total = output?.results.length ?? 0;
   const allPassed = Boolean(output && !output.fatal && total > 0 && passed === total);
-
-  const youtubeSearchUrl = `${site.youtubeChannel}/search?query=${encodeURIComponent(
-    `${topic.title} ${lesson.title}`,
-  )}`;
 
   return (
     <div className="py-6 sm:py-8">
@@ -265,97 +263,61 @@ export default function Course() {
               <p className="mt-2 text-base leading-relaxed text-apple-gray">{lesson.summary}</p>
             </div>
 
-            {/* STEP 1: Video Player & Concept Walkthrough */}
+            {/* STEP 1: Embedded In-Page Video Player & Concept Walkthrough */}
             <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <PlayCircle className="h-4 w-4 text-apple-blue" />
-                  <span>Step 1 · Watch Lesson & Review Blueprint</span>
+                  <span>Step 1 · Watch Lesson Video (In-Page Player)</span>
                 </div>
-                <a
-                  href={youtubeSearchUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-apple-blue hover:underline"
+                <button
+                  onClick={openCsvManager}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-apple-blue shadow-sm transition hover:bg-[#ececf0]"
                 >
-                  Open on YouTube (@TechJournalTamil) <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  Manage Videos CSV
+                </button>
               </div>
 
-              <div className="p-6 sm:p-8">
-                {lesson.videoId ? (
-                  <iframe
-                    className="aspect-video w-full rounded-2xl bg-black shadow-md"
-                    src={`https://www.youtube-nocookie.com/embed/${lesson.videoId}?rel=0`}
-                    title={lesson.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : topic.playlistId ? (
-                  <iframe
-                    className="aspect-video w-full rounded-2xl bg-black shadow-md"
-                    src={`https://www.youtube-nocookie.com/embed/videoseries?list=${topic.playlistId}`}
-                    title={topic.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  /* Distraction-Free Visual Lesson Deck + YouTube Launcher */
-                  <div className="relative overflow-hidden rounded-2xl bg-[#141416] p-6 text-white sm:p-8">
-                    <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-apple-blue/25 blur-3xl" />
-                    <div className="relative grid items-center gap-6 lg:grid-cols-12">
-                      <div className="lg:col-span-6">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-[#2997ff]">
-                          <Sparkles className="h-3.5 w-3.5" />
-                          {topic.title} · Lesson {lesson.number}
-                        </span>
-                        <h3 className="mt-3 text-xl font-semibold leading-snug sm:text-2xl">
-                          {lesson.title}
-                        </h3>
-                        <p className="mt-2 text-sm text-white/70">
-                          Watch this lesson video on the official YouTube channel without losing your place in the syllabus, then return here to complete the coding checkpoint below.
-                        </p>
-                        <div className="mt-5 flex flex-wrap items-center gap-3">
-                          <a
-                            href={youtubeSearchUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="btn btn-primary !py-2.5 text-sm"
-                          >
-                            <Play className="h-4 w-4" /> Watch Lesson {lesson.number} Video
-                          </a>
-                        </div>
-                      </div>
+              <div className="space-y-6 p-6 sm:p-8">
+                {/* Embedded Video Player (Never navigates away from the site!) */}
+                <VideoPlayer
+                  url={lesson.videoUrl || lesson.videoId || topic.playlistId}
+                  title={`Lesson ${lesson.number}: ${lesson.title}`}
+                  onOpenCsvModal={openCsvManager}
+                />
 
-                      <div className="rounded-2xl border border-white/10 bg-black/50 p-4 lg:col-span-6">
-                        <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs text-white/60">
-                          <span className="font-mono font-semibold text-[#2997ff]">
-                            {lesson.codeSnippet.label}
-                          </span>
-                          <span>Lesson Reference</span>
-                        </div>
-                        <pre className="mt-3 overflow-x-auto font-mono text-xs leading-6 text-white/90">
-                          {lesson.codeSnippet.code}
-                        </pre>
-                      </div>
+                {/* Code Blueprint & Key Takeaways Grid */}
+                <div className="grid gap-5 lg:grid-cols-12">
+                  {/* Key Takeaways */}
+                  <div className="rounded-2xl bg-apple-bg p-5 lg:col-span-6">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                      <BookOpen className="h-4 w-4 text-apple-blue" />
+                      Key Takeaways · Lesson {lesson.number}
                     </div>
+                    <ul className="mt-3 space-y-2.5">
+                      {lesson.keyPoints.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2.5 text-sm text-apple-text">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                )}
 
-                {/* Key Takeaways */}
-                <div className="mt-6 rounded-2xl bg-apple-bg p-5">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                    <BookOpen className="h-4 w-4 text-apple-blue" />
-                    Key Takeaways from Lesson {lesson.number}
+                  {/* Lesson Code Blueprint */}
+                  <div className="rounded-2xl bg-[#141417] p-5 text-white lg:col-span-6">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs text-white/60">
+                      <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#2997ff]">
+                        <Terminal className="h-3.5 w-3.5" />
+                        {lesson.codeSnippet.label}
+                      </span>
+                      <span>Code Blueprint</span>
+                    </div>
+                    <pre className="mt-3 overflow-x-auto font-mono text-xs leading-6 text-white/90">
+                      {lesson.codeSnippet.code}
+                    </pre>
                   </div>
-                  <ul className="mt-3 space-y-2">
-                    {lesson.keyPoints.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2.5 text-sm text-apple-text">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
               </div>
             </div>

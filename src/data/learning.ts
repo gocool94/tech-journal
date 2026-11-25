@@ -29,6 +29,7 @@ export interface Lesson {
   title: string;
   duration: string;
   videoId?: string;
+  videoUrl?: string;
   summary: string;
   keyPoints: string[];
   codeSnippet: {

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CornerDownLeft, Search } from 'lucide-react';
-import { learnTopics } from '../data/learning';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
+import { useCourses } from '../lib/videosCsv';
 import { ease } from './motion';
 
 interface Item {
@@ -31,6 +31,7 @@ export default function CommandPalette() {
   const [idx, setIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const { topics: learnTopics } = useCourses();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -71,7 +72,7 @@ export default function CommandPalette() {
       ...posts.map((p) => ({ title: p.title, group: 'Blog', to: `/blogs/${p.slug}` })),
       ...pages,
     ],
-    [],
+    [learnTopics],
   );
 
   const results = useMemo(() => {

@@ -18,10 +18,11 @@ import {
   Youtube,
 } from 'lucide-react';
 import { site } from '../data/site';
-import { learnTopics, lessonCount } from '../data/learning';
+import { lessonCount } from '../data/learning';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { lessonKey, streak, useProgress } from '../lib/progress';
+import { useCourses } from '../lib/videosCsv';
 import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
 
 const levelStyle = {
@@ -44,6 +45,7 @@ const codeLines = [
 
 export default function Home() {
   const p = useProgress();
+  const { topics: learnTopics } = useCourses();
   const days = streak(p.days);
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
   const lastTopic = learnTopics.find((t) => t.slug === p.last?.topic) ?? learnTopics[0];
