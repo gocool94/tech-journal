@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import { Code2, FileText, Flame, GraduationCap, LayoutDashboard, Menu, Newspaper, Search, User, Users, X, Youtube } from 'lucide-react';
+import {
+  CheckCircle2,
+  Flame,
+  Menu,
+  Search,
+  Sparkles,
+  X,
+  Youtube,
+} from 'lucide-react';
 import { site } from '../data/site';
 import { learnTopics, lessonCount } from '../data/learning';
 import { problems } from '../data/problems';
@@ -10,168 +18,262 @@ import CommandPalette, { openSearch } from './CommandPalette';
 import { ease } from './motion';
 
 const nav = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/practice', label: 'Practice', icon: Code2 },
-  { to: '/blogs', label: 'Blogs', icon: Newspaper },
-  { to: '/trainings', label: 'Trainings', icon: Users },
-  { to: '/resume', label: 'Resume', icon: FileText },
-  { to: '/about', label: 'About', icon: User },
+  { to: '/', label: 'Home', end: true },
+  { to: '/learn', label: 'Learn' },
+  { to: '/practice', label: 'Practice' },
+  { to: '/blogs', label: 'Blogs' },
+  { to: '/trainings', label: 'Trainings' },
+  { to: '/resume', label: 'Resume' },
+  { to: '/about', label: 'About' },
 ];
-
-function Bar({ label, value, total }: { label: string; value: number; total: number }) {
-  const pct = total > 0 ? Math.min(100, (value / total) * 100) : 0;
-  return (
-    <div>
-      <div className="flex justify-between text-xs">
-        <span className="text-apple-gray">{label}</span>
-        <span className="font-medium">
-          {value}/{total}
-        </span>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white">
-        <motion.div className="h-full rounded-full bg-apple-blue" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease }} />
-      </div>
-    </div>
-  );
-}
-
-function Sidebar({ onNavigate, pillId }: { onNavigate?: () => void; pillId: string }) {
-  const p = useProgress();
-  const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
-
-  return (
-    <div className="flex h-full flex-col px-4 py-5">
-      <Link to="/" onClick={onNavigate} className="flex items-center gap-2.5 px-3 pb-6">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-apple-text text-sm font-bold text-white">TJ</span>
-        <span className="text-[17px] font-semibold tracking-tight">{site.brand}</span>
-      </Link>
-
-      <nav className="flex flex-col gap-1">
-        {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate} className="relative rounded-xl px-3 py-2.5 text-[15px] font-medium">
-            {({ isActive }) => (
-              <>
-                {isActive && <motion.span layoutId={pillId} className="absolute inset-0 rounded-xl bg-apple-bg" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
-                <span className={`relative flex items-center gap-3 transition-colors ${isActive ? 'text-apple-blue' : 'text-apple-gray hover:text-apple-text'}`}>
-                  <n.icon className="h-[18px] w-[18px]" />
-                  {n.label}
-                </span>
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="mt-auto space-y-4">
-        <div className="rounded-2xl bg-apple-bg p-4">
-          <p className="mb-3 text-sm font-semibold">Your progress</p>
-          <div className="space-y-3">
-            <Bar label="Lessons" value={p.lessons.length} total={totalLessons} />
-            <Bar label="Problems" value={p.solved.length} total={problems.length} />
-          </div>
-        </div>
-        <a href={site.youtubeSubscribe} target="_blank" rel="noreferrer" className="btn btn-primary w-full !py-2.5 text-sm">
-          <Youtube className="h-4 w-4" /> Subscribe
-        </a>
-      </div>
-    </div>
-  );
-}
 
 export default function Layout() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
   const p = useProgress();
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
+
   const days = streak(p.days);
+  const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
 
   useEffect(() => {
     setOpen(false);
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex min-h-screen flex-col bg-white">
       <CommandPalette />
 
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-apple-line bg-white lg:block">
-        <Sidebar pillId="nav-desktop" />
-      </aside>
+      {/* Sleek Floating Top Header Bar */}
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
+          scrolled || open
+            ? 'border-b border-black/[0.07] bg-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl backdrop-saturate-150'
+            : 'border-b border-transparent bg-white/60 backdrop-blur-xl'
+        }`}
+      >
+        {/* Top Scroll Progress Indicator */}
+        <motion.div
+          style={{ scaleX: bar }}
+          className="absolute inset-x-0 top-0 h-[2.5px] origin-left bg-gradient-to-r from-apple-blue via-[#7b61ff] to-[#ff375f]"
+        />
 
-      {/* Mobile drawer */}
-      <AnimatePresence>
-        {open && (
-          <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} />
-            <motion.aside
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ duration: 0.4, ease }}
-              className="fixed inset-y-0 left-0 z-50 w-72 bg-white shadow-2xl lg:hidden"
-            >
-              <button onClick={() => setOpen(false)} className="absolute right-3 top-4 p-2" aria-label="Close menu">
-                <X className="h-5 w-5" />
-              </button>
-              <Sidebar pillId="nav-mobile" onNavigate={() => setOpen(false)} />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
-
-      <div className="lg:pl-64">
-        {/* Top bar */}
-        <header className="sticky top-0 z-30 border-b border-apple-line bg-white/80 backdrop-blur-xl">
-          <motion.div style={{ scaleX: bar }} className="absolute inset-x-0 top-0 h-[2px] origin-left bg-apple-blue" />
-          <div className="flex h-16 items-center gap-3 px-4 sm:px-8">
-            <button className="rounded-lg p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
-              <Menu className="h-5 w-5" />
-            </button>
-            <button onClick={openSearch} className="flex h-10 flex-1 items-center gap-3 rounded-full bg-apple-bg px-4 text-left text-sm text-apple-gray transition hover:bg-[#ececf0] sm:max-w-md">
-              <Search className="h-4 w-4" />
-              <span className="flex-1">Search courses, problems, blogs</span>
-              <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 text-[11px] sm:block">Ctrl K</kbd>
-            </button>
-            <div className="ml-auto flex items-center gap-2 rounded-full bg-apple-bg px-3.5 py-2 text-sm font-medium" title="Day streak">
-              <Flame className={`h-4 w-4 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
-              {days} day{days === 1 ? '' : 's'}
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Brand Logo */}
+          <Link to="/" className="group flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-apple-text to-[#3a3a3c] text-xs font-bold tracking-tight text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
+              TJ
+            </span>
+            <div className="flex flex-col">
+              <span className="text-[15px] font-semibold leading-none tracking-tight text-apple-text">
+                {site.brand}
+              </span>
+              <span className="mt-0.5 text-[10px] font-medium tracking-wider text-apple-gray uppercase">
+                Learning Studio
+              </span>
             </div>
+          </Link>
+
+          {/* Center Pill Navigation (Desktop) */}
+          <nav className="hidden items-center rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner lg:flex">
+            {nav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className="relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="top-navbar-pill"
+                        className="absolute inset-0 rounded-full bg-white shadow-sm"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 transition-colors ${
+                        isActive ? 'font-semibold text-apple-text' : 'text-apple-gray hover:text-apple-text'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Right Utilities: Search, Student Progress Pill, YouTube Subscribe */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={openSearch}
+              className="flex h-9 items-center gap-2.5 rounded-full border border-black/[0.06] bg-apple-bg/90 px-3.5 text-xs text-apple-gray transition hover:border-black/15 hover:bg-[#ececf0] hover:text-apple-text"
+              title="Search courses, lessons, and problems (Ctrl+K)"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Search...</span>
+              <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray shadow-sm md:inline">
+                ⌘K
+              </kbd>
+            </button>
+
+            {/* Live Student Progress & Streak Pill */}
+            <Link
+              to="/learn"
+              className="hidden items-center gap-3 rounded-full border border-black/[0.06] bg-apple-bg/90 px-3.5 py-1.5 text-xs font-medium transition hover:bg-[#ececf0] sm:flex"
+              title="Your learning progress"
+            >
+              <span className="flex items-center gap-1 font-semibold text-apple-text">
+                <Flame className={`h-3.5 w-3.5 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
+                {days}d
+              </span>
+              <span className="h-3 w-[1px] bg-apple-line" />
+              <span className="flex items-center gap-1 text-apple-gray">
+                <CheckCircle2 className="h-3.5 w-3.5 text-apple-blue" />
+                <strong className="font-semibold text-apple-text">{p.lessons.length}</strong>/{totalLessons}
+              </span>
+            </Link>
+
+            <a
+              href={site.youtubeSubscribe}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 md:inline-flex"
+            >
+              <Youtube className="h-3.5 w-3.5" />
+              Subscribe
+            </a>
+
+            {/* Mobile Hamburger Button */}
+            <button
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-apple-bg text-apple-text lg:hidden"
+              onClick={() => setOpen(!open)}
+              aria-label="Toggle Menu"
+            >
+              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </div>
-        </header>
+        </div>
 
-        <motion.main key={pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }} className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8">
-          <Outlet />
-        </motion.main>
+        {/* Mobile Dropdown Menu */}
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease }}
+              className="overflow-hidden border-t border-black/5 bg-white/95 backdrop-blur-2xl lg:hidden"
+            >
+              <div className="mx-auto max-w-7xl space-y-2 px-6 py-5">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {nav.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        `rounded-2xl px-4 py-3 text-sm font-semibold transition ${
+                          isActive
+                            ? 'bg-apple-text text-white'
+                            : 'bg-apple-bg text-apple-text hover:bg-[#ececf0]'
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
 
-        <footer className="border-t border-apple-line px-4 py-6 text-xs text-apple-gray sm:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-            <p>
-              © {new Date().getFullYear()} {site.brand}
-            </p>
-            <div className="flex gap-5">
-              <a href={site.youtubeChannel} target="_blank" rel="noreferrer" className="hover:text-apple-text">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+                  <div className="flex items-center gap-4 text-xs text-apple-gray">
+                    <span className="flex items-center gap-1 font-semibold text-apple-text">
+                      <Flame className="h-4 w-4 text-[#ff9500]" /> {days} day streak
+                    </span>
+                    <span>
+                      {p.lessons.length}/{totalLessons} lessons · {p.solved.length}/{problems.length} problems
+                    </span>
+                  </div>
+                  <a
+                    href={site.youtubeSubscribe}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-primary !px-4 !py-2 text-xs"
+                  >
+                    <Youtube className="h-4 w-4" /> Subscribe on YouTube
+                  </a>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* Main Content Container */}
+      <motion.main
+        key={pathname}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease }}
+        className="mx-auto w-full max-w-7xl flex-1 px-4 pt-20 pb-16 sm:px-6 lg:px-8"
+      >
+        <Outlet />
+      </motion.main>
+
+      {/* Clean Apple-Style Footer */}
+      <footer className="border-t border-black/[0.06] bg-apple-bg/70 text-xs text-apple-gray">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 border-b border-apple-line/70 pb-8 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-apple-text text-xs font-bold text-white">
+                TJ
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-apple-text">{site.brand}</p>
+                <p className="text-xs text-apple-gray">
+                  Structured video courses, notes, and in-browser coding practice.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium">
+              {nav.map((item) => (
+                <Link key={item.to} to={item.to} className="transition hover:text-apple-text">
+                  {item.label}
+                </Link>
+              ))}
+              <a
+                href={site.youtubeChannel}
+                target="_blank"
+                rel="noreferrer"
+                className="transition hover:text-apple-text"
+              >
                 YouTube
               </a>
-              {site.linkedin && (
-                <a href={site.linkedin} target="_blank" rel="noreferrer" className="hover:text-apple-text">
-                  LinkedIn
-                </a>
-              )}
-              {site.github && (
-                <a href={site.github} target="_blank" rel="noreferrer" className="hover:text-apple-text">
-                  GitHub
-                </a>
-              )}
-              <a href={`mailto:${site.email}`} className="hover:text-apple-text">
-                Contact
-              </a>
             </div>
           </div>
-        </footer>
-      </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
+            <p>Copyright © {new Date().getFullYear()} {site.brand}. All rights reserved.</p>
+            <p className="flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-apple-blue" />
+              Built for focused, distraction-free learning.
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

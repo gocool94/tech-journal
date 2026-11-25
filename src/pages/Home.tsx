@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   BookOpen,
@@ -9,21 +10,37 @@ import {
   Compass,
   Flame,
   GraduationCap,
+  Layers,
   Play,
+  PlayCircle,
   Sparkles,
+  Terminal,
+  Youtube,
 } from 'lucide-react';
 import { site } from '../data/site';
 import { learnTopics, lessonCount } from '../data/learning';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
-import { streak, useProgress } from '../lib/progress';
-import { Reveal, Words, ease } from '../components/motion';
+import { lessonKey, streak, useProgress } from '../lib/progress';
+import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
   Intermediate: 'bg-[#e8f1fd] text-apple-blue',
   Advanced: 'bg-[#fff3e0] text-[#c93400]',
 } as const;
+
+const codeLines = [
+  { t: '-- Lesson 3: Window Functions in SQL', c: 'text-white/40' },
+  { t: 'WITH ranked_orders AS (', c: 'text-[#ff375f]' },
+  { t: '  SELECT customer_id, order_date, amount,', c: 'text-white/90' },
+  { t: '         DENSE_RANK() OVER (', c: 'text-[#2997ff]' },
+  { t: '           PARTITION BY customer_id ORDER BY amount DESC', c: 'text-[#7b61ff]' },
+  { t: '         ) AS rnk', c: 'text-[#2997ff]' },
+  { t: '  FROM silver_orders', c: 'text-white/90' },
+  { t: ')', c: 'text-[#ff375f]' },
+  { t: 'SELECT * FROM ranked_orders WHERE rnk = 1;', c: 'text-[#30d158]' },
+];
 
 export default function Home() {
   const p = useProgress();
@@ -32,137 +49,314 @@ export default function Home() {
   const lastTopic = learnTopics.find((t) => t.slug === p.last?.topic) ?? learnTopics[0];
   const nextProblem = problems.find((pr) => !p.solved.includes(pr.id)) ?? problems[0];
 
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, -50]);
+  const heroScale = useTransform(scrollYProgress, [0, 1], [1, 0.96]);
+
   return (
-    <div className="space-y-12 py-8 sm:py-10">
-      {/* Welcome / Student Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-apple-bg p-7 sm:p-10">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-apple-blue/10 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-1/4 h-56 w-56 rounded-full bg-[#7b61ff]/10 blur-3xl" />
-
-        <div className="relative grid items-center gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease }}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-blue shadow-sm"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Student Learning Hub
-            </motion.div>
-
-            <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
-              <Words text="Learn technology step by step." delay={0.05} />
-            </h1>
-            <p className="mt-3 max-w-xl text-base text-apple-gray sm:text-lg">
-              Follow a structured learning path from Linux, Python and SQL to Data Engineering, PySpark, Cloud and coding practice—all in one workspace.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link to={`/learn/${lastTopic.slug}`} className="btn btn-primary">
-                <Play className="h-4 w-4" />
-                {p.last ? `Continue ${lastTopic.title}` : `Start with ${lastTopic.title}`}
-              </Link>
-              <Link to={`/practice/${nextProblem.id}`} className="btn bg-white text-apple-text shadow-sm hover:bg-[#ececf0]">
-                <Code2 className="h-4 w-4 text-apple-blue" />
-                Practice: {nextProblem.title}
-              </Link>
-            </div>
-          </div>
-
-          {/* Student Stats Grid */}
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-2">
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-apple-gray">
-                <span className="text-xs font-medium">Streak</span>
-                <Flame className={`h-4 w-4 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
-              </div>
-              <p className="mt-2 text-3xl font-semibold">{days}d</p>
-              <p className="mt-1 text-xs text-apple-gray">Active learning</p>
-            </div>
-
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-apple-gray">
-                <span className="text-xs font-medium">Problems</span>
-                <Code2 className="h-4 w-4 text-apple-blue" />
-              </div>
-              <p className="mt-2 text-3xl font-semibold">
-                {p.solved.length}
-                <span className="text-lg font-normal text-apple-gray">/{problems.length}</span>
-              </p>
-              <p className="mt-1 text-xs text-apple-gray">Solved in IDE</p>
-            </div>
-
-            <div className="col-span-2 rounded-2xl bg-white p-5 shadow-sm sm:col-span-1 lg:col-span-2">
-              <div className="flex items-center justify-between text-apple-gray">
-                <span className="text-xs font-medium">Learning Modules</span>
-                <GraduationCap className="h-4 w-4 text-[#248a3d]" />
-              </div>
-              <div className="mt-2 flex items-baseline justify-between">
-                <p className="text-2xl font-semibold">{learnTopics.length} tracks</p>
-                <span className="text-xs text-apple-gray">
-                  {p.lessons.length}/{totalLessons || learnTopics.length} completed
-                </span>
-              </div>
-            </div>
+    <div className="space-y-20 py-6 sm:space-y-28 sm:py-10">
+      {/* HERO SECTION */}
+      <section ref={heroRef} className="relative">
+        {/* Ambient Apple-style colour aura */}
+        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 overflow-hidden">
+          <div className="mx-auto flex max-w-5xl justify-center">
+            <div className="h-80 w-80 animate-blob rounded-full bg-apple-blue/15 blur-3xl" />
+            <div className="h-80 w-80 animate-blob rounded-full bg-[#7b61ff]/15 blur-3xl [animation-delay:-5s]" />
+            <div className="h-80 w-80 animate-blob rounded-full bg-[#ff375f]/10 blur-3xl [animation-delay:-10s]" />
           </div>
         </div>
+
+        {/* Hero Copy */}
+        <div className="mx-auto max-w-4xl pt-6 text-center sm:pt-12">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease }}
+            className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-4 py-1.5 text-xs font-semibold text-apple-text shadow-sm backdrop-blur"
+          >
+            <span className="flex h-2 w-2 rounded-full bg-apple-blue" />
+            <span>Structured Courses · Built-in Coding IDE · Study Notes</span>
+          </motion.div>
+
+          <h1 className="mt-6 text-5xl font-semibold leading-[1.03] tracking-tight sm:text-7xl lg:text-[5.25rem]">
+            <Words text="Stop watching random videos." delay={0.05} />
+            <br />
+            <Words text="Learn in flow." wordClassName="gradient-text" delay={0.35} />
+          </h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.65, ease }}
+            className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-apple-gray sm:text-xl"
+          >
+            {site.subTagline} Follow a step-by-step <strong className="font-semibold text-apple-text">Lesson 1 → Lesson 2</strong> curriculum and practise every concept immediately in your browser.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.8, ease }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
+          >
+            <Link to={`/learn/${lastTopic.slug}`} className="btn btn-primary shadow-lg shadow-apple-blue/20">
+              <Play className="h-4 w-4" />
+              {p.last ? `Continue ${lastTopic.title}` : 'Start Learning Track'}
+            </Link>
+            <Link
+              to={`/practice/${nextProblem.id}`}
+              className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
+            >
+              <Code2 className="h-4 w-4 text-apple-blue" />
+              Open Practice IDE
+            </Link>
+            <a
+              href={site.youtubeChannel}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-apple-link hover:underline"
+            >
+              <Youtube className="h-4 w-4" /> @TechJournalTamil
+            </a>
+          </motion.div>
+        </div>
+
+        {/* Floating Interactive Studio Showcase Window */}
+        <motion.div
+          style={{ y: heroY, scale: heroScale }}
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.9, ease }}
+          className="mt-14"
+        >
+          <div className="overflow-hidden rounded-[2.25rem] border border-black/[0.08] bg-[#141417] p-2 shadow-[0_35px_90px_-20px_rgba(0,0,0,0.28)] sm:p-3">
+            <div className="rounded-[1.75rem] border border-white/10 bg-[#1c1c21] p-6 text-white sm:p-8">
+              {/* Window Top Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+                <div className="flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+                  <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
+                  <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+                  <span className="ml-3 rounded-full bg-white/10 px-3 py-1 font-mono text-xs text-white/80">
+                    tech-journal://learn/{lastTopic.slug}/lesson-1
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-medium text-white/90">
+                    <Flame className="h-3.5 w-3.5 text-[#ff9500]" />
+                    {days} day streak
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-medium text-white/90">
+                    <GraduationCap className="h-3.5 w-3.5 text-[#2997ff]" />
+                    {p.lessons.length}/{totalLessons} lessons
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-medium text-white/90">
+                    <Code2 className="h-3.5 w-3.5 text-[#30d158]" />
+                    {p.solved.length}/{problems.length} problems solved
+                  </span>
+                </div>
+              </div>
+
+              {/* Inside the Studio Showcase */}
+              <div className="mt-6 grid items-center gap-8 lg:grid-cols-12">
+                {/* Left: Live Lesson Blueprint & Code */}
+                <div className="space-y-4 lg:col-span-7">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2997ff]">
+                      <Terminal className="h-4 w-4" />
+                      Watch + Code in Every Lesson
+                    </span>
+                    <span className="rounded-full bg-[#30d158]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#30d158]">
+                      Interactive Checkpoint
+                    </span>
+                  </div>
+
+                  <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/50 p-5 font-mono text-xs leading-6 sm:text-sm">
+                    {codeLines.map((l, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 1.2 + i * 0.12, duration: 0.45, ease }}
+                        className={l.c}
+                      >
+                        {l.t}
+                      </motion.div>
+                    ))}
+                  </pre>
+                </div>
+
+                {/* Right: The 3-Step Guided Flow */}
+                <div className="space-y-3 lg:col-span-5">
+                  {[
+                    {
+                      step: 'STEP 01',
+                      title: 'Sequential Lesson Series',
+                      desc: 'Follow Lesson 1, Lesson 2, Lesson 3 in order—no algorithm distractions.',
+                      to: `/learn/${lastTopic.slug}`,
+                    },
+                    {
+                      step: 'STEP 02',
+                      title: 'Code Blueprint & Key Notes',
+                      desc: 'Review the core architecture and SQL/Python patterns right below the video.',
+                      to: `/learn/${lastTopic.slug}`,
+                    },
+                    {
+                      step: 'STEP 03',
+                      title: 'Built-in Coding Verification',
+                      desc: 'Run automated tests in the browser to unlock the next lesson.',
+                      to: '/practice',
+                    },
+                  ].map((item) => (
+                    <Link
+                      key={item.step}
+                      to={item.to}
+                      className="group flex items-start justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition hover:border-white/25 hover:bg-white/[0.08]"
+                    >
+                      <div>
+                        <span className="text-[10px] font-bold tracking-widest text-[#2997ff]">
+                          {item.step}
+                        </span>
+                        <h3 className="mt-0.5 text-sm font-semibold text-white">{item.title}</h3>
+                        <p className="mt-1 text-xs text-white/60">{item.desc}</p>
+                      </div>
+                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-white/40 transition group-hover:translate-x-1 group-hover:text-white" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
       </section>
 
-      {/* Structured Learning Roadmap */}
+      {/* APPLE-STYLE SCROLL REVEAL STATEMENT */}
+      <section className="mx-auto max-w-4xl py-6">
+        <ScrollWords
+          className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
+          text="Most students get stuck because random videos never show how the pieces connect. Here, every technology is a guided course—watch the lesson, study the blueprint, and write real code before moving forward."
+        />
+      </section>
+
+      {/* TECHNOLOGY MARQUEE */}
+      <section className="-mx-4 sm:-mx-6 lg:-mx-8">
+        <Marquee
+          items={[
+            'Data Engineering',
+            'SQL Masterclass',
+            'Python',
+            'Apache Spark',
+            'Airflow',
+            'AWS · Azure · GCP',
+            'Linux & Shell',
+            'System Design',
+            'Generative AI',
+            'Interview Prep',
+          ]}
+        />
+      </section>
+
+      {/* STRUCTURED COURSES & LESSON SERIES */}
       <section>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">Step-by-step Roadmap</p>
-            <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">Recommended Learning Path</h2>
-            <p className="mt-1 text-sm text-apple-gray">
-              Ordered from foundational skills to advanced data engineering and interview preparation.
+            <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
+              Guided Curriculum
+            </p>
+            <h2 className="mt-1 text-3xl font-semibold sm:text-5xl">
+              10 Tracks. Lesson by Lesson.
+            </h2>
+            <p className="mt-2 max-w-2xl text-base text-apple-gray">
+              Click any track to open its dedicated course workspace with sequential lessons and embedded coding checkpoints.
             </p>
           </div>
-          <Link to="/learn" className="link text-sm font-medium">
-            Open learning workspace <ChevronRight className="h-4 w-4" />
+          <Link to="/learn" className="btn btn-dark !px-5 !py-2.5 text-sm">
+            Explore All Courses <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {learnTopics.map((topic, i) => {
             const count = lessonCount(topic);
-            const done = p.lessons.filter((k) => k.startsWith(`${topic.slug}:`)).length;
+            const done = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
+            const pct = count > 0 ? Math.round((done / count) * 100) : 0;
+
             return (
-              <Reveal key={topic.slug} delay={(i % 3) * 0.06} y={20}>
-                <motion.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="h-full">
-                  <Link
-                    to={`/learn/${topic.slug}`}
-                    className="group flex h-full flex-col justify-between rounded-3xl border border-apple-line/70 bg-white p-6 transition hover:border-apple-blue/40 hover:shadow-md"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-apple-bg text-xs font-semibold text-apple-text">
-                          {i + 1}
-                        </span>
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${levelStyle[topic.level]}`}>
-                          {topic.level}
-                        </span>
-                      </div>
+              <Reveal key={topic.slug} delay={(i % 3) * 0.06} y={24}>
+                <motion.div
+                  whileHover={{ y: -6 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                  className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm transition-all hover:border-apple-blue/40 hover:shadow-xl sm:p-7"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-apple-bg text-xs font-bold text-apple-text">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
+                        {topic.level}
+                      </span>
+                    </div>
 
-                      <h3 className="mt-4 text-xl font-semibold group-hover:text-apple-blue">{topic.title}</h3>
+                    <Link to={`/learn/${topic.slug}`} className="mt-4 block">
+                      <h3 className="text-2xl font-semibold tracking-tight transition-colors group-hover:text-apple-blue">
+                        {topic.title}
+                      </h3>
                       <p className="mt-1.5 text-sm text-apple-gray">{topic.blurb}</p>
+                    </Link>
 
-                      <ul className="mt-4 space-y-1.5 border-t border-apple-line/60 pt-3 text-xs text-apple-gray">
-                        {topic.outcomes.slice(0, 2).map((o) => (
-                          <li key={o} className="flex items-start gap-2">
-                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apple-blue" />
-                            <span>{o}</span>
-                          </li>
-                        ))}
-                      </ul>
+                    {/* Preview of Lesson 1, Lesson 2 */}
+                    <div className="mt-5 space-y-1.5 border-t border-apple-line/60 pt-4">
+                      {topic.lessons.slice(0, 2).map((l) => {
+                        const lDone = p.lessons.includes(lessonKey(topic.slug, l.id));
+                        return (
+                          <Link
+                            key={l.id}
+                            to={`/learn/${topic.slug}/${l.id}`}
+                            className="flex items-center gap-2 rounded-xl bg-apple-bg/70 px-3 py-2 text-xs transition hover:bg-apple-bg"
+                          >
+                            {lDone ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#248a3d]" />
+                            ) : (
+                              <PlayCircle className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
+                            )}
+                            <span className="truncate font-medium text-apple-text">
+                              Lesson {l.number}: {l.title}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                      {topic.lessons.length > 2 && (
+                        <p className="pl-2 text-[11px] font-medium text-apple-gray">
+                          + {topic.lessons.length - 2} more lesson{topic.lessons.length - 2 > 1 ? 's' : ''} with hands-on practice
+                        </p>
+                      )}
                     </div>
+                  </div>
 
-                    <div className="mt-5 flex items-center justify-between pt-2 text-xs font-medium text-apple-blue">
-                      <span>{count > 0 ? `${done}/${count} lessons` : 'View topic & videos'}</span>
-                      <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                  <div className="mt-6 pt-2">
+                    <div className="mb-3 flex items-center justify-between text-xs">
+                      <span className="text-apple-gray">
+                        {done}/{count} lessons
+                      </span>
+                      <span className="font-semibold text-apple-text">{pct}%</span>
                     </div>
-                  </Link>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-apple-bg">
+                      <div
+                        className="h-full rounded-full bg-apple-blue transition-all duration-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <Link
+                      to={`/learn/${topic.slug}`}
+                      className="mt-4 inline-flex w-full items-center justify-between rounded-2xl bg-apple-bg px-4 py-2.5 text-xs font-semibold text-apple-text transition group-hover:bg-apple-blue group-hover:text-white"
+                    >
+                      <span>{done > 0 ? 'Continue Course' : 'Start Lesson 1'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
                 </motion.div>
               </Reveal>
             );
@@ -170,65 +364,74 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Two-Column Student Section: Daily Coding Practice + Latest Study Notes */}
+      {/* BENTO SPLIT: CODING PRACTICE ARENA + BLOG NOTES & TRAININGS */}
       <section className="grid gap-6 lg:grid-cols-12">
-        {/* Practice Problems */}
-        <div className="card p-6 sm:p-8 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">Hands-on Coding</p>
-              <h2 className="mt-1 text-2xl font-semibold">Practice Problems</h2>
+        {/* Practice Arena Bento */}
+        <Reveal className="card flex flex-col justify-between p-7 sm:p-9 lg:col-span-7">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-apple-blue">
+                  <Code2 className="h-4 w-4" /> In-Browser Coding IDE
+                </span>
+                <h2 className="mt-1 text-3xl font-semibold">Practice Arena</h2>
+              </div>
+              <Link to="/practice" className="btn btn-primary !px-4 !py-2 text-xs">
+                Open IDE <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <Link to="/practice" className="link text-sm font-medium">
-              All {problems.length} problems <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
+            <p className="mt-2 text-sm text-apple-gray">
+              Solve algorithmic and data-cleaning challenges in Python or JavaScript with instant test verification.
+            </p>
 
-          <div className="mt-5 space-y-2.5">
-            {problems.slice(0, 4).map((pr, idx) => {
-              const isSolved = p.solved.includes(pr.id);
-              return (
-                <Link
-                  key={pr.id}
-                  to={`/practice/${pr.id}`}
-                  className="flex items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3.5 transition hover:shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    {isSolved ? (
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-[#248a3d]" />
-                    ) : (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-apple-bg text-xs font-medium text-apple-gray">
-                        {idx + 1}
-                      </span>
-                    )}
-                    <div>
-                      <p className="text-sm font-semibold">{pr.title}</p>
-                      <p className="text-xs text-apple-gray">{pr.topic}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      pr.difficulty === 'Easy' ? 'bg-[#e8f5e9] text-[#248a3d]' : 'bg-[#fff3e0] text-[#c93400]'
-                    }`}
+            <div className="mt-6 space-y-2.5">
+              {problems.map((pr, idx) => {
+                const isSolved = p.solved.includes(pr.id);
+                return (
+                  <Link
+                    key={pr.id}
+                    to={`/practice/${pr.id}`}
+                    className="group flex items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                   >
-                    {pr.difficulty}
-                  </span>
-                </Link>
-              );
-            })}
+                    <div className="flex items-center gap-3.5">
+                      {isSolved ? (
+                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#248a3d]" />
+                      ) : (
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-apple-bg text-xs font-semibold text-apple-gray">
+                          {idx + 1}
+                        </span>
+                      )}
+                      <div>
+                        <p className="text-sm font-semibold group-hover:text-apple-blue">{pr.title}</p>
+                        <p className="text-xs text-apple-gray">{pr.topic}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
+                        pr.difficulty === 'Easy' ? 'bg-[#e8f5e9] text-[#248a3d]' : 'bg-[#fff3e0] text-[#c93400]'
+                      }`}
+                    >
+                      {pr.difficulty}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </Reveal>
 
-        {/* Study Notes / Blogs & Quick Links */}
-        <div className="flex flex-col justify-between gap-6 lg:col-span-5">
-          <div className="card p-6 sm:p-8">
+        {/* Right Stack: Study Guides + Live Trainings & Resume */}
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <Reveal delay={0.08} className="card p-7 sm:p-8">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">Study Notes</p>
-                <h2 className="mt-1 text-2xl font-semibold">Latest Guides</h2>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-apple-blue">
+                  <Layers className="h-4 w-4" /> Written Guides
+                </span>
+                <h2 className="mt-1 text-2xl font-semibold">Latest Blogs</h2>
               </div>
               <Link to="/blogs" className="link text-sm font-medium">
-                All notes <ChevronRight className="h-4 w-4" />
+                All posts <ChevronRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -237,41 +440,54 @@ export default function Home() {
                 <Link
                   key={post.slug}
                   to={`/blogs/${post.slug}`}
-                  className="block rounded-2xl bg-white p-4 transition hover:shadow-sm"
+                  className="group block rounded-2xl bg-white p-4 shadow-sm transition hover:shadow-md"
                 >
                   <div className="flex items-center gap-2 text-xs text-apple-gray">
                     <BookOpen className="h-3.5 w-3.5 text-apple-blue" />
                     <span>{post.date}</span>
                   </div>
-                  <h3 className="mt-1 font-semibold">{post.title}</h3>
+                  <h3 className="mt-1.5 font-semibold group-hover:text-apple-blue">{post.title}</h3>
                   <p className="mt-1 line-clamp-2 text-xs text-apple-gray">{post.excerpt}</p>
                 </Link>
               ))}
             </div>
-          </div>
+          </Reveal>
 
-          <div className="rounded-3xl border border-apple-line/70 bg-white p-6">
+          <Reveal delay={0.14} className="rounded-3xl bg-apple-text p-7 text-white sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold">Live Trainings & Mentorship</p>
-                <p className="mt-1 text-xs text-apple-gray">
-                  Join weekend cohorts or view instructor experience & resume.
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#2997ff]">
+                  <Sparkles className="h-3.5 w-3.5" /> Live Cohorts & Profile
+                </span>
+                <h3 className="mt-1.5 text-2xl font-semibold">Trainings & Instructor Resume</h3>
+                <p className="mt-2 text-sm text-white/70">
+                  Join weekend live bootcamps or explore the instructor’s professional and teaching resume tabs.
                 </p>
               </div>
-              <Compass className="h-5 w-5 shrink-0 text-apple-blue" />
+              <Compass className="h-6 w-6 shrink-0 text-[#2997ff]" />
             </div>
-            <div className="mt-4 flex flex-wrap gap-3 text-sm">
-              <Link to="/trainings" className="link font-medium">
-                Explore trainings <ChevronRight className="h-4 w-4" />
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/trainings"
+                className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-apple-text transition hover:bg-white/90"
+              >
+                Explore Trainings
               </Link>
-              <Link to="/resume" className="link font-medium">
-                Instructor resume <ChevronRight className="h-4 w-4" />
+              <Link
+                to="/resume"
+                className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+              >
+                View Resume
               </Link>
-              <a href={site.youtubeChannel} target="_blank" rel="noreferrer" className="link font-medium">
-                YouTube channel <ChevronRight className="h-4 w-4" />
-              </a>
+              <Link
+                to="/about"
+                className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+              >
+                About Instructor
+              </Link>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
     </div>
