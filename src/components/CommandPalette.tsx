@@ -60,6 +60,13 @@ export default function CommandPalette() {
   const all = useMemo<Item[]>(
     () => [
       ...learnTopics.map((t) => ({ title: t.title, group: 'Course', to: `/learn/${t.slug}` })),
+      ...learnTopics.flatMap((t) =>
+        t.lessons.map((l) => ({
+          title: `${t.title} · Lesson ${l.number}: ${l.title}`,
+          group: 'Lesson',
+          to: `/learn/${t.slug}/${l.id}`,
+        })),
+      ),
       ...problems.map((p) => ({ title: p.title, group: 'Problem', to: `/practice/${p.id}` })),
       ...posts.map((p) => ({ title: p.title, group: 'Blog', to: `/blogs/${p.slug}` })),
       ...pages,

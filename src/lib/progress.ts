@@ -45,6 +45,10 @@ export const progress = {
     const next = { ...state, lessons: has ? state.lessons.filter((k) => k !== key) : [...state.lessons, key] };
     set(has ? next : withToday(next));
   },
+  markLessonDone(key: string) {
+    if (state.lessons.includes(key)) return;
+    set(withToday({ ...state, lessons: [...state.lessons, key] }));
+  },
   markSolved(id: string) {
     if (state.solved.includes(id)) return;
     set(withToday({ ...state, solved: [...state.solved, id] }));
