@@ -12,7 +12,6 @@ import {
   Circle,
   Clock,
   Code2,
-  FileSpreadsheet,
   Lightbulb,
   Loader2,
   Play,
@@ -25,7 +24,6 @@ import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../l
 import { lessonKey, progress, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import VideoPlayer from '../components/VideoPlayer';
-import { openCsvManager } from '../components/CsvManagerModal';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js';
@@ -345,15 +343,11 @@ export default function Course() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <PlayCircle className="h-4 w-4 text-apple-blue" />
-                  <span>Step 1 · Watch Lesson Video (In-Page Player)</span>
+                  <span>Step 1 · Watch Lesson Video</span>
                 </div>
-                <button
-                  onClick={openCsvManager}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-apple-blue shadow-sm transition hover:bg-[#ececf0]"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                  Manage Videos CSV
-                </button>
+                <span className="text-xs font-medium text-apple-gray">
+                  Lesson {lesson.number} · {lesson.duration}
+                </span>
               </div>
 
               <div className="space-y-6 p-6 sm:p-8">
@@ -361,7 +355,6 @@ export default function Course() {
                 <VideoPlayer
                   url={lesson.videoUrl || lesson.videoId || topic.playlistId}
                   title={`Lesson ${lesson.number}: ${lesson.title}`}
-                  onOpenCsvModal={openCsvManager}
                 />
 
                 {/* Code Blueprint & Key Takeaways Grid */}

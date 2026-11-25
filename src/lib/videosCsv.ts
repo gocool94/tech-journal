@@ -11,8 +11,6 @@ export interface CsvVideoRow {
   summary?: string;
 }
 
-const STORAGE_KEY = 'tj:custom-videos-csv';
-
 /** Parse standard CSV text (handles quoted fields and commas inside quotes). */
 function parseCsvLines(text: string): string[][] {
   const rows: string[][] = [];
@@ -70,7 +68,6 @@ export function parseVideosCsv(csvText: string): CsvVideoRow[] {
     summary: header.findIndex((h) => ['summary', 'description', 'notes'].includes(h)),
   };
 
-  // Fallback positional mapping if headers were omitted or custom
   const topicCol = idx.topic >= 0 ? idx.topic : 0;
   const numCol = idx.num >= 0 ? idx.num : 1;
   const urlCol = idx.url >= 0 ? idx.url : matrix[0].length >= 5 ? 4 : 2;
@@ -100,7 +97,7 @@ export function parseVideosCsv(csvText: string): CsvVideoRow[] {
   return out;
 }
 
-/** Merge CSV video rows into our structured courses list. */
+/** Merge backend CSV video rows into our structured courses list (read-only). */
 export function applyCsvToTopics(base: LearnTopic[], rows: CsvVideoRow[]): LearnTopic[] {
   const cloned: LearnTopic[] = base.map((t) => ({
     ...t,
@@ -123,7 +120,7 @@ export function applyCsvToTopics(base: LearnTopic[], rows: CsvVideoRow[]): Learn
           .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
           .join(' '),
         level: 'Beginner',
-        blurb: 'Custom course track imported from CSV.',
+        blurb: 'Structured course track.',
         outcomes: ['Master each lesson in order', 'Practice with built-in coding checkpoints'],
         lessons: [],
       };
@@ -159,48 +156,21 @@ export function applyCsvToTopics(base: LearnTopic[], rows: CsvVideoRow[]): Learn
   return cloned;
 }
 
-/** Export current topics & lessons back to a clean CSV string. */
-export function exportTopicsToCsv(topics: LearnTopic[]): string {
-  const esc = (v: string) => (v.includes(',') || v.includes('"') || v.includes('\n') ? `"${v.replace(/"/g, '""')}"` : v);
-  const lines = ['topic_slug,lesson_number,lesson_title,duration,video_url,summary'];
-  for (const t of topics) {
-    for (const l of t.lessons) {
-      lines.push(
-        [
-          esc(t.slug),
-          String(l.number),
-          esc(l.title),
-          esc(l.duration),
-          esc(l.videoUrl ?? l.videoId ?? ''),
-          esc(l.summary),
-        ].join(','),
-      );
-    }
-  }
-  return lines.join('\n');
-}
-
-/* ---------------- Reactive Course Store ---------------- */
+/* ---------------- Read-Only Course Store (Backend CSV only) ---------------- */
 
 interface CsvStoreState {
   topics: LearnTopic[];
   csvRowCount: number;
-  hasCustomOverride: boolean;
-  rawCsv: string;
 }
 
 let serverCsvText = bundledCsvText;
 
 function computeState(): CsvStoreState {
-  const customCsv = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-  const activeCsv = customCsv || serverCsvText;
-  const rows = activeCsv ? parseVideosCsv(activeCsv) : [];
+  const rows = serverCsvText ? parseVideosCsv(serverCsvText) : [];
   const topics = rows.length > 0 ? applyCsvToTopics(defaultTopics, rows) : defaultTopics;
   return {
     topics,
     csvRowCount: rows.length,
-    hasCustomOverride: Boolean(customCsv),
-    rawCsv: activeCsv || exportTopicsToCsv(topics),
   };
 }
 
@@ -212,8 +182,13 @@ function notify() {
   listeners.forEach((cb) => cb());
 }
 
-// Fetch `/videos.csv` automatically when the app starts
 if (typeof window !== 'undefined') {
+  // Remove any legacy localStorage override if present
+  try {
+    localStorage.removeItem('tj:custom-videos-csv');
+  } catch {
+    /* ignore */
+  }
   fetch('/videos.csv', { cache: 'no-cache' })
     .then((res) => (res.ok ? res.text() : ''))
     .then((text) => {
@@ -224,21 +199,6 @@ if (typeof window !== 'undefined') {
     })
     .catch(() => undefined);
 }
-
-export const csvStore = {
-  uploadCsv(csvText: string): number {
-    const rows = parseVideosCsv(csvText);
-    if (rows.length > 0) {
-      localStorage.setItem(STORAGE_KEY, csvText);
-      notify();
-    }
-    return rows.length;
-  },
-  resetToPublicCsv() {
-    localStorage.removeItem(STORAGE_KEY);
-    notify();
-  },
-};
 
 export function useCourses(): CsvStoreState {
   return useSyncExternalStore(

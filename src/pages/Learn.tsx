@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Code2,
   Compass,
-  FileSpreadsheet,
   Layers,
   PlayCircle,
   ShieldCheck,
@@ -14,7 +13,6 @@ import {
 import { lessonCount } from '../data/learning';
 import { lessonKey, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
-import { openCsvManager } from '../components/CsvManagerModal';
 import { Reveal, Words, ease } from '../components/motion';
 
 const levelStyle = {
@@ -43,7 +41,7 @@ const flowSteps = [
 
 export default function Learn() {
   const p = useProgress();
-  const { topics: learnTopics, csvRowCount } = useCourses();
+  const { topics: learnTopics } = useCourses();
 
   return (
     <div className="space-y-12 py-8 sm:py-10">
@@ -64,16 +62,8 @@ export default function Learn() {
             <Words text="Stop watching random videos. Learn in flow." />
           </h1>
           <p className="mt-3 text-base text-apple-gray sm:text-lg">
-            Click any technology below to open its dedicated course webpage—every lesson video is loaded from{' '}
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs text-apple-blue">public/videos.csv</code>{' '}
-            and plays embedded directly inside the lesson page alongside notes and a built-in coding practice IDE.
+            Click any technology below to open its dedicated course webpage—complete with sequential lessons (Lesson 1, Lesson 2, ...), embedded in-page video lessons, structured notes, and a built-in coding practice IDE inside every lesson.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button onClick={openCsvManager} className="btn btn-primary !px-4 !py-2 text-xs">
-              <FileSpreadsheet className="h-4 w-4" />
-              Upload / Edit Videos CSV ({csvRowCount} videos loaded)
-            </button>
-          </div>
         </div>
 
         {/* Why this solves the random-video problem */}

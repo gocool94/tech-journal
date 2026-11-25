@@ -132,11 +132,9 @@ export function resolveVideoUrl(rawUrl?: string): ResolvedVideo {
 export default function VideoPlayer({
   url,
   title,
-  onOpenCsvModal,
 }: {
   url?: string;
   title: string;
-  onOpenCsvModal?: () => void;
 }) {
   const resolved = resolveVideoUrl(url);
 
@@ -174,15 +172,7 @@ export default function VideoPlayer({
 
   return (
     <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl bg-[#141417] p-8 text-center text-white">
-      <p className="text-lg font-semibold">No video URL set for this lesson in videos.csv yet</p>
-      <p className="mt-1 max-w-md text-xs text-white/60">
-        Add a video link for this lesson in <code>public/videos.csv</code> or upload your CSV file to play it right here.
-      </p>
-      {onOpenCsvModal && (
-        <button onClick={onOpenCsvModal} className="btn btn-primary mt-4 !py-2 text-xs">
-          Upload Videos CSV
-        </button>
-      )}
+      <p className="text-lg font-semibold">Video coming soon</p>
     </div>
   );
 }

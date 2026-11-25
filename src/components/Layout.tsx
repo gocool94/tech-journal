@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import {
   CheckCircle2,
-  FileSpreadsheet,
   Flame,
   Menu,
   Search,
@@ -17,7 +16,6 @@ import { problems } from '../data/problems';
 import { streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import CommandPalette, { openSearch } from './CommandPalette';
-import CsvManagerModal, { openCsvManager } from './CsvManagerModal';
 import { ease } from './motion';
 
 const nav = [
@@ -58,7 +56,6 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <CommandPalette />
-      <CsvManagerModal />
 
       {/* Sleek Floating Top Header Bar */}
       <header
@@ -133,15 +130,6 @@ export default function Layout() {
               <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray shadow-sm md:inline">
                 ⌘K
               </kbd>
-            </button>
-
-            <button
-              onClick={openCsvManager}
-              className="hidden h-9 items-center gap-1.5 rounded-full border border-black/[0.06] bg-apple-bg/90 px-3.5 text-xs font-medium text-apple-text transition hover:border-apple-blue/30 hover:bg-[#ececf0] hover:text-apple-blue sm:flex"
-              title="Upload or manage videos.csv"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-apple-blue" />
-              <span>Videos CSV</span>
             </button>
 
             {/* Live Student Progress & Streak Pill */}
