@@ -57,6 +57,28 @@ export default function Course() {
   const [running, setRunning] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
 
+  const stages = useMemo(
+    () => Array.from(new Set(topic.lessons.map((l) => l.stage).filter((s): s is string => Boolean(s)))),
+    [topic.lessons],
+  );
+  const [selectedStage, setSelectedStage] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (lesson.stage) {
+      setSelectedStage(lesson.stage);
+    } else {
+      setSelectedStage('ALL');
+    }
+  }, [topic.slug, lesson.id, lesson.stage]);
+
+  const visibleLessons = useMemo(
+    () =>
+      selectedStage === 'ALL' || stages.length === 0
+        ? topic.lessons
+        : topic.lessons.filter((l) => l.stage === selectedStage),
+    [topic.lessons, selectedStage, stages.length],
+  );
+
   const currentKey = lessonKey(topic.slug, lesson.id);
   const isLessonDone = p.lessons.includes(currentKey);
   const draftKey = `tj:lesson-code:${lesson.id}:${lang}`;
@@ -146,15 +168,70 @@ export default function Course() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[290px_1fr]">
+      {/* Stage Tabs (Basic -> Intermediate -> OOP -> Advanced -> Daily Problems) */}
+      {stages.length > 0 && (
+        <div className="mb-6 overflow-x-auto rounded-3xl border border-apple-line/70 bg-white p-2 shadow-sm">
+          <div className="flex w-max items-center gap-1.5">
+            <button
+              onClick={() => setSelectedStage('ALL')}
+              className={`rounded-2xl px-4 py-2 text-xs font-semibold transition ${
+                selectedStage === 'ALL'
+                  ? 'bg-apple-text text-white shadow-sm'
+                  : 'text-apple-gray hover:bg-apple-bg hover:text-apple-text'
+              }`}
+            >
+              All Lessons ({topic.lessons.length})
+            </button>
+            {stages.map((st) => {
+              const stageLessons = topic.lessons.filter((l) => l.stage === st);
+              const stageDone = stageLessons.filter((l) =>
+                p.lessons.includes(lessonKey(topic.slug, l.id)),
+              ).length;
+              const isCurrent = selectedStage === st;
+              return (
+                <button
+                  key={st}
+                  onClick={() => {
+                    setSelectedStage(st);
+                    if (stageLessons[0]) {
+                      navigate(`/learn/${topic.slug}/${stageLessons[0].id}`);
+                    }
+                  }}
+                  className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-semibold transition ${
+                    isCurrent
+                      ? 'bg-apple-blue text-white shadow-sm'
+                      : 'bg-apple-bg/70 text-apple-text hover:bg-apple-bg'
+                  }`}
+                >
+                  <span>{st}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] ${
+                      isCurrent ? 'bg-white/20 text-white' : 'bg-white text-apple-gray'
+                    }`}
+                  >
+                    {stageDone}/{stageLessons.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[310px_1fr]">
         {/* Left Syllabus Rail: Lesson 1, Lesson 2, Lesson 3... */}
         <aside className="space-y-4">
           <div className="card p-3.5">
-            <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
-              Course Syllabus
-            </p>
-            <div className="mt-1 space-y-1.5">
-              {topic.lessons.map((item) => {
+            <div className="flex items-center justify-between px-3 py-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                {selectedStage === 'ALL' ? 'Course Syllabus' : selectedStage}
+              </p>
+              <span className="text-[11px] font-semibold text-apple-blue">
+                {visibleLessons.length} lessons
+              </span>
+            </div>
+            <div className="mt-1 max-h-[620px] space-y-1.5 overflow-y-auto pr-1">
+              {visibleLessons.map((item) => {
                 const active = item.id === lesson.id;
                 const done = p.lessons.includes(lessonKey(topic.slug, item.id));
                 return (

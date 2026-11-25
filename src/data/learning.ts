@@ -11,6 +11,8 @@
 //  lesson's `videoId` field, or a `playlistId` on the topic.
 // ============================================================
 
+import { pythonLessons } from './pythonLessons';
+
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export interface LessonPractice {
@@ -27,6 +29,7 @@ export interface Lesson {
   id: string;
   number: number;
   title: string;
+  stage?: string;
   duration: string;
   videoId?: string;
   videoUrl?: string;
@@ -135,6 +138,20 @@ const sharedPractices: Record<string, LessonPractice> = {
 };
 
 export const learnTopics: LearnTopic[] = [
+  {
+    slug: 'python',
+    title: 'Python (Basic to Advanced)',
+    level: 'Beginner',
+    blurb:
+      'Complete 67-lesson Tech Journal mastery path orchestrated from Episode 1 (Basics) to OOP, Decorators, Generators, Multithreading, SQL & 13 Daily Problems.',
+    outcomes: [
+      'Start from zero: variables, loops, strings, lists, dicts, and functions',
+      'Master OOP, decorators, generators, context managers, logging, and multithreading',
+      'Connect Python with SQL & APIs and solve 13 daily coding problems in-browser',
+    ],
+    playlistId: 'PLXC_BEWCddQCLydL3idqAjhrn_b3I45Gk',
+    lessons: pythonLessons,
+  },
   {
     slug: 'data-engineering',
     title: 'Data Engineering',
@@ -333,102 +350,6 @@ SELECT SUM(amount) FROM orders
 WHERE created_at >= '2026-11-01' AND created_at < '2026-12-01';`,
         },
         practice: sharedPractices.batchSum,
-      },
-    ],
-  },
-  {
-    slug: 'python',
-    title: 'Python',
-    level: 'Beginner',
-    blurb: 'Python from zero for data work - data structures, files, APIs and automation.',
-    outcomes: [
-      'Use lists, dicts and sets for fast data processing',
-      'Read and write CSV, JSON and API payloads cleanly',
-      'Write modular, testable Python functions',
-    ],
-    playlistId: '',
-    lessons: [
-      {
-        id: 'py-lesson-1',
-        number: 1,
-        title: 'Core Data Structures: Lists, Dictionaries & Sets',
-        duration: '20 min',
-        summary:
-          'Choose the right data structure for every task: lists for ordered sequences, sets for O(1) membership checks, and dictionaries for key-value lookups.',
-        keyPoints: [
-          'List comprehensions transform and filter sequences in one readable line',
-          'Sets remove duplicates and check membership in O(1) average time',
-          'Dictionaries map IDs to records without nested loops',
-        ],
-        codeSnippet: {
-          label: 'List Comprehension & Set Lookup',
-          code: `valid_ids = {101, 102, 105}
-orders = [{"id": 101, "amt": 50}, {"id": 999, "amt": 20}]
-clean = [o for o in orders if o["id"] in valid_ids]`,
-        },
-        practice: sharedPractices.cleanRows,
-      },
-      {
-        id: 'py-lesson-2',
-        number: 2,
-        title: 'Functions, Modules & Clean Error Handling',
-        duration: '18 min',
-        summary:
-          'Structure reusable pipeline helpers with type hints, default arguments, and targeted `try / except` blocks.',
-        keyPoints: [
-          'Keep functions focused on a single transformation step',
-          'Catch specific exceptions (`ValueError`, `KeyError`) rather than bare `except:`',
-          'Return predictable types so downstream steps never crash unexpectedly',
-        ],
-        codeSnippet: {
-          label: 'Safe Record Parser',
-          code: `def parse_amount(raw: str) -> int:
-    try:
-        return max(0, int(raw.strip()))
-    except ValueError:
-        return 0`,
-        },
-        practice: sharedPractices.dedupe,
-      },
-      {
-        id: 'py-lesson-3',
-        number: 3,
-        title: 'Working with JSON, CSV & REST APIs',
-        duration: '23 min',
-        summary:
-          'Ingest data from files and HTTP endpoints using context managers (`with open(...)`) and `json`.',
-        keyPoints: [
-          'Always use `with open(..., encoding="utf-8")` so file handles close automatically',
-          'Use `dict.get(key, default)` when reading optional fields from external JSON',
-          'Paginate API responses and handle rate limits gracefully',
-        ],
-        codeSnippet: {
-          label: 'Summarizing JSON Records',
-          code: `import json
-
-def sum_payload(json_str: str) -> int:
-    rows = json.loads(json_str)
-    return sum(r.get("amount", 0) for r in rows)`,
-        },
-        practice: sharedPractices.batchSum,
-      },
-      {
-        id: 'py-lesson-4',
-        number: 4,
-        title: 'Sorting, Aggregating & Preparing Data for Warehouses',
-        duration: '21 min',
-        summary:
-          'Use `sorted()` with custom `key` functions and `collections.Counter` / `defaultdict` to group and rank datasets.',
-        keyPoints: [
-          '`sorted(items, key=..., reverse=True)` sorts without mutating the original list',
-          '`defaultdict(list)` groups records by key in a single pass',
-          'Generator expressions process large files with minimal memory',
-        ],
-        codeSnippet: {
-          label: 'Custom Sorting in Python',
-          code: `top_users = sorted(users, key=lambda u: u["score"], reverse=True)[:3]`,
-        },
-        practice: sharedPractices.topRank,
       },
     ],
   },

@@ -22,7 +22,8 @@ import { ease } from './motion';
 
 const nav = [
   { to: '/', label: 'Home', end: true },
-  { to: '/learn', label: 'Learn' },
+  { to: '/learn/python', label: 'Python' },
+  { to: '/learn', label: 'All Courses', end: true },
   { to: '/practice', label: 'Practice' },
   { to: '/blogs', label: 'Blogs' },
   { to: '/trainings', label: 'Trainings' },
