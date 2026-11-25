@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-white font-sans text-apple-text antialiased;
+  letter-spacing: -0.011em;
+}
+
+::selection {
+  background: #0071e3;
+  color: white;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.03em;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium transition duration-300;
+}
+.btn-primary {
+  @apply bg-apple-blue text-white hover:bg-apple-bluehover active:scale-[0.97];
+}
+.btn-ghost {
+  @apply border border-apple-blue text-apple-blue hover:bg-apple-blue hover:text-white active:scale-[0.97];
+}
+.btn-dark {
+  @apply bg-apple-text text-white hover:bg-black active:scale-[0.97];
+}
+.link {
+  @apply inline-flex items-center gap-1 text-apple-link hover:underline;
+}
+
+.card {
+  @apply rounded-3xl bg-apple-bg;
+}
+
+.gradient-text {
+  background: linear-gradient(90deg, #0071e3, #7b61ff 55%, #ff375f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cm-editor {
+  font-size: 14px;
+  height: 100%;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+@media print {
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+}

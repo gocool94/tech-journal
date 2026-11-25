@@ -1,0 +1,148 @@
+export type Difficulty = 'Easy' | 'Medium';
+
+export interface TestCase {
+  input: unknown[];
+  expected: unknown;
+}
+
+export interface Problem {
+  id: string;
+  title: string;
+  difficulty: Difficulty;
+  topic: string;
+  description: string;
+  examples: string;
+  fn: { js: string; py: string };
+  starter: { js: string; py: string };
+  tests: TestCase[];
+}
+
+const fizz = (n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const k = i + 1;
+    return k % 15 === 0 ? 'FizzBuzz' : k % 3 === 0 ? 'Fizz' : k % 5 === 0 ? 'Buzz' : String(k);
+  });
+
+// TODO: add more problems here - they appear automatically on the Practice page.
+export const problems: Problem[] = [
+  {
+    id: 'two-sum',
+    title: 'Two Sum',
+    difficulty: 'Easy',
+    topic: 'Arrays / Hash map',
+    description:
+      'Given a list of integers `nums` and an integer `target`, return the indices `[i, j]` (i < j) of the two numbers that add up to `target`. Exactly one solution exists.',
+    examples: 'two_sum([2, 7, 11, 15], 9)  ->  [0, 1]',
+    fn: { js: 'twoSum', py: 'two_sum' },
+    starter: {
+      js: 'function twoSum(nums, target) {\n  // write your code here\n  \n}\n',
+      py: 'def two_sum(nums, target):\n    # write your code here\n    pass\n',
+    },
+    tests: [
+      { input: [[2, 7, 11, 15], 9], expected: [0, 1] },
+      { input: [[3, 2, 4], 6], expected: [1, 2] },
+      { input: [[3, 3], 6], expected: [0, 1] },
+      { input: [[-1, -2, -3, -4, -5], -8], expected: [2, 4] },
+    ],
+  },
+  {
+    id: 'reverse-string',
+    title: 'Reverse a String',
+    difficulty: 'Easy',
+    topic: 'Strings',
+    description: 'Return the string `s` reversed.',
+    examples: 'reverse_string("hello")  ->  "olleh"',
+    fn: { js: 'reverseString', py: 'reverse_string' },
+    starter: {
+      js: 'function reverseString(s) {\n  // write your code here\n  \n}\n',
+      py: 'def reverse_string(s):\n    # write your code here\n    pass\n',
+    },
+    tests: [
+      { input: ['hello'], expected: 'olleh' },
+      { input: [''], expected: '' },
+      { input: ['Journal'], expected: 'lanruoJ' },
+      { input: ['a'], expected: 'a' },
+    ],
+  },
+  {
+    id: 'fizzbuzz',
+    title: 'FizzBuzz',
+    difficulty: 'Easy',
+    topic: 'Loops / Conditions',
+    description:
+      'Return a list of strings for numbers 1..n: "Fizz" for multiples of 3, "Buzz" for multiples of 5, "FizzBuzz" for both, otherwise the number as a string.',
+    examples: 'fizz_buzz(5)  ->  ["1", "2", "Fizz", "4", "Buzz"]',
+    fn: { js: 'fizzBuzz', py: 'fizz_buzz' },
+    starter: {
+      js: 'function fizzBuzz(n) {\n  // write your code here\n  \n}\n',
+      py: 'def fizz_buzz(n):\n    # write your code here\n    pass\n',
+    },
+    tests: [
+      { input: [5], expected: fizz(5) },
+      { input: [15], expected: fizz(15) },
+      { input: [1], expected: fizz(1) },
+      { input: [30], expected: fizz(30) },
+    ],
+  },
+  {
+    id: 'valid-palindrome',
+    title: 'Valid Palindrome',
+    difficulty: 'Easy',
+    topic: 'Strings / Two pointers',
+    description:
+      'Return `true` if `s` is a palindrome after lowercasing it and removing every non-alphanumeric character.',
+    examples: 'is_palindrome("A man, a plan, a canal: Panama")  ->  true',
+    fn: { js: 'isPalindrome', py: 'is_palindrome' },
+    starter: {
+      js: 'function isPalindrome(s) {\n  // write your code here\n  \n}\n',
+      py: 'def is_palindrome(s):\n    # write your code here\n    pass\n',
+    },
+    tests: [
+      { input: ['A man, a plan, a canal: Panama'], expected: true },
+      { input: ['race a car'], expected: false },
+      { input: [''], expected: true },
+      { input: ['No lemon, no melon'], expected: true },
+    ],
+  },
+  {
+    id: 'remove-duplicates',
+    title: 'Remove Duplicates (keep order)',
+    difficulty: 'Easy',
+    topic: 'Lists / Sets (data cleaning)',
+    description:
+      'Return a new list with duplicate values removed, keeping the first occurrence of each value in its original order.',
+    examples: 'remove_duplicates([1, 2, 2, 3, 1])  ->  [1, 2, 3]',
+    fn: { js: 'removeDuplicates', py: 'remove_duplicates' },
+    starter: {
+      js: 'function removeDuplicates(items) {\n  // write your code here\n  \n}\n',
+      py: 'def remove_duplicates(items):\n    # write your code here\n    pass\n',
+    },
+    tests: [
+      { input: [[1, 2, 2, 3, 1]], expected: [1, 2, 3] },
+      { input: [['a', 'b', 'a']], expected: ['a', 'b'] },
+      { input: [[]], expected: [] },
+      { input: [[5, 5, 5, 5]], expected: [5] },
+    ],
+  },
+  {
+    id: 'max-subarray',
+    title: 'Maximum Subarray',
+    difficulty: 'Medium',
+    topic: 'Arrays / Dynamic programming',
+    description:
+      'Find the contiguous subarray (at least one element) with the largest sum and return that sum. Try the O(n) Kadane approach.',
+    examples: 'max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4])  ->  6',
+    fn: { js: 'maxSubarray', py: 'max_subarray' },
+    starter: {
+      js: 'function maxSubarray(nums) {\n  // write your code here\n  \n}\n',
+      py: 'def max_subarray(nums):\n    # write your code here\n    pass\n',
+    },
+    tests: [
+      { input: [[-2, 1, -3, 4, -1, 2, 1, -5, 4]], expected: 6 },
+      { input: [[1]], expected: 1 },
+      { input: [[5, 4, -1, 7, 8]], expected: 23 },
+      { input: [[-3, -1, -2]], expected: -1 },
+    ],
+  },
+];
+
