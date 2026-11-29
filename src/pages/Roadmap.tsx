@@ -7,14 +7,9 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Code2,
-  Compass,
-  FileJson,
   GitBranch,
-  Layers,
   PlayCircle,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import roadmapsData from '../data/roadmaps.json';
 import { Words, ease } from '../components/motion';
@@ -490,34 +485,6 @@ export default function Roadmap() {
                   </div>
                 );
               })}
-            </div>
-
-            {/* JSON Backend Source Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-6 py-4 text-xs text-apple-gray">
-              <div className="flex items-center gap-2.5">
-                <FileJson className="h-4 w-4 shrink-0 text-apple-blue" />
-                <span>
-                  Powered by{' '}
-                  <code className="rounded bg-white px-2 py-0.5 font-mono text-apple-text">
-                    src/data/roadmaps.json
-                  </code>{' '}
-                  ({masterclassRoadmaps.length} complete IT career &amp; technology roadmaps).
-                </span>
-              </div>
-              <div className="flex items-center gap-4">
-                <Link to="/learn" className="inline-flex items-center gap-1 font-semibold text-apple-blue hover:underline">
-                  <Layers className="h-3.5 w-3.5" /> Video Courses
-                </Link>
-                <Link to="/practice" className="inline-flex items-center gap-1 font-semibold text-apple-blue hover:underline">
-                  <Code2 className="h-3.5 w-3.5" /> Practice IDE
-                </Link>
-                <Link to="/trainings" className="inline-flex items-center gap-1 font-semibold text-apple-blue hover:underline">
-                  <Compass className="h-3.5 w-3.5" /> Live Trainings
-                </Link>
-                <span className="inline-flex items-center gap-1 text-apple-text">
-                  <Sparkles className="h-3.5 w-3.5 text-apple-blue" /> Tech Journal
-                </span>
-              </div>
             </div>
           </motion.div>
         </AnimatePresence>

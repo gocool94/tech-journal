@@ -30,9 +30,6 @@ export default function Blogs() {
             </Reveal>
           ))}
         </div>
-        <p className="mt-10 text-center text-xs text-apple-gray">
-          Site owner: add a <code>.md</code> file to <code>src/content/blogs</code> to publish a post.
-        </p>
       </div>
     </div>
   );
