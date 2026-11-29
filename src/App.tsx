@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import Home from './pages/Home';
 import Learn from './pages/Learn';
 import Course from './pages/Course';
+import Roadmap from './pages/Roadmap';
 import Practice from './pages/Practice';
 import Blogs from './pages/Blogs';
 import BlogPostPage from './pages/BlogPost';
@@ -27,6 +28,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/roadmap" element={<Roadmap />} />
+        <Route path="/roadmap/:id" element={<Roadmap />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/learn/:slug" element={<Course />} />
         <Route path="/learn/:slug/:lessonId" element={<Course />} />
