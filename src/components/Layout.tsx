@@ -7,6 +7,7 @@ import {
   Menu,
   Search,
   Sparkles,
+  User,
   X,
   Youtube,
 } from 'lucide-react';
@@ -15,7 +16,9 @@ import { lessonCount } from '../data/learning';
 import { problems } from '../data/problems';
 import { streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
+import { openAuthModal, useAuth } from '../lib/auth';
 import CommandPalette, { openSearch } from './CommandPalette';
+import AuthModal from './AuthModal';
 import { ease } from './motion';
 
 const nav = [
@@ -35,6 +38,7 @@ export default function Layout() {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
   const p = useProgress();
+  const user = useAuth();
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
 
@@ -57,6 +61,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <CommandPalette />
+      <AuthModal />
 
       {/* Sleek Floating Top Header Bar */}
       <header
@@ -154,11 +159,36 @@ export default function Layout() {
               href={site.youtubeSubscribe}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 xl:inline-flex"
             >
               <Youtube className="h-3.5 w-3.5" />
               Subscribe
             </a>
+
+            {/* Student Sign In / Profile Pill */}
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                user
+                  ? 'border border-black/[0.08] bg-white text-apple-text shadow-sm hover:bg-apple-bg'
+                  : 'bg-apple-blue text-white shadow-sm hover:bg-apple-bluehover'
+              }`}
+            >
+              {user ? (
+                <>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-apple-blue to-[#7b61ff] text-[10px] font-bold text-white">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="max-w-[90px] truncate">{user.name.split(' ')[0]}</span>
+                </>
+              ) : (
+                <>
+                  <User className="h-3.5 w-3.5" />
+                  <span>Sign In</span>
+                </>
+              )}
+            </button>
 
             {/* Mobile Hamburger Button */}
             <button
