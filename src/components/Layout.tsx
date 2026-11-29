@@ -266,6 +266,12 @@ export default function Layout() {
               >
                 YouTube
               </a>
+              <Link to="/privacy" className="transition hover:text-apple-text">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="transition hover:text-apple-text">
+                Terms of Use
+              </Link>
             </div>
           </div>
 

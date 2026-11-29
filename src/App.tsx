@@ -10,6 +10,8 @@ import BlogPostPage from './pages/BlogPost';
 import Trainings from './pages/Trainings';
 import Resume from './pages/Resume';
 import About from './pages/About';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
 
 function NotFound() {
   return (
@@ -40,6 +42,8 @@ export default function App() {
         <Route path="/trainings" element={<Trainings />} />
         <Route path="/resume" element={<Resume />} />
         <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -24,6 +24,7 @@ import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../l
 import { lessonKey, progress, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import VideoPlayer from '../components/VideoPlayer';
+import AdSlot from '../components/AdSlot';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js';
@@ -391,6 +392,9 @@ export default function Course() {
                 </div>
               </div>
             </div>
+
+            {/* Non-intrusive AdSense slot between Step 1 (Video) and Step 2 (Practice IDE) */}
+            <AdSlot format="horizontal" />
 
             {/* STEP 2: Hands-on Practice IDE right inside the lesson */}
             <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">

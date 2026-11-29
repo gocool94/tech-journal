@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ChevronLeft } from 'lucide-react';
 import { posts } from '../lib/blogs';
+import AdSlot from '../components/AdSlot';
 import { Reveal } from '../components/motion';
 
 export default function BlogPostPage() {
@@ -32,6 +33,7 @@ export default function BlogPostPage() {
       <Reveal delay={0.1} className="prose prose-lg mt-10 max-w-none prose-headings:tracking-tight prose-a:text-apple-link prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-apple-bg prose-code:px-1.5 prose-code:py-0.5 prose-pre:bg-apple-bg prose-pre:text-apple-text prose-blockquote:border-apple-blue">
         <ReactMarkdown>{post.body}</ReactMarkdown>
       </Reveal>
+      <AdSlot className="mt-12" />
     </article>
   );
 }

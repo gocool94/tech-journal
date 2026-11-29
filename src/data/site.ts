@@ -21,6 +21,10 @@ export const site = {
   github: '', // e.g. 'https://github.com/yourname'
   instagram: '',
   photo: '', // e.g. '/me.jpg' after putting the image in /public
+
+  // Google AdSense (100% free to join at https://www.google.com/adsense)
+  // Paste your Publisher ID here once approved, e.g. 'ca-pub-1234567890123456'
+  adsenseClientId: '',
 };
 
 export function enquiryLink(subject: string): string {
