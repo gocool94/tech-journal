@@ -7,7 +7,7 @@ export default function Blogs() {
   return (
     <div>
       <PageHeader eyebrow="Blogs" title="Notes worth reading." subtitle="Roadmaps, cheat sheets and interview tips." />
-      <div className="mx-auto max-w-4xl px-6 pb-28">
+      <div className="w-full pb-20">
         {posts.length === 0 && <p className="text-center text-apple-gray">No posts yet.</p>}
         <div className="divide-y divide-apple-line border-y border-apple-line">
           {posts.map((p, i) => (

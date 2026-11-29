@@ -73,7 +73,7 @@ export default function Practice() {
     <div>
       <PageHeader eyebrow="Practice" title="Write code. Run it." subtitle={`Solved ${solved.length} of ${problems.length} - everything runs in your browser.`} />
 
-      <div className="mx-auto grid max-w-[88rem] gap-5 px-6 pb-24 lg:grid-cols-[280px_1fr]">
+      <div className="grid w-full gap-5 pb-20 lg:grid-cols-[290px_1fr]">
         {/* Problem list */}
         <aside className="card h-fit p-2">
           {problems.map((p, i) => (

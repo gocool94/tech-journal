@@ -21,7 +21,7 @@ export default function BlogPostPage() {
   }
 
   return (
-    <article className="mx-auto max-w-3xl px-6 pb-28 pt-16">
+    <article className="w-full pb-20 pt-10">
       <Link to="/blogs" className="link">
         <ChevronLeft className="h-4 w-4" /> All posts
       </Link>

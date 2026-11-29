@@ -10,7 +10,7 @@ export default function Privacy() {
         subtitle={`How ${site.brand} handles browser data, cookies, and third-party advertising.`}
       />
 
-      <Reveal className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-black/[0.07] bg-white p-7 text-sm leading-relaxed text-apple-text shadow-sm sm:p-10">
+      <Reveal className="w-full space-y-6 rounded-3xl border border-black/[0.07] bg-white p-7 text-sm leading-relaxed text-apple-text shadow-sm sm:p-10">
         <p className="text-xs text-apple-gray">Last updated: November 2026</p>
 
         <section className="space-y-2">

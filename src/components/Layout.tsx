@@ -59,7 +59,7 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-white">
       <CommandPalette />
       <AuthModal />
 
@@ -77,7 +77,7 @@ export default function Layout() {
           className="absolute inset-x-0 top-0 h-[2.5px] origin-left bg-gradient-to-r from-apple-blue via-[#7b61ff] to-[#ff375f]"
         />
 
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
           {/* Brand Logo */}
           <Link to="/" className="group flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-apple-text to-[#3a3a3c] text-xs font-bold tracking-tight text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
@@ -255,20 +255,20 @@ export default function Layout() {
         </AnimatePresence>
       </header>
 
-      {/* Main Content Container */}
+      {/* Main Content Container (100% Full Page Width) */}
       <motion.main
         key={pathname}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease }}
-        className="mx-auto w-full max-w-7xl flex-1 px-4 pt-20 pb-16 sm:px-6 lg:px-8"
+        className="w-full flex-1 px-4 pt-20 pb-16 sm:px-8 lg:px-12"
       >
         <Outlet />
       </motion.main>
 
-      {/* Clean Apple-Style Footer */}
-      <footer className="border-t border-black/[0.06] bg-apple-bg/70 text-xs text-apple-gray">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* Clean Apple-Style Footer (100% Full Page Width) */}
+      <footer className="w-full border-t border-black/[0.06] bg-apple-bg/70 text-xs text-apple-gray">
+        <div className="w-full px-4 py-10 sm:px-8 lg:px-12">
           <div className="flex flex-col justify-between gap-6 border-b border-apple-line/70 pb-8 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-apple-text text-xs font-bold text-white">

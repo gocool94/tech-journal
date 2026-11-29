@@ -71,7 +71,7 @@ export default function Resume() {
         </button>
       </div>
 
-      <div className="mx-auto max-w-4xl px-6 pb-28">
+      <div className="w-full pb-20">
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease }}>
             {tab === 'professional' ? (

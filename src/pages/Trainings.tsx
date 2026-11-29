@@ -14,7 +14,7 @@ export default function Trainings() {
   return (
     <div>
       <PageHeader eyebrow="Trainings" title="Learn live. Build for real." subtitle="Small online batches with hands-on projects and career guidance." />
-      <div className="mx-auto grid max-w-5xl gap-5 px-6 pb-28 md:grid-cols-2">
+      <div className="grid w-full gap-6 pb-20 md:grid-cols-2 lg:grid-cols-3">
         {trainings.map((t, i) => (
           <Reveal key={t.id} delay={(i % 2) * 0.1}>
             <motion.div whileHover={{ scale: 1.015 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }} className="card flex h-full flex-col p-8 sm:p-10">

@@ -10,7 +10,7 @@ export default function Terms() {
         subtitle={`Terms governing the use of ${site.brand} courses, roadmaps, and coding tools.`}
       />
 
-      <Reveal className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-black/[0.07] bg-white p-7 text-sm leading-relaxed text-apple-text shadow-sm sm:p-10">
+      <Reveal className="w-full space-y-6 rounded-3xl border border-black/[0.07] bg-white p-7 text-sm leading-relaxed text-apple-text shadow-sm sm:p-10">
         <p className="text-xs text-apple-gray">Last updated: November 2026</p>
 
         <section className="space-y-2">

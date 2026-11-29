@@ -235,7 +235,7 @@ export default function Home() {
       </section>
 
       {/* APPLE-STYLE SCROLL REVEAL STATEMENT */}
-      <section className="mx-auto max-w-4xl py-6">
+      <section className="w-full py-6">
         <ScrollWords
           className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
           text="Most students get stuck because random videos never show how the pieces connect. Here, every technology is a guided course—watch the lesson, study the blueprint, and write real code before moving forward."
@@ -243,7 +243,7 @@ export default function Home() {
       </section>
 
       {/* TECHNOLOGY MARQUEE */}
-      <section className="-mx-4 sm:-mx-6 lg:-mx-8">
+      <section className="-mx-4 sm:-mx-8 lg:-mx-12">
         <Marquee
           items={[
             'Data Engineering',
@@ -279,7 +279,7 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {learnTopics.map((topic, i) => {
             const count = lessonCount(topic);
             const done = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;

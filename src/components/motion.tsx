@@ -270,7 +270,7 @@ export function Marquee({ items: _items }: { items?: string[] }) {
 /** Page heading used across inner pages. */
 export function PageHeader({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) {
   return (
-    <header className="mx-auto max-w-5xl px-6 pb-10 pt-16 text-center sm:pt-24">
+    <header className="w-full pb-10 pt-10 text-center sm:pt-14">
       <motion.p
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}

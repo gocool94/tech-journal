@@ -95,7 +95,7 @@ export default function Learn() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {learnTopics.map((topic, idx) => {
             const total = lessonCount(topic);
             const completed = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;

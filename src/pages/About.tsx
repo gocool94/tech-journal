@@ -17,8 +17,8 @@ export default function About() {
     .join('');
 
   return (
-    <div>
-      <section className="mx-auto max-w-5xl px-6 pb-16 pt-20 text-center sm:pt-28">
+    <div className="w-full">
+      <section className="w-full pb-12 pt-10 text-center sm:pt-14">
         <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="text-lg font-semibold text-apple-blue">
           About
         </motion.p>
@@ -42,8 +42,8 @@ export default function About() {
         </motion.div>
       </div>
 
-      <section className="px-6 py-28">
-        <div className="mx-auto max-w-4xl">
+      <section className="py-16">
+        <div className="w-full">
           <ScrollWords
             className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
             text={`I teach technology the way I wish it had been taught to me - clearly, practically and step by step. ${teaching.summary}`}
@@ -51,8 +51,8 @@ export default function About() {
         </div>
       </section>
 
-      <section className="bg-apple-bg px-6 py-20">
-        <div className="mx-auto grid max-w-5xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="rounded-3xl bg-apple-bg px-6 py-16">
+        <div className="grid w-full gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {teaching.highlights.map((h, i) => (
             <Reveal key={h.label} delay={i * 0.08}>
               <div className="rounded-3xl bg-white p-8 text-center">
