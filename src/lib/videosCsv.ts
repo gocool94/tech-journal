@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { learnTopics as defaultTopics, type LearnTopic, type Lesson } from '../data/learning';
-import bundledCsvText from '../../public/videos.csv?raw';
+import bundledCsvText from '../data/videos.csv?raw';
 
 export interface CsvVideoRow {
   topic_slug: string;
