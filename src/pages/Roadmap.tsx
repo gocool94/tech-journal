@@ -2,17 +2,20 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowDown,
+  ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
-  Circle,
   Clock,
-  GitBranch,
+  Compass,
+  Layers,
   PlayCircle,
+  RotateCcw,
   Search,
+  Sparkles,
 } from 'lucide-react';
 import roadmapsData from '../data/roadmaps.json';
-import { Words, ease } from '../components/motion';
+import { Reveal, Words, ease } from '../components/motion';
 
 export interface RoadmapBranch {
   id: string;
@@ -44,9 +47,9 @@ export interface MasterclassRoadmap {
 }
 
 const masterclassRoadmaps = roadmapsData as MasterclassRoadmap[];
-const ROADMAP_STORAGE_KEY = 'tj:roadmap-done-nodes';
+const ROADMAP_STORAGE_KEY = 'tj:roadmap-done-items-v2';
 
-function loadDoneNodes(): string[] {
+function loadDoneItems(): string[] {
   try {
     return JSON.parse(localStorage.getItem(ROADMAP_STORAGE_KEY) || '[]');
   } catch {
@@ -54,30 +57,57 @@ function loadDoneNodes(): string[] {
   }
 }
 
-const typeBadge: Record<string, { label: string; cls: string; dot: string }> = {
+const typeStyle: Record<
+  string,
+  { label: string; pill: string; accent: string; checkBg: string }
+> = {
   core: {
     label: 'Core Foundation',
-    cls: 'bg-[#e8f1fd] text-apple-blue',
-    dot: 'bg-apple-blue',
+    pill: 'bg-[#e8f1fd] text-apple-blue',
+    accent: 'from-apple-blue to-[#409cff]',
+    checkBg: 'border-apple-blue bg-apple-blue text-white',
   },
   advanced: {
-    label: 'Advanced / Production',
-    cls: 'bg-[#f3e8ff] text-[#7b61ff]',
-    dot: 'bg-[#7b61ff]',
+    label: 'Advanced & Production',
+    pill: 'bg-[#f3e8ff] text-[#7b61ff]',
+    accent: 'from-[#7b61ff] to-[#a78bfa]',
+    checkBg: 'border-[#7b61ff] bg-[#7b61ff] text-white',
   },
   project: {
-    label: 'Milestone / Capstone',
-    cls: 'bg-[#e8f5e9] text-[#248a3d]',
-    dot: 'bg-[#248a3d]',
+    label: 'Capstone & Practice',
+    pill: 'bg-[#e8f5e9] text-[#248a3d]',
+    accent: 'from-[#248a3d] to-[#30d158]',
+    checkBg: 'border-[#248a3d] bg-[#248a3d] text-white',
   },
 };
+
+const topicKey = (branchId: string, topicIdx: number) => `${branchId}::${topicIdx}`;
 
 export default function Roadmap() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [doneNodes, setDoneNodes] = useState<string[]>(loadDoneNodes);
+  const [doneItems, setDoneItems] = useState<string[]>(loadDoneItems);
+
+  const saveDone = (next: string[]) => {
+    setDoneItems(next);
+    localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(next));
+  };
+
+  const toggleTopic = (key: string) => {
+    saveDone(doneItems.includes(key) ? doneItems.filter((k) => k !== key) : [...doneItems, key]);
+  };
+
+  const toggleWholeBranch = (branch: RoadmapBranch) => {
+    const keys = branch.topics.map((_, idx) => topicKey(branch.id, idx));
+    const allChecked = keys.every((k) => doneItems.includes(k));
+    if (allChecked) {
+      saveDone(doneItems.filter((k) => !keys.includes(k)));
+    } else {
+      saveDone(Array.from(new Set([...doneItems, ...keys])));
+    }
+  };
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(masterclassRoadmaps.map((r) => r.category)));
@@ -99,396 +129,510 @@ export default function Roadmap() {
     });
   }, [searchQuery, selectedCategory]);
 
-  const roadmap =
-    masterclassRoadmaps.find((r) => r.id === id) ??
-    filteredRoadmaps[0] ??
-    masterclassRoadmaps[0];
+  const activeRoadmap = id ? masterclassRoadmaps.find((r) => r.id === id) : undefined;
 
-  const toggleNode = (nodeId: string) => {
-    setDoneNodes((prev) => {
-      const next = prev.includes(nodeId) ? prev.filter((x) => x !== nodeId) : [...prev, nodeId];
-      localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
+  const getRoadmapStats = (rm: MasterclassRoadmap) => {
+    const allKeys = rm.phases.flatMap((p) =>
+      p.branches.flatMap((b) => b.topics.map((_, idx) => topicKey(b.id, idx))),
+    );
+    const doneCount = allKeys.filter((k) => doneItems.includes(k)).length;
+    const total = allKeys.length;
+    const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+    return { doneCount, total, pct, allKeys };
   };
 
-  const allBranchIds = roadmap.phases.flatMap((p) => p.branches.map((b) => b.id));
-  const totalSkillsCount = roadmap.phases.reduce(
-    (sum, p) => sum + p.branches.reduce((s, b) => s + b.topics.length, 0),
-    0,
-  );
-  const completedInRoadmap = allBranchIds.filter((bId) => doneNodes.includes(bId)).length;
-  const pct =
-    allBranchIds.length > 0 ? Math.round((completedInRoadmap / allBranchIds.length) * 100) : 0;
+  /* ============================================================================
+     VIEW 1: ROADMAP CATALOG HUB (/roadmap)
+     Clean Apple-style Bento Grid of all Career & Skill Roadmaps
+     ============================================================================ */
+  if (!activeRoadmap) {
+    return (
+      <div className="space-y-12 py-6 sm:py-10">
+        {/* Hero Header */}
+        <section className="relative overflow-hidden rounded-[2.25rem] bg-apple-bg px-6 py-12 text-center sm:px-12 sm:py-16">
+          <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-apple-blue/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -right-20 h-72 w-72 rounded-full bg-[#7b61ff]/10 blur-3xl" />
 
-  return (
-    <div className="space-y-8 py-6 sm:py-10">
-      {/* Top Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-apple-bg p-6 sm:p-9">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-apple-blue/10 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-[#7b61ff]/10 blur-3xl" />
-
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-blue shadow-sm">
-              <GitBranch className="h-3.5 w-3.5" />
-              {masterclassRoadmaps.length} Exclusive IT Career &amp; Technology Roadmaps
+          <div className="relative mx-auto max-w-3xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-apple-blue shadow-sm">
+              <Compass className="h-3.5 w-3.5" />
+              Structured Career &amp; Skill Paths
             </span>
-            <h1 className="mt-4 text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl">
-              <Words text="Interactive IT Masterclass Roadmaps." />
+
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.06] tracking-tight sm:text-6xl">
+              <Words text="Choose your learning roadmap." />
             </h1>
-            <p className="mt-3 text-base text-apple-gray sm:text-lg">
-              Explore {masterclassRoadmaps.length} end-to-end engineering trees—from Data Engineering, Data Analytics, and Generative AI to Cloud, DevOps, Full-Stack, and System Design.
+
+            <p className="mx-auto mt-4 max-w-2xl text-base text-apple-gray sm:text-lg">
+              Clear, step-by-step mastery paths for Data Engineering, Python, Analytics, Generative AI, Cloud, DevOps, and Software Engineering.
             </p>
-          </div>
 
-          {/* Search Input for Roadmaps */}
-          <div className="w-full lg:w-80">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-black/[0.08] bg-white px-4 py-3 shadow-sm focus-within:border-apple-blue">
-              <Search className="h-4 w-4 shrink-0 text-apple-gray" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search ${masterclassRoadmaps.length} IT roadmaps...`}
-                className="w-full bg-transparent text-sm text-apple-text outline-none placeholder:text-apple-gray"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Category Filter Tabs */}
-        <div className="relative mt-6 flex flex-wrap gap-2">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
-            const count =
-              cat === 'All'
-                ? masterclassRoadmaps.length
-                : masterclassRoadmaps.filter((r) => r.category === cat).length;
-            return (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-apple-text text-white shadow-sm'
-                    : 'bg-white/80 text-apple-text hover:bg-white'
-                }`}
-              >
-                {cat} <span className="ml-1 opacity-60">({count})</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Main Split Workspace: Left 30-Roadmap Directory Rail + Right Tree Blueprint */}
-      <div className="grid gap-7 lg:grid-cols-[310px_1fr]">
-        {/* Left Directory Rail */}
-        <aside className="space-y-4">
-          <div className="card p-3.5">
-            <div className="flex items-center justify-between px-3 py-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                IT Roadmaps ({filteredRoadmaps.length})
-              </p>
-              <span className="text-[11px] font-semibold text-apple-blue">{selectedCategory}</span>
+            {/* Centered Spotlight Search */}
+            <div className="mx-auto mt-8 max-w-xl">
+              <div className="flex items-center gap-3 rounded-2xl border border-black/[0.08] bg-white px-5 py-3.5 shadow-sm transition focus-within:border-apple-blue focus-within:shadow-md">
+                <Search className="h-4 w-4 shrink-0 text-apple-gray" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search roadmaps (e.g., Data Engineering, Python, Gen AI, AWS, SQL)..."
+                  className="w-full bg-transparent text-sm text-apple-text outline-none placeholder:text-apple-gray"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="text-xs font-medium text-apple-gray hover:text-apple-text"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="mt-1 max-h-[680px] space-y-1.5 overflow-y-auto pr-1">
-              {filteredRoadmaps.map((item, idx) => {
-                const active = item.id === roadmap.id;
-                const itemBranchIds = item.phases.flatMap((p) => p.branches.map((b) => b.id));
-                const itemDone = itemBranchIds.filter((bId) => doneNodes.includes(bId)).length;
-
+            {/* Category Filter Pills */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              {categories.map((cat) => {
+                const active = selectedCategory === cat;
                 return (
                   <button
-                    key={item.id}
-                    onClick={() => navigate(`/roadmap/${item.id}`)}
-                    className={`group flex w-full items-start justify-between gap-3 rounded-2xl p-3 text-left transition ${
-                      active
-                        ? 'bg-apple-text text-white shadow-md'
-                        : 'bg-white/75 text-apple-text hover:bg-white hover:shadow-sm'
-                    }`}
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className="relative rounded-full px-4 py-2 text-xs font-semibold transition"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                            active
-                              ? 'bg-apple-blue text-white'
-                              : 'bg-apple-bg text-apple-gray'
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <span
-                          className={`truncate text-[10px] font-semibold uppercase tracking-wider ${
-                            active ? 'text-[#2997ff]' : 'text-apple-gray'
-                          }`}
-                        >
-                          {item.category}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm font-semibold leading-snug">{item.title}</p>
-                    </div>
-
-                    {itemDone > 0 && (
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          active ? 'bg-white/20 text-white' : 'bg-[#e8f5e9] text-[#248a3d]'
-                        }`}
-                      >
-                        {itemDone}/{itemBranchIds.length}
-                      </span>
+                    {active && (
+                      <motion.span
+                        layoutId="roadmap-catalog-cat"
+                        className="absolute inset-0 rounded-full bg-apple-text shadow-sm"
+                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                      />
                     )}
+                    <span
+                      className={`relative z-10 ${
+                        active ? 'text-white' : 'text-apple-text hover:text-apple-blue'
+                      }`}
+                    >
+                      {cat}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
-        </aside>
+        </section>
 
-        {/* Right Tree Architecture Blueprint (No vertical line cutting through cards!) */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={roadmap.id}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.35, ease }}
-            className="space-y-8"
-          >
-            {/* Active Roadmap Overview Header Card */}
-            <div className="rounded-3xl border border-black/[0.08] bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-apple-blue/10 px-3.5 py-1 text-xs font-semibold text-apple-blue">
-                    {roadmap.category}
+        {/* Bento Grid of Roadmaps */}
+        <section>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredRoadmaps.map((item, idx) => {
+              const stats = getRoadmapStats(item);
+              return (
+                <Reveal key={item.id} delay={(idx % 3) * 0.05} y={20}>
+                  <motion.div
+                    whileHover={{ y: -5 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                    className="h-full"
+                  >
+                    <Link
+                      to={`/roadmap/${item.id}`}
+                      className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm transition-all hover:border-apple-blue/40 hover:shadow-xl sm:p-7"
+                    >
+                      <div>
+                        {/* Card Top Badges */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-apple-blue/10 px-3 py-1 text-[11px] font-semibold text-apple-blue">
+                            {item.category}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
+                            <Clock className="h-3.5 w-3.5" />
+                            {item.duration}
+                          </span>
+                        </div>
+
+                        {/* Title & Subtitle */}
+                        <h2 className="mt-4 text-xl font-semibold tracking-tight text-apple-text transition-colors group-hover:text-apple-blue sm:text-2xl">
+                          {item.title}
+                        </h2>
+                        <p className="mt-1.5 line-clamp-2 text-sm text-apple-gray">
+                          {item.subtitle}
+                        </p>
+
+                        {/* Compact Phase Milestones Preview */}
+                        <div className="mt-5 space-y-1.5 border-t border-apple-line/60 pt-4">
+                          {item.phases.map((ph, pIndex) => (
+                            <div
+                              key={ph.id}
+                              className="flex items-center gap-2.5 text-xs text-apple-gray"
+                            >
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-apple-bg text-[10px] font-bold text-apple-text">
+                                {pIndex + 1}
+                              </span>
+                              <span className="truncate font-medium text-apple-text">
+                                {ph.title}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Card Footer */}
+                      <div className="mt-6 pt-3">
+                        <div className="mb-2 flex items-center justify-between text-xs">
+                          <span className="text-apple-gray">{stats.total} checkpoints</span>
+                          <span className="font-semibold text-apple-text">{stats.pct}%</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-apple-bg">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-apple-blue to-[#7b61ff] transition-all duration-500"
+                            style={{ width: `${stats.pct}%` }}
+                          />
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between rounded-2xl bg-apple-bg px-4 py-2.5 text-xs font-semibold text-apple-text transition group-hover:bg-apple-blue group-hover:text-white">
+                          <span>Open Interactive Roadmap</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  /* ============================================================================
+     VIEW 2: DEDICATED INTERACTIVE ROADMAP JOURNEY (/roadmap/:id)
+     Clean Left-Timeline Stepper + Interactive Topic Checklists (Zero messy lines)
+     ============================================================================ */
+  const stats = getRoadmapStats(activeRoadmap);
+  const relatedRoadmaps = masterclassRoadmaps.filter(
+    (r) => r.category === activeRoadmap.category && r.id !== activeRoadmap.id,
+  );
+
+  const resetCurrentRoadmap = () => {
+    saveDone(doneItems.filter((k) => !stats.allKeys.includes(k)));
+  };
+
+  return (
+    <div className="space-y-10 py-6 sm:py-10">
+      {/* Top Breadcrumb & Quick Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <button
+          onClick={() => navigate('/roadmap')}
+          className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-4 py-2 text-xs font-semibold text-apple-text shadow-sm transition hover:bg-apple-bg"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          All Roadmaps
+        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {relatedRoadmaps.slice(0, 4).map((rel) => (
+            <Link
+              key={rel.id}
+              to={`/roadmap/${rel.id}`}
+              className="rounded-full bg-apple-bg px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:bg-[#ececf0] hover:text-apple-text"
+            >
+              {rel.title}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Roadmap Hero Banner */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeRoadmap.id}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.35, ease }}
+          className="space-y-10"
+        >
+          <section className="relative overflow-hidden rounded-[2.25rem] bg-[#141417] p-7 text-white shadow-xl sm:p-10">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-apple-blue/25 blur-3xl" />
+            <div className="pointer-events-none absolute bottom-0 left-1/4 h-64 w-64 rounded-full bg-[#7b61ff]/20 blur-3xl" />
+
+            <div className="relative grid items-center gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-8">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#2997ff]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {activeRoadmap.category}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-3 py-1 text-xs font-medium text-apple-text">
-                    <Clock className="h-3.5 w-3.5 text-apple-blue" />
-                    {roadmap.duration}
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
+                    {activeRoadmap.duration}
                   </span>
-                  <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-medium text-apple-gray">
-                    {roadmap.level}
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
+                    {activeRoadmap.level}
                   </span>
                 </div>
 
-                <Link
-                  to={roadmap.courseUrl}
-                  className="btn btn-primary !px-4 !py-2 text-xs"
-                >
-                  <PlayCircle className="h-4 w-4" />
-                  Start Related Video Course
-                </Link>
+                <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
+                  {activeRoadmap.title}
+                </h1>
+                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
+                  {activeRoadmap.subtitle}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Link to={activeRoadmap.courseUrl} className="btn btn-primary !py-2.5 text-xs sm:text-sm">
+                    <PlayCircle className="h-4 w-4" />
+                    Start Video Course &amp; Practice
+                  </Link>
+                  {stats.doneCount > 0 && (
+                    <button
+                      onClick={resetCurrentRoadmap}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2.5 text-xs font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset Checkmarks
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-                {roadmap.title} Roadmap
-              </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-apple-gray sm:text-base">
-                {roadmap.subtitle}
-              </p>
+              {/* Mastery Progress Card */}
+              <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur lg:col-span-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                    Your Progress
+                  </span>
+                  <span className="text-3xl font-bold text-white">{stats.pct}%</span>
+                </div>
 
-              {/* Stats & Progress Bar */}
-              <div className="mt-6 grid gap-4 rounded-2xl bg-apple-bg p-4 sm:grid-cols-3">
-                <div>
-                  <p className="text-xs text-apple-gray">Structure</p>
-                  <p className="mt-0.5 text-sm font-semibold text-apple-text">
-                    {roadmap.phases.length} Phases · {allBranchIds.length} Tree Branches
-                  </p>
+                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#2997ff] via-[#7b61ff] to-[#30d158] transition-all duration-500"
+                    style={{ width: `${stats.pct}%` }}
+                  />
                 </div>
-                <div>
-                  <p className="text-xs text-apple-gray">Checkpoints Covered</p>
-                  <p className="mt-0.5 text-sm font-semibold text-apple-text">
-                    {totalSkillsCount} Practical Topics &amp; Tools
-                  </p>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-apple-gray">Your Mastery</span>
-                    <span className="font-bold text-apple-blue">
-                      {completedInRoadmap}/{allBranchIds.length} ({pct}%)
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-apple-blue to-[#7b61ff] transition-all duration-500"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
+
+                <p className="mt-3 text-xs text-white/70">
+                  <strong className="font-semibold text-white">{stats.doneCount}</strong> of{' '}
+                  <strong className="font-semibold text-white">{stats.total}</strong> skill checkpoints completed. Click any topic below to check it off as you learn.
+                </p>
               </div>
             </div>
 
-            {/* Phase-by-Phase Tree Diagram (Clean connectors ABOVE and BETWEEN phases, never behind cards!) */}
-            <div className="space-y-6">
-              {roadmap.phases.map((phase, phaseIdx) => {
-                const phaseDoneCount = phase.branches.filter((b) => doneNodes.includes(b.id)).length;
-                const allPhaseDone = phaseDoneCount === phase.branches.length;
-                const isThreeCol = phase.branches.length >= 3;
+            {/* Horizontal Phase Milestone Bar */}
+            <div className="relative mt-8 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+              {activeRoadmap.phases.map((ph, idx) => {
+                const phKeys = ph.branches.flatMap((b) =>
+                  b.topics.map((_, tIdx) => topicKey(b.id, tIdx)),
+                );
+                const phDone = phKeys.filter((k) => doneItems.includes(k)).length;
+                const phPct = phKeys.length > 0 ? Math.round((phDone / phKeys.length) * 100) : 0;
 
                 return (
-                  <div key={phase.id}>
-                    {/* Phase Container */}
-                    <div className="rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm sm:p-8">
-                      {/* Phase Root Header */}
-                      <div className="flex flex-col items-center text-center">
-                        <div
-                          className={`inline-flex items-center gap-2.5 rounded-2xl border px-4 py-2 text-xs font-bold uppercase tracking-wider shadow-sm ${
-                            allPhaseDone
-                              ? 'border-[#248a3d]/30 bg-[#e8f5e9] text-[#248a3d]'
-                              : 'border-apple-blue/25 bg-apple-bg text-apple-text'
-                          }`}
-                        >
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-apple-blue text-[11px] text-white">
-                            {phaseIdx + 1}
+                  <a
+                    key={ph.id}
+                    href={`#${ph.id}`}
+                    className="group rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 transition hover:border-white/25 hover:bg-white/[0.08]"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#2997ff]">STEP 0{idx + 1}</span>
+                      <span className="text-white/60">{phPct}%</span>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-semibold text-white group-hover:text-[#2997ff]">
+                      {ph.title}
+                    </p>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Left-Aligned Timeline Journey (No line ever passes behind cards!) */}
+          <section className="relative space-y-12 pl-0 md:pl-12">
+            {/* Clean Left Margin Timeline Track (Strictly on the left margin, outside all cards) */}
+            <div className="pointer-events-none absolute bottom-8 left-4 top-4 hidden w-[2px] bg-gradient-to-b from-apple-blue via-[#7b61ff] to-[#30d158] md:block" />
+
+            {activeRoadmap.phases.map((phase, phaseIdx) => {
+              const phaseTopicKeys = phase.branches.flatMap((b) =>
+                b.topics.map((_, tIdx) => topicKey(b.id, tIdx)),
+              );
+              const phaseDoneCount = phaseTopicKeys.filter((k) => doneItems.includes(k)).length;
+              const isPhaseComplete =
+                phaseTopicKeys.length > 0 && phaseDoneCount === phaseTopicKeys.length;
+
+              return (
+                <div key={phase.id} id={phase.id} className="relative scroll-mt-24">
+                  {/* Left Timeline Milestone Circle (Strictly in the left gutter) */}
+                  <div
+                    className={` absolute -left-12 top-1 hidden h-9 w-9 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition md:flex ${
+                      isPhaseComplete
+                        ? 'border-[#248a3d] bg-[#248a3d] text-white'
+                        : 'border-apple-blue bg-white text-apple-blue'
+                    }`}
+                  >
+                    {isPhaseComplete ? <Check className="h-4 w-4" /> : `0${phaseIdx + 1}`}
+                  </div>
+
+                  {/* Phase Section Card */}
+                  <div className="rounded-[2rem] border border-black/[0.07] bg-apple-bg/50 p-6 sm:p-8">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-apple-line/70 pb-5">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <span className="rounded-full bg-apple-blue px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                            {phase.step}
                           </span>
-                          <span>
-                            {phase.step} · {phase.title}
-                          </span>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-apple-gray">
-                            {phaseDoneCount}/{phase.branches.length}
+                          <span className="text-xs font-medium text-apple-gray">
+                            {phaseDoneCount} of {phaseTopicKeys.length} topics completed
                           </span>
                         </div>
-                        <p className="mt-2 text-xs text-apple-gray sm:text-sm">{phase.subtitle}</p>
+                        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-apple-text sm:text-3xl">
+                          {phase.title}
+                        </h2>
+                        <p className="mt-1 text-sm text-apple-gray">{phase.subtitle}</p>
                       </div>
 
-                      {/* Clean Tree Manifold Connector (Sits strictly in the gap between the Phase Root and the Branch Cards!) */}
-                      <div className="pointer-events-none mx-auto hidden h-9 max-w-4xl md:block">
-                        {isThreeCol ? (
-                          <svg viewBox="0 0 900 36" className="h-full w-full" fill="none">
-                            {/* Stem down from phase root */}
-                            <path d="M450 0 V18" stroke="#0071e3" strokeWidth="2" />
-                            {/* Horizontal distribution bar */}
-                            <path d="M150 18 H750" stroke="#0071e3" strokeWidth="2" />
-                            {/* Three vertical drops to left, center, and right branch cards */}
-                            <path d="M150 18 V34" stroke="#0071e3" strokeWidth="2" />
-                            <path d="M450 18 V34" stroke="#0071e3" strokeWidth="2" />
-                            <path d="M750 18 V34" stroke="#0071e3" strokeWidth="2" />
-                            <circle cx="150" cy="34" r="3" fill="#0071e3" />
-                            <circle cx="450" cy="34" r="3" fill="#0071e3" />
-                            <circle cx="750" cy="34" r="3" fill="#0071e3" />
-                          </svg>
-                        ) : (
-                          <svg viewBox="0 0 900 36" className="h-full w-full" fill="none">
-                            {/* Stem down from phase root */}
-                            <path d="M450 0 V18" stroke="#0071e3" strokeWidth="2" />
-                            {/* Horizontal distribution bar to 2 branch cards */}
-                            <path d="M225 18 H675" stroke="#0071e3" strokeWidth="2" />
-                            <path d="M225 18 V34" stroke="#0071e3" strokeWidth="2" />
-                            <path d="M675 18 V34" stroke="#0071e3" strokeWidth="2" />
-                            <circle cx="225" cy="34" r="3" fill="#0071e3" />
-                            <circle cx="675" cy="34" r="3" fill="#0071e3" />
-                          </svg>
-                        )}
-                      </div>
+                      {isPhaseComplete && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f5e9] px-3.5 py-1.5 text-xs font-semibold text-[#248a3d]">
+                          <CheckCircle2 className="h-4 w-4" />
+                          Stage Mastered
+                        </span>
+                      )}
+                    </div>
 
-                      {/* Branch Cards Grid */}
-                      <div
-                        className={`mt-5 grid gap-5 md:mt-0 ${
-                          isThreeCol ? 'md:grid-cols-3' : 'md:grid-cols-2'
-                        }`}
-                      >
-                        {phase.branches.map((branch) => {
-                          const isDone = doneNodes.includes(branch.id);
-                          const badge = typeBadge[branch.type || 'core'] ?? typeBadge.core;
+                    {/* Skill Module Cards Grid */}
+                    <div
+                      className={`mt-6 grid gap-5 ${
+                        phase.branches.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+                      }`}
+                    >
+                      {phase.branches.map((branch) => {
+                        const style = typeStyle[branch.type || 'core'] ?? typeStyle.core;
+                        const branchKeys = branch.topics.map((_, idx) => topicKey(branch.id, idx));
+                        const branchDone = branchKeys.filter((k) => doneItems.includes(k)).length;
+                        const branchAllDone =
+                          branchKeys.length > 0 && branchDone === branchKeys.length;
 
-                          return (
-                            <motion.div
-                              key={branch.id}
-                              whileHover={{ y: -3 }}
-                              transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-                              className={`flex flex-col justify-between rounded-2xl border p-5 transition-all ${
-                                isDone
-                                  ? 'border-[#248a3d]/40 bg-[#f6fbf7]'
-                                  : 'border-black/[0.08] bg-apple-bg/50 hover:border-apple-blue/40 hover:bg-white hover:shadow-md'
-                              }`}
-                            >
-                              <div>
-                                {/* Branch Top Row */}
+                        return (
+                          <div
+                            key={branch.id}
+                            className={`flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-sm transition-all hover:shadow-md ${
+                              branchAllDone ? 'border-[#248a3d]/40' : 'border-black/[0.07]'
+                            }`}
+                          >
+                            <div>
+                              {/* Top Accent Bar */}
+                              <div className={`h-1.5 w-full bg-gradient-to-r ${style.accent}`} />
+
+                              <div className="p-6">
+                                {/* Module Header */}
                                 <div className="flex items-center justify-between gap-2">
                                   <span
-                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}
+                                    className={`rounded-full px-3 py-0.5 text-[11px] font-semibold ${style.pill}`}
                                   >
-                                    {badge.label}
+                                    {style.label}
                                   </span>
                                   <button
                                     type="button"
-                                    onClick={() => toggleNode(branch.id)}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray transition hover:text-[#248a3d]"
+                                    onClick={() => toggleWholeBranch(branch)}
+                                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                                      branchAllDone
+                                        ? 'bg-[#e8f5e9] text-[#248a3d]'
+                                        : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                                    }`}
                                   >
-                                    {isDone ? (
-                                      <CheckCircle2 className="h-4 w-4 text-[#248a3d]" />
-                                    ) : (
-                                      <Circle className="h-4 w-4" />
-                                    )}
-                                    <span>{isDone ? 'Done' : 'Check'}</span>
+                                    {branchAllDone ? '✓ Completed' : 'Check all'}
                                   </button>
                                 </div>
 
-                                <h3 className="mt-3 text-base font-semibold text-apple-text">
+                                <h3 className="mt-3 text-lg font-semibold text-apple-text">
                                   {branch.title}
                                 </h3>
                                 <p className="mt-1 text-xs leading-relaxed text-apple-gray">
                                   {branch.description}
                                 </p>
 
-                                {/* Sub-skill Leaf Nodes with Clean Left Tree Connector */}
-                                <ul className="mt-4 space-y-2 border-l-2 border-apple-blue/25 pl-3">
-                                  {branch.topics.map((topic) => (
-                                    <li
-                                      key={topic}
-                                      className="relative flex items-start gap-2 text-xs font-medium text-apple-text"
-                                    >
-                                      <span
-                                        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${badge.dot}`}
-                                      />
-                                      <span>{topic}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-
-                              {branch.lessonUrl && (
-                                <div className="mt-5 border-t border-black/[0.06] pt-3">
-                                  <Link
-                                    to={branch.lessonUrl}
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-apple-blue hover:underline"
-                                  >
-                                    <PlayCircle className="h-3.5 w-3.5" />
-                                    <span>Open Lessons &amp; Practice</span>
-                                    <ArrowRight className="h-3 w-3" />
-                                  </Link>
+                                {/* Interactive Clickable Topic Checklists */}
+                                <div className="mt-5 space-y-2">
+                                  {branch.topics.map((topic, tIdx) => {
+                                    const k = topicKey(branch.id, tIdx);
+                                    const checked = doneItems.includes(k);
+                                    return (
+                                      <button
+                                        key={k}
+                                        type="button"
+                                        onClick={() => toggleTopic(k)}
+                                        className={`flex w-full items-start gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-xs transition ${
+                                          checked
+                                            ? 'border-[#248a3d]/30 bg-[#f6fbf7] text-apple-text'
+                                            : 'border-black/[0.06] bg-apple-bg/50 text-apple-text hover:border-apple-blue/30 hover:bg-apple-bg'
+                                        }`}
+                                      >
+                                        <span
+                                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition ${
+                                            checked
+                                              ? 'border-[#248a3d] bg-[#248a3d] text-white'
+                                              : 'border-black/20 bg-white'
+                                          }`}
+                                        >
+                                          {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                                        </span>
+                                        <span
+                                          className={`flex-1 font-medium leading-snug ${
+                                            checked ? 'line-through opacity-70' : ''
+                                          }`}
+                                        >
+                                          {topic}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
                                 </div>
-                              )}
-                            </motion.div>
-                          );
-                        })}
-                      </div>
-                    </div>
+                              </div>
+                            </div>
 
-                    {/* Clean Inter-Phase Connector Pill (Strictly between phases, never behind cards!) */}
-                    {phaseIdx < roadmap.phases.length - 1 && (
-                      <div className="flex flex-col items-center py-2">
-                        <div className="h-4 w-[2px] bg-apple-blue/35" />
-                        <div className="inline-flex items-center gap-1.5 rounded-full border border-apple-blue/25 bg-apple-bg px-3.5 py-1 text-[11px] font-semibold text-apple-blue">
-                          <ArrowDown className="h-3 w-3" />
-                          <span>
-                            Next: {roadmap.phases[phaseIdx + 1].step} ·{' '}
-                            {roadmap.phases[phaseIdx + 1].title}
-                          </span>
-                        </div>
-                        <div className="h-4 w-[2px] bg-apple-blue/35" />
-                      </div>
-                    )}
+                            {/* Card Footer */}
+                            <div className="flex items-center justify-between border-t border-black/[0.06] bg-apple-bg/40 px-6 py-3.5">
+                              <span className="text-[11px] font-medium text-apple-gray">
+                                {branchDone}/{branchKeys.length} topics
+                              </span>
+                              {branch.lessonUrl && (
+                                <Link
+                                  to={branch.lessonUrl}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-apple-blue hover:underline"
+                                >
+                                  <PlayCircle className="h-3.5 w-3.5" />
+                                  <span>Watch &amp; Practice</span>
+                                  <ArrowRight className="h-3 w-3" />
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                );
-              })}
+                </div>
+              );
+            })}
+          </section>
+
+          {/* Bottom Explore More Roadmaps */}
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-6 py-5">
+            <div className="flex items-center gap-3">
+              <Layers className="h-5 w-5 text-apple-blue" />
+              <span className="text-sm font-semibold text-apple-text">
+                Want to explore another career track?
+              </span>
             </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/roadmap" className="btn btn-dark !px-5 !py-2.5 text-xs">
+                Browse All Roadmaps
+              </Link>
+              <Link to={activeRoadmap.courseUrl} className="btn btn-primary !px-5 !py-2.5 text-xs">
+                Go to Video Lessons <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </section>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
