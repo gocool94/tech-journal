@@ -5,6 +5,7 @@ import { CornerDownLeft, Search } from 'lucide-react';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { useCourses } from '../lib/videosCsv';
+import roadmapsData from '../data/roadmaps.json';
 import { ease } from './motion';
 
 interface Item {
@@ -60,6 +61,11 @@ export default function CommandPalette() {
 
   const all = useMemo<Item[]>(
     () => [
+      ...roadmapsData.map((r) => ({
+        title: `${r.title} Roadmap (${r.category})`,
+        group: 'Roadmap',
+        to: `/roadmap/${r.id}`,
+      })),
       ...learnTopics.map((t) => ({ title: t.title, group: 'Course', to: `/learn/${t.slug}` })),
       ...learnTopics.flatMap((t) =>
         t.lessons.map((l) => ({
