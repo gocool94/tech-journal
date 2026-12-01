@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { site } from '../data/site';
 import { lessonCount } from '../data/learning';
-import { CATEGORIES, problems } from '../data/problems';
+import { CATEGORIES, problems, sqlProblems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { lessonKey, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
@@ -48,7 +48,7 @@ export default function Home() {
   useSeo({
     title: 'Tech Journal — Learn Data Engineering, Python & SQL',
     description:
-      'Structured YouTube video tracks, 40 interactive IT roadmaps, 15 engineering guides, and a 306-problem LeetCode-style Python coding arena.',
+      'Structured YouTube video tracks, 40 interactive IT roadmaps, 15 engineering guides, and a 606-problem Python & DuckDB SQL coding arena.',
     path: '/',
     jsonLd: {
       '@type': 'WebSite',
@@ -404,7 +404,7 @@ export default function Home() {
                 to="/practice?track=sql"
                 className="rounded-full bg-[#e6f7f5] px-3 py-1 text-xs font-bold text-[#008c7a] shadow-sm transition hover:bg-[#008c7a] hover:text-white"
               >
-                SQL Arena · DuckDB (75)
+                SQL Arena · DuckDB ({sqlProblems.length})
               </Link>
               {CATEGORIES.slice(0, 5).map((cat) => (
                 <Link

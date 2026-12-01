@@ -6,10 +6,32 @@ export interface SqlTable {
 
 export interface SqlTestCase {
   name: string;
-  setupSql: string;
+  setupSql?: string;
   tables: SqlTable[];
   expectedColumns: string[];
   expectedRows: unknown[][];
+}
+
+function sqlLiteral(v: unknown): string {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
+  return `'${String(v).replace(/'/g, "''")}'`;
+}
+
+export function buildSetupSql(tables: SqlTable[]): string {
+  return tables
+    .map((t) => {
+      const colsDef = t.columns.map((c) => `"${c.name}" ${c.type}`).join(', ');
+      const create = `CREATE TABLE "${t.name}" (${colsDef});`;
+      if (!t.rows || t.rows.length === 0) return create;
+      const colNames = t.columns.map((c) => `"${c.name}"`).join(', ');
+      const values = t.rows
+        .map((row) => `(${row.map((cell) => sqlLiteral(cell)).join(', ')})`)
+        .join(', ');
+      return `${create}\nINSERT INTO "${t.name}" (${colNames}) VALUES ${values};`;
+    })
+    .join('\n');
 }
 
 export interface SqlTestResult {
@@ -169,7 +191,8 @@ export async function runSqlProblem(
           }
         }
 
-        for (const stmt of tc.setupSql.split(/;\s*\n/).filter((s) => s.trim())) {
+        const setupSql = tc.setupSql ?? buildSetupSql(tc.tables);
+        for (const stmt of setupSql.split(/;\s*\n/).filter((s) => s.trim())) {
           await conn.query(stmt);
         }
 

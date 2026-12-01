@@ -182,7 +182,7 @@ export default function Course() {
               to="/practice?track=sql"
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#008c7a] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#007364]"
             >
-              SQL Arena · 75 DuckDB Problems <ArrowRight className="h-3.5 w-3.5" />
+              SQL Arena · 300 DuckDB Problems <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           )}
           <span className="text-xs font-semibold text-apple-gray">

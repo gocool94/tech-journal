@@ -22,12 +22,14 @@ export const PYTHON_CATEGORIES = [
 ] as const;
 
 export const SQL_CATEGORIES = [
+  'SQL Basics & Filtering',
   'SQL Joins & Filtering',
   'Aggregations & Group By',
   'Window Functions',
   'CTEs & Subqueries',
   'Data Cleaning & ETL SQL',
   'Sessionization & Gaps',
+  'Advanced Analytics & Warehousing',
 ] as const;
 
 export const CATEGORIES = [...PYTHON_CATEGORIES, ...SQL_CATEGORIES] as const;
@@ -267,7 +269,7 @@ const generatedSql: Omit<Problem, 'number'>[] = (rawSqlProblems as RawSqlProblem
   orderMatters: p.orderMatters,
   hint: p.hint,
   starterSql: p.starterSql,
-  tables: p.tables,
+  tables: p.tables ?? p.tests[0]?.tables ?? [],
   sqlTests: p.tests,
 }));
 

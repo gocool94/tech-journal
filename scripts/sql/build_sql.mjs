@@ -22,12 +22,14 @@ const ROOT = path.resolve(HERE, '..', '..');
 const OUT = path.join(ROOT, 'src', 'data', 'sqlProblems.json');
 
 export const SQL_CATEGORIES = [
+  'SQL Basics & Filtering',
   'SQL Joins & Filtering',
   'Aggregations & Group By',
   'Window Functions',
   'CTEs & Subqueries',
   'Data Cleaning & ETL SQL',
   'Sessionization & Gaps',
+  'Advanced Analytics & Warehousing',
 ];
 
 const DIFFS = new Set(['Easy', 'Medium', 'Hard']);
@@ -163,7 +165,6 @@ async function main() {
           }
           tests.push({
             name: ds.name || `Dataset ${i + 1}`,
-            setupSql,
             tables: ds.tables,
             expectedColumns: result.columns,
             expectedRows: result.rows,
@@ -185,7 +186,6 @@ async function main() {
           orderMatters: p.orderMatters !== false,
           hint: p.hint || '',
           starterSql,
-          tables: previewTables,
           tests,
         });
       } catch (err) {

@@ -360,9 +360,9 @@ function ProblemCatalog() {
             </span>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Analytical SQL (75 Problems)</h2>
+          <h2 className="mt-4 text-xl font-semibold">Analytical SQL ({sqlProblems.length} Problems)</h2>
           <p className="mt-1 text-xs text-white/85">
-            Real CTEs, Window Functions, Joins, ETL Cleaning &amp; Sessionization inside DuckDB.
+            Basic SELECT to Window Functions, CTEs, ETL Cleaning, Sessionization &amp; Analytics in DuckDB.
           </p>
         </button>
 
@@ -1725,10 +1725,10 @@ export default function Practice() {
   useSeo({
     title: activeProblem
       ? `#${activeProblem.number} ${activeProblem.title} (${activeProblem.kind === 'sql' ? 'DuckDB SQL' : activeProblem.difficulty})`
-      : 'Practice Arena — 306 Python & 75 DuckDB SQL Problems',
+      : `Practice Arena — ${pythonProblems.length} Python & ${sqlProblems.length} DuckDB SQL Problems`,
     description: activeProblem
       ? activeProblem.description.slice(0, 155)
-      : 'Solve 306 Python challenges and 75 analytical DuckDB-Wasm SQL queries directly in your browser.',
+      : `Solve ${pythonProblems.length} Python challenges and ${sqlProblems.length} basic-to-advanced analytical DuckDB-Wasm SQL queries directly in your browser.`,
     path: activeProblem ? `/practice/${activeProblem.id}` : '/practice',
   });
   return id ? <ProblemWorkspace problemId={id} /> : <ProblemCatalog />;
