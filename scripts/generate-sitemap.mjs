@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SITE = 'https://techjournal.in';
+const ROOT = process.cwd();
+const PUBLIC_DIR = path.join(ROOT, 'public');
+
+const urls = new Set([
+  '/',
+  '/learn',
+  '/roadmap',
+  '/practice',
+  '/blogs',
+  '/trainings',
+  '/about',
+  '/my-learning',
+  '/privacy',
+  '/terms',
+]);
+
+// 1. Course slugs
+const learningSrc = fs.readFileSync(path.join(ROOT, 'src/data/learning.ts'), 'utf8');
+for (const m of learningSrc.matchAll(/slug:\s*'([^']+)'/g)) {
+  urls.add(`/learn/${m[1]}`);
+}
+
+// 2. Roadmaps
+const roadmaps = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/roadmaps.json'), 'utf8'));
+for (const r of roadmaps) {
+  if (r?.id) urls.add(`/roadmap/${r.id}`);
+}
+
+// 3. Classic + 300 Python Problems
+for (const id of ['two-sum', 'reverse-string', 'fizzbuzz', 'valid-palindrome', 'remove-duplicates', 'max-subarray']) {
+  urls.add(`/practice/${id}`);
+}
+const problems = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/pythonProblems.json'), 'utf8'));
+for (const p of problems) {
+  if (p?.id) urls.add(`/practice/${p.id}`);
+}
+
+// 4. Blogs
+const blogDir = path.join(ROOT, 'src/content/blogs');
+if (fs.existsSync(blogDir)) {
+  for (const file of fs.readdirSync(blogDir)) {
+    if (file.endsWith('.md')) {
+      urls.add(`/blogs/${file.replace(/\.md$/, '')}`);
+    }
+  }
+}
+
+const today = new Date().toISOString().slice(0, 10);
+const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${Array.from(urls)
+  .map((u) => {
+    const prio = u === '/' ? '1.0' : u.split('/').length === 2 ? '0.9' : '0.7';
+    return `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod><priority>${prio}</priority></url>`;
+  })
+  .join('\n')}
+</urlset>
+`;
+
+const robots = `User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: ${SITE}/sitemap.xml
+`;
+
+fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), xml, 'utf8');
+fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), robots, 'utf8');
+console.log(`Generated sitemap.xml (${urls.size} URLs) and robots.txt`);

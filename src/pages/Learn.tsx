@@ -13,6 +13,7 @@ import {
 import { lessonCount } from '../data/learning';
 import { lessonKey, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
+import { useSeo } from '../lib/seo';
 import { Reveal, Words, ease } from '../components/motion';
 
 const levelStyle = {
@@ -40,6 +41,11 @@ const flowSteps = [
 ];
 
 export default function Learn() {
+  useSeo({
+    title: 'Structured Courses — Python, SQL, PySpark & Data Engineering',
+    description: 'Sequential Lesson 1 → Lesson 2 courses pairing YouTube tutorials, structured notes, and in-browser code practice.',
+    path: '/learn',
+  });
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
 

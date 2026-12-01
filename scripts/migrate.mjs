@@ -98,6 +98,29 @@ async function run() {
       activity_date TEXT NOT NULL,
       PRIMARY KEY (user_id, activity_date)
     );
+
+    CREATE TABLE IF NOT EXISTS problem_attempts (
+      id BIGSERIAL PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      problem_id TEXT NOT NULL,
+      passed BOOLEAN NOT NULL DEFAULT FALSE,
+      attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_problem_attempts_pid
+      ON problem_attempts (problem_id, passed);
+
+    CREATE TABLE IF NOT EXISTS cohort_leads (
+      id BIGSERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      whatsapp TEXT,
+      training_id TEXT NOT NULL,
+      training_title TEXT NOT NULL,
+      experience TEXT,
+      notes TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
   `);
 
   console.log('All Neon Postgres migrations completed successfully!');

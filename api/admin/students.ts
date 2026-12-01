@@ -22,7 +22,35 @@ export async function GET(request: Request): Promise<Response> {
     await ensureLearningTables();
     const sql = getSql();
 
-    const rows = await sql`
+    const format = url.searchParams.get('format');
+    const type = url.searchParams.get('type');
+
+    if (type === 'leads') {
+      const leads = await sql`
+        SELECT id, name, email, COALESCE(whatsapp, '') AS whatsapp,
+               training_id, training_title, COALESCE(experience, '') AS experience,
+               COALESCE(notes, '') AS notes, created_at
+        FROM cohort_leads
+        ORDER BY created_at DESC
+      `;
+      if (format === 'json') {
+        return Response.json({ count: leads.length, leads });
+      }
+      const headers = ['name', 'email', 'whatsapp', 'training_id', 'training_title', 'experience', 'notes', 'created_at'];
+      const lines = [
+        headers.join(','),
+        ...leads.map((r) => headers.map((h) => csvEscape(r[h])).join(',')),
+      ];
+      return new Response(lines.join('\n'), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="techjournal-cohort-leads.csv"',
+        },
+      });
+    }
+
+    const students = await sql`
       SELECT
         u.id,
         u.name,
@@ -40,9 +68,74 @@ export async function GET(request: Request): Promise<Response> {
       ORDER BY u."createdAt" DESC
     `;
 
-    const format = url.searchParams.get('format');
+    if (format === 'dashboard') {
+      const [lessonStats, problemStats, leads, summaryRows, activeRows] = await Promise.all([
+        sql`
+          SELECT
+            course_slug,
+            course_title,
+            lesson_id,
+            lesson_number,
+            lesson_title,
+            COUNT(DISTINCT user_id)::int AS started_users,
+            COUNT(DISTINCT CASE WHEN completed THEN user_id END)::int AS completed_users,
+            SUM(watch_count)::int AS total_views
+          FROM watch_history
+          GROUP BY course_slug, course_title, lesson_id, lesson_number, lesson_title
+          ORDER BY course_slug ASC, lesson_number ASC
+        `,
+        sql`
+          SELECT
+            pa.problem_id,
+            COUNT(*)::int AS total_attempts,
+            COUNT(CASE WHEN NOT pa.passed THEN 1 END)::int AS failed_attempts,
+            COUNT(CASE WHEN pa.passed THEN 1 END)::int AS passed_attempts,
+            COUNT(DISTINCT pa.user_id)::int AS unique_users
+          FROM problem_attempts pa
+          GROUP BY pa.problem_id
+          ORDER BY failed_attempts DESC, total_attempts DESC
+          LIMIT 30
+        `,
+        sql`
+          SELECT id, name, email, COALESCE(whatsapp, '') AS whatsapp,
+                 training_id, training_title, COALESCE(experience, '') AS experience,
+                 COALESCE(notes, '') AS notes, created_at
+          FROM cohort_leads
+          ORDER BY created_at DESC
+          LIMIT 200
+        `,
+        sql`
+          SELECT
+            (SELECT COUNT(*)::int FROM "user") AS total_students,
+            (SELECT COUNT(*)::int FROM cohort_leads) AS total_leads,
+            (SELECT COALESCE(SUM(watch_count), 0)::int FROM watch_history) AS total_views,
+            (SELECT COUNT(*)::int FROM watch_history WHERE completed = TRUE) AS total_completions,
+            (SELECT COUNT(*)::int FROM solved_problems) AS total_solved,
+            (SELECT COUNT(*)::int FROM roadmap_progress) AS total_roadmap_nodes
+        `,
+        sql`
+          SELECT COUNT(DISTINCT user_id)::int AS active_7d
+          FROM activity_days
+          WHERE activity_date >= TO_CHAR(NOW() - INTERVAL '7 days', 'YYYY-MM-DD')
+        `,
+      ]);
+
+      const summary = {
+        ...(summaryRows[0] ?? {}),
+        active_7d: activeRows[0]?.active_7d ?? 0,
+      };
+
+      return Response.json({
+        summary,
+        lessonStats,
+        problemStats,
+        leads,
+        students,
+      });
+    }
+
     if (format === 'json') {
-      return Response.json({ count: rows.length, students: rows });
+      return Response.json({ count: students.length, students });
     }
 
     const headers = [
@@ -57,7 +150,7 @@ export async function GET(request: Request): Promise<Response> {
     ];
     const lines = [
       headers.join(','),
-      ...rows.map((r) => headers.map((h) => csvEscape(r[h])).join(',')),
+      ...students.map((r) => headers.map((h) => csvEscape(r[h])).join(',')),
     ];
 
     return new Response(lines.join('\n'), {

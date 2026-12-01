@@ -23,6 +23,7 @@ import {
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
 import { lessonKey, progress, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
+import { useSeo } from '../lib/seo';
 import VideoPlayer from '../components/VideoPlayer';
 import AdSlot from '../components/AdSlot';
 import { ease } from '../components/motion';
@@ -47,6 +48,17 @@ export default function Course() {
     lessonId ? topic.lessons.findIndex((l) => l.id === lessonId) : 0,
   );
   const lesson = topic.lessons[lessonIndex] ?? topic.lessons[0];
+  useSeo({
+    title: `${lesson.title} — ${topic.title}`,
+    description: lesson.summary,
+    path: `/learn/${topic.slug}/${lesson.id}`,
+    jsonLd: {
+      '@type': 'Course',
+      name: topic.title,
+      description: topic.blurb,
+      provider: { '@type': 'Organization', name: 'Tech Journal', url: 'https://techjournal.in' },
+    },
+  });
   const nextLesson = topic.lessons[lessonIndex + 1];
   const prevLesson = topic.lessons[lessonIndex - 1];
 

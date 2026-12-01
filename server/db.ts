@@ -87,6 +87,35 @@ export function ensureLearningTables(): Promise<void> {
           PRIMARY KEY (user_id, activity_date)
         )
       `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS problem_attempts (
+          id BIGSERIAL PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          problem_id TEXT NOT NULL,
+          passed BOOLEAN NOT NULL DEFAULT FALSE,
+          attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_problem_attempts_pid
+        ON problem_attempts (problem_id, passed)
+      `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS cohort_leads (
+          id BIGSERIAL PRIMARY KEY,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          whatsapp TEXT,
+          training_id TEXT NOT NULL,
+          training_title TEXT NOT NULL,
+          experience TEXT,
+          notes TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((err) => {
       _tablesReady = null;
       throw err;

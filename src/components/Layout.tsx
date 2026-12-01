@@ -299,6 +299,9 @@ export default function Layout() {
               <Link to="/terms" className="transition hover:text-apple-text">
                 Terms of Use
               </Link>
+              <Link to="/admin" className="transition hover:text-apple-text">
+                Instructor
+              </Link>
             </div>
           </div>
 

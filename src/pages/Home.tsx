@@ -23,6 +23,7 @@ import { CATEGORIES, problems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { lessonKey, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
+import { useSeo } from '../lib/seo';
 import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
 
 const levelStyle = {
@@ -44,6 +45,18 @@ const codeLines = [
 ];
 
 export default function Home() {
+  useSeo({
+    title: 'Tech Journal — Learn Data Engineering, Python & SQL',
+    description:
+      'Structured YouTube video tracks, 40 interactive IT roadmaps, 15 engineering guides, and a 306-problem LeetCode-style Python coding arena.',
+    path: '/',
+    jsonLd: {
+      '@type': 'WebSite',
+      name: 'Tech Journal',
+      url: 'https://techjournal.in',
+      publisher: { '@type': 'Person', name: 'Gokul K', url: 'https://www.linkedin.com/in/gokul-k/' },
+    },
+  });
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
   const days = streak(p.days);

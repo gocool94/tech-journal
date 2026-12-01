@@ -33,6 +33,7 @@ import {
 import { CATEGORIES, problems, type Category, type Difficulty, type Problem } from '../data/problems';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
 import { progress, streak, useProgress } from '../lib/progress';
+import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js';
@@ -670,10 +671,22 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     setOutput(out);
     setRunning(false);
     setActiveCaseIdx(0);
-    if (isSubmit && !out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
-      progress.markSolved(problem.id);
+    if (isSubmit && !out.fatal) {
+      const passedAll = out.results.length > 0 && out.results.every((r) => r.pass);
+      progress.recordAttempt(problem.id, passedAll);
     }
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !running) {
+        e.preventDefault();
+        void executeCode(e.shiftKey);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const reset = () => {
     localStorage.removeItem(draftKey);
@@ -1273,5 +1286,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
 export default function Practice() {
   const { id } = useParams();
+  const activeProblem = id ? problems.find((p) => p.id === id) : undefined;
+  useSeo({
+    title: activeProblem
+      ? `#${activeProblem.number} ${activeProblem.title} (${activeProblem.difficulty})`
+      : 'Practice Arena — 306 Python Coding Problems',
+    description: activeProblem
+      ? activeProblem.description.slice(0, 155)
+      : 'Solve 306 classified Python and Data Engineering coding challenges in an in-browser LeetCode-style workspace.',
+    path: activeProblem ? `/practice/${activeProblem.id}` : '/practice',
+  });
   return id ? <ProblemWorkspace problemId={id} /> : <ProblemCatalog />;
 }

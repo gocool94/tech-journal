@@ -353,6 +353,15 @@ export const progress = {
     void postBackendAction({ action: 'mark_solved', problemId: id });
   },
 
+  recordAttempt(id: string, passed: boolean) {
+    if (passed && !state.solved.includes(id)) {
+      set(withToday({ ...state, solved: [...state.solved, id] }));
+    } else if (!passed) {
+      set(withToday(state));
+    }
+    void postBackendAction({ action: 'record_attempt', problemId: id, passed });
+  },
+
   updateRoadmapNodes(add: string[], remove: string[]) {
     const removeSet = new Set(remove);
     const nextNodes = Array.from(

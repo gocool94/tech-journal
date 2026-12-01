@@ -21,9 +21,21 @@ import {
   summary,
   topicsTaught,
 } from '../data/about';
+import { useSeo } from '../lib/seo';
 import { Reveal, ScrollWords, Words, ease } from '../components/motion';
 
 export default function About() {
+  useSeo({
+    title: 'About Gokul K — Data Engineer & Tech Educator',
+    description: 'Learn about Gokul K (kipi.ai, formerly Amazon), certifications, awards, and the Tech Journal learning mission.',
+    path: '/about',
+    jsonLd: {
+      '@type': 'Person',
+      name: 'Gokul K',
+      url: 'https://techjournal.in/about',
+      sameAs: ['https://www.linkedin.com/in/gokul-k/', 'https://www.youtube.com/@TechJournalTamil'],
+    },
+  });
   return (
     <div className="w-full">
       {/* Hero */}

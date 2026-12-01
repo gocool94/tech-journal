@@ -221,6 +221,29 @@ export async function POST(request: Request): Promise<Response> {
         VALUES (${userId}, ${today})
         ON CONFLICT DO NOTHING
       `;
+    } else if (action === 'record_attempt') {
+      const problemId = String(body.problemId || '');
+      const passed = Boolean(body.passed);
+      if (!problemId) {
+        return Response.json({ error: 'Missing problemId' }, { status: 400 });
+      }
+
+      await sql`
+        INSERT INTO problem_attempts (user_id, problem_id, passed)
+        VALUES (${userId}, ${problemId}, ${passed})
+      `;
+      if (passed) {
+        await sql`
+          INSERT INTO solved_problems (user_id, problem_id)
+          VALUES (${userId}, ${problemId})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+      await sql`
+        INSERT INTO activity_days (user_id, activity_date)
+        VALUES (${userId}, ${today})
+        ON CONFLICT DO NOTHING
+      `;
     } else if (action === 'set_roadmap_nodes') {
       const add = Array.isArray(body.add) ? body.add.map(String) : [];
       const remove = Array.isArray(body.remove) ? body.remove.map(String) : [];

@@ -1,9 +1,15 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { posts } from '../lib/blogs';
+import { useSeo } from '../lib/seo';
 import { PageHeader, Reveal } from '../components/motion';
 
 export default function Blogs() {
+  useSeo({
+    title: 'Engineering Blogs & Guides — Python, SQL, PySpark & Roadmaps',
+    description: '15 practical guides, cheat sheets, and interview patterns on Data Engineering, Python, SQL, Airflow, and Cloud.',
+    path: '/blogs',
+  });
   return (
     <div className="w-full pb-20">
       <PageHeader eyebrow="Blogs" title="Notes worth reading." subtitle="Roadmaps, cheat sheets and interview tips." />
@@ -18,7 +24,7 @@ export default function Blogs() {
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-apple-gray">
                   <span className="inline-flex items-center gap-1.5 font-medium text-apple-blue">
-                    <BookOpen className="h-3.5 w-3.5" /> {p.date}
+                    <BookOpen className="h-3.5 w-3.5" /> {p.date} · {p.readingMinutes} min read
                   </span>
                   {p.tags.map((t) => (
                     <span key={t} className="rounded-full bg-white px-3 py-0.5 font-medium text-apple-text shadow-sm">

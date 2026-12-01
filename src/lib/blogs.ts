@@ -4,6 +4,7 @@ export interface BlogPost {
   date: string;
   tags: string[];
   excerpt: string;
+  readingMinutes: number;
   body: string;
 }
 
@@ -26,12 +27,14 @@ function parse(path: string, raw: string): BlogPost {
     });
   }
   const slug = path.split('/').pop()!.replace(/\.md$/, '');
+  const words = body.trim().split(/\s+/).filter(Boolean).length;
   return {
     slug,
     title: meta.title || slug,
     date: meta.date || '',
     tags: (meta.tags || '').split(',').map((t) => t.trim()).filter(Boolean),
     excerpt: meta.excerpt || '',
+    readingMinutes: Math.max(2, Math.ceil(words / 180)),
     body,
   };
 }
