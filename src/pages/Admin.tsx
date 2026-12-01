@@ -7,14 +7,20 @@ import {
   Code2,
   Download,
   GraduationCap,
-  KeyRound,
+  Loader2,
   Lock,
+  LogOut,
+  Mail,
+  ShieldAlert,
   TrendingDown,
   Users,
   Video,
 } from 'lucide-react';
 import { problems } from '../data/problems';
+import { auth, useAuth } from '../lib/auth';
 import { PageHeader } from '../components/motion';
+
+const INSTRUCTOR_EMAIL = 'techjournal4u@gmail.com';
 
 interface DashboardData {
   summary: {
@@ -67,45 +73,62 @@ interface DashboardData {
   }>;
 }
 
-const KEY_STORAGE = 'tj:admin-key';
-
 export default function Admin() {
-  const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem(KEY_STORAGE) || '');
-  const [keyInput, setKeyInput] = useState('');
+  const user = useAuth();
+  const isAuthorized = user?.email.trim().toLowerCase() === INSTRUCTOR_EMAIL;
+
+  const [email, setEmail] = useState(INSTRUCTOR_EMAIL);
+  const [password, setPassword] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [courseFilter, setCourseFilter] = useState('ALL');
   const [tab, setTab] = useState<'insights' | 'leads' | 'students'>('insights');
 
-  const fetchDashboard = async (keyToUse: string) => {
-    if (!keyToUse.trim()) return;
+  const fetchDashboard = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/admin/students?format=dashboard', {
-        headers: { 'x-admin-key': keyToUse.trim() },
+        credentials: 'include',
       });
       if (!res.ok) {
-        sessionStorage.removeItem(KEY_STORAGE);
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
         setData(null);
-        setError(res.status === 403 ? 'Invalid Admin Export Key.' : 'Could not load instructor analytics.');
+        setError(json.error || 'Could not load instructor analytics.');
         return;
       }
       const json = (await res.json()) as DashboardData;
-      sessionStorage.setItem(KEY_STORAGE, keyToUse.trim());
-      setAdminKey(keyToUse.trim());
       setData(json);
     } catch {
-      setError('Failed to connect to admin endpoint.');
+      setError('Failed to connect to instructor analytics endpoint.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (adminKey) void fetchDashboard(adminKey);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (isAuthorized) {
+      void fetchDashboard();
+    } else {
+      setData(null);
+    }
+  }, [isAuthorized]);
+
+  const handleInstructorSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSigningIn(true);
+    const res = await auth.signIn({ email: email.trim(), password });
+    setSigningIn(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setPassword('');
+  };
 
   const problemTitleMap = new Map(problems.map((p) => [p.id, `#${p.number} ${p.title}`]));
 
@@ -116,39 +139,51 @@ export default function Admin() {
     ? data.lessonStats.filter((l) => courseFilter === 'ALL' || l.course_slug === courseFilter)
     : [];
 
-  if (!data) {
+  // Gate 1: Not signed in -> Instructor Sign-In Form
+  if (!user) {
     return (
       <div className="mx-auto max-w-md py-16">
         <div className="rounded-3xl border border-black/[0.06] bg-white p-8 shadow-sm">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-apple-bg text-apple-blue">
             <Lock className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-semibold">Instructor Analytics</h1>
+          <h1 className="mt-4 text-2xl font-semibold">Instructor Sign In</h1>
           <p className="mt-2 text-sm text-apple-gray">
-            Enter your <code className="text-apple-blue">ADMIN_EXPORT_KEY</code> to view student signups, lesson
-            drop-off rates, failed coding problems, and cohort leads.
+            Sign in with the authorized instructor account (<code className="text-apple-blue">{INSTRUCTOR_EMAIL}</code>)
+            to access analytics, cohort leads, and student tracking.
           </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void fetchDashboard(keyInput);
-            }}
-            className="mt-5 space-y-3"
-          >
-            <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray" />
-              <input
-                type="password"
-                required
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-                placeholder="Paste ADMIN_EXPORT_KEY..."
-                className="w-full rounded-2xl border border-black/[0.1] bg-apple-bg/50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-apple-blue focus:bg-white"
-              />
+          <form onSubmit={handleInstructorSignIn} className="mt-5 space-y-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-apple-text">Instructor Email</label>
+              <div className="relative mt-1.5">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={INSTRUCTOR_EMAIL}
+                  className="w-full rounded-2xl border border-black/[0.1] bg-apple-bg/50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-apple-blue focus:bg-white"
+                />
+              </div>
             </div>
-            {error && <p className="text-xs font-medium text-[#d70015]">{error}</p>}
-            <button type="submit" disabled={loading} className="btn btn-primary w-full">
-              {loading ? 'Unlocking...' : 'Open Instructor Dashboard'}
+            <div>
+              <label className="block text-xs font-semibold text-apple-text">Password</label>
+              <div className="relative mt-1.5">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full rounded-2xl border border-black/[0.1] bg-apple-bg/50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-apple-blue focus:bg-white"
+                />
+              </div>
+            </div>
+            {error && <p className="rounded-xl bg-[#fff2f2] px-3 py-2 text-xs font-medium text-[#d70015]">{error}</p>}
+            <button type="submit" disabled={signingIn} className="btn btn-primary w-full disabled:opacity-60">
+              {signingIn ? 'Signing in...' : 'Sign In to Admin Panel'}
             </button>
           </form>
         </div>
@@ -156,10 +191,60 @@ export default function Admin() {
     );
   }
 
+  // Gate 2: Signed in with a different (non-admin) email
+  if (!isAuthorized) {
+    return (
+      <div className="mx-auto max-w-md py-16">
+        <div className="rounded-3xl border border-black/[0.06] bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff2f2] text-[#d70015]">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-2xl font-semibold">Access Restricted</h1>
+          <p className="mt-2 text-sm text-apple-gray">
+            You are currently signed in as <strong className="text-apple-text">{user.email}</strong>. The Instructor
+            Dashboard opens only for <code className="text-apple-blue">{INSTRUCTOR_EMAIL}</code>.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => void auth.signOut()}
+              className="btn btn-primary w-full"
+            >
+              <LogOut className="h-4 w-4" /> Sign Out &amp; Switch Account
+            </button>
+            <Link to="/" className="btn btn-ghost w-full">
+              Back to Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="flex min-h-[55vh] w-full flex-col items-center justify-center gap-3 text-sm text-apple-gray">
+        <Loader2 className="h-6 w-6 animate-spin text-apple-blue" />
+        <p>Loading instructor analytics...</p>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center">
+        <p className="text-sm font-medium text-[#d70015]">{error || 'Unable to load dashboard.'}</p>
+        <button type="button" onClick={() => void fetchDashboard()} className="btn btn-primary mt-4">
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-8 pb-20">
       <PageHeader
-        eyebrow="Instructor Dashboard"
+        eyebrow={`Instructor Dashboard · ${user.email}`}
         title="Creator Insights & Leads"
         subtitle="Real-time view into what learners watch, where they drop off, which problems trip them up, and who applied for cohorts."
       />
@@ -221,13 +306,13 @@ export default function Admin() {
 
         <div className="flex flex-wrap gap-2">
           <a
-            href={`/api/admin/students?key=${encodeURIComponent(adminKey)}`}
+            href="/api/admin/students"
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
           >
             <Download className="h-3.5 w-3.5" /> Students CSV
           </a>
           <a
-            href={`/api/admin/students?type=leads&key=${encodeURIComponent(adminKey)}`}
+            href="/api/admin/students?type=leads"
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white hover:bg-apple-bluehover"
           >
             <Download className="h-3.5 w-3.5" /> Cohort Leads CSV

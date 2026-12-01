@@ -1,4 +1,7 @@
+import { getAuth } from '../../server/auth.js';
 import { ensureLearningTables, getSql } from '../../server/db.js';
+
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'techjournal4u@gmail.com').trim().toLowerCase();
 
 function csvEscape(value: unknown): string {
   const s = String(value ?? '');
@@ -15,8 +18,21 @@ export async function GET(request: Request): Promise<Response> {
     const providedKey =
       url.searchParams.get('key') || request.headers.get('x-admin-key');
 
-    if (!adminKey || providedKey !== adminKey) {
-      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const hasValidKey = Boolean(adminKey && providedKey && providedKey === adminKey);
+
+    if (!hasValidKey) {
+      const auth = getAuth();
+      const session = await auth.api.getSession({ headers: request.headers });
+      const email = session?.user?.email?.trim().toLowerCase();
+      if (!email) {
+        return Response.json({ error: 'Authentication required' }, { status: 401 });
+      }
+      if (email !== ADMIN_EMAIL) {
+        return Response.json(
+          { error: 'Forbidden: instructor access only' },
+          { status: 403 },
+        );
+      }
     }
 
     await ensureLearningTables();
