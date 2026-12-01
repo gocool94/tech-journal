@@ -79,18 +79,12 @@ export default function Layout() {
 
         <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           {/* Brand Logo */}
-          <Link to="/" className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-apple-text to-[#3a3a3c] text-xs font-bold tracking-tight text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
-              TJ
-            </span>
-            <div className="flex flex-col">
-              <span className="whitespace-nowrap text-[15px] font-semibold leading-none tracking-tight text-apple-text">
-                {site.brand}
-              </span>
-              <span className="mt-0.5 whitespace-nowrap text-[10px] font-medium tracking-wider text-apple-gray uppercase">
-                Learning Studio
-              </span>
-            </div>
+          <Link to="/" className="group flex shrink-0 items-center whitespace-nowrap" aria-label={site.brand}>
+            <img
+              src="/techjournal-logo.png"
+              alt={site.brand}
+              className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] sm:h-10"
+            />
           </Link>
 
           {/* Center Pill Navigation (Desktop) */}
@@ -275,15 +269,14 @@ export default function Layout() {
         <div className="w-full px-4 py-10 sm:px-8 lg:px-12">
           <div className="flex flex-col justify-between gap-6 border-b border-apple-line/70 pb-8 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-apple-text text-xs font-bold text-white">
-                TJ
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-apple-text">{site.brand}</p>
-                <p className="text-xs text-apple-gray">
-                  Structured video courses, notes, and in-browser coding practice.
-                </p>
-              </div>
+              <img
+                src="/techjournal-logo.png"
+                alt={site.brand}
+                className="h-10 w-auto shrink-0 object-contain"
+              />
+              <p className="hidden text-xs text-apple-gray sm:block">
+                Structured video courses, notes, and in-browser coding practice.
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium">
