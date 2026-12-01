@@ -16,6 +16,7 @@ interface Item {
 
 const pages: Item[] = [
   { title: 'Dashboard', group: 'Page', to: '/' },
+  { title: 'My Learning & Watch History', group: 'Page', to: '/my-learning' },
   { title: 'Learn', group: 'Page', to: '/learn' },
   { title: 'Practice', group: 'Page', to: '/practice' },
   { title: 'Blogs', group: 'Page', to: '/blogs' },

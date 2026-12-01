@@ -10,6 +10,7 @@ import BlogPostPage from './pages/BlogPost';
 import Trainings from './pages/Trainings';
 import Resume from './pages/Resume';
 import About from './pages/About';
+import MyLearning from './pages/MyLearning';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/learn" element={<Learn />} />
         <Route path="/learn/:slug" element={<Course />} />
         <Route path="/learn/:slug/:lessonId" element={<Course />} />
+        <Route path="/my-learning" element={<MyLearning />} />
         <Route path="/practice" element={<Practice />} />
         <Route path="/practice/:id" element={<Practice />} />
         <Route path="/blogs" element={<Blogs />} />

@@ -26,6 +26,7 @@ const nav = [
   { to: '/roadmap', label: 'Roadmap' },
   { to: '/learn/python', label: 'Python' },
   { to: '/learn', label: 'All Courses', end: true },
+  { to: '/my-learning', label: 'My Learning' },
   { to: '/practice', label: 'Practice' },
   { to: '/blogs', label: 'Blogs' },
   { to: '/trainings', label: 'Trainings' },
@@ -138,11 +139,11 @@ export default function Layout() {
               </kbd>
             </button>
 
-            {/* Live Student Progress & Streak Pill */}
+            {/* Live Student Progress & Watch History Pill */}
             <Link
-              to="/learn"
+              to="/my-learning"
               className="hidden items-center gap-3 rounded-full border border-black/[0.06] bg-apple-bg/90 px-3.5 py-1.5 text-xs font-medium transition hover:bg-[#ececf0] sm:flex"
-              title="Your learning progress"
+              title="View your watched videos & course history"
             >
               <span className="flex items-center gap-1 font-semibold text-apple-text">
                 <Flame className={`h-3.5 w-3.5 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
@@ -151,7 +152,7 @@ export default function Layout() {
               <span className="h-3 w-[1px] bg-apple-line" />
               <span className="flex items-center gap-1 text-apple-gray">
                 <CheckCircle2 className="h-3.5 w-3.5 text-apple-blue" />
-                <strong className="font-semibold text-apple-text">{p.lessons.length}</strong>/{totalLessons}
+                <strong className="font-semibold text-apple-text">{p.history.length}</strong> seen
               </span>
             </Link>
 
@@ -159,7 +160,7 @@ export default function Layout() {
               href={site.youtubeSubscribe}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 xl:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 2xl:inline-flex"
             >
               <Youtube className="h-3.5 w-3.5" />
               Subscribe
@@ -168,7 +169,7 @@ export default function Layout() {
             {/* Student Sign In / Profile Pill */}
             <button
               type="button"
-              onClick={openAuthModal}
+              onClick={() => openAuthModal('signin')}
               className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
                 user
                   ? 'border border-black/[0.08] bg-white text-apple-text shadow-sm hover:bg-apple-bg'

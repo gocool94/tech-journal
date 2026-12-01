@@ -83,8 +83,15 @@ export default function Course() {
   const draftKey = `tj:lesson-code:${lesson.id}:${lang}`;
 
   useEffect(() => {
-    progress.setLast(topic.slug, lesson.id);
-  }, [topic.slug, lesson.id]);
+    progress.recordWatch({
+      courseSlug: topic.slug,
+      courseTitle: topic.title,
+      lessonId: lesson.id,
+      lessonNumber: lesson.number,
+      lessonTitle: lesson.title,
+      videoUrl: lesson.videoUrl || lesson.videoId,
+    });
+  }, [topic.slug, topic.title, lesson.id, lesson.number, lesson.title, lesson.videoUrl, lesson.videoId]);
 
   useEffect(() => {
     setCode(localStorage.getItem(draftKey) ?? lesson.practice.starter[lang]);
@@ -232,7 +239,9 @@ export default function Course() {
             <div className="mt-1 max-h-[620px] space-y-1.5 overflow-y-auto pr-1">
               {visibleLessons.map((item) => {
                 const active = item.id === lesson.id;
-                const done = p.lessons.includes(lessonKey(topic.slug, item.id));
+                const itemKey = lessonKey(topic.slug, item.id);
+                const done = p.lessons.includes(itemKey);
+                const seen = !done && p.history.some((h) => h.key === itemKey);
                 return (
                   <button
                     key={item.id}
@@ -252,7 +261,11 @@ export default function Course() {
                       ) : (
                         <span
                           className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
-                            active ? 'bg-apple-blue text-white' : 'bg-white text-apple-gray'
+                            active
+                              ? 'bg-apple-blue text-white'
+                              : seen
+                                ? 'bg-apple-blue/15 text-apple-blue'
+                                : 'bg-white text-apple-gray'
                           }`}
                         >
                           {item.number}
@@ -260,8 +273,15 @@ export default function Course() {
                       )}
                     </span>
                     <span className="relative flex-1">
-                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
-                        Lesson {item.number} · {item.duration}
+                      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
+                        <span>
+                          Lesson {item.number} · {item.duration}
+                        </span>
+                        {seen && (
+                          <span className="rounded-full bg-apple-blue/10 px-1.5 py-0.5 text-[9px] font-bold text-apple-blue">
+                            SEEN
+                          </span>
+                        )}
                       </span>
                       <span
                         className={`mt-0.5 block text-sm font-medium leading-snug ${
