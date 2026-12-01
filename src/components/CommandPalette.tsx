@@ -21,7 +21,6 @@ const pages: Item[] = [
   { title: 'Practice', group: 'Page', to: '/practice' },
   { title: 'Blogs', group: 'Page', to: '/blogs' },
   { title: 'Trainings', group: 'Page', to: '/trainings' },
-  { title: 'Resume', group: 'Page', to: '/resume' },
   { title: 'About', group: 'Page', to: '/about' },
 ];
 
@@ -75,7 +74,7 @@ export default function CommandPalette() {
           to: `/learn/${t.slug}/${l.id}`,
         })),
       ),
-      ...problems.map((p) => ({ title: p.title, group: 'Problem', to: `/practice/${p.id}` })),
+      ...problems.map((p) => ({ title: `#${p.number} ${p.title} (${p.category})`, group: 'Problem', to: `/practice/${p.id}` })),
       ...posts.map((p) => ({ title: p.title, group: 'Blog', to: `/blogs/${p.slug}` })),
       ...pages,
     ],

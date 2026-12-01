@@ -1,4 +1,24 @@
-export type Difficulty = 'Easy' | 'Medium';
+import rawPythonProblems from './pythonProblems.json';
+
+export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+
+export const CATEGORIES = [
+  'Python Basics',
+  'Strings',
+  'Lists & Arrays',
+  'Hash Maps & Sets',
+  'Math & Number Theory',
+  'Sorting & Searching',
+  'Two Pointers & Sliding Window',
+  'Stacks & Queues',
+  'Bit Manipulation',
+  'Recursion & Backtracking',
+  'Dynamic Programming',
+  'Matrix & Grids',
+  'Data Engineering',
+] as const;
+
+export type Category = (typeof CATEGORIES)[number];
 
 export interface TestCase {
   input: unknown[];
@@ -6,14 +26,17 @@ export interface TestCase {
 }
 
 export interface Problem {
+  number: number;
   id: string;
   title: string;
   difficulty: Difficulty;
+  category: Category;
   topic: string;
   description: string;
   examples: string;
-  fn: { js: string; py: string };
-  starter: { js: string; py: string };
+  fn: { js?: string; py: string };
+  params?: string[];
+  starter: { js?: string; py: string };
   tests: TestCase[];
 }
 
@@ -23,12 +46,12 @@ const fizz = (n: number) =>
     return k % 15 === 0 ? 'FizzBuzz' : k % 3 === 0 ? 'Fizz' : k % 5 === 0 ? 'Buzz' : String(k);
   });
 
-// TODO: add more problems here - they appear automatically on the Practice page.
-export const problems: Problem[] = [
+const classic: Omit<Problem, 'number'>[] = [
   {
     id: 'two-sum',
     title: 'Two Sum',
     difficulty: 'Easy',
+    category: 'Hash Maps & Sets',
     topic: 'Arrays / Hash map',
     description:
       'Given a list of integers `nums` and an integer `target`, return the indices `[i, j]` (i < j) of the two numbers that add up to `target`. Exactly one solution exists.',
@@ -49,6 +72,7 @@ export const problems: Problem[] = [
     id: 'reverse-string',
     title: 'Reverse a String',
     difficulty: 'Easy',
+    category: 'Strings',
     topic: 'Strings',
     description: 'Return the string `s` reversed.',
     examples: 'reverse_string("hello")  ->  "olleh"',
@@ -68,6 +92,7 @@ export const problems: Problem[] = [
     id: 'fizzbuzz',
     title: 'FizzBuzz',
     difficulty: 'Easy',
+    category: 'Python Basics',
     topic: 'Loops / Conditions',
     description:
       'Return a list of strings for numbers 1..n: "Fizz" for multiples of 3, "Buzz" for multiples of 5, "FizzBuzz" for both, otherwise the number as a string.',
@@ -88,6 +113,7 @@ export const problems: Problem[] = [
     id: 'valid-palindrome',
     title: 'Valid Palindrome',
     difficulty: 'Easy',
+    category: 'Strings',
     topic: 'Strings / Two pointers',
     description:
       'Return `true` if `s` is a palindrome after lowercasing it and removing every non-alphanumeric character.',
@@ -108,6 +134,7 @@ export const problems: Problem[] = [
     id: 'remove-duplicates',
     title: 'Remove Duplicates (keep order)',
     difficulty: 'Easy',
+    category: 'Lists & Arrays',
     topic: 'Lists / Sets (data cleaning)',
     description:
       'Return a new list with duplicate values removed, keeping the first occurrence of each value in its original order.',
@@ -128,6 +155,7 @@ export const problems: Problem[] = [
     id: 'max-subarray',
     title: 'Maximum Subarray',
     difficulty: 'Medium',
+    category: 'Dynamic Programming',
     topic: 'Arrays / Dynamic programming',
     description:
       'Find the contiguous subarray (at least one element) with the largest sum and return that sum. Try the O(n) Kadane approach.',
@@ -146,3 +174,35 @@ export const problems: Problem[] = [
   },
 ];
 
+interface RawPythonProblem {
+  id: string;
+  title: string;
+  difficulty: Difficulty;
+  category: Category;
+  topic: string;
+  description: string;
+  examples: string;
+  fn: string;
+  params?: string[];
+  starter: string;
+  tests: TestCase[];
+}
+
+const generated: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProblem[]).map((p) => ({
+  id: p.id,
+  title: p.title,
+  difficulty: p.difficulty,
+  category: p.category,
+  topic: p.topic,
+  description: p.description,
+  examples: p.examples,
+  fn: { py: p.fn },
+  params: p.params,
+  starter: { py: p.starter },
+  tests: p.tests,
+}));
+
+export const problems: Problem[] = [...classic, ...generated].map((p, index) => ({
+  ...p,
+  number: index + 1,
+}));

@@ -18,19 +18,31 @@ export interface WatchHistoryEntry {
 export interface ProgressState {
   lessons: string[]; // `${topicSlug}:${lessonId}`
   solved: string[]; // problem ids
+  roadmapNodes: string[]; // `${branchId}::${topicIdx}`
   days: string[]; // YYYY-MM-DD of activity
   last?: { topic: string; video?: string };
   history: WatchHistoryEntry[]; // most recent first
 }
 
 const LEGACY_KEY = 'tj:progress';
+const LEGACY_ROADMAP_KEY = 'tj:roadmap-done-items-v2';
 
 function storageKeyFor(userId?: string | null): string {
   return userId ? `tj:progress:user:${userId}` : 'tj:progress:guest';
 }
 
 function emptyState(): ProgressState {
-  return { lessons: [], solved: [], days: [], history: [] };
+  return { lessons: [], solved: [], roadmapNodes: [], days: [], history: [] };
+}
+
+function readLegacyRoadmapNodes(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(LEGACY_ROADMAP_KEY) || '[]');
+    return Array.isArray(raw) ? raw.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 function normalizeState(raw: Partial<ProgressState> | null): ProgressState {
@@ -38,6 +50,7 @@ function normalizeState(raw: Partial<ProgressState> | null): ProgressState {
   return {
     lessons: Array.isArray(raw.lessons) ? raw.lessons : [],
     solved: Array.isArray(raw.solved) ? raw.solved : [],
+    roadmapNodes: Array.isArray(raw.roadmapNodes) ? raw.roadmapNodes : readLegacyRoadmapNodes(),
     days: Array.isArray(raw.days) ? raw.days : [],
     last: raw.last,
     history: Array.isArray(raw.history) ? raw.history : [],
@@ -54,7 +67,6 @@ function readForUser(userId?: string | null): ProgressState {
     /* ignore */
   }
 
-  // One-time migration from legacy unscoped progress key
   try {
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (legacy) {
@@ -66,16 +78,17 @@ function readForUser(userId?: string | null): ProgressState {
     /* ignore */
   }
 
-  return emptyState();
+  return { ...emptyState(), roadmapNodes: readLegacyRoadmapNodes() };
 }
 
-function mergeStates(primary: ProgressState, guest: ProgressState): ProgressState {
-  const lessons = Array.from(new Set([...primary.lessons, ...guest.lessons]));
-  const solved = Array.from(new Set([...primary.solved, ...guest.solved]));
-  const days = Array.from(new Set([...primary.days, ...guest.days]));
+function mergeStates(primary: ProgressState, secondary: ProgressState): ProgressState {
+  const lessons = Array.from(new Set([...primary.lessons, ...secondary.lessons]));
+  const solved = Array.from(new Set([...primary.solved, ...secondary.solved]));
+  const roadmapNodes = Array.from(new Set([...primary.roadmapNodes, ...secondary.roadmapNodes]));
+  const days = Array.from(new Set([...primary.days, ...secondary.days]));
 
   const historyMap = new Map<string, WatchHistoryEntry>();
-  for (const item of [...guest.history, ...primary.history]) {
+  for (const item of [...secondary.history, ...primary.history]) {
     const prev = historyMap.get(item.key);
     if (!prev) {
       historyMap.set(item.key, { ...item });
@@ -99,8 +112,9 @@ function mergeStates(primary: ProgressState, guest: ProgressState): ProgressStat
   return {
     lessons,
     solved,
+    roadmapNodes,
     days,
-    last: primary.last ?? guest.last,
+    last: primary.last ?? secondary.last,
     history,
   };
 }
@@ -121,10 +135,70 @@ function set(next: ProgressState) {
   notify();
 }
 
-// Automatically switch to the signed-in user's isolated watch history & progress
+async function postBackendAction(payload: Record<string, unknown>) {
+  if (!auth.getCurrentUser()?.backendSynced) return;
+  try {
+    const res = await fetch('/api/learning/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return;
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) return;
+    const serverState = normalizeState((await res.json()) as Partial<ProgressState>);
+    set(serverState);
+  } catch {
+    /* keep optimistic local state */
+  }
+}
+
+async function hydrateFromBackend(guestToMerge?: ProgressState) {
+  if (!auth.getCurrentUser()?.backendSynced) return;
+  try {
+    if (
+      guestToMerge &&
+      (guestToMerge.history.length > 0 ||
+        guestToMerge.lessons.length > 0 ||
+        guestToMerge.solved.length > 0 ||
+        guestToMerge.roadmapNodes.length > 0)
+    ) {
+      await postBackendAction({
+        action: 'sync_guest',
+        lessons: guestToMerge.lessons,
+        solved: guestToMerge.solved,
+        roadmapNodes: guestToMerge.roadmapNodes,
+        days: guestToMerge.days,
+        history: guestToMerge.history,
+      });
+      return;
+    }
+
+    const res = await fetch('/api/learning/progress', { credentials: 'include' });
+    if (!res.ok) return;
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) return;
+    const serverState = normalizeState((await res.json()) as Partial<ProgressState>);
+    set(serverState);
+  } catch {
+    /* stay on local cache */
+  }
+}
+
+// Initial hydration if already signed in to Neon backend
+if (typeof window !== 'undefined' && auth.getCurrentUser()?.backendSynced) {
+  void hydrateFromBackend();
+}
+
+// Automatically switch to the signed-in user's isolated watch history & sync with Neon Postgres
 auth.subscribe(() => {
-  const nextUserId = auth.getCurrentUser()?.id ?? null;
-  if (nextUserId === activeUserId) return;
+  const user = auth.getCurrentUser();
+  const nextUserId = user?.id ?? null;
+  if (nextUserId === activeUserId) {
+    if (user?.backendSynced) void hydrateFromBackend();
+    return;
+  }
 
   const previousWasGuest = activeUserId === null;
   const guestSnapshot = previousWasGuest ? state : emptyState();
@@ -132,12 +206,14 @@ auth.subscribe(() => {
   activeUserId = nextUserId;
   let loaded = readForUser(activeUserId);
 
-  // If signing in from a guest session that already watched videos, merge into the user's account
-  if (
-    activeUserId &&
+  const hasGuestData =
     previousWasGuest &&
-    (guestSnapshot.history.length > 0 || guestSnapshot.lessons.length > 0 || guestSnapshot.solved.length > 0)
-  ) {
+    (guestSnapshot.history.length > 0 ||
+      guestSnapshot.lessons.length > 0 ||
+      guestSnapshot.solved.length > 0 ||
+      guestSnapshot.roadmapNodes.length > 0);
+
+  if (activeUserId && hasGuestData) {
     loaded = mergeStates(loaded, guestSnapshot);
     localStorage.setItem(storageKeyFor(activeUserId), JSON.stringify(loaded));
     localStorage.removeItem(storageKeyFor(null));
@@ -145,6 +221,10 @@ auth.subscribe(() => {
 
   state = loaded;
   notify();
+
+  if (user?.backendSynced) {
+    void hydrateFromBackend(hasGuestData ? guestSnapshot : undefined);
+  }
 });
 
 const fmt = (d: Date) =>
@@ -154,6 +234,12 @@ const withToday = (s: ProgressState): ProgressState =>
   s.days.includes(fmt(new Date())) ? s : { ...s, days: [...s.days, fmt(new Date())] };
 
 export const lessonKey = (topic: string, video?: string) => `${topic}:${video ?? 'playlist'}`;
+
+function parseLessonKey(key: string): { courseSlug: string; lessonId: string } {
+  const idx = key.indexOf(':');
+  if (idx === -1) return { courseSlug: key, lessonId: 'playlist' };
+  return { courseSlug: key.slice(0, idx), lessonId: key.slice(idx + 1) };
+}
 
 export const progress = {
   recordWatch(entry: {
@@ -209,16 +295,35 @@ export const progress = {
         history: nextHistory,
       }),
     );
+
+    void postBackendAction({
+      action: 'record_watch',
+      ...entry,
+    });
   },
 
   toggleLesson(key: string) {
     const has = state.lessons.includes(key);
+    const completed = !has;
     const nextLessons = has ? state.lessons.filter((k) => k !== key) : [...state.lessons, key];
     const nextHistory = state.history.map((h) =>
-      h.key === key ? { ...h, completed: !has } : h,
+      h.key === key ? { ...h, completed } : h,
     );
     const next = { ...state, lessons: nextLessons, history: nextHistory };
     set(has ? next : withToday(next));
+
+    const found = state.history.find((h) => h.key === key);
+    const parsed = parseLessonKey(key);
+    void postBackendAction({
+      action: 'set_lesson_completed',
+      courseSlug: found?.courseSlug ?? parsed.courseSlug,
+      courseTitle: found?.courseTitle ?? parsed.courseSlug,
+      lessonId: found?.lessonId ?? parsed.lessonId,
+      lessonNumber: found?.lessonNumber ?? 1,
+      lessonTitle: found?.lessonTitle ?? parsed.lessonId,
+      videoUrl: found?.videoUrl,
+      completed,
+    });
   },
 
   markLessonDone(key: string) {
@@ -227,11 +332,35 @@ export const progress = {
       h.key === key ? { ...h, completed: true } : h,
     );
     set(withToday({ ...state, lessons: [...state.lessons, key], history: nextHistory }));
+
+    const found = state.history.find((h) => h.key === key);
+    const parsed = parseLessonKey(key);
+    void postBackendAction({
+      action: 'set_lesson_completed',
+      courseSlug: found?.courseSlug ?? parsed.courseSlug,
+      courseTitle: found?.courseTitle ?? parsed.courseSlug,
+      lessonId: found?.lessonId ?? parsed.lessonId,
+      lessonNumber: found?.lessonNumber ?? 1,
+      lessonTitle: found?.lessonTitle ?? parsed.lessonId,
+      videoUrl: found?.videoUrl,
+      completed: true,
+    });
   },
 
   markSolved(id: string) {
     if (state.solved.includes(id)) return;
     set(withToday({ ...state, solved: [...state.solved, id] }));
+    void postBackendAction({ action: 'mark_solved', problemId: id });
+  },
+
+  updateRoadmapNodes(add: string[], remove: string[]) {
+    const removeSet = new Set(remove);
+    const nextNodes = Array.from(
+      new Set([...state.roadmapNodes.filter((k) => !removeSet.has(k)), ...add]),
+    );
+    const next = { ...state, roadmapNodes: nextNodes };
+    set(add.length > 0 ? withToday(next) : next);
+    void postBackendAction({ action: 'set_roadmap_nodes', add, remove });
   },
 
   setLast(topic: string, video?: string) {
@@ -240,7 +369,8 @@ export const progress = {
   },
 
   clearHistory() {
-    set({ ...state, history: [] });
+    set({ ...state, history: state.history.filter((h) => h.completed) });
+    void postBackendAction({ action: 'clear_history' });
   },
 };
 

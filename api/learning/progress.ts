@@ -1,0 +1,316 @@
+import { getAuth } from '../../server/auth.js';
+import { ensureLearningTables, getSql } from '../../server/db.js';
+
+interface WatchPayload {
+  courseSlug: string;
+  courseTitle: string;
+  lessonId: string;
+  lessonNumber: number;
+  lessonTitle: string;
+  videoUrl?: string;
+}
+
+interface SyncGuestPayload {
+  lessons?: string[];
+  solved?: string[];
+  days?: string[];
+  roadmapNodes?: string[];
+  history?: Array<WatchPayload & {
+    firstWatchedAt?: string;
+    lastWatchedAt?: string;
+    watchCount?: number;
+    completed?: boolean;
+  }>;
+}
+
+function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+async function requireUserId(request: Request): Promise<string | null> {
+  const auth = getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
+  return session?.user?.id ?? null;
+}
+
+async function fetchUserProgress(userId: string) {
+  await ensureLearningTables();
+  const sql = getSql();
+
+  const [historyRows, solvedRows, roadmapRows, dayRows] = await Promise.all([
+    sql`
+      SELECT
+        course_slug,
+        course_title,
+        lesson_id,
+        lesson_number,
+        lesson_title,
+        video_url,
+        first_watched_at,
+        last_watched_at,
+        watch_count,
+        completed
+      FROM watch_history
+      WHERE user_id = ${userId}
+      ORDER BY last_watched_at DESC
+      LIMIT 200
+    `,
+    sql`
+      SELECT problem_id
+      FROM solved_problems
+      WHERE user_id = ${userId}
+      ORDER BY solved_at DESC
+    `,
+    sql`
+      SELECT node_key
+      FROM roadmap_progress
+      WHERE user_id = ${userId}
+    `,
+    sql`
+      SELECT activity_date
+      FROM activity_days
+      WHERE user_id = ${userId}
+      ORDER BY activity_date DESC
+    `,
+  ]);
+
+  const history = historyRows.map((r) => ({
+    key: `${r.course_slug}:${r.lesson_id}`,
+    courseSlug: String(r.course_slug),
+    courseTitle: String(r.course_title),
+    lessonId: String(r.lesson_id),
+    lessonNumber: Number(r.lesson_number),
+    lessonTitle: String(r.lesson_title),
+    videoUrl: r.video_url ? String(r.video_url) : undefined,
+    firstWatchedAt: new Date(String(r.first_watched_at)).toISOString(),
+    lastWatchedAt: new Date(String(r.last_watched_at)).toISOString(),
+    watchCount: Number(r.watch_count),
+    completed: Boolean(r.completed),
+  }));
+
+  const lessons = history.filter((h) => h.completed).map((h) => h.key);
+  const solved = solvedRows.map((r) => String(r.problem_id));
+  const roadmapNodes = roadmapRows.map((r) => String(r.node_key));
+  const days = dayRows.map((r) => String(r.activity_date));
+  const last = history[0]
+    ? { topic: history[0].courseSlug, video: history[0].lessonId }
+    : undefined;
+
+  return { lessons, solved, roadmapNodes, days, last, history };
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const userId = await requireUserId(request);
+    if (!userId) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const data = await fetchUserProgress(userId);
+    return Response.json(data);
+  } catch (error) {
+    console.error('[api/learning/progress] GET error:', error);
+    return Response.json({ error: 'Failed to load learning progress' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const userId = await requireUserId(request);
+    if (!userId) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    await ensureLearningTables();
+    const sql = getSql();
+    const body = (await request.json()) as Record<string, unknown>;
+    const action = String(body.action || '');
+    const today = todayStr();
+
+    if (action === 'record_watch') {
+      const w = body as unknown as WatchPayload;
+      if (!w.courseSlug || !w.lessonId) {
+        return Response.json({ error: 'Missing courseSlug or lessonId' }, { status: 400 });
+      }
+
+      await sql`
+        INSERT INTO watch_history (
+          user_id, course_slug, course_title, lesson_id, lesson_number, lesson_title, video_url,
+          first_watched_at, last_watched_at, watch_count, completed
+        )
+        VALUES (
+          ${userId},
+          ${w.courseSlug},
+          ${w.courseTitle || w.courseSlug},
+          ${w.lessonId},
+          ${Number(w.lessonNumber) || 1},
+          ${w.lessonTitle || w.lessonId},
+          ${w.videoUrl ?? null},
+          NOW(),
+          NOW(),
+          1,
+          FALSE
+        )
+        ON CONFLICT (user_id, course_slug, lesson_id)
+        DO UPDATE SET
+          course_title = EXCLUDED.course_title,
+          lesson_number = EXCLUDED.lesson_number,
+          lesson_title = EXCLUDED.lesson_title,
+          video_url = COALESCE(EXCLUDED.video_url, watch_history.video_url),
+          last_watched_at = NOW(),
+          watch_count = watch_history.watch_count + 1
+      `;
+
+      await sql`
+        INSERT INTO activity_days (user_id, activity_date)
+        VALUES (${userId}, ${today})
+        ON CONFLICT DO NOTHING
+      `;
+    } else if (action === 'set_lesson_completed') {
+      const courseSlug = String(body.courseSlug || '');
+      const lessonId = String(body.lessonId || '');
+      const completed = Boolean(body.completed);
+      if (!courseSlug || !lessonId) {
+        return Response.json({ error: 'Missing courseSlug or lessonId' }, { status: 400 });
+      }
+
+      await sql`
+        INSERT INTO watch_history (
+          user_id, course_slug, course_title, lesson_id, lesson_number, lesson_title, video_url,
+          first_watched_at, last_watched_at, watch_count, completed
+        )
+        VALUES (
+          ${userId},
+          ${courseSlug},
+          ${String(body.courseTitle || courseSlug)},
+          ${lessonId},
+          ${Number(body.lessonNumber) || 1},
+          ${String(body.lessonTitle || lessonId)},
+          ${body.videoUrl ? String(body.videoUrl) : null},
+          NOW(),
+          NOW(),
+          1,
+          ${completed}
+        )
+        ON CONFLICT (user_id, course_slug, lesson_id)
+        DO UPDATE SET
+          completed = ${completed},
+          last_watched_at = NOW()
+      `;
+
+      if (completed) {
+        await sql`
+          INSERT INTO activity_days (user_id, activity_date)
+          VALUES (${userId}, ${today})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+    } else if (action === 'mark_solved') {
+      const problemId = String(body.problemId || '');
+      if (!problemId) {
+        return Response.json({ error: 'Missing problemId' }, { status: 400 });
+      }
+
+      await sql`
+        INSERT INTO solved_problems (user_id, problem_id)
+        VALUES (${userId}, ${problemId})
+        ON CONFLICT DO NOTHING
+      `;
+      await sql`
+        INSERT INTO activity_days (user_id, activity_date)
+        VALUES (${userId}, ${today})
+        ON CONFLICT DO NOTHING
+      `;
+    } else if (action === 'set_roadmap_nodes') {
+      const add = Array.isArray(body.add) ? body.add.map(String) : [];
+      const remove = Array.isArray(body.remove) ? body.remove.map(String) : [];
+
+      for (const nodeKey of add) {
+        await sql`
+          INSERT INTO roadmap_progress (user_id, node_key)
+          VALUES (${userId}, ${nodeKey})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+      for (const nodeKey of remove) {
+        await sql`
+          DELETE FROM roadmap_progress
+          WHERE user_id = ${userId} AND node_key = ${nodeKey}
+        `;
+      }
+      if (add.length > 0) {
+        await sql`
+          INSERT INTO activity_days (user_id, activity_date)
+          VALUES (${userId}, ${today})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+    } else if (action === 'sync_guest') {
+      const guest = body as unknown as SyncGuestPayload;
+      for (const h of guest.history ?? []) {
+        if (!h.courseSlug || !h.lessonId) continue;
+        const isDone = Boolean(
+          h.completed || guest.lessons?.includes(`${h.courseSlug}:${h.lessonId}`),
+        );
+        await sql`
+          INSERT INTO watch_history (
+            user_id, course_slug, course_title, lesson_id, lesson_number, lesson_title, video_url,
+            first_watched_at, last_watched_at, watch_count, completed
+          )
+          VALUES (
+            ${userId},
+            ${h.courseSlug},
+            ${h.courseTitle || h.courseSlug},
+            ${h.lessonId},
+            ${Number(h.lessonNumber) || 1},
+            ${h.lessonTitle || h.lessonId},
+            ${h.videoUrl ?? null},
+            ${h.firstWatchedAt || new Date().toISOString()},
+            ${h.lastWatchedAt || new Date().toISOString()},
+            ${Math.max(1, Number(h.watchCount) || 1)},
+            ${isDone}
+          )
+          ON CONFLICT (user_id, course_slug, lesson_id)
+          DO UPDATE SET
+            watch_count = GREATEST(watch_history.watch_count, EXCLUDED.watch_count),
+            last_watched_at = GREATEST(watch_history.last_watched_at, EXCLUDED.last_watched_at),
+            completed = watch_history.completed OR EXCLUDED.completed
+        `;
+      }
+      for (const pid of guest.solved ?? []) {
+        await sql`
+          INSERT INTO solved_problems (user_id, problem_id)
+          VALUES (${userId}, ${String(pid)})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+      for (const nodeKey of guest.roadmapNodes ?? []) {
+        await sql`
+          INSERT INTO roadmap_progress (user_id, node_key)
+          VALUES (${userId}, ${String(nodeKey)})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+      for (const d of guest.days ?? []) {
+        await sql`
+          INSERT INTO activity_days (user_id, activity_date)
+          VALUES (${userId}, ${String(d)})
+          ON CONFLICT DO NOTHING
+        `;
+      }
+    } else if (action === 'clear_history') {
+      await sql`
+        DELETE FROM watch_history
+        WHERE user_id = ${userId} AND completed = FALSE
+      `;
+    } else {
+      return Response.json({ error: `Unknown action: ${action}` }, { status: 400 });
+    }
+
+    const updated = await fetchUserProgress(userId);
+    return Response.json(updated);
+  } catch (error) {
+    console.error('[api/learning/progress] POST error:', error);
+    return Response.json({ error: 'Failed to update learning progress' }, { status: 500 });
+  }
+}

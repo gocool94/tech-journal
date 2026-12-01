@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Learn from './pages/Learn';
@@ -8,7 +8,6 @@ import Practice from './pages/Practice';
 import Blogs from './pages/Blogs';
 import BlogPostPage from './pages/BlogPost';
 import Trainings from './pages/Trainings';
-import Resume from './pages/Resume';
 import About from './pages/About';
 import MyLearning from './pages/MyLearning';
 import Privacy from './pages/Privacy';
@@ -42,7 +41,7 @@ export default function App() {
         <Route path="/blogs" element={<Blogs />} />
         <Route path="/blogs/:slug" element={<BlogPostPage />} />
         <Route path="/trainings" element={<Trainings />} />
-        <Route path="/resume" element={<Resume />} />
+        <Route path="/resume" element={<Navigate to="/about" replace />} />
         <Route path="/about" element={<About />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />

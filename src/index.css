@@ -23,7 +23,7 @@ h3 {
 }
 
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium transition duration-300;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-full px-6 py-3 text-[15px] font-medium transition duration-300;
 }
 .btn-primary {
   @apply bg-apple-blue text-white hover:bg-apple-bluehover active:scale-[0.97];
@@ -55,6 +55,22 @@ h3 {
 }
 .cm-editor.cm-focused {
   outline: none;
+}
+
+/* Subtle custom scrollbars for IDE and problem tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
 }
 
 @media print {

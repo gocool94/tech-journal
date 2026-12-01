@@ -25,12 +25,11 @@ const nav = [
   { to: '/', label: 'Home', end: true },
   { to: '/roadmap', label: 'Roadmap' },
   { to: '/learn/python', label: 'Python' },
-  { to: '/learn', label: 'All Courses', end: true },
+  { to: '/learn', label: 'Courses', end: true },
   { to: '/my-learning', label: 'My Learning' },
   { to: '/practice', label: 'Practice' },
   { to: '/blogs', label: 'Blogs' },
   { to: '/trainings', label: 'Trainings' },
-  { to: '/resume', label: 'Resume' },
   { to: '/about', label: 'About' },
 ];
 
@@ -78,30 +77,30 @@ export default function Layout() {
           className="absolute inset-x-0 top-0 h-[2.5px] origin-left bg-gradient-to-r from-apple-blue via-[#7b61ff] to-[#ff375f]"
         />
 
-        <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           {/* Brand Logo */}
-          <Link to="/" className="group flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-apple-text to-[#3a3a3c] text-xs font-bold tracking-tight text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
+          <Link to="/" className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-apple-text to-[#3a3a3c] text-xs font-bold tracking-tight text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
               TJ
             </span>
             <div className="flex flex-col">
-              <span className="text-[15px] font-semibold leading-none tracking-tight text-apple-text">
+              <span className="whitespace-nowrap text-[15px] font-semibold leading-none tracking-tight text-apple-text">
                 {site.brand}
               </span>
-              <span className="mt-0.5 text-[10px] font-medium tracking-wider text-apple-gray uppercase">
+              <span className="mt-0.5 whitespace-nowrap text-[10px] font-medium tracking-wider text-apple-gray uppercase">
                 Learning Studio
               </span>
             </div>
           </Link>
 
           {/* Center Pill Navigation (Desktop) */}
-          <nav className="hidden items-center rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner lg:flex">
+          <nav className="hidden shrink-0 items-center rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner xl:flex">
             {nav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
-                className="relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
+                className="relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors 2xl:px-3.5"
               >
                 {({ isActive }) => (
                   <>
@@ -113,7 +112,7 @@ export default function Layout() {
                       />
                     )}
                     <span
-                      className={`relative z-10 transition-colors ${
+                      className={`relative z-10 whitespace-nowrap transition-colors ${
                         isActive ? 'font-semibold text-apple-text' : 'text-apple-gray hover:text-apple-text'
                       }`}
                     >
@@ -125,15 +124,15 @@ export default function Layout() {
             ))}
           </nav>
 
-          {/* Right Utilities: Search, Student Progress Pill, YouTube Subscribe */}
-          <div className="flex items-center gap-2.5">
+          {/* Right Utilities: Search, Student Progress Pill, YouTube Subscribe, Sign In */}
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5">
             <button
               onClick={openSearch}
-              className="flex h-9 items-center gap-2.5 rounded-full border border-black/[0.06] bg-apple-bg/90 px-3.5 text-xs text-apple-gray transition hover:border-black/15 hover:bg-[#ececf0] hover:text-apple-text"
+              className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/[0.06] bg-apple-bg/90 px-3 text-xs text-apple-gray transition hover:border-black/15 hover:bg-[#ececf0] hover:text-apple-text 2xl:px-3.5"
               title="Search courses, lessons, and problems (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Search...</span>
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden 2xl:inline">Search...</span>
               <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray shadow-sm md:inline">
                 ⌘K
               </kbd>
@@ -142,16 +141,16 @@ export default function Layout() {
             {/* Live Student Progress & Watch History Pill */}
             <Link
               to="/my-learning"
-              className="hidden items-center gap-3 rounded-full border border-black/[0.06] bg-apple-bg/90 px-3.5 py-1.5 text-xs font-medium transition hover:bg-[#ececf0] sm:flex"
+              className="hidden h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-black/[0.06] bg-apple-bg/90 px-3 text-xs font-medium transition hover:bg-[#ececf0] sm:flex"
               title="View your watched videos & course history"
             >
               <span className="flex items-center gap-1 font-semibold text-apple-text">
-                <Flame className={`h-3.5 w-3.5 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
+                <Flame className={`h-3.5 w-3.5 shrink-0 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
                 {days}d
               </span>
               <span className="h-3 w-[1px] bg-apple-line" />
               <span className="flex items-center gap-1 text-apple-gray">
-                <CheckCircle2 className="h-3.5 w-3.5 text-apple-blue" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
                 <strong className="font-semibold text-apple-text">{p.history.length}</strong> seen
               </span>
             </Link>
@@ -160,9 +159,9 @@ export default function Layout() {
               href={site.youtubeSubscribe}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 2xl:inline-flex"
+              className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-apple-text px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue active:scale-95 2xl:inline-flex"
             >
-              <Youtube className="h-3.5 w-3.5" />
+              <Youtube className="h-3.5 w-3.5 shrink-0" />
               Subscribe
             </a>
 
@@ -170,7 +169,7 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => openAuthModal('signin')}
-              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
+              className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition active:scale-95 ${
                 user
                   ? 'border border-black/[0.08] bg-white text-apple-text shadow-sm hover:bg-apple-bg'
                   : 'bg-apple-blue text-white shadow-sm hover:bg-apple-bluehover'
@@ -178,22 +177,22 @@ export default function Layout() {
             >
               {user ? (
                 <>
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-apple-blue to-[#7b61ff] text-[10px] font-bold text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-apple-blue to-[#7b61ff] text-[10px] font-bold text-white">
                     {user.name.charAt(0).toUpperCase()}
                   </span>
                   <span className="max-w-[90px] truncate">{user.name.split(' ')[0]}</span>
                 </>
               ) : (
                 <>
-                  <User className="h-3.5 w-3.5" />
+                  <User className="h-3.5 w-3.5 shrink-0" />
                   <span>Sign In</span>
                 </>
               )}
             </button>
 
-            {/* Mobile Hamburger Button */}
+            {/* Mobile & Tablet Hamburger Button */}
             <button
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-apple-bg text-apple-text lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-apple-bg text-apple-text xl:hidden"
               onClick={() => setOpen(!open)}
               aria-label="Toggle Menu"
             >
@@ -210,7 +209,7 @@ export default function Layout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3, ease }}
-              className="overflow-hidden border-t border-black/5 bg-white/95 backdrop-blur-2xl lg:hidden"
+              className="overflow-hidden border-t border-black/5 bg-white/95 backdrop-blur-2xl xl:hidden"
             >
               <div className="mx-auto max-w-7xl space-y-2 px-6 py-5">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -262,7 +261,11 @@ export default function Layout() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease }}
-        className="w-full flex-1 px-4 pt-20 pb-16 sm:px-8 lg:px-12"
+        className={`w-full flex-1 ${
+          pathname.startsWith('/practice/')
+            ? 'bg-[#f4f5f7] px-3 pt-20 pb-6 sm:px-5'
+            : 'px-4 pt-20 pb-16 sm:px-8 lg:px-12'
+        }`}
       >
         <Outlet />
       </motion.main>

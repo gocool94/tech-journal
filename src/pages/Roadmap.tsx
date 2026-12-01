@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import roadmapsData from '../data/roadmaps.json';
+import { progress, useProgress } from '../lib/progress';
 import { Reveal, Words, ease } from '../components/motion';
 
 export interface RoadmapBranch {
@@ -47,15 +48,6 @@ export interface MasterclassRoadmap {
 }
 
 const masterclassRoadmaps = roadmapsData as MasterclassRoadmap[];
-const ROADMAP_STORAGE_KEY = 'tj:roadmap-done-items-v2';
-
-function loadDoneItems(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(ROADMAP_STORAGE_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
 
 const typeStyle: Record<
   string,
@@ -88,24 +80,23 @@ export default function Roadmap() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [doneItems, setDoneItems] = useState<string[]>(loadDoneItems);
-
-  const saveDone = (next: string[]) => {
-    setDoneItems(next);
-    localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(next));
-  };
+  const { roadmapNodes: doneItems } = useProgress();
 
   const toggleTopic = (key: string) => {
-    saveDone(doneItems.includes(key) ? doneItems.filter((k) => k !== key) : [...doneItems, key]);
+    if (doneItems.includes(key)) {
+      progress.updateRoadmapNodes([], [key]);
+    } else {
+      progress.updateRoadmapNodes([key], []);
+    }
   };
 
   const toggleWholeBranch = (branch: RoadmapBranch) => {
     const keys = branch.topics.map((_, idx) => topicKey(branch.id, idx));
     const allChecked = keys.every((k) => doneItems.includes(k));
     if (allChecked) {
-      saveDone(doneItems.filter((k) => !keys.includes(k)));
+      progress.updateRoadmapNodes([], keys);
     } else {
-      saveDone(Array.from(new Set([...doneItems, ...keys])));
+      progress.updateRoadmapNodes(keys, []);
     }
   };
 
@@ -313,7 +304,7 @@ export default function Roadmap() {
   );
 
   const resetCurrentRoadmap = () => {
-    saveDone(doneItems.filter((k) => !stats.allKeys.includes(k)));
+    progress.updateRoadmapNodes([], stats.allKeys);
   };
 
   return (

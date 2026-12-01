@@ -1,35 +1,42 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight } from 'lucide-react';
 import { posts } from '../lib/blogs';
 import { PageHeader, Reveal } from '../components/motion';
 
 export default function Blogs() {
   return (
-    <div>
+    <div className="w-full pb-20">
       <PageHeader eyebrow="Blogs" title="Notes worth reading." subtitle="Roadmaps, cheat sheets and interview tips." />
-      <div className="w-full pb-20">
-        {posts.length === 0 && <p className="text-center text-apple-gray">No posts yet.</p>}
-        <div className="divide-y divide-apple-line border-y border-apple-line">
-          {posts.map((p, i) => (
-            <Reveal key={p.slug} delay={i * 0.05} y={24}>
-              <Link to={`/blogs/${p.slug}`} className="group flex items-center justify-between gap-6 py-8 transition-all hover:px-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-apple-gray">
-                    <span>{p.date}</span>
-                    {p.tags.map((t) => (
-                      <span key={t} className="rounded-full bg-apple-bg px-3 py-0.5 text-xs">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                  <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">{p.title}</h2>
-                  <p className="mt-2 text-apple-gray">{p.excerpt}</p>
+      {posts.length === 0 && <p className="text-center text-apple-gray">No posts yet.</p>}
+      <div className="grid gap-5 md:grid-cols-2">
+        {posts.map((p, i) => (
+          <Reveal key={p.slug} delay={i * 0.05} y={24}>
+            <Link
+              to={`/blogs/${p.slug}`}
+              className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.06] bg-apple-bg/80 p-7 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg sm:p-8"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-apple-gray">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-apple-blue">
+                    <BookOpen className="h-3.5 w-3.5" /> {p.date}
+                  </span>
+                  {p.tags.map((t) => (
+                    <span key={t} className="rounded-full bg-white px-3 py-0.5 font-medium text-apple-text shadow-sm">
+                      {t}
+                    </span>
+                  ))}
                 </div>
-                <ChevronRight className="h-6 w-6 shrink-0 text-apple-gray transition group-hover:translate-x-1 group-hover:text-apple-text" />
-              </Link>
-            </Reveal>
-          ))}
-        </div>
+                <h2 className="mt-3 text-2xl font-semibold leading-snug text-apple-text group-hover:text-apple-blue sm:text-3xl">
+                  {p.title}
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-apple-gray">{p.excerpt}</p>
+              </div>
+              <span className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-apple-blue">
+                Read article <ChevronRight className="h-4 w-4 transition group-hover:translate-x-1" />
+              </span>
+            </Link>
+          </Reveal>
+        ))}
       </div>
     </div>
   );

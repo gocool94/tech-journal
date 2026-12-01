@@ -12,15 +12,15 @@ export const site = {
   youtubeSubscribe: 'https://www.youtube.com/@TechJournalTamil?sub_confirmation=1',
 
   // TODO: your details
-  name: 'Your Name',
+  name: 'Gokul K',
   role: 'Data Engineer & Tech Educator',
-  location: 'Tamil Nadu, India',
+  location: 'Tiruvallur, Tamil Nadu, India',
   email: 'hello@example.com',
   whatsapp: '', // e.g. '919876543210' (country code + number, no +). Leave empty to use email.
-  linkedin: '', // e.g. 'https://www.linkedin.com/in/yourname'
+  linkedin: 'https://www.linkedin.com/in/gokul-k/',
   github: '', // e.g. 'https://github.com/yourname'
   instagram: '',
-  photo: '', // e.g. '/me.jpg' after putting the image in /public
+  photo: '/gokul.jpg',
 
   // Google AdSense (100% free to join at https://www.google.com/adsense)
   // Paste your Publisher ID here once approved, e.g. 'ca-pub-1234567890123456'

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { site } from '../data/site';
 import { lessonCount } from '../data/learning';
-import { problems } from '../data/problems';
+import { CATEGORIES, problems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { lessonKey, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
@@ -383,11 +383,29 @@ export default function Home() {
               </Link>
             </div>
             <p className="mt-2 text-sm text-apple-gray">
-              Solve algorithmic and data-cleaning challenges in Python or JavaScript with instant test verification.
+              Solve {problems.length}+ categorized Python &amp; JavaScript challenges with instant test verification.
             </p>
 
-            <div className="mt-6 space-y-2.5">
-              {problems.map((pr, idx) => {
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {CATEGORIES.slice(0, 6).map((cat) => (
+                <Link
+                  key={cat}
+                  to={`/practice?category=${encodeURIComponent(cat)}`}
+                  className="rounded-full bg-white px-3 py-1 text-xs font-medium text-apple-text shadow-sm transition hover:text-apple-blue"
+                >
+                  {cat}
+                </Link>
+              ))}
+              <Link
+                to="/practice"
+                className="rounded-full bg-apple-blue/10 px-3 py-1 text-xs font-semibold text-apple-blue transition hover:bg-apple-blue hover:text-white"
+              >
+                All {CATEGORIES.length} categories →
+              </Link>
+            </div>
+
+            <div className="mt-5 space-y-2.5">
+              {problems.slice(0, 5).map((pr, idx) => {
                 const isSolved = p.solved.includes(pr.id);
                 return (
                   <Link
@@ -405,12 +423,16 @@ export default function Home() {
                       )}
                       <div>
                         <p className="text-sm font-semibold group-hover:text-apple-blue">{pr.title}</p>
-                        <p className="text-xs text-apple-gray">{pr.topic}</p>
+                        <p className="text-xs text-apple-gray">{pr.category} · {pr.topic}</p>
                       </div>
                     </div>
                     <span
                       className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
-                        pr.difficulty === 'Easy' ? 'bg-[#e8f5e9] text-[#248a3d]' : 'bg-[#fff3e0] text-[#c93400]'
+                        pr.difficulty === 'Easy'
+                          ? 'bg-[#e8f5e9] text-[#248a3d]'
+                          : pr.difficulty === 'Medium'
+                            ? 'bg-[#fff3e0] text-[#c93400]'
+                            : 'bg-[#fdecea] text-[#d70015]'
                       }`}
                     >
                       {pr.difficulty}
@@ -422,7 +444,7 @@ export default function Home() {
           </div>
         </Reveal>
 
-        {/* Right Stack: Study Guides + Live Trainings & Resume */}
+        {/* Right Stack: Study Guides + Live Trainings */}
         <div className="flex flex-col gap-6 lg:col-span-5">
           <Reveal delay={0.08} className="card p-7 sm:p-8">
             <div className="flex items-center justify-between">
@@ -461,9 +483,9 @@ export default function Home() {
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#2997ff]">
                   <Sparkles className="h-3.5 w-3.5" /> Live Cohorts & Profile
                 </span>
-                <h3 className="mt-1.5 text-2xl font-semibold">Trainings & Instructor Resume</h3>
+                <h3 className="mt-1.5 text-2xl font-semibold">Trainings & Instructor</h3>
                 <p className="mt-2 text-sm text-white/70">
-                  Join weekend live bootcamps or explore the instructor’s professional and teaching resume tabs.
+                  Join weekend live bootcamps and learn more about your instructor, Gokul K.
                 </p>
               </div>
               <Compass className="h-6 w-6 shrink-0 text-[#2997ff]" />
@@ -475,12 +497,6 @@ export default function Home() {
                 className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-apple-text transition hover:bg-white/90"
               >
                 Explore Trainings
-              </Link>
-              <Link
-                to="/resume"
-                className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
-              >
-                View Resume
               </Link>
               <Link
                 to="/about"

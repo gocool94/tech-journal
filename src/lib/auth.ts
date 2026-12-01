@@ -6,6 +6,7 @@ export interface StudentUser {
   email: string;
   goal: string;
   joinedAt: string;
+  backendSynced?: boolean;
 }
 
 interface StoredAccount extends StudentUser {
@@ -29,6 +30,7 @@ function readSession(): StudentUser | null {
       email: parsed.email.toLowerCase(),
       goal: parsed.goal || 'Python (Basic to Advanced)',
       joinedAt: parsed.joinedAt || new Date().toISOString().slice(0, 10),
+      backendSynced: Boolean(parsed.backendSynced),
     };
   } catch {
     return null;
@@ -58,11 +60,63 @@ async function hashPassword(password: string): Promise<string> {
   return btoa(`tj::${password}`);
 }
 
+function mapServerUser(raw: Record<string, unknown>): StudentUser {
+  const email = String(raw.email || '').toLowerCase();
+  return {
+    id: String(raw.id || email),
+    name: String(raw.name || email.split('@')[0] || 'Student'),
+    email,
+    goal: String(raw.goal || 'Python (Basic to Advanced)'),
+    joinedAt: raw.createdAt
+      ? new Date(String(raw.createdAt)).toISOString().slice(0, 10)
+      : new Date().toISOString().slice(0, 10),
+    backendSynced: true,
+  };
+}
+
 let currentUser: StudentUser | null = readSession();
 const listeners = new Set<() => void>();
 
 function notify() {
   listeners.forEach((cb) => cb());
+}
+
+function setSession(user: StudentUser | null) {
+  currentUser = user;
+  if (typeof window !== 'undefined') {
+    if (user) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+  }
+  notify();
+}
+
+async function safeJson(res: Response): Promise<Record<string, unknown> | null> {
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) return null;
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+// On startup, verify live HTTP-only session cookie with Better Auth (/api/auth/get-session)
+if (typeof window !== 'undefined') {
+  fetch('/api/auth/get-session', { credentials: 'include' })
+    .then(async (res) => {
+      if (!res.ok) return;
+      const data = await safeJson(res);
+      if (!data) return; // Plain Vite dev server without /api functions
+      if (data.user && typeof data.user === 'object') {
+        setSession(mapServerUser(data.user as Record<string, unknown>));
+      } else if (currentUser?.backendSynced) {
+        setSession(null);
+      }
+    })
+    .catch(() => undefined);
 }
 
 export const auth = {
@@ -84,11 +138,35 @@ export const auth = {
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim();
     const password = input.password;
+    const goal = input.goal || 'Python (Basic to Advanced)';
 
     if (!name) return { ok: false, error: 'Please enter your name.' };
     if (!email || !email.includes('@')) return { ok: false, error: 'Please enter a valid email address.' };
     if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
 
+    // 1. Try real Better Auth + Neon Postgres backend
+    try {
+      const res = await fetch('/api/auth/sign-up/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name, email, password, goal }),
+      });
+      const data = await safeJson(res);
+      if (data) {
+        if (res.ok && data.user && typeof data.user === 'object') {
+          const user = mapServerUser(data.user as Record<string, unknown>);
+          setSession(user);
+          return { ok: true, user };
+        }
+        const msg = String(data.message || data.error || 'Could not create account.');
+        return { ok: false, error: msg };
+      }
+    } catch {
+      /* fall back to local preview mode if /api is unavailable */
+    }
+
+    // 2. Fallback for local Vite dev without `vercel dev`
     const accounts = readAccounts();
     if (accounts[email]) {
       return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
@@ -99,16 +177,14 @@ export const auth = {
       id: email,
       name,
       email,
-      goal: input.goal || 'Python (Basic to Advanced)',
+      goal,
       joinedAt: new Date().toISOString().slice(0, 10),
+      backendSynced: false,
     };
 
     accounts[email] = { ...user, passwordHash };
     writeAccounts(accounts);
-
-    currentUser = user;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    notify();
+    setSession(user);
     return { ok: true, user };
   },
 
@@ -122,6 +198,29 @@ export const auth = {
     if (!email || !email.includes('@')) return { ok: false, error: 'Please enter a valid email address.' };
     if (!password) return { ok: false, error: 'Please enter your password.' };
 
+    // 1. Try real Better Auth + Neon Postgres backend
+    try {
+      const res = await fetch('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await safeJson(res);
+      if (data) {
+        if (res.ok && data.user && typeof data.user === 'object') {
+          const user = mapServerUser(data.user as Record<string, unknown>);
+          setSession(user);
+          return { ok: true, user };
+        }
+        const msg = String(data.message || data.error || 'Invalid email or password.');
+        return { ok: false, error: msg };
+      }
+    } catch {
+      /* fall back to local preview mode if /api is unavailable */
+    }
+
+    // 2. Fallback for local Vite dev without `vercel dev`
     const accounts = readAccounts();
     const existing = accounts[email];
     if (!existing) {
@@ -139,18 +238,23 @@ export const auth = {
       email: existing.email,
       goal: existing.goal,
       joinedAt: existing.joinedAt,
+      backendSynced: false,
     };
 
-    currentUser = user;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    notify();
+    setSession(user);
     return { ok: true, user };
   },
 
-  signOut() {
-    currentUser = null;
-    localStorage.removeItem(SESSION_KEY);
-    notify();
+  async signOut() {
+    try {
+      await fetch('/api/auth/sign-out', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch {
+      /* ignore network errors on sign out */
+    }
+    setSession(null);
   },
 
   isPromptDismissed(): boolean {

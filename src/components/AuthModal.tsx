@@ -265,7 +265,7 @@ export default function AuthModal() {
                         auth.signOut();
                         setOpen(false);
                       }}
-                      className="inline-flex items-center gap-1 font-semibold text-apple-text hover:text-[#d70015]"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-apple-text hover:text-[#d70015]"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Sign Out

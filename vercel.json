@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/auth/:path*", "destination": "/api/auth?__authPath=:path*" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }
