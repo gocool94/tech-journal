@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import CodeMirror from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
+import { sql as sqlLang } from '@codemirror/lang-sql';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,22 +27,34 @@ import {
   Send,
   Shuffle,
   Sparkles,
+  Table2,
   Terminal,
   X,
   XCircle,
 } from 'lucide-react';
-import { CATEGORIES, problems, type Category, type Difficulty, type Problem } from '../data/problems';
+import {
+  CATEGORIES,
+  PYTHON_CATEGORIES,
+  SQL_CATEGORIES,
+  problems,
+  pythonProblems,
+  sqlProblems,
+  type Category,
+  type Difficulty,
+  type Problem,
+} from '../data/problems';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
+import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
 import { progress, streak, useProgress } from '../lib/progress';
 import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js';
+type TrackFilter = 'all' | 'python' | 'sql';
 type StatusFilter = 'All' | 'Todo' | 'Solved';
 
 const PAGE_SIZE = 25;
 
-// Authentic LeetCode difficulty palette adapted cleanly for light UI
 const diffColor: Record<Difficulty, string> = {
   Easy: 'text-[#00af9b]',
   Medium: 'text-[#d98200]',
@@ -88,6 +101,74 @@ function getParamNames(problem: Problem, lang: Lang): string[] {
   return problem.tests[0]?.input.map((_, i) => `arg${i + 1}`) ?? [];
 }
 
+function formatCell(val: unknown) {
+  if (val === null || val === undefined) {
+    return <span className="italic text-apple-gray/70">NULL</span>;
+  }
+  if (typeof val === 'boolean') return val ? 'true' : 'false';
+  return String(val);
+}
+
+function DataTableGrid({
+  title,
+  columns,
+  rows,
+  types,
+  compact = false,
+}: {
+  title?: string;
+  columns: string[];
+  rows: unknown[][];
+  types?: string[];
+  compact?: boolean;
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-black/[0.07] bg-white">
+      {title && (
+        <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#f8f9fb] px-3.5 py-2">
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-apple-text">
+            <Table2 className="h-3.5 w-3.5 text-[#008c7a]" /> {title}
+          </span>
+          <span className="text-[11px] text-apple-gray">{rows.length} rows</span>
+        </div>
+      )}
+      <div className="overflow-x-auto">
+        <table className={`w-full border-collapse text-left font-mono ${compact ? 'text-[11px]' : 'text-xs'}`}>
+          <thead>
+            <tr className="border-b border-black/[0.06] bg-[#fafafa] text-apple-gray">
+              {columns.map((c, idx) => (
+                <th key={`${c}-${idx}`} className="whitespace-nowrap px-3 py-2 font-semibold text-apple-text">
+                  {c}
+                  {types?.[idx] && <span className="ml-1 font-normal text-[10px] text-apple-gray">({types[idx]})</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={Math.max(1, columns.length)} className="px-3 py-4 text-center italic text-apple-gray">
+                  (0 rows)
+                </td>
+              </tr>
+            ) : (
+              rows.map((r, ri) => (
+                <tr key={ri} className={`border-b border-black/[0.04] last:border-0 ${ri % 2 === 1 ? 'bg-[#fafafa]/60' : ''}`}>
+                  {r.map((cell, ci) => (
+                    <td key={ci} className="whitespace-nowrap px-3 py-1.5 text-apple-text">
+                      {formatCell(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /* ============================================================================
    VIEW 1: LEETCODE PROBLEMSET CATALOG (/practice)
    ============================================================================ */
@@ -99,6 +180,13 @@ function ProblemCatalog() {
   const dayStreak = streak(days);
 
   const initialCat = searchParams.get('category');
+  const initialTrack = searchParams.get('track');
+
+  const [track, setTrack] = useState<TrackFilter>(() => {
+    if (initialTrack === 'sql' || initialTrack === 'python') return initialTrack;
+    if (initialCat && (SQL_CATEGORIES as readonly string[]).includes(initialCat)) return 'sql';
+    return 'all';
+  });
   const [selectedCategory, setSelectedCategory] = useState<'All' | Category>(() =>
     initialCat && (CATEGORIES as readonly string[]).includes(initialCat) ? (initialCat as Category) : 'All',
   );
@@ -108,6 +196,16 @@ function ProblemCatalog() {
   const [showAllTopics, setShowAllTopics] = useState(false);
   const [page, setPage] = useState(1);
 
+  const handleSelectTrack = (nextTrack: TrackFilter) => {
+    setTrack(nextTrack);
+    setSelectedCategory('All');
+    setPage(1);
+    searchParams.delete('category');
+    if (nextTrack === 'all') searchParams.delete('track');
+    else searchParams.set('track', nextTrack);
+    setSearchParams(searchParams, { replace: true });
+  };
+
   const handleSelectCategory = (cat: 'All' | Category) => {
     setSelectedCategory(cat);
     setPage(1);
@@ -115,9 +213,22 @@ function ProblemCatalog() {
       searchParams.delete('category');
     } else {
       searchParams.set('category', cat);
+      if ((SQL_CATEGORIES as readonly string[]).includes(cat)) {
+        setTrack('sql');
+        searchParams.set('track', 'sql');
+      } else if ((PYTHON_CATEGORIES as readonly string[]).includes(cat)) {
+        setTrack('python');
+        searchParams.set('track', 'python');
+      }
     }
     setSearchParams(searchParams, { replace: true });
   };
+
+  const trackCategories = useMemo(() => {
+    if (track === 'sql') return SQL_CATEGORIES as readonly Category[];
+    if (track === 'python') return PYTHON_CATEGORIES as readonly Category[];
+    return CATEGORIES as readonly Category[];
+  }, [track]);
 
   const categoryStats = useMemo(() => {
     const map = new Map<Category, { total: number; solved: number }>();
@@ -135,16 +246,22 @@ function ProblemCatalog() {
   const diffStats = useMemo(() => {
     const totals = { Easy: 0, Medium: 0, Hard: 0 };
     const done = { Easy: 0, Medium: 0, Hard: 0 };
-    for (const p of problems) {
+    const scoped = track === 'sql' ? sqlProblems : track === 'python' ? pythonProblems : problems;
+    for (const p of scoped) {
       totals[p.difficulty] += 1;
       if (solvedSet.has(p.id)) done[p.difficulty] += 1;
     }
-    return { totals, done };
-  }, [solvedSet]);
+    return { totals, done, scopedTotal: scoped.length, scopedSolved: scoped.filter((p) => solvedSet.has(p.id)).length };
+  }, [solvedSet, track]);
+
+  const pySolvedCount = useMemo(() => pythonProblems.filter((p) => solvedSet.has(p.id)).length, [solvedSet]);
+  const sqlSolvedCount = useMemo(() => sqlProblems.filter((p) => solvedSet.has(p.id)).length, [solvedSet]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return problems.filter((p) => {
+      if (track === 'sql' && p.kind !== 'sql') return false;
+      if (track === 'python' && p.kind !== 'code') return false;
       if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
       if (selectedDifficulty !== 'All' && p.difficulty !== selectedDifficulty) return false;
       const isSolved = solvedSet.has(p.id);
@@ -158,7 +275,7 @@ function ProblemCatalog() {
         String(p.number) === q.replace(/^#/, '')
       );
     });
-  }, [selectedCategory, selectedDifficulty, statusFilter, query, solvedSet]);
+  }, [track, selectedCategory, selectedDifficulty, statusFilter, query, solvedSet]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -172,36 +289,80 @@ function ProblemCatalog() {
   };
 
   const dailyPick = useMemo(() => {
-    const dayIndex = Math.floor(Date.now() / 86_400_000) % problems.length;
-    return problems.find((p) => !solvedSet.has(p.id)) ?? problems[dayIndex] ?? problems[0];
-  }, [solvedSet]);
+    const preferredPool = track === 'sql' ? sqlProblems : track === 'python' ? pythonProblems : problems;
+    return preferredPool.find((p) => !solvedSet.has(p.id)) ?? preferredPool[0];
+  }, [solvedSet, track]);
 
-  // SVG donut geometry
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
-  const pct = problems.length > 0 ? solved.length / problems.length : 0;
+  const pct = diffStats.scopedTotal > 0 ? diffStats.scopedSolved / diffStats.scopedTotal : 0;
   const dashOffset = circumference * (1 - pct);
 
-  const visibleCategories = showAllTopics ? CATEGORIES : CATEGORIES.slice(0, 7);
+  const visibleCategories = showAllTopics || track !== 'all' ? trackCategories : trackCategories.slice(0, 8);
 
   return (
     <div className="w-full space-y-6 py-4 sm:py-6">
-      {/* Top Study Plans Row (LeetCode Study Plan Cards) */}
+      {/* Top Track Switcher + Study Plan Cards */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleSelectTrack('all')}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
+              track === 'all' ? 'bg-apple-text text-white shadow-sm' : 'bg-apple-bg text-apple-text hover:bg-[#e5e5ea]'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            All Challenges ({problems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTrack('python')}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
+              track === 'python'
+                ? 'bg-apple-blue text-white shadow-sm'
+                : 'bg-apple-bg text-apple-text hover:bg-[#e5e5ea]'
+            }`}
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            Python ({pythonProblems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTrack('sql')}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
+              track === 'sql'
+                ? 'bg-[#008c7a] text-white shadow-sm'
+                : 'bg-[#e6f7f5] text-[#008c7a] hover:bg-[#d3f0ec]'
+            }`}
+          >
+            <Database className="h-3.5 w-3.5" />
+            SQL · DuckDB-Wasm ({sqlProblems.length})
+          </button>
+        </div>
+
+        <p className="text-xs text-apple-gray">
+          Zero-setup browser engines: <strong className="text-apple-text">Pyodide Python 3</strong> &amp;{' '}
+          <strong className="text-[#008c7a]">DuckDB-Wasm Analytical SQL</strong>
+        </p>
+      </section>
+
+      {/* Top Study Plans Row */}
       <section className="grid gap-4 md:grid-cols-3">
         <button
           type="button"
-          onClick={() => handleSelectCategory('Python Basics')}
-          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0071e3] to-[#2997ff] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+          onClick={() => handleSelectTrack('sql')}
+          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#008c7a] to-[#00b8a3] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold whitespace-nowrap">
-              <Code2 className="h-3.5 w-3.5" /> Study Plan
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
+              <Database className="h-3.5 w-3.5" /> DuckDB-Wasm Arena
             </span>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Python Fundamentals</h2>
-          <p className="mt-1 text-xs text-white/80">
-            26 core exercises on loops, logic, slicing &amp; clean Python syntax.
+          <h2 className="mt-4 text-xl font-semibold">Analytical SQL (75 Problems)</h2>
+          <p className="mt-1 text-xs text-white/85">
+            Real CTEs, Window Functions, Joins, ETL Cleaning &amp; Sessionization inside DuckDB.
           </p>
         </button>
 
@@ -211,31 +372,31 @@ function ProblemCatalog() {
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1d1d1f] to-[#343438] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold whitespace-nowrap">
-              <Database className="h-3.5 w-3.5 text-[#30d158]" /> Job Track
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
+              <Sparkles className="h-3.5 w-3.5 text-[#30d158]" /> Job Track
             </span>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Data Engineering Prep</h2>
+          <h2 className="mt-4 text-xl font-semibold">Python for Data Engineering</h2>
           <p className="mt-1 text-xs text-white/80">
-            25 pipeline challenges: ETL cleaning, joins, deduplication &amp; logs.
+            Pipeline wrangling: deduping, flattening JSON, log parsing &amp; joins.
           </p>
         </button>
 
         <button
           type="button"
-          onClick={() => handleSelectCategory('Dynamic Programming')}
-          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#6e56cf] to-[#9b5de5] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+          onClick={() => handleSelectCategory('Python Basics')}
+          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0071e3] to-[#2997ff] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold whitespace-nowrap">
-              <Sparkles className="h-3.5 w-3.5" /> Interview Focus
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
+              <Code2 className="h-3.5 w-3.5" /> 306 Python Challenges
             </span>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Interview Algorithms</h2>
-          <p className="mt-1 text-xs text-white/80">
-            Master Two Pointers, Hash Maps, Recursion &amp; Dynamic Programming.
+          <h2 className="mt-4 text-xl font-semibold">Python Fundamentals &amp; DSA</h2>
+          <p className="mt-1 text-xs text-white/85">
+            Loops, Hash Maps, Two Pointers, Recursion &amp; Dynamic Programming.
           </p>
         </button>
       </section>
@@ -258,13 +419,14 @@ function ProblemCatalog() {
               >
                 <span>All Topics</span>
                 <span className={selectedCategory === 'All' ? 'text-white/75' : 'text-apple-gray'}>
-                  {problems.length}
+                  {track === 'sql' ? sqlProblems.length : track === 'python' ? pythonProblems.length : problems.length}
                 </span>
               </button>
 
               {visibleCategories.map((cat) => {
                 const st = categoryStats.get(cat) ?? { total: 0, solved: 0 };
                 const active = selectedCategory === cat;
+                const isSqlCat = (SQL_CATEGORIES as readonly string[]).includes(cat);
                 return (
                   <button
                     key={cat}
@@ -272,7 +434,9 @@ function ProblemCatalog() {
                     onClick={() => handleSelectCategory(cat)}
                     className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                       active
-                        ? 'bg-apple-blue text-white shadow-sm'
+                        ? isSqlCat
+                          ? 'bg-[#008c7a] text-white shadow-sm'
+                          : 'bg-apple-blue text-white shadow-sm'
                         : 'bg-apple-bg text-apple-text hover:bg-[#e8e8ed]'
                     }`}
                   >
@@ -288,14 +452,16 @@ function ProblemCatalog() {
                 );
               })}
 
-              <button
-                type="button"
-                onClick={() => setShowAllTopics((s) => !s)}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold text-apple-blue hover:bg-apple-bg"
-              >
-                {showAllTopics ? 'Collapse' : `+${CATEGORIES.length - 7} more`}
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTopics ? 'rotate-180' : ''}`} />
-              </button>
+              {track === 'all' && trackCategories.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllTopics((s) => !s)}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold text-apple-blue hover:bg-apple-bg"
+                >
+                  {showAllTopics ? 'Collapse' : `+${trackCategories.length - 8} more`}
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTopics ? 'rotate-180' : ''}`} />
+                </button>
+              )}
             </div>
 
             {/* Filter Toolbar */}
@@ -308,7 +474,7 @@ function ProblemCatalog() {
                     setQuery(e.target.value);
                     setPage(1);
                   }}
-                  placeholder={`Search ${problems.length} problems by title, #, or topic...`}
+                  placeholder={`Search ${problems.length} Python & SQL problems by title, #, or topic...`}
                   className="w-full rounded-2xl border border-black/[0.08] bg-apple-bg/70 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-apple-blue focus:bg-white"
                 />
               </div>
@@ -371,10 +537,10 @@ function ProblemCatalog() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-black/[0.06] bg-[#fafafa] text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                    <th className="w-16 py-3.5 pl-5 pr-2">Status</th>
+                    <th className="w-14 py-3.5 pl-5 pr-2">Status</th>
                     <th className="py-3.5 px-3">Title</th>
                     <th className="hidden py-3.5 px-3 md:table-cell">Category</th>
-                    <th className="hidden py-3.5 px-3 sm:table-cell">Tests</th>
+                    <th className="hidden py-3.5 px-3 sm:table-cell">Cases</th>
                     <th className="w-28 py-3.5 pl-3 pr-5 text-right">Difficulty</th>
                   </tr>
                 </thead>
@@ -386,7 +552,7 @@ function ProblemCatalog() {
                         <button
                           type="button"
                           onClick={() => {
-                            handleSelectCategory('All');
+                            handleSelectTrack('all');
                             setSelectedDifficulty('All');
                             setStatusFilter('All');
                             setQuery('');
@@ -400,6 +566,7 @@ function ProblemCatalog() {
                   )}
                   {pageItems.map((p, idx) => {
                     const isSolved = solvedSet.has(p.id);
+                    const isSql = p.kind === 'sql';
                     return (
                       <tr
                         key={p.id}
@@ -416,13 +583,21 @@ function ProblemCatalog() {
                           )}
                         </td>
                         <td className="py-3.5 px-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-apple-text hover:text-apple-blue">
                               {p.number}. {p.title}
                             </span>
-                            {p.fn.js && (
+                            {isSql ? (
+                              <span className="rounded bg-[#e6f7f5] px-1.5 py-0.5 text-[10px] font-bold text-[#008c7a]">
+                                SQL
+                              </span>
+                            ) : p.fn.js ? (
                               <span className="rounded bg-apple-bg px-1.5 py-0.5 text-[10px] font-medium text-apple-gray">
                                 PY · JS
+                              </span>
+                            ) : (
+                              <span className="rounded bg-[#e8f1fd] px-1.5 py-0.5 text-[10px] font-medium text-apple-blue">
+                                PY
                               </span>
                             )}
                           </div>
@@ -434,7 +609,7 @@ function ProblemCatalog() {
                           </span>
                         </td>
                         <td className="hidden py-3.5 px-3 text-xs text-apple-gray sm:table-cell">
-                          {p.tests.length} cases
+                          {isSql ? `${p.sqlTests?.length ?? 2} datasets` : `${p.tests.length} cases`}
                         </td>
                         <td className={`py-3.5 pl-3 pr-5 text-right text-xs font-semibold ${diffColor[p.difficulty]}`}>
                           {p.difficulty}
@@ -482,7 +657,6 @@ function ProblemCatalog() {
 
         {/* RIGHT SIDEBAR: LeetCode Session & Progress Card */}
         <aside className="space-y-5 lg:sticky lg:top-20">
-          {/* Circular Solved Donut + Difficulty Breakdown */}
           <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-apple-text">Session Progress</h3>
@@ -492,7 +666,6 @@ function ProblemCatalog() {
             </div>
 
             <div className="mt-5 flex items-center gap-5">
-              {/* SVG Donut */}
               <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
                 <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
                   <circle cx="48" cy="48" r={radius} fill="none" stroke="#f0f0f5" strokeWidth="7" />
@@ -510,12 +683,11 @@ function ProblemCatalog() {
                   />
                 </svg>
                 <div className="absolute text-center">
-                  <p className="text-xl font-bold leading-none text-apple-text">{solved.length}</p>
-                  <p className="mt-0.5 text-[10px] font-medium text-apple-gray">/ {problems.length}</p>
+                  <p className="text-xl font-bold leading-none text-apple-text">{diffStats.scopedSolved}</p>
+                  <p className="mt-0.5 text-[10px] font-medium text-apple-gray">/ {diffStats.scopedTotal}</p>
                 </div>
               </div>
 
-              {/* Difficulty Progress Bars */}
               <div className="flex-1 space-y-2.5">
                 {(['Easy', 'Medium', 'Hard'] as Difficulty[]).map((d) => {
                   const totalD = diffStats.totals[d];
@@ -538,9 +710,32 @@ function ProblemCatalog() {
                 })}
               </div>
             </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-4 text-xs">
+              <button
+                type="button"
+                onClick={() => handleSelectTrack('python')}
+                className="rounded-2xl bg-apple-bg p-3 text-left transition hover:bg-[#e8f1fd]"
+              >
+                <p className="text-[11px] text-apple-gray">Python</p>
+                <p className="mt-0.5 font-bold text-apple-text">
+                  {pySolvedCount} / {pythonProblems.length}
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectTrack('sql')}
+                className="rounded-2xl bg-[#e6f7f5]/70 p-3 text-left transition hover:bg-[#e6f7f5]"
+              >
+                <p className="text-[11px] text-[#008c7a]">SQL · DuckDB</p>
+                <p className="mt-0.5 font-bold text-apple-text">
+                  {sqlSolvedCount} / {sqlProblems.length}
+                </p>
+              </button>
+            </div>
           </div>
 
-          {/* Daily Challenge Card */}
+          {/* Recommended Next Card */}
           <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">Recommended Next</p>
             <h3 className="mt-1.5 text-lg font-semibold leading-snug text-apple-text">
@@ -562,32 +757,36 @@ function ProblemCatalog() {
             </Link>
           </div>
 
-          {/* Category Progress Overview */}
+          {/* SQL & DE Tracks Overview */}
           <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
-            <h3 className="text-sm font-semibold text-apple-text">Topic Tracks</h3>
+            <h3 className="text-sm font-semibold text-apple-text">
+              {track === 'sql' ? 'SQL Tracks' : 'Featured Tracks'}
+            </h3>
             <div className="mt-3 space-y-2.5">
-              {CATEGORIES.slice(0, 6).map((cat) => {
-                const st = categoryStats.get(cat) ?? { total: 0, solved: 0 };
-                const w = st.total > 0 ? Math.round((st.solved / st.total) * 100) : 0;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat)}
-                    className="block w-full text-left transition hover:opacity-80"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-apple-text">{cat}</span>
-                      <span className="text-apple-gray">
-                        {st.solved}/{st.total}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#f0f0f5]">
-                      <div className="h-full rounded-full bg-apple-blue transition-all" style={{ width: `${w}%` }} />
-                    </div>
-                  </button>
-                );
-              })}
+              {(track === 'sql' ? SQL_CATEGORIES : [...SQL_CATEGORIES.slice(0, 3), ...PYTHON_CATEGORIES.slice(0, 3)]).map(
+                (cat) => {
+                  const st = categoryStats.get(cat) ?? { total: 0, solved: 0 };
+                  const w = st.total > 0 ? Math.round((st.solved / st.total) * 100) : 0;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => handleSelectCategory(cat)}
+                      className="block w-full text-left transition hover:opacity-80"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-apple-text">{cat}</span>
+                        <span className="text-apple-gray">
+                          {st.solved}/{st.total}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#f0f0f5]">
+                        <div className="h-full rounded-full bg-apple-blue transition-all" style={{ width: `${w}%` }} />
+                      </div>
+                    </button>
+                  );
+                },
+              )}
             </div>
           </div>
         </aside>
@@ -597,7 +796,7 @@ function ProblemCatalog() {
 }
 
 /* ============================================================================
-   VIEW 2: LEETCODE SPLIT-PANE CODING WORKSPACE (/practice/:id)
+   VIEW 2: LEETCODE SPLIT-PANE WORKSPACE (PYTHON + DUCKDB SQL)
    ============================================================================ */
 function ProblemWorkspace({ problemId }: { problemId: string }) {
   const navigate = useNavigate();
@@ -605,45 +804,56 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const solvedSet = useMemo(() => new Set(solved), [solved]);
 
   const problem = useMemo(() => problems.find((p) => p.id === problemId) ?? problems[0], [problemId]);
+  const isSql = problem.kind === 'sql';
   const problemIndex = useMemo(() => problems.findIndex((p) => p.id === problem.id), [problem.id]);
   const prevProblem = problemIndex > 0 ? problems[problemIndex - 1] : null;
   const nextProblem = problemIndex < problems.length - 1 ? problems[problemIndex + 1] : null;
 
-  const supportsJs = Boolean(problem.fn.js && problem.starter.js);
+  const supportsJs = !isSql && Boolean(problem.fn.js && problem.starter.js);
   const [preferredLang, setPreferredLang] = useState<Lang>(
     () => (localStorage.getItem('tj:lang') as Lang) || 'py',
   );
   const lang: Lang = supportsJs ? preferredLang : 'py';
 
   const [code, setCode] = useState('');
-  const [output, setOutput] = useState<RunOutput | null>(null);
+  const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
+  const [sqlOutput, setSqlOutput] = useState<SqlRunOutput | null>(null);
   const [running, setRunning] = useState(false);
+  const [runMode, setRunMode] = useState<'run' | 'submit'>('submit');
 
-  // Left & bottom LeetCode pane tabs
   const [leftTab, setLeftTab] = useState<'description' | 'cases' | 'status'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
   const [activeCaseIdx, setActiveCaseIdx] = useState(0);
 
-  // Slide-over Problem List Drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerQuery, setDrawerQuery] = useState('');
-  const [drawerCategory, setDrawerCategory] = useState<'All' | Category>('All');
+  const [drawerTrack, setDrawerTrack] = useState<TrackFilter>('all');
 
-  const draftKey = `tj:code:${problem.id}:${lang}`;
-  const paramNames = useMemo(() => getParamNames(problem, lang), [problem, lang]);
+  const draftKey = isSql ? `tj:sql:${problem.id}` : `tj:code:${problem.id}:${lang}`;
+  const paramNames = useMemo(() => (isSql ? [] : getParamNames(problem, lang)), [isSql, problem, lang]);
 
   useEffect(() => {
-    const fallback = lang === 'js' ? (problem.starter.js ?? problem.starter.py) : problem.starter.py;
+    const fallback = isSql
+      ? problem.starterSql || ''
+      : lang === 'js'
+        ? (problem.starter.js ?? problem.starter.py)
+        : problem.starter.py;
     setCode(localStorage.getItem(draftKey) ?? fallback);
-    setOutput(null);
+    setCodeOutput(null);
+    setSqlOutput(null);
     setConsoleTab('testcase');
+    setLeftTab('description');
     setActiveCaseIdx(0);
-  }, [draftKey, lang, problem]);
+  }, [draftKey, isSql, lang, problem]);
 
   useEffect(() => {
     localStorage.setItem('tj:lang', preferredLang);
-    if (lang === 'py') loadPython().catch(() => undefined);
-  }, [lang, preferredLang]);
+    if (isSql) {
+      loadDuckDB().catch(() => undefined);
+    } else if (lang === 'py') {
+      loadPython().catch(() => undefined);
+    }
+  }, [isSql, lang, preferredLang]);
 
   const onChange = useCallback(
     (v: string) => {
@@ -653,22 +863,37 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     [draftKey],
   );
 
-  const extensions = useMemo(() => [lang === 'js' ? javascript() : python()], [lang]);
-
-  const [runMode, setRunMode] = useState<'run' | 'submit'>('submit');
+  const extensions = useMemo(() => {
+    if (isSql) return [sqlLang()];
+    return [lang === 'js' ? javascript() : python()];
+  }, [isSql, lang]);
 
   const executeCode = async (isSubmit: boolean) => {
     setRunMode(isSubmit ? 'submit' : 'run');
     setRunning(true);
-    setOutput(null);
+    setCodeOutput(null);
+    setSqlOutput(null);
     setConsoleTab('result');
+
+    if (isSql) {
+      const datasets = problem.sqlTests ?? [];
+      const cases = isSubmit ? datasets : datasets.slice(0, 1);
+      const out = await runSqlProblem(code, cases, problem.orderMatters !== false);
+      setSqlOutput(out);
+      setRunning(false);
+      setActiveCaseIdx(0);
+      if (isSubmit && !out.fatal) {
+        const passedAll = out.results.length > 0 && out.results.every((r) => r.pass);
+        progress.recordAttempt(problem.id, passedAll);
+      }
+      return;
+    }
+
     const fn = lang === 'js' ? (problem.fn.js ?? problem.fn.py) : problem.fn.py;
     const cases = isSubmit ? problem.tests : problem.tests.slice(0, 3);
     const out =
-      lang === 'js'
-        ? await runJavaScript(code, fn, cases)
-        : await runPython(code, fn, cases);
-    setOutput(out);
+      lang === 'js' ? await runJavaScript(code, fn, cases) : await runPython(code, fn, cases);
+    setCodeOutput(out);
     setRunning(false);
     setActiveCaseIdx(0);
     if (isSubmit && !out.fatal) {
@@ -690,14 +915,20 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
   const reset = () => {
     localStorage.removeItem(draftKey);
-    setCode(lang === 'js' ? (problem.starter.js ?? problem.starter.py) : problem.starter.py);
-    setOutput(null);
+    const fallback = isSql
+      ? problem.starterSql || ''
+      : lang === 'js'
+        ? (problem.starter.js ?? problem.starter.py)
+        : problem.starter.py;
+    setCode(fallback);
+    setCodeOutput(null);
+    setSqlOutput(null);
     setConsoleTab('testcase');
   };
 
   const pickRandom = () => {
-    const unsolved = problems.filter((p) => !solvedSet.has(p.id) && p.id !== problem.id);
-    const list = unsolved.length > 0 ? unsolved : problems;
+    const pool = problems.filter((p) => p.kind === problem.kind && !solvedSet.has(p.id) && p.id !== problem.id);
+    const list = pool.length > 0 ? pool : problems.filter((p) => p.kind === problem.kind);
     const chosen = list[Math.floor(Math.random() * list.length)];
     if (chosen) navigate(`/practice/${chosen.id}`);
   };
@@ -705,7 +936,8 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const drawerProblems = useMemo(() => {
     const q = drawerQuery.trim().toLowerCase();
     return problems.filter((p) => {
-      if (drawerCategory !== 'All' && p.category !== drawerCategory) return false;
+      if (drawerTrack === 'sql' && p.kind !== 'sql') return false;
+      if (drawerTrack === 'python' && p.kind !== 'code') return false;
       if (!q) return true;
       return (
         p.title.toLowerCase().includes(q) ||
@@ -713,13 +945,21 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         String(p.number) === q.replace(/^#/, '')
       );
     });
-  }, [drawerQuery, drawerCategory]);
+  }, [drawerQuery, drawerTrack]);
 
-  const passed = output?.results.filter((r) => r.pass).length ?? 0;
-  const total = output?.results.length ?? 0;
-  const allPassed = Boolean(output && !output.fatal && total > 0 && passed === total);
-  const currentCase = problem.tests[activeCaseIdx] ?? problem.tests[0];
-  const currentResult = output?.results[activeCaseIdx] ?? output?.results[0];
+  // Derived pass/fail status across code or SQL
+  const passedCount = isSql
+    ? (sqlOutput?.results.filter((r) => r.pass).length ?? 0)
+    : (codeOutput?.results.filter((r) => r.pass).length ?? 0);
+  const totalCount = isSql ? (sqlOutput?.results.length ?? 0) : (codeOutput?.results.length ?? 0);
+  const hasOutput = isSql ? Boolean(sqlOutput) : Boolean(codeOutput);
+  const hasFatal = isSql ? Boolean(sqlOutput?.fatal) : Boolean(codeOutput?.fatal);
+  const allPassed = Boolean(hasOutput && !hasFatal && totalCount > 0 && passedCount === totalCount);
+
+  const currentCodeCase = problem.tests[activeCaseIdx] ?? problem.tests[0];
+  const currentCodeResult = codeOutput?.results[activeCaseIdx] ?? codeOutput?.results[0];
+  const currentSqlDataset = (problem.sqlTests ?? [])[activeCaseIdx] ?? (problem.sqlTests ?? [])[0];
+  const currentSqlResult = sqlOutput?.results[activeCaseIdx] ?? sqlOutput?.results[0];
 
   return (
     <div className="w-full space-y-3">
@@ -758,6 +998,24 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
               </div>
 
               <div className="space-y-2.5 border-b border-black/[0.06] p-4">
+                <div className="grid grid-cols-3 rounded-xl bg-apple-bg p-1 text-xs font-semibold">
+                  {([
+                    ['all', `All (${problems.length})`],
+                    ['python', `Python (${pythonProblems.length})`],
+                    ['sql', `SQL (${sqlProblems.length})`],
+                  ] as const).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setDrawerTrack(k)}
+                      className={`rounded-lg py-1.5 transition ${
+                        drawerTrack === k ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray" />
                   <input
@@ -767,18 +1025,6 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                     className="w-full rounded-xl border border-black/[0.08] bg-apple-bg/70 py-2 pl-9 pr-3 text-sm outline-none focus:border-apple-blue focus:bg-white"
                   />
                 </div>
-                <select
-                  value={drawerCategory}
-                  onChange={(e) => setDrawerCategory(e.target.value as 'All' | Category)}
-                  className="w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-xs font-medium text-apple-text outline-none focus:border-apple-blue"
-                >
-                  <option value="All">All Categories ({problems.length})</option>
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div className="flex-1 overflow-y-auto p-2">
@@ -805,6 +1051,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                       <span className="min-w-0 flex-1 truncate">
                         {p.number}. {p.title}
                       </span>
+                      {p.kind === 'sql' && (
+                        <span className="rounded bg-[#e6f7f5] px-1.5 py-0.5 text-[10px] font-bold text-[#008c7a]">
+                          SQL
+                        </span>
+                      )}
                       <span className={`shrink-0 text-xs font-semibold ${diffColor[p.difficulty]}`}>
                         {p.difficulty}
                       </span>
@@ -821,7 +1072,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white px-3.5 py-2 shadow-sm">
         <div className="flex items-center gap-1.5">
           <Link
-            to="/practice"
+            to={isSql ? '/practice?track=sql' : '/practice'}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-apple-gray transition hover:bg-apple-bg hover:text-apple-text"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Problems
@@ -868,6 +1119,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
             type="button"
             onClick={() => executeCode(false)}
             disabled={running}
+            title="Run Sample (Ctrl+Enter)"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-apple-bg px-4 text-xs font-semibold text-apple-text transition hover:bg-[#e4e4e9] disabled:opacity-50"
           >
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
@@ -877,6 +1129,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
             type="button"
             onClick={() => executeCode(true)}
             disabled={running}
+            title="Submit All Cases (Ctrl+Shift+Enter)"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#2cbb5d] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#26a651] active:scale-95 disabled:opacity-50"
           >
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
@@ -890,12 +1143,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         </div>
       </div>
 
-      {/* LEETCODE SPLIT-PANE IDE (LEFT DESCRIPTION | RIGHT EDITOR + CONSOLE) */}
+      {/* LEETCODE SPLIT-PANE IDE */}
       <div className="grid gap-3 lg:grid-cols-12">
-        {/* LEFT PANE: Problem Description */}
+        {/* LEFT PANE: Description & Schema */}
         <section className="flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm lg:col-span-5 lg:h-[calc(100vh-146px)]">
-          {/* LeetCode Left Inner Tabs */}
-          <div className="flex items-center gap-1 border-b border-black/[0.06] bg-[#fafafa] px-3 py-2">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-black/[0.06] bg-[#fafafa] px-3 py-2">
             <button
               type="button"
               onClick={() => setLeftTab('description')}
@@ -912,7 +1164,8 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 leftTab === 'cases' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
               }`}
             >
-              <Layers className="h-3.5 w-3.5 text-[#00af9b]" /> Test Cases ({problem.tests.length})
+              <Layers className="h-3.5 w-3.5 text-[#00af9b]" />{' '}
+              {isSql ? `Datasets (${problem.sqlTests?.length ?? 2})` : `Test Cases (${problem.tests.length})`}
             </button>
             <button
               type="button"
@@ -921,7 +1174,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 leftTab === 'status' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5 text-[#7b61ff]" /> Hints &amp; Signature
+              <BookOpen className="h-3.5 w-3.5 text-[#7b61ff]" /> {isSql ? 'Hints & DuckDB' : 'Hints & Signature'}
             </button>
           </div>
 
@@ -934,20 +1187,23 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18, ease }}
               >
-                {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <h1 className="text-2xl font-bold tracking-tight text-apple-text">
                     {problem.number}. {problem.title}
                   </h1>
                   {solvedSet.has(problem.id) && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e6f7f5] px-2.5 py-1 text-xs font-semibold text-[#008c7a] whitespace-nowrap">
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#e6f7f5] px-2.5 py-1 text-xs font-semibold text-[#008c7a]">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Accepted
                     </span>
                   )}
                 </div>
 
-                {/* Tags */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {isSql && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f5] px-2.5 py-0.5 text-xs font-bold text-[#008c7a]">
+                      <Database className="h-3 w-3" /> SQL · DuckDB
+                    </span>
+                  )}
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${diffBg[problem.difficulty]}`}>
                     {problem.difficulty}
                   </span>
@@ -966,92 +1222,167 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   <div className="mt-6 space-y-5 text-[14.5px] leading-relaxed text-apple-text">
                     <p>{renderFormattedText(problem.description)}</p>
 
-                    {/* Example Card */}
-                    <div className="space-y-3 pt-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Example</p>
-                      <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 font-mono text-xs leading-relaxed">
-                        {problem.tests[0] && (
-                          <>
-                            <div className="text-apple-gray">
-                              <span className="font-semibold text-apple-text">Input: </span>
-                              {problem.tests[0].input
-                                .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`} = ${show(arg)}`)
-                                .join(', ')}
-                            </div>
-                            <div className="mt-1.5 text-apple-gray">
-                              <span className="font-semibold text-apple-text">Output: </span>
-                              <span className="text-[#0071e3]">{show(problem.tests[0].expected)}</span>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {problem.tests[1] && (
-                      <div className="space-y-3">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Example 2</p>
-                        <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 font-mono text-xs leading-relaxed">
-                          <div className="text-apple-gray">
-                            <span className="font-semibold text-apple-text">Input: </span>
-                            {problem.tests[1].input
-                              .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`} = ${show(arg)}`)
-                              .join(', ')}
+                    {isSql ? (
+                      <>
+                        {problem.tables && problem.tables.length > 0 && (
+                          <div className="space-y-3 pt-1">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                              Input Tables (Sample Dataset)
+                            </p>
+                            {problem.tables.map((tbl: SqlTable) => (
+                              <DataTableGrid
+                                key={tbl.name}
+                                title={tbl.name}
+                                columns={tbl.columns.map((c) => c.name)}
+                                types={tbl.columns.map((c) => c.type)}
+                                rows={tbl.rows}
+                              />
+                            ))}
                           </div>
-                          <div className="mt-1.5 text-apple-gray">
-                            <span className="font-semibold text-apple-text">Output: </span>
-                            <span className="text-[#0071e3]">{show(problem.tests[1].expected)}</span>
+                        )}
+
+                        {problem.sqlTests?.[0] && (
+                          <div className="space-y-2.5 pt-1">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                              Expected Output (Sample)
+                            </p>
+                            <DataTableGrid
+                              columns={problem.sqlTests[0].expectedColumns}
+                              rows={problem.sqlTests[0].expectedRows}
+                            />
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <div className="space-y-3 pt-2">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Example</p>
+                          <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 font-mono text-xs leading-relaxed">
+                            {problem.tests[0] && (
+                              <>
+                                <div className="text-apple-gray">
+                                  <span className="font-semibold text-apple-text">Input: </span>
+                                  {problem.tests[0].input
+                                    .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`} = ${show(arg)}`)
+                                    .join(', ')}
+                                </div>
+                                <div className="mt-1.5 text-apple-gray">
+                                  <span className="font-semibold text-apple-text">Output: </span>
+                                  <span className="text-[#0071e3]">{show(problem.tests[0].expected)}</span>
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
-                      </div>
+
+                        {problem.tests[1] && (
+                          <div className="space-y-3">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Example 2</p>
+                            <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 font-mono text-xs leading-relaxed">
+                              <div className="text-apple-gray">
+                                <span className="font-semibold text-apple-text">Input: </span>
+                                {problem.tests[1].input
+                                  .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`} = ${show(arg)}`)
+                                  .join(', ')}
+                              </div>
+                              <div className="mt-1.5 text-apple-gray">
+                                <span className="font-semibold text-apple-text">Output: </span>
+                                <span className="text-[#0071e3]">{show(problem.tests[1].expected)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
 
                 {leftTab === 'cases' && (
-                  <div className="mt-6 space-y-3">
-                    {problem.tests.map((tc, i) => (
-                      <div
-                        key={i}
-                        className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 font-mono text-xs"
-                      >
-                        <p className="font-sans text-xs font-semibold text-apple-text">Test Case {i + 1}</p>
-                        <div className="mt-2 text-apple-gray">
-                          <span className="font-semibold text-apple-text">Input: </span>
-                          {tc.input
-                            .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`} = ${show(arg)}`)
-                            .join(', ')}
-                        </div>
-                        <div className="mt-1 text-apple-gray">
-                          <span className="font-semibold text-apple-text">Expected: </span>
-                          <span className="text-[#2cbb5d]">{show(tc.expected)}</span>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="mt-6 space-y-4">
+                    {isSql
+                      ? (problem.sqlTests ?? []).map((ds, i) => (
+                          <div key={i} className="space-y-2.5 rounded-2xl border border-black/[0.06] bg-[#fafafa] p-4">
+                            <p className="text-xs font-semibold text-apple-text">
+                              Dataset {i + 1}: {ds.name}
+                            </p>
+                            {ds.tables.map((t) => (
+                              <DataTableGrid
+                                key={t.name}
+                                compact
+                                title={t.name}
+                                columns={t.columns.map((c) => c.name)}
+                                rows={t.rows}
+                              />
+                            ))}
+                          </div>
+                        ))
+                      : problem.tests.map((tc, i) => (
+                          <div
+                            key={i}
+                            className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 font-mono text-xs"
+                          >
+                            <p className="font-sans text-xs font-semibold text-apple-text">Test Case {i + 1}</p>
+                            <div className="mt-2 text-apple-gray">
+                              <span className="font-semibold text-apple-text">Input: </span>
+                              {tc.input
+                                .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`} = ${show(arg)}`)
+                                .join(', ')}
+                            </div>
+                            <div className="mt-1 text-apple-gray">
+                              <span className="font-semibold text-apple-text">Expected: </span>
+                              <span className="text-[#2cbb5d]">{show(tc.expected)}</span>
+                            </div>
+                          </div>
+                        ))}
                   </div>
                 )}
 
                 {leftTab === 'status' && (
                   <div className="mt-6 space-y-4 text-sm">
-                    <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                        Required Function Signature
-                      </p>
-                      <pre className="mt-2 font-mono text-xs text-apple-blue">
-                        def {problem.fn.py}({paramNames.join(', ')})
-                      </pre>
-                      {problem.fn.js && (
-                        <pre className="mt-1 font-mono text-xs text-apple-gray">
-                          function {problem.fn.js}({paramNames.join(', ')})
-                        </pre>
-                      )}
-                    </div>
-                    <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 text-xs leading-relaxed text-apple-gray">
-                      <p className="font-semibold text-apple-text">Evaluation Environment</p>
-                      <p className="mt-1">
-                        Your Python 3 solution runs inside Pyodide (WebAssembly Python) directly in your browser. Return
-                        the expected JSON-compatible value cleanly without relying on <code className="text-apple-blue">input()</code>.
-                      </p>
-                    </div>
+                    {isSql ? (
+                      <>
+                        {problem.hint && (
+                          <div className="rounded-2xl border border-black/[0.06] bg-[#fffaf0] p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-[#b86e00]">SQL Hint</p>
+                            <p className="mt-1.5 text-sm leading-relaxed text-apple-text">{problem.hint}</p>
+                          </div>
+                        )}
+                        <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 text-xs leading-relaxed text-apple-gray">
+                          <p className="font-semibold text-apple-text">DuckDB-Wasm Engine Notes</p>
+                          <p className="mt-1">
+                            Runs real analytical <strong>DuckDB SQL</strong> directly in your browser. Supports CTEs (
+                            <code className="text-apple-blue">WITH</code>), Window Functions (
+                            <code className="text-apple-blue">ROW_NUMBER</code>,{' '}
+                            <code className="text-apple-blue">DENSE_RANK</code>,{' '}
+                            <code className="text-apple-blue">LAG</code>, <code className="text-apple-blue">LEAD</code>),{' '}
+                            <code className="text-apple-blue">QUALIFY</code>, and{' '}
+                            <code className="text-apple-blue">DATE_TRUNC</code>.
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                            Required Function Signature
+                          </p>
+                          <pre className="mt-2 font-mono text-xs text-apple-blue">
+                            def {problem.fn.py}({paramNames.join(', ')})
+                          </pre>
+                          {problem.fn.js && (
+                            <pre className="mt-1 font-mono text-xs text-apple-gray">
+                              function {problem.fn.js}({paramNames.join(', ')})
+                            </pre>
+                          )}
+                        </div>
+                        <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 text-xs leading-relaxed text-apple-gray">
+                          <p className="font-semibold text-apple-text">Evaluation Environment</p>
+                          <p className="mt-1">
+                            Your Python 3 solution runs inside Pyodide (WebAssembly Python) directly in your browser.
+                          </p>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </motion.div>
@@ -1059,17 +1390,21 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
           </div>
         </section>
 
-        {/* RIGHT PANE: Stacked Code Editor (Top) + Console (Bottom) */}
+        {/* RIGHT PANE: Stacked Editor + Console */}
         <section className="flex flex-col gap-3 lg:col-span-7 lg:h-[calc(100vh-146px)]">
-          {/* Top Card: Code Editor */}
-          <div className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm">
+          <div className="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#fafafa] px-3.5 py-2">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-apple-text">
-                  <Code2 className="h-3.5 w-3.5 text-[#2cbb5d]" /> Code
+                  {isSql ? <Database className="h-3.5 w-3.5 text-[#008c7a]" /> : <Code2 className="h-3.5 w-3.5 text-[#2cbb5d]" />}
+                  {isSql ? 'Query' : 'Code'}
                 </span>
                 <span className="h-3.5 w-[1px] bg-black/10" />
-                {supportsJs ? (
+                {isSql ? (
+                  <span className="rounded-lg bg-[#e6f7f5] px-2.5 py-1 text-xs font-semibold text-[#008c7a]">
+                    DuckDB SQL
+                  </span>
+                ) : supportsJs ? (
                   <div className="flex rounded-xl bg-apple-bg p-0.5">
                     {(['py', 'js'] as Lang[]).map((l) => (
                       <button
@@ -1091,14 +1426,14 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                <span className="hidden text-[11px] text-apple-gray md:inline">Ctrl+Enter Run · Ctrl+Shift+Enter Submit</span>
                 <button
                   type="button"
                   onClick={reset}
-                  title="Reset to default starter code"
                   className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1 text-xs font-medium text-apple-gray transition hover:bg-apple-bg hover:text-apple-text"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" /> Reset code
+                  <RotateCcw className="h-3.5 w-3.5" /> {isSql ? 'Reset query' : 'Reset code'}
                 </button>
               </div>
             </div>
@@ -1110,125 +1445,225 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 theme="light"
                 extensions={extensions}
                 onChange={onChange}
-                basicSetup={{ tabSize: 4 }}
+                basicSetup={{ tabSize: isSql ? 2 : 4 }}
               />
             </div>
           </div>
 
-          {/* Bottom Card: Testcase / Test Result Console (LeetCode style) */}
-          <div className="flex h-[250px] shrink-0 flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm sm:h-[260px]">
+          {/* Bottom Console */}
+          <div className="flex h-[270px] shrink-0 flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm sm:h-[290px]">
             <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#fafafa] px-3.5 py-2">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setConsoleTab('testcase')}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1 text-xs font-semibold transition ${
-                    consoleTab === 'testcase'
-                      ? 'bg-white text-apple-text shadow-sm'
-                      : 'text-apple-gray hover:text-apple-text'
+                    consoleTab === 'testcase' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
                   }`}
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#2cbb5d]" /> Testcase
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#2cbb5d]" /> {isSql ? 'Dataset' : 'Testcase'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConsoleTab('result')}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1 text-xs font-semibold transition ${
-                    consoleTab === 'result'
-                      ? 'bg-white text-apple-text shadow-sm'
-                      : 'text-apple-gray hover:text-apple-text'
+                    consoleTab === 'result' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
                   }`}
                 >
                   <Terminal className="h-3.5 w-3.5 text-apple-blue" /> Test Result
                 </button>
               </div>
 
-              {output && !output.fatal && (
+              {hasOutput && !hasFatal && (
                 <span className={`text-xs font-bold ${allPassed ? 'text-[#2cbb5d]' : 'text-[#ef4743]'}`}>
-                  {allPassed ? `Accepted (${passed}/${total})` : `Wrong Answer (${passed}/${total})`}
+                  {allPassed ? `Accepted (${passedCount}/${totalCount})` : `Wrong Answer (${passedCount}/${totalCount})`}
                 </span>
               )}
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
               {consoleTab === 'testcase' ? (
+                isSql ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(problem.sqlTests ?? []).map((ds, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setActiveCaseIdx(idx)}
+                          className={`rounded-xl px-3 py-1 text-xs font-semibold transition ${
+                            activeCaseIdx === idx
+                              ? 'bg-apple-bg text-apple-text shadow-sm ring-1 ring-black/10'
+                              : 'text-apple-gray hover:bg-apple-bg/60'
+                          }`}
+                        >
+                          {ds.name}
+                        </button>
+                      ))}
+                    </div>
+                    {currentSqlDataset && (
+                      <div className="space-y-2.5">
+                        {currentSqlDataset.tables.map((t) => (
+                          <DataTableGrid
+                            key={t.name}
+                            compact
+                            title={t.name}
+                            columns={t.columns.map((c) => c.name)}
+                            rows={t.rows}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {problem.tests.slice(0, 3).map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setActiveCaseIdx(idx)}
+                          className={`rounded-xl px-3 py-1 text-xs font-semibold transition ${
+                            activeCaseIdx === idx
+                              ? 'bg-apple-bg text-apple-text shadow-sm ring-1 ring-black/10'
+                              : 'text-apple-gray hover:bg-apple-bg/60'
+                          }`}
+                        >
+                          Case {idx + 1}
+                        </button>
+                      ))}
+                    </div>
+
+                    {currentCodeCase && (
+                      <div className="space-y-2">
+                        {currentCodeCase.input.map((arg, idx) => (
+                          <div key={idx}>
+                            <p className="text-[11px] font-medium text-apple-gray">
+                              {paramNames[idx] ?? `arg${idx + 1}`} =
+                            </p>
+                            <div className="mt-1 rounded-xl bg-[#f4f5f7] px-3 py-2 font-mono text-xs text-apple-text">
+                              {show(arg)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              ) : running ? (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-apple-gray">
+                  <Loader2 className="h-5 w-5 animate-spin text-apple-blue" />
+                  <p className="font-medium text-apple-text">
+                    {isSql
+                      ? 'Running analytical query inside DuckDB-Wasm...'
+                      : `Evaluating against ${runMode === 'submit' ? problem.tests.length : Math.min(3, problem.tests.length)} test cases...`}
+                  </p>
+                  <p className="text-xs">
+                    {isSql
+                      ? 'First SQL query downloads DuckDB WebAssembly engine (~10 MB).'
+                      : lang === 'py'
+                        ? 'First Python run initializes Pyodide runtime (~10 MB).'
+                        : 'Running in sandboxed Web Worker.'}
+                  </p>
+                </div>
+              ) : !hasOutput ? (
+                <div className="flex h-full flex-col items-center justify-center text-center text-xs text-apple-gray">
+                  Click <strong className="mx-1 text-apple-text">Run</strong> or{' '}
+                  <strong className="mx-1 text-[#2cbb5d]">Submit</strong> above to execute.
+                </div>
+              ) : hasFatal ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-bold text-[#ef4743]">{isSql ? 'SQL Execution Error' : 'Runtime / Syntax Error'}</p>
+                  <pre className="whitespace-pre-wrap rounded-xl bg-[#fff2f2] p-3.5 font-mono text-xs text-[#d70015]">
+                    {isSql ? sqlOutput?.fatal : codeOutput?.fatal}
+                  </pre>
+                </div>
+              ) : isSql && sqlOutput ? (
                 <div className="space-y-3">
-                  {/* Case 1, Case 2... tabs */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {allPassed ? (
+                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
+                        <CheckCircle2 className="h-5 w-5" />
+                        {runMode === 'submit' ? 'Accepted' : 'Sample Dataset Passed'}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
+                        <XCircle className="h-5 w-5" /> Wrong Answer
+                      </span>
+                    )}
+                    <span className="text-xs text-apple-gray">
+                      {passedCount} / {totalCount} datasets matched
+                    </span>
+                  </div>
+
                   <div className="flex flex-wrap gap-1.5">
-                    {problem.tests.slice(0, 3).map((_, idx) => (
+                    {sqlOutput.results.map((r, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => setActiveCaseIdx(idx)}
-                        className={`rounded-xl px-3 py-1 text-xs font-semibold transition ${
-                          activeCaseIdx === idx
-                            ? 'bg-apple-bg text-apple-text shadow-sm ring-1 ring-black/10'
-                            : 'text-apple-gray hover:bg-apple-bg/60'
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-semibold transition ${
+                          activeCaseIdx === idx ? 'bg-apple-bg text-apple-text ring-1 ring-black/10' : 'text-apple-gray'
                         }`}
                       >
-                        Case {idx + 1}
+                        <span className={`h-1.5 w-1.5 rounded-full ${r.pass ? 'bg-[#2cbb5d]' : 'bg-[#ef4743]'}`} />
+                        {r.name}
                       </button>
                     ))}
                   </div>
 
-                  {currentCase && (
-                    <div className="space-y-2">
-                      {currentCase.input.map((arg, idx) => (
-                        <div key={idx}>
-                          <p className="text-[11px] font-medium text-apple-gray">
-                            {paramNames[idx] ?? `arg${idx + 1}`} =
-                          </p>
-                          <div className="mt-1 rounded-xl bg-[#f4f5f7] px-3 py-2 font-mono text-xs text-apple-text">
-                            {show(arg)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : running ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-apple-gray">
-                  <Loader2 className="h-5 w-5 animate-spin text-apple-blue" />
-                  <p className="font-medium text-apple-text">Evaluating against {problem.tests.length} test cases...</p>
-                  {lang === 'py' && (
-                    <p className="text-xs">First Python run initializes the in-browser Pyodide runtime (~10 MB).</p>
-                  )}
-                </div>
-              ) : !output ? (
-                <div className="flex h-full flex-col items-center justify-center text-center text-xs text-apple-gray">
-                  Click <strong className="mx-1 text-apple-text">Run</strong> or{' '}
-                  <strong className="mx-1 text-[#2cbb5d]">Submit</strong> above to execute your code.
-                </div>
-              ) : output.fatal ? (
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-[#ef4743]">Runtime / Syntax Error</p>
-                  <pre className="whitespace-pre-wrap rounded-xl bg-[#fff2f2] p-3.5 font-mono text-xs text-[#d70015]">
-                    {output.fatal}
-                  </pre>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {allPassed ? (
-                        <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
-                          <CheckCircle2 className="h-5 w-5" />
-                          {runMode === 'submit' ? 'Accepted' : 'Sample Cases Passed'}
-                        </span>
+                  {currentSqlResult && (
+                    <div className="space-y-3">
+                      {currentSqlResult.error ? (
+                        <pre className="whitespace-pre-wrap rounded-xl bg-[#fff2f2] p-3 font-mono text-xs text-[#d70015]">
+                          {currentSqlResult.error}
+                        </pre>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
-                          <XCircle className="h-5 w-5" /> Wrong Answer
-                        </span>
+                        <>
+                          {currentSqlResult.reason && (
+                            <p className="rounded-xl bg-[#fff4e0] px-3 py-1.5 text-xs font-medium text-[#b86e00]">
+                              {currentSqlResult.reason}
+                            </p>
+                          )}
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <DataTableGrid
+                              compact
+                              title="Your Output"
+                              columns={currentSqlResult.gotColumns}
+                              rows={currentSqlResult.gotRows}
+                            />
+                            <DataTableGrid
+                              compact
+                              title="Expected Output"
+                              columns={currentSqlResult.expectedColumns}
+                              rows={currentSqlResult.expectedRows}
+                            />
+                          </div>
+                        </>
                       )}
-                      <span className="text-xs text-apple-gray">
-                        {passed} / {total} testcases passed
-                      </span>
                     </div>
+                  )}
+                </div>
+              ) : codeOutput ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {allPassed ? (
+                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
+                        <CheckCircle2 className="h-5 w-5" />
+                        {runMode === 'submit' ? 'Accepted' : 'Sample Cases Passed'}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
+                        <XCircle className="h-5 w-5" /> Wrong Answer
+                      </span>
+                    )}
+                    <span className="text-xs text-apple-gray">
+                      {passedCount} / {totalCount} testcases passed
+                    </span>
                   </div>
 
-                  {/* Result Case Tabs */}
                   <div className="flex flex-wrap gap-1.5">
-                    {output.results.map((r, idx) => (
+                    {codeOutput.results.map((r, idx) => (
                       <button
                         key={idx}
                         type="button"
@@ -1245,37 +1680,37 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                     ))}
                   </div>
 
-                  {currentResult && (
+                  {currentCodeResult && (
                     <div className="grid gap-2 sm:grid-cols-3">
                       <div className="rounded-xl bg-[#f4f5f7] p-2.5 font-mono text-xs">
                         <p className="font-sans text-[11px] font-medium text-apple-gray">Input</p>
                         <p className="mt-1 break-all text-apple-text">
-                          {currentResult.input
+                          {currentCodeResult.input
                             .map((arg, idx) => `${paramNames[idx] ?? `arg${idx + 1}`}=${show(arg)}`)
                             .join(', ')}
                         </p>
                       </div>
                       <div className="rounded-xl bg-[#f4f5f7] p-2.5 font-mono text-xs">
                         <p className="font-sans text-[11px] font-medium text-apple-gray">Output</p>
-                        <p className={`mt-1 break-all ${currentResult.pass ? 'text-[#2cbb5d]' : 'text-[#ef4743]'}`}>
-                          {currentResult.error ? currentResult.error : show(currentResult.got)}
+                        <p className={`mt-1 break-all ${currentCodeResult.pass ? 'text-[#2cbb5d]' : 'text-[#ef4743]'}`}>
+                          {currentCodeResult.error ? currentCodeResult.error : show(currentCodeResult.got)}
                         </p>
                       </div>
                       <div className="rounded-xl bg-[#f4f5f7] p-2.5 font-mono text-xs">
                         <p className="font-sans text-[11px] font-medium text-apple-gray">Expected</p>
-                        <p className="mt-1 break-all text-apple-text">{show(currentResult.expected)}</p>
+                        <p className="mt-1 break-all text-apple-text">{show(currentCodeResult.expected)}</p>
                       </div>
                     </div>
                   )}
 
-                  {output.logs.length > 0 && (
+                  {codeOutput.logs.length > 0 && (
                     <div className="rounded-xl bg-[#f4f5f7] p-2.5 font-mono text-xs">
                       <p className="font-sans text-[11px] font-medium text-apple-gray">Stdout</p>
-                      <pre className="mt-1 whitespace-pre-wrap text-apple-text">{output.logs.join('\n')}</pre>
+                      <pre className="mt-1 whitespace-pre-wrap text-apple-text">{codeOutput.logs.join('\n')}</pre>
                     </div>
                   )}
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
         </section>
@@ -1289,11 +1724,11 @@ export default function Practice() {
   const activeProblem = id ? problems.find((p) => p.id === id) : undefined;
   useSeo({
     title: activeProblem
-      ? `#${activeProblem.number} ${activeProblem.title} (${activeProblem.difficulty})`
-      : 'Practice Arena — 306 Python Coding Problems',
+      ? `#${activeProblem.number} ${activeProblem.title} (${activeProblem.kind === 'sql' ? 'DuckDB SQL' : activeProblem.difficulty})`
+      : 'Practice Arena — 306 Python & 75 DuckDB SQL Problems',
     description: activeProblem
       ? activeProblem.description.slice(0, 155)
-      : 'Solve 306 classified Python and Data Engineering coding challenges in an in-browser LeetCode-style workspace.',
+      : 'Solve 306 Python challenges and 75 analytical DuckDB-Wasm SQL queries directly in your browser.',
     path: activeProblem ? `/practice/${activeProblem.id}` : '/practice',
   });
   return id ? <ProblemWorkspace problemId={id} /> : <ProblemCatalog />;

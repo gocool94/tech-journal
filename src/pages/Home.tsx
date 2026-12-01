@@ -400,7 +400,13 @@ export default function Home() {
             </p>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {CATEGORIES.slice(0, 6).map((cat) => (
+              <Link
+                to="/practice?track=sql"
+                className="rounded-full bg-[#e6f7f5] px-3 py-1 text-xs font-bold text-[#008c7a] shadow-sm transition hover:bg-[#008c7a] hover:text-white"
+              >
+                SQL Arena · DuckDB (75)
+              </Link>
+              {CATEGORIES.slice(0, 5).map((cat) => (
                 <Link
                   key={cat}
                   to={`/practice?category=${encodeURIComponent(cat)}`}

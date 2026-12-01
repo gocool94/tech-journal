@@ -12,6 +12,8 @@
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.2",
     "@codemirror/lang-python": "^6.1.6",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
     "@neondatabase/serverless": "^1.2.2",
     "@uiw/react-codemirror": "^4.23.0",
     "@vercel/functions": "^3.12.0",

@@ -38,6 +38,10 @@ const problems = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/pythonProb
 for (const p of problems) {
   if (p?.id) urls.add(`/practice/${p.id}`);
 }
+const sqlProblems = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/sqlProblems.json'), 'utf8'));
+for (const p of sqlProblems) {
+  if (p?.id) urls.add(`/practice/${p.id}`);
+}
 
 // 4. Blogs
 const blogDir = path.join(ROOT, 'src/content/blogs');

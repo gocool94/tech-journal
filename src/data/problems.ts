@@ -1,8 +1,11 @@
 import rawPythonProblems from './pythonProblems.json';
+import rawSqlProblems from './sqlProblems.json';
+import type { SqlTable, SqlTestCase } from '../lib/sqlRunner';
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+export type ProblemKind = 'code' | 'sql';
 
-export const CATEGORIES = [
+export const PYTHON_CATEGORIES = [
   'Python Basics',
   'Strings',
   'Lists & Arrays',
@@ -18,6 +21,19 @@ export const CATEGORIES = [
   'Data Engineering',
 ] as const;
 
+export const SQL_CATEGORIES = [
+  'SQL Joins & Filtering',
+  'Aggregations & Group By',
+  'Window Functions',
+  'CTEs & Subqueries',
+  'Data Cleaning & ETL SQL',
+  'Sessionization & Gaps',
+] as const;
+
+export const CATEGORIES = [...PYTHON_CATEGORIES, ...SQL_CATEGORIES] as const;
+
+export type PythonCategory = (typeof PYTHON_CATEGORIES)[number];
+export type SqlCategory = (typeof SQL_CATEGORIES)[number];
 export type Category = (typeof CATEGORIES)[number];
 
 export interface TestCase {
@@ -28,6 +44,7 @@ export interface TestCase {
 export interface Problem {
   number: number;
   id: string;
+  kind: ProblemKind;
   title: string;
   difficulty: Difficulty;
   category: Category;
@@ -38,6 +55,12 @@ export interface Problem {
   params?: string[];
   starter: { js?: string; py: string };
   tests: TestCase[];
+  // DuckDB SQL problem fields
+  orderMatters?: boolean;
+  hint?: string;
+  starterSql?: string;
+  tables?: SqlTable[];
+  sqlTests?: SqlTestCase[];
 }
 
 const fizz = (n: number) =>
@@ -49,6 +72,7 @@ const fizz = (n: number) =>
 const classic: Omit<Problem, 'number'>[] = [
   {
     id: 'two-sum',
+    kind: 'code',
     title: 'Two Sum',
     difficulty: 'Easy',
     category: 'Hash Maps & Sets',
@@ -57,6 +81,7 @@ const classic: Omit<Problem, 'number'>[] = [
       'Given a list of integers `nums` and an integer `target`, return the indices `[i, j]` (i < j) of the two numbers that add up to `target`. Exactly one solution exists.',
     examples: 'two_sum([2, 7, 11, 15], 9)  ->  [0, 1]',
     fn: { js: 'twoSum', py: 'two_sum' },
+    params: ['nums', 'target'],
     starter: {
       js: 'function twoSum(nums, target) {\n  // write your code here\n  \n}\n',
       py: 'def two_sum(nums, target):\n    # write your code here\n    pass\n',
@@ -70,6 +95,7 @@ const classic: Omit<Problem, 'number'>[] = [
   },
   {
     id: 'reverse-string',
+    kind: 'code',
     title: 'Reverse a String',
     difficulty: 'Easy',
     category: 'Strings',
@@ -77,6 +103,7 @@ const classic: Omit<Problem, 'number'>[] = [
     description: 'Return the string `s` reversed.',
     examples: 'reverse_string("hello")  ->  "olleh"',
     fn: { js: 'reverseString', py: 'reverse_string' },
+    params: ['s'],
     starter: {
       js: 'function reverseString(s) {\n  // write your code here\n  \n}\n',
       py: 'def reverse_string(s):\n    # write your code here\n    pass\n',
@@ -90,6 +117,7 @@ const classic: Omit<Problem, 'number'>[] = [
   },
   {
     id: 'fizzbuzz',
+    kind: 'code',
     title: 'FizzBuzz',
     difficulty: 'Easy',
     category: 'Python Basics',
@@ -98,6 +126,7 @@ const classic: Omit<Problem, 'number'>[] = [
       'Return a list of strings for numbers 1..n: "Fizz" for multiples of 3, "Buzz" for multiples of 5, "FizzBuzz" for both, otherwise the number as a string.',
     examples: 'fizz_buzz(5)  ->  ["1", "2", "Fizz", "4", "Buzz"]',
     fn: { js: 'fizzBuzz', py: 'fizz_buzz' },
+    params: ['n'],
     starter: {
       js: 'function fizzBuzz(n) {\n  // write your code here\n  \n}\n',
       py: 'def fizz_buzz(n):\n    # write your code here\n    pass\n',
@@ -111,6 +140,7 @@ const classic: Omit<Problem, 'number'>[] = [
   },
   {
     id: 'valid-palindrome',
+    kind: 'code',
     title: 'Valid Palindrome',
     difficulty: 'Easy',
     category: 'Strings',
@@ -119,6 +149,7 @@ const classic: Omit<Problem, 'number'>[] = [
       'Return `true` if `s` is a palindrome after lowercasing it and removing every non-alphanumeric character.',
     examples: 'is_palindrome("A man, a plan, a canal: Panama")  ->  true',
     fn: { js: 'isPalindrome', py: 'is_palindrome' },
+    params: ['s'],
     starter: {
       js: 'function isPalindrome(s) {\n  // write your code here\n  \n}\n',
       py: 'def is_palindrome(s):\n    # write your code here\n    pass\n',
@@ -132,6 +163,7 @@ const classic: Omit<Problem, 'number'>[] = [
   },
   {
     id: 'remove-duplicates',
+    kind: 'code',
     title: 'Remove Duplicates (keep order)',
     difficulty: 'Easy',
     category: 'Lists & Arrays',
@@ -140,6 +172,7 @@ const classic: Omit<Problem, 'number'>[] = [
       'Return a new list with duplicate values removed, keeping the first occurrence of each value in its original order.',
     examples: 'remove_duplicates([1, 2, 2, 3, 1])  ->  [1, 2, 3]',
     fn: { js: 'removeDuplicates', py: 'remove_duplicates' },
+    params: ['items'],
     starter: {
       js: 'function removeDuplicates(items) {\n  // write your code here\n  \n}\n',
       py: 'def remove_duplicates(items):\n    # write your code here\n    pass\n',
@@ -153,6 +186,7 @@ const classic: Omit<Problem, 'number'>[] = [
   },
   {
     id: 'max-subarray',
+    kind: 'code',
     title: 'Maximum Subarray',
     difficulty: 'Medium',
     category: 'Dynamic Programming',
@@ -161,6 +195,7 @@ const classic: Omit<Problem, 'number'>[] = [
       'Find the contiguous subarray (at least one element) with the largest sum and return that sum. Try the O(n) Kadane approach.',
     examples: 'max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4])  ->  6',
     fn: { js: 'maxSubarray', py: 'max_subarray' },
+    params: ['nums'],
     starter: {
       js: 'function maxSubarray(nums) {\n  // write your code here\n  \n}\n',
       py: 'def max_subarray(nums):\n    # write your code here\n    pass\n',
@@ -188,8 +223,23 @@ interface RawPythonProblem {
   tests: TestCase[];
 }
 
-const generated: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProblem[]).map((p) => ({
+interface RawSqlProblem {
+  id: string;
+  title: string;
+  difficulty: Difficulty;
+  category: SqlCategory;
+  topic: string;
+  description: string;
+  orderMatters: boolean;
+  hint?: string;
+  starterSql: string;
+  tables: SqlTable[];
+  tests: SqlTestCase[];
+}
+
+const generatedPython: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProblem[]).map((p) => ({
   id: p.id,
+  kind: 'code',
   title: p.title,
   difficulty: p.difficulty,
   category: p.category,
@@ -202,7 +252,29 @@ const generated: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProb
   tests: p.tests,
 }));
 
-export const problems: Problem[] = [...classic, ...generated].map((p, index) => ({
+const generatedSql: Omit<Problem, 'number'>[] = (rawSqlProblems as RawSqlProblem[]).map((p) => ({
+  id: p.id,
+  kind: 'sql',
+  title: p.title,
+  difficulty: p.difficulty,
+  category: p.category,
+  topic: p.topic,
+  description: p.description,
+  examples: p.tests[0]?.expectedColumns.join(', ') ?? '',
+  fn: { py: '' },
+  starter: { py: '' },
+  tests: [],
+  orderMatters: p.orderMatters,
+  hint: p.hint,
+  starterSql: p.starterSql,
+  tables: p.tables,
+  sqlTests: p.tests,
+}));
+
+export const problems: Problem[] = [...classic, ...generatedPython, ...generatedSql].map((p, index) => ({
   ...p,
   number: index + 1,
 }));
+
+export const pythonProblems = problems.filter((p) => p.kind === 'code');
+export const sqlProblems = problems.filter((p) => p.kind === 'sql');

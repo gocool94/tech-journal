@@ -9,7 +9,12 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-motion': ['framer-motion', 'lucide-react'],
-          'vendor-editor': ['@uiw/react-codemirror', '@codemirror/lang-python', '@codemirror/lang-javascript'],
+          'vendor-editor': [
+            '@uiw/react-codemirror',
+            '@codemirror/lang-python',
+            '@codemirror/lang-javascript',
+            '@codemirror/lang-sql',
+          ],
         },
       },
     },
