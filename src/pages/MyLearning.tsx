@@ -13,6 +13,7 @@ import {
   PlayCircle,
   Sparkles,
   Trash2,
+  User,
   UserCheck,
 } from 'lucide-react';
 import { openAuthModal, useAuth } from '../lib/auth';
@@ -91,6 +92,41 @@ export default function MyLearning() {
     }
     return Array.from(map.entries());
   }, [p.history]);
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-lg py-16 sm:py-24">
+        <div className="rounded-3xl border border-black/[0.06] bg-white p-8 text-center shadow-sm sm:p-10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-apple-bg text-apple-blue">
+            <User className="h-7 w-7" />
+          </div>
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-apple-text">
+            Sign in to view My Learning
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-apple-gray">
+            Create a free Tech Journal account or sign in to unlock your personal watch history, course completion
+            tracking, solved Python &amp; DuckDB SQL challenges, and daily study streak across devices.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => openAuthModal('signin')}
+              className="btn btn-primary"
+            >
+              <UserCheck className="h-4 w-4" /> Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => openAuthModal('signup')}
+              className="btn btn-ghost"
+            >
+              Create Free Account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-10 py-6 sm:py-10">

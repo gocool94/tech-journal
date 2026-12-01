@@ -45,6 +45,7 @@ export default function Layout() {
   const { topics: learnTopics } = useCourses();
   const days = streak(p.days);
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
+  const visibleNav = user ? nav : nav.filter((item) => item.to !== '/my-learning');
 
   useEffect(() => {
     setOpen(false);
@@ -89,7 +90,7 @@ export default function Layout() {
 
           {/* Center Pill Navigation (Desktop) */}
           <nav className="hidden shrink-0 items-center rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner xl:flex">
-            {nav.map((item) => (
+            {visibleNav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -132,22 +133,24 @@ export default function Layout() {
               </kbd>
             </button>
 
-            {/* Live Student Progress & Watch History Pill */}
-            <Link
-              to="/my-learning"
-              className="hidden h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-black/[0.06] bg-apple-bg/90 px-3 text-xs font-medium transition hover:bg-[#ececf0] sm:flex"
-              title="View your watched videos & course history"
-            >
-              <span className="flex items-center gap-1 font-semibold text-apple-text">
-                <Flame className={`h-3.5 w-3.5 shrink-0 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
-                {days}d
-              </span>
-              <span className="h-3 w-[1px] bg-apple-line" />
-              <span className="flex items-center gap-1 text-apple-gray">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
-                <strong className="font-semibold text-apple-text">{p.history.length}</strong> seen
-              </span>
-            </Link>
+            {/* Live Student Progress & Watch History Pill (Signed-in only) */}
+            {user && (
+              <Link
+                to="/my-learning"
+                className="hidden h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-black/[0.06] bg-apple-bg/90 px-3 text-xs font-medium transition hover:bg-[#ececf0] sm:flex"
+                title="View your watched videos & course history"
+              >
+                <span className="flex items-center gap-1 font-semibold text-apple-text">
+                  <Flame className={`h-3.5 w-3.5 shrink-0 ${days > 0 ? 'text-[#ff9500]' : 'text-apple-gray'}`} />
+                  {days}d
+                </span>
+                <span className="h-3 w-[1px] bg-apple-line" />
+                <span className="flex items-center gap-1 text-apple-gray">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
+                  <strong className="font-semibold text-apple-text">{p.history.length}</strong> seen
+                </span>
+              </Link>
+            )}
 
             <a
               href={site.youtubeSubscribe}
@@ -207,7 +210,7 @@ export default function Layout() {
             >
               <div className="mx-auto max-w-7xl space-y-2 px-6 py-5">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {nav.map((item) => (
+                  {visibleNav.map((item) => (
                     <NavLink
                       key={item.to}
                       to={item.to}
@@ -280,7 +283,7 @@ export default function Layout() {
             </div>
 
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium">
-              {nav.map((item) => (
+              {visibleNav.map((item) => (
                 <Link key={item.to} to={item.to} className="transition hover:text-apple-text">
                   {item.label}
                 </Link>

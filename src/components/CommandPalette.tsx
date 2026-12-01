@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
+import { useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import roadmapsData from '../data/roadmaps.json';
 import { ease } from './motion';
@@ -32,6 +33,7 @@ export default function CommandPalette() {
   const [idx, setIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const user = useAuth();
   const { topics: learnTopics } = useCourses();
 
   useEffect(() => {
@@ -76,9 +78,9 @@ export default function CommandPalette() {
       ),
       ...problems.map((p) => ({ title: `#${p.number} ${p.title} (${p.category})`, group: 'Problem', to: `/practice/${p.id}` })),
       ...posts.map((p) => ({ title: p.title, group: 'Blog', to: `/blogs/${p.slug}` })),
-      ...pages,
+      ...pages.filter((p) => (user ? true : p.to !== '/my-learning')),
     ],
-    [learnTopics],
+    [learnTopics, user],
   );
 
   const results = useMemo(() => {
