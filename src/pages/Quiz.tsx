@@ -23,7 +23,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { TRACK_DOMAINS, type TrackDomain } from '../data/learning';
-import { getQuizBySlug, quizQuestionCount, topicQuizzes, type TopicQuiz } from '../data/quizzes';
+import { getQuizBySlug, topicQuizzes, type TopicQuiz } from '../data/quizzes';
 import { useCourses } from '../lib/videosCsv';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
@@ -144,7 +144,7 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#2997ff]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              {topicQuizzes.length} Topic Exams · {quizQuestionCount} Certification Questions
+              {topicQuizzes.length} Certification &amp; Topic Exam Tracks
             </span>
             <h1 className="mt-4 text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
               Certification Quizzes &amp; Proctored Exams.
@@ -262,7 +262,7 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-apple-gray">
-                        {qz.questions.length} MCQs · {qz.durationMinutes}m
+                        {qz.durationMinutes} min · COF / Practice
                       </span>
                     )}
                   </div>

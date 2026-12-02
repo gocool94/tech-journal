@@ -165,7 +165,8 @@ export default function SnowflakeExam() {
   const [stats, setStats] = useState<LocalSnowStats>(() => loadStats());
 
   // Hub UI state
-  const [hubTab, setHubTab] = useState<HubTab>('sets');
+  const [hubTab, setHubTab] = useState<HubTab>('domains');
+  const [showAllSets, setShowAllSets] = useState(false);
   const [studyDomain, setStudyDomain] = useState<string>('All');
   const [studyFilter, setStudyFilter] = useState<'all' | 'unseen' | 'wrong' | 'bookmarked' | 'multi'>('all');
   const [studyQuery, setStudyQuery] = useState('');
@@ -1255,8 +1256,8 @@ export default function SnowflakeExam() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex rounded-full bg-apple-bg p-1">
           {([
-            ['sets', `Practice Modules (${trainingSets.length})`],
-            ['domains', `Domain Drills (${SNOW_DOMAINS.length})`],
+            ['domains', 'COF-C03 Domain Drills'],
+            ['sets', 'Practice Sets'],
             ['study', 'Topic Explorer'],
           ] as const).map(([key, label]) => (
             <button
@@ -1278,7 +1279,7 @@ export default function SnowflakeExam() {
             onClick={() =>
               prepareSession({
                 id: 'snowflake-bookmarks',
-                title: `Bookmarked SnowPro Review (${stats.bookmarks.length} Qs)`,
+                title: 'Bookmarked SnowPro Review',
                 questions: bank.filter((q) => stats.bookmarks.includes(q.id)),
                 mode: 'practice',
                 durationMinutes: 45,
@@ -1287,85 +1288,161 @@ export default function SnowflakeExam() {
             }
             className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-4 py-2 text-xs font-semibold text-apple-blue"
           >
-            <Bookmark className="h-3.5 w-3.5" /> Drill {stats.bookmarks.length} Bookmarked Questions
+            <Bookmark className="h-3.5 w-3.5" /> Review Saved Bookmarks
           </button>
         )}
       </div>
 
-      {/* TAB 1: 50-Question Sequential Study Sets */}
+      {/* Practice Sets (capped cleanly at 9 initial sets without exposing bank totals) */}
       {hubTab === 'sets' && (
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {trainingSets.map((s) => {
-            const done = stats.setsCompleted[s.id];
-            return (
-              <div
-                key={s.id}
-                className="flex flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm transition hover:border-apple-blue/35 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
-                      <Layers className="h-3 w-3 text-apple-blue" /> {s.questions.length} Questions
-                    </span>
-                    {done && (
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
-                          done.pct >= 75 ? 'bg-[#e8f5e9] text-[#248a3d]' : 'bg-[#fff3e0] text-[#b86e00]'
-                        }`}
-                      >
-                        <Award className="h-3 w-3" /> Best: {done.pct}%
+        <div className="space-y-6">
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(showAllSets ? trainingSets : trainingSets.slice(0, 9)).map((s) => {
+              const done = stats.setsCompleted[s.id];
+              return (
+                <div
+                  key={s.id}
+                  className="flex flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm transition hover:border-apple-blue/35 hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
+                        <Layers className="h-3 w-3 text-apple-blue" /> COF-C03 Study Set
                       </span>
-                    )}
+                      {done && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
+                            done.pct >= 75 ? 'bg-[#e8f5e9] text-[#248a3d]' : 'bg-[#fff3e0] text-[#b86e00]'
+                          }`}
+                        >
+                          <Award className="h-3 w-3" /> Best: {done.pct}%
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="mt-3 text-lg font-semibold text-apple-text">{s.title}</h2>
+                    <p className="mt-1 text-xs text-apple-gray">
+                      60 min timed or untimed practice · Includes multi-select &amp; full explanations.
+                    </p>
                   </div>
-                  <h2 className="mt-3 text-lg font-semibold text-apple-text">{s.title}</h2>
-                  <p className="mt-1 text-xs text-apple-gray">
-                    60 min timed or untimed practice · Includes multi-select &amp; full explanations.
-                  </p>
-                </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-2 border-t border-black/[0.05] pt-4">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      prepareSession({
-                        id: s.id,
-                        title: s.title,
-                        questions: s.questions,
-                        mode: 'practice',
-                        durationMinutes: 60,
-                        passPct: 75,
-                      })
-                    }
-                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-apple-bg px-3 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
-                  >
-                    <Play className="h-3.5 w-3.5 text-apple-blue" /> Practice
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      prepareSession({
-                        id: s.id,
-                        title: `${s.title} (Proctored)`,
-                        questions: s.questions,
-                        mode: 'proctored',
-                        durationMinutes: 60,
-                        passPct: 75,
-                      })
-                    }
-                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-apple-text px-3 py-2 text-xs font-semibold text-white hover:bg-apple-blue"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" /> Proctored
-                  </button>
+                  <div className="mt-5 grid grid-cols-2 gap-2 border-t border-black/[0.05] pt-4">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        prepareSession({
+                          id: s.id,
+                          title: s.title,
+                          questions: s.questions,
+                          mode: 'practice',
+                          durationMinutes: 60,
+                          passPct: 75,
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-apple-bg px-3 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                    >
+                      <Play className="h-3.5 w-3.5 text-apple-blue" /> Practice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        prepareSession({
+                          id: s.id,
+                          title: `${s.title} (Proctored)`,
+                          questions: s.questions,
+                          mode: 'proctored',
+                          durationMinutes: 60,
+                          passPct: 75,
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-apple-text px-3 py-2 text-xs font-semibold text-white hover:bg-apple-blue"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" /> Proctored
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </section>
+              );
+            })}
+          </section>
+
+          {!showAllSets && trainingSets.length > 9 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAllSets(true)}
+                className="btn btn-ghost !bg-apple-bg !px-6 !py-2.5 text-xs font-semibold"
+              >
+                Load More Practice Sets <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
-      {/* TAB 2: SnowPro Domain Mastery Drills */}
+      {/* COF-C03 Domain Mastery Drills (with Featured AI Data Cloud Spotlight Card) */}
       {hubTab === 'domains' && (
         <section className="grid gap-5 md:grid-cols-2">
+          <div className="flex flex-col justify-between rounded-3xl border border-[#29b5e8]/30 bg-gradient-to-br from-[#0f172a] to-[#0b3a66] p-6 text-white shadow-md md:col-span-2">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#56ccf2]">
+                  <Sparkles className="h-3.5 w-3.5" /> COF-C03 AI Data Cloud Spotlight
+                </span>
+                <h2 className="mt-2.5 text-2xl font-semibold">
+                  Snowflake AI Data Cloud: Cortex AI, Iceberg, Notebooks &amp; Gen 2 Compute
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/80 sm:text-sm">
+                  Focused certification drill covering Snowflake Cortex LLM functions, Cortex Search &amp; Analyst,
+                  Document AI, Model Registry, Snowpark Container Services, Apache Iceberg tables, Streamlit, and
+                  Gen 2 virtual warehouses.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 sm:shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const aiQs = bank.filter((q) =>
+                      /(cortex|ai data cloud|notebook|streamlit|document ai|model registry|feature store|gen ?2|iceberg|spcs|container services|hybrid table)/i.test(
+                        q.question + ' ' + q.explanation,
+                      ),
+                    );
+                    prepareSession({
+                      id: 'snowflake-ai-data-cloud-drill',
+                      title: 'Snowflake AI Data Cloud — COF-C03 Spotlight Drill',
+                      questions: shuffleSlice(aiQs.length >= 20 ? aiQs : bank.filter((q) => q.domain === 'Architecture & AI Data Cloud'), 25),
+                      mode: 'practice',
+                      durationMinutes: 30,
+                      passPct: 75,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#29b5e8] px-5 py-2.5 text-xs font-bold text-[#06182c] transition hover:opacity-90"
+                >
+                  <Play className="h-3.5 w-3.5" /> AI Data Cloud Practice Drill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const aiQs = bank.filter((q) =>
+                      /(cortex|ai data cloud|notebook|streamlit|document ai|model registry|feature store|gen ?2|iceberg|spcs|container services|hybrid table)/i.test(
+                        q.question + ' ' + q.explanation,
+                      ),
+                    );
+                    prepareSession({
+                      id: 'snowflake-ai-data-cloud-proctored',
+                      title: 'Snowflake AI Data Cloud — Proctored Exam',
+                      questions: shuffleSlice(aiQs.length >= 20 ? aiQs : bank.filter((q) => q.domain === 'Architecture & AI Data Cloud'), 30),
+                      mode: 'proctored',
+                      durationMinutes: 35,
+                      passPct: 75,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/25"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" /> Proctored AI Drill
+                </button>
+              </div>
+            </div>
+          </div>
+
           {domainBreakdown.map((d) => (
             <div
               key={d.domain}
@@ -1375,7 +1452,7 @@ export default function SnowflakeExam() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold uppercase tracking-wider text-apple-blue">{d.label}</span>
                   <span className="font-semibold text-apple-gray">
-                    {d.attempted} tried · {d.accuracy}% accuracy
+                    {d.attempted > 0 ? `${d.accuracy}% mastery` : 'Ready to drill'}
                   </span>
                 </div>
                 <h2 className="mt-2 text-xl font-semibold text-apple-text">{d.domain}</h2>
@@ -1504,7 +1581,7 @@ export default function SnowflakeExam() {
           </div>
 
           <p className="text-xs font-medium text-apple-gray">
-            Showing page {studyPage} of {totalStudyPages}
+            Explore COF-C03 scenarios by domain or keyword and reveal official explanations inline.
           </p>
 
           <div className="space-y-4">
@@ -1628,9 +1705,7 @@ export default function SnowflakeExam() {
               >
                 Previous Page
               </button>
-              <span className="text-xs font-semibold text-apple-gray">
-                Page {studyPage} / {totalStudyPages}
-              </span>
+              <span className="text-xs font-semibold text-apple-gray">Page {studyPage}</span>
               <button
                 type="button"
                 disabled={studyPage >= totalStudyPages}
