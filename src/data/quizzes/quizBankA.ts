@@ -919,7 +919,7 @@ FROM {{ ref('stg_events') }}
   },
   {
     slug: 'snowflake',
-    examTitle: 'Snowflake Cloud Data Platform Exam (SnowPro Style)',
+    examTitle: 'Snowflake AI Data Cloud Exam (SnowPro COF-C03 Style)',
     durationMinutes: 15,
     passingScore: 70,
     questions: [

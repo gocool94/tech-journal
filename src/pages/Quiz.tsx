@@ -178,15 +178,15 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e1f4fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0074a6]">
-              <Sparkles className="h-3.5 w-3.5" /> Featured Certification Simulator · SnowPro Core (COF-C02)
+              <Sparkles className="h-3.5 w-3.5" /> Featured Certification Simulator · SnowPro Core (COF-C03)
             </span>
             <h2 className="mt-3 text-2xl font-semibold text-apple-text sm:text-3xl">
-              Snowflake SnowPro Core Exam Training Center
+              Snowflake SnowPro Core (COF-C03) Training Center
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-apple-gray">
-              Dedicated exam preparation suite covering all SnowPro Core domains: modular practice sets, targeted
-              domain drills, multi-select study mode with official documentation explanations, and a full{' '}
-              <strong>100-Question Proctored Mock Exam</strong>.
+              Aligned with the new 5-domain <strong>COF-C03</strong> exam blueprint: Snowflake AI Data Cloud &amp; Cortex,
+              Horizon Governance, Snowpipe Streaming, Dynamic Tables, Iceberg, Data Clean Rooms, and weighted{' '}
+              <strong>100-Question Proctored Mock Exams</strong>.
             </p>
           </div>
 

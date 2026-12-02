@@ -60,15 +60,43 @@ const STORAGE_KEY = 'tj:snowpro:v1';
 const MAX_VIOLATIONS = 3;
 const STUDY_PAGE_SIZE = 20;
 
-const SNOW_DOMAINS = [
-  'Architecture & Virtual Warehouses',
-  'Security, RBAC & Governance',
-  'Data Loading & Snowpipe',
-  'Performance, Storage & Caching',
-  'Data Protection & Sharing',
-  'Semi-Structured & Iceberg',
-  'Streams, Tasks & Programmability',
+const COF_C03_BLUEPRINT = [
+  { name: 'Architecture & AI Data Cloud', weight: 31, label: 'Domain 1 · 31%' },
+  { name: 'Account Management & Governance', weight: 20, label: 'Domain 2 · 20%' },
+  { name: 'Data Loading & Connectivity', weight: 18, label: 'Domain 3 · 18%' },
+  { name: 'Performance, Querying & Transformations', weight: 21, label: 'Domain 4 · 21%' },
+  { name: 'Data Collaboration', weight: 10, label: 'Domain 5 · 10%' },
 ] as const;
+
+const SNOW_DOMAINS = COF_C03_BLUEPRINT.map((d) => d.name);
+
+function buildWeightedExam(bank: SnowQuestion[], total = 100): SnowQuestion[] {
+  const chosen: SnowQuestion[] = [];
+  const usedIds = new Set<string>();
+  for (const dom of COF_C03_BLUEPRINT) {
+    const quota = Math.max(1, Math.round((dom.weight / 100) * total));
+    const pool = shuffleSlice(
+      bank.filter((q) => q.domain === dom.name),
+      quota,
+    );
+    for (const q of pool) {
+      if (chosen.length < total && !usedIds.has(q.id)) {
+        chosen.push(q);
+        usedIds.add(q.id);
+      }
+    }
+  }
+  if (chosen.length < total) {
+    for (const q of shuffleSlice(bank, bank.length)) {
+      if (!usedIds.has(q.id)) {
+        chosen.push(q);
+        usedIds.add(q.id);
+        if (chosen.length >= total) break;
+      }
+    }
+  }
+  return shuffleSlice(chosen, Math.min(total, chosen.length));
+}
 
 function loadStats(): LocalSnowStats {
   try {
@@ -124,9 +152,9 @@ function nowClock(): string {
 
 export default function SnowflakeExam() {
   useSeo({
-    title: 'Snowflake SnowPro Core Exam Training — Practice Sets, Drills & Proctored Simulator',
+    title: 'Snowflake SnowPro Core (COF-C03) Exam Training — Domain Drills & Proctored Simulator',
     description:
-      'Complete Snowflake SnowPro Core (COF-C02) certification trainer with domain drills, modular training sets, multi-select scenarios, official explanations, and 100-question proctored exam simulation.',
+      'Complete Snowflake SnowPro Core (COF-C03) certification trainer aligned with the 5-domain blueprint: AI Data Cloud, Cortex, Iceberg, Dynamic Tables, Governance, Collaboration & Proctored Mock Exams.',
     path: '/snowflake-exam',
   });
 
@@ -502,12 +530,12 @@ export default function SnowflakeExam() {
 
   // Derived analytics & domain stats from local bank + user stats
   const domainBreakdown = useMemo(() => {
-    return SNOW_DOMAINS.map((dom) => {
-      const qs = bank.filter((q) => q.domain === dom);
+    return COF_C03_BLUEPRINT.map((dom) => {
+      const qs = bank.filter((q) => q.domain === dom.name);
       const attempted = qs.filter((q) => Boolean(stats.answered[q.id])).length;
       const correct = qs.filter((q) => stats.answered[q.id]?.correct).length;
       const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
-      return { domain: dom, total: qs.length, attempted, correct, accuracy };
+      return { domain: dom.name, label: dom.label, weight: dom.weight, total: qs.length, attempted, correct, accuracy };
     });
   }, [bank, stats.answered]);
 
@@ -1159,14 +1187,15 @@ export default function SnowflakeExam() {
               <ArrowLeft className="h-3.5 w-3.5" /> All 33 Topic Quizzes
             </Link>
             <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#56ccf2]">
-              <Sparkles className="h-3.5 w-3.5" /> Snowflake SnowPro Core Certification Training Hub
+              <Sparkles className="h-3.5 w-3.5" /> Official COF-C03 Syllabus · 5 Weighted Domains
             </div>
             <h1 className="mt-3 text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
-              Snowflake SnowPro Core Exam Training.
+              Snowflake SnowPro Core (COF-C03) Training.
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
-              Train across all COF-C02 domains with detailed official explanations, modular study sets, multi-select
-              scenarios, or a full <strong>Proctored SnowPro Core Mock Exam (115 min)</strong>.
+              Built for the new 5-domain <strong>COF-C03</strong> exam: Snowflake AI Data Cloud &amp; Cortex (31%),
+              Performance, Querying &amp; Dynamic Tables (21%), Governance &amp; Horizon (20%), Loading &amp; Streaming
+              (18%), and Collaboration (10%).
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1175,8 +1204,8 @@ export default function SnowflakeExam() {
                 onClick={() =>
                   prepareSession({
                     id: 'snowflake-snowpro-100',
-                    title: 'SnowPro Core Proctored Mock Exam',
-                    questions: shuffleSlice(bank, 100),
+                    title: 'SnowPro Core (COF-C03) Proctored Mock Exam',
+                    questions: buildWeightedExam(bank, 100),
                     mode: 'proctored',
                     durationMinutes: 115,
                     passPct: 75,
@@ -1184,15 +1213,15 @@ export default function SnowflakeExam() {
                 }
                 className="inline-flex items-center gap-2 rounded-full bg-[#29b5e8] px-6 py-3 text-sm font-bold text-[#06182c] transition hover:opacity-90"
               >
-                <ShieldCheck className="h-4 w-4" /> Start Proctored Mock Exam
+                <ShieldCheck className="h-4 w-4" /> Start COF-C03 Proctored Mock Exam
               </button>
               <button
                 type="button"
                 onClick={() =>
                   prepareSession({
                     id: 'snowflake-mini-30',
-                    title: 'SnowPro Core Quick Proctored Sprint',
-                    questions: shuffleSlice(bank, 30),
+                    title: 'COF-C03 Quick Proctored Sprint',
+                    questions: buildWeightedExam(bank, 30),
                     mode: 'proctored',
                     durationMinutes: 35,
                     passPct: 75,
@@ -1344,7 +1373,7 @@ export default function SnowflakeExam() {
             >
               <div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold uppercase tracking-wider text-apple-blue">{d.total} Questions</span>
+                  <span className="font-semibold uppercase tracking-wider text-apple-blue">{d.label}</span>
                   <span className="font-semibold text-apple-gray">
                     {d.attempted} tried · {d.accuracy}% accuracy
                   </span>
