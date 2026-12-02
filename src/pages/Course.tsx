@@ -340,7 +340,7 @@ export default function Course() {
                   to="/snowflake-exam"
                   className="inline-flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-[#56ccf2] transition hover:bg-white/20"
                 >
-                  <span>SnowPro 1,343-Q Exam Training</span>
+                  <span>SnowPro Core Exam Training</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Link>
               )}

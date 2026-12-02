@@ -32,7 +32,6 @@ import { useSeo } from '../lib/seo';
 
 interface SnowQuestion {
   id: string;
-  number: number;
   domain: string;
   question: string;
   options: string[];
@@ -125,9 +124,9 @@ function nowClock(): string {
 
 export default function SnowflakeExam() {
   useSeo({
-    title: 'Snowflake SnowPro Core Exam Training — 1,343 Real Q&A + Proctored Simulator',
+    title: 'Snowflake SnowPro Core Exam Training — Practice Sets, Drills & Proctored Simulator',
     description:
-      'Complete Snowflake SnowPro Core certification trainer with 1,343 extracted questions, domain drills, 50-question chapter sets, explanations, and 100-question proctored exam simulation.',
+      'Complete Snowflake SnowPro Core (COF-C02) certification trainer with domain drills, modular training sets, multi-select scenarios, official explanations, and 100-question proctored exam simulation.',
     path: '/snowflake-exam',
   });
 
@@ -513,15 +512,13 @@ export default function SnowflakeExam() {
   }, [bank, stats.answered]);
 
   const trainingSets = useMemo(() => {
-    const sets: Array<{ id: string; title: string; start: number; end: number; questions: SnowQuestion[] }> = [];
+    const sets: Array<{ id: string; title: string; questions: SnowQuestion[] }> = [];
     for (let i = 0; i < bank.length; i += 50) {
       const slice = bank.slice(i, i + 50);
       const setNum = Math.floor(i / 50) + 1;
       sets.push({
         id: `snowflake-set-${setNum}`,
-        title: `Training Set ${setNum} (Q${slice[0]?.number}–Q${slice[slice.length - 1]?.number})`,
-        start: slice[0]?.number ?? i + 1,
-        end: slice[slice.length - 1]?.number ?? i + slice.length,
+        title: `Practice Module ${setNum}`,
         questions: slice,
       });
     }
@@ -540,7 +537,7 @@ export default function SnowflakeExam() {
       return (
         item.question.toLowerCase().includes(q) ||
         item.explanation.toLowerCase().includes(q) ||
-        String(item.number) === q
+        item.domain.toLowerCase().includes(q)
       );
     });
   }, [bank, studyDomain, studyFilter, studyQuery, stats.answered, stats.bookmarks]);
@@ -559,7 +556,7 @@ export default function SnowflakeExam() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-apple-gray">
         <Loader2 className="h-7 w-7 animate-spin text-apple-blue" />
-        <p>Loading 1,343 Snowflake SnowPro Core questions &amp; explanations...</p>
+        <p>Loading Snowflake SnowPro Core exam modules &amp; explanations...</p>
       </div>
     );
   }
@@ -814,7 +811,7 @@ export default function SnowflakeExam() {
               <div key={q.id} className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-apple-gray">
-                    <span>#{idx + 1} (Bank Q{q.number})</span>
+                    <span>Question {idx + 1}</span>
                     <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
                       {q.domain}
                     </span>
@@ -1165,11 +1162,11 @@ export default function SnowflakeExam() {
               <Sparkles className="h-3.5 w-3.5" /> Snowflake SnowPro Core Certification Training Hub
             </div>
             <h1 className="mt-3 text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
-              Master all {bank.length.toLocaleString()} SnowPro Core Questions.
+              Snowflake SnowPro Core Exam Training.
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
-              Train domain-by-domain with verified official explanations, drill 50-question study sets, review weak
-              multi-select questions, or take a full <strong>100-question Proctored SnowPro Core Exam (115 min)</strong>.
+              Train across all COF-C02 domains with detailed official explanations, modular study sets, multi-select
+              scenarios, or a full <strong>Proctored SnowPro Core Mock Exam (115 min)</strong>.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1178,7 +1175,7 @@ export default function SnowflakeExam() {
                 onClick={() =>
                   prepareSession({
                     id: 'snowflake-snowpro-100',
-                    title: 'SnowPro Core 100-Question Proctored Exam',
+                    title: 'SnowPro Core Proctored Mock Exam',
                     questions: shuffleSlice(bank, 100),
                     mode: 'proctored',
                     durationMinutes: 115,
@@ -1187,14 +1184,14 @@ export default function SnowflakeExam() {
                 }
                 className="inline-flex items-center gap-2 rounded-full bg-[#29b5e8] px-6 py-3 text-sm font-bold text-[#06182c] transition hover:opacity-90"
               >
-                <ShieldCheck className="h-4 w-4" /> Start 100-Q Proctored Mock Exam
+                <ShieldCheck className="h-4 w-4" /> Start Proctored Mock Exam
               </button>
               <button
                 type="button"
                 onClick={() =>
                   prepareSession({
                     id: 'snowflake-mini-30',
-                    title: 'SnowPro Core Quick Proctored Sprint (30 Qs)',
+                    title: 'SnowPro Core Quick Proctored Sprint',
                     questions: shuffleSlice(bank, 30),
                     mode: 'proctored',
                     durationMinutes: 35,
@@ -1203,20 +1200,18 @@ export default function SnowflakeExam() {
                 }
                 className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20"
               >
-                <Target className="h-4 w-4" /> 30-Q Proctored Sprint
+                <Target className="h-4 w-4" /> Quick Proctored Sprint
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3 sm:shrink-0">
             <div className="rounded-2xl bg-white/[0.08] p-4 text-center">
-              <p className="text-2xl font-bold">{bank.length.toLocaleString()}</p>
-              <p className="text-[11px] text-white/75">Verified Q&amp;As</p>
+              <p className="text-2xl font-bold">{Object.keys(stats.setsCompleted).length}</p>
+              <p className="text-[11px] text-white/75">Modules Done</p>
             </div>
             <div className="rounded-2xl bg-white/[0.08] p-4 text-center">
-              <p className="text-2xl font-bold text-[#56ccf2]">
-                {answeredTotal}/{bank.length}
-              </p>
+              <p className="text-2xl font-bold text-[#56ccf2]">{answeredTotal}</p>
               <p className="text-[11px] text-white/75">Practiced</p>
             </div>
             <div className="rounded-2xl bg-white/[0.08] p-4 text-center">
@@ -1231,9 +1226,9 @@ export default function SnowflakeExam() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex rounded-full bg-apple-bg p-1">
           {([
-            ['sets', `50-Q Study Sets (${trainingSets.length})`],
+            ['sets', `Practice Modules (${trainingSets.length})`],
             ['domains', `Domain Drills (${SNOW_DOMAINS.length})`],
-            ['study', `Full Question Explorer (${bank.length})`],
+            ['study', 'Topic Explorer'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -1419,7 +1414,7 @@ export default function SnowflakeExam() {
                   studyDomain === 'All' ? 'bg-apple-text text-white' : 'bg-apple-bg text-apple-gray'
                 }`}
               >
-                All Domains ({bank.length})
+                All Domains
               </button>
               {SNOW_DOMAINS.map((dom) => (
                 <button
@@ -1472,7 +1467,7 @@ export default function SnowflakeExam() {
                     setStudyQuery(e.target.value);
                     setStudyPage(1);
                   }}
-                  placeholder="Search Snowpipe, cloning, Q#..."
+                  placeholder="Search Snowpipe, cloning, masking..."
                   className="w-full rounded-full border border-black/[0.08] bg-apple-bg/60 py-1.5 pl-8 pr-4 text-xs outline-none focus:border-apple-blue focus:bg-white"
                 />
               </div>
@@ -1480,8 +1475,7 @@ export default function SnowflakeExam() {
           </div>
 
           <p className="text-xs font-medium text-apple-gray">
-            Showing {pagedStudy.length} of {filteredStudy.length} matching questions (Page {studyPage} of{' '}
-            {totalStudyPages})
+            Showing page {studyPage} of {totalStudyPages}
           </p>
 
           <div className="space-y-4">
@@ -1494,7 +1488,6 @@ export default function SnowflakeExam() {
                 <div key={q.id} className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-bold text-apple-blue">Question #{q.number}</span>
                       <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
                         {q.domain}
                       </span>
