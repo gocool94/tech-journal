@@ -30,7 +30,6 @@ const nav = [
   { to: '/quiz', label: 'Quiz' },
   { to: '/blogs', label: 'Blogs' },
   { to: '/trainings', label: 'Trainings' },
-  { to: '/about', label: 'About' },
 ];
 
 export default function Layout() {
