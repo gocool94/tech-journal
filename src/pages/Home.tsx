@@ -278,22 +278,26 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
-              Guided Curriculum
+              Guided Curriculum · 5 Engineering Domains
             </p>
             <h2 className="mt-1 text-3xl font-semibold sm:text-5xl">
-              10 Tracks. Lesson by Lesson.
+              {learnTopics.length} Tracks. Lesson by Lesson.
             </h2>
             <p className="mt-2 max-w-2xl text-base text-apple-gray">
-              Click any track to open its dedicated course workspace with sequential lessons and embedded coding checkpoints.
+              Start with our flagship Data, AI, Cloud, and Backend tracks below — or browse all {learnTopics.length} complete Basic-to-Advanced tracks in the catalog.
             </p>
           </div>
           <Link to="/learn" className="btn btn-dark !px-5 !py-2.5 text-sm">
-            Explore All Courses <ArrowRight className="h-4 w-4" />
+            Explore All {learnTopics.length} Tracks <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {learnTopics.map((topic, i) => {
+          {(['python', 'sql', 'data-engineering', 'pyspark', 'dbt', 'gen-ai', 'ai-agents', 'cloud']
+            .map((slug) => learnTopics.find((t) => t.slug === slug))
+            .filter((t): t is (typeof learnTopics)[number] => Boolean(t))
+            .slice(0, 8)
+          ).map((topic, i) => {
             const count = lessonCount(topic);
             const done = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
             const pct = count > 0 ? Math.round((done / count) * 100) : 0;

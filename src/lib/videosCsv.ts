@@ -115,6 +115,7 @@ export function applyCsvToTopics(base: LearnTopic[], rows: CsvVideoRow[]): Learn
     if (!topic) {
       topic = {
         slug: row.topic_slug,
+        domain: 'Data Engineering',
         title: row.topic_slug
           .split('-')
           .map((w) => w.charAt(0).toUpperCase() + w.slice(1))

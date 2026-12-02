@@ -18,10 +18,19 @@ const urls = new Set([
   '/terms',
 ]);
 
-// 1. Course slugs
-const learningSrc = fs.readFileSync(path.join(ROOT, 'src/data/learning.ts'), 'utf8');
-for (const m of learningSrc.matchAll(/slug:\s*'([^']+)'/g)) {
-  urls.add(`/learn/${m[1]}`);
+// 1. Course slugs (scan learning.ts plus modular src/data/tracks/*.ts)
+const trackFiles = [path.join(ROOT, 'src/data/learning.ts')];
+const tracksDir = path.join(ROOT, 'src/data/tracks');
+if (fs.existsSync(tracksDir)) {
+  for (const file of fs.readdirSync(tracksDir)) {
+    if (file.endsWith('.ts')) trackFiles.push(path.join(tracksDir, file));
+  }
+}
+for (const filePath of trackFiles) {
+  const src = fs.readFileSync(filePath, 'utf8');
+  for (const m of src.matchAll(/slug:\s*'([^']+)'/g)) {
+    urls.add(`/learn/${m[1]}`);
+  }
 }
 
 // 2. Roadmaps

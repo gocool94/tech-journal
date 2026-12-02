@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Code2,
+  Copy,
   Download,
+  ExternalLink,
+  Film,
   GraduationCap,
   Loader2,
   Lock,
@@ -16,8 +22,10 @@ import {
   Users,
   Video,
 } from 'lucide-react';
+import { TRACK_DOMAINS, lessonCount, type TrackDomain } from '../data/learning';
 import { problems } from '../data/problems';
 import { auth, useAuth } from '../lib/auth';
+import { useCourses } from '../lib/videosCsv';
 import { PageHeader } from '../components/motion';
 
 const INSTRUCTOR_EMAIL = 'techjournal4u@gmail.com';
@@ -85,7 +93,47 @@ export default function Admin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [courseFilter, setCourseFilter] = useState('ALL');
-  const [tab, setTab] = useState<'insights' | 'leads' | 'students'>('insights');
+  const [tab, setTab] = useState<'insights' | 'leads' | 'students' | 'youtube'>('insights');
+  const { topics: courseTracks } = useCourses();
+  const [plannerDomain, setPlannerDomain] = useState<'All' | TrackDomain>('All');
+  const [missingOnly, setMissingOnly] = useState(false);
+  const [expandedTrack, setExpandedTrack] = useState<string | null>('sql');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const plannerSummary = useMemo(() => {
+    let totalEpisodes = 0;
+    let recordedEpisodes = 0;
+    for (const track of courseTracks) {
+      totalEpisodes += lessonCount(track);
+      for (const l of track.lessons) {
+        if (l.videoUrl || l.videoId) recordedEpisodes += 1;
+      }
+    }
+    return {
+      totalTracks: courseTracks.length,
+      totalEpisodes,
+      recordedEpisodes,
+      pendingEpisodes: Math.max(0, totalEpisodes - recordedEpisodes),
+    };
+  }, [courseTracks]);
+
+  const filteredPlannerTracks = useMemo(() => {
+    return courseTracks.filter((track) => {
+      if (plannerDomain !== 'All' && track.domain !== plannerDomain) return false;
+      if (missingOnly && track.lessons.every((l) => Boolean(l.videoUrl || l.videoId))) return false;
+      return true;
+    });
+  }, [courseTracks, plannerDomain, missingOnly]);
+
+  const copyCsvRow = async (key: string, row: string) => {
+    try {
+      await navigator.clipboard.writeText(row);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1800);
+    } catch {
+      // Clipboard blocked in headless/restricted context
+    }
+  };
 
   const fetchDashboard = async () => {
     setLoading(true);
@@ -285,9 +333,10 @@ export default function Admin() {
 
       {/* Toolbar: Tabs & CSV Downloads */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-full bg-apple-bg p-1">
+        <div className="flex flex-wrap rounded-2xl bg-apple-bg p-1 sm:rounded-full">
           {([
             ['insights', 'Drop-Off & Video Ideas'],
+            ['youtube', `YouTube Planner (${plannerSummary.totalTracks})`],
             ['leads', `Cohort Leads (${data.leads.length})`],
             ['students', `Students (${data.students.length})`],
           ] as const).map(([key, label]) => (
@@ -496,6 +545,205 @@ export default function Admin() {
             </table>
           </div>
         </section>
+      )}
+
+      {tab === 'youtube' && (
+        <div className="space-y-6">
+          <section className="grid gap-4 sm:grid-cols-4">
+            <div className="rounded-3xl bg-apple-bg p-5">
+              <Film className="h-5 w-5 text-apple-blue" />
+              <p className="mt-2 text-2xl font-bold">{plannerSummary.totalTracks}</p>
+              <p className="text-xs text-apple-gray">Complete Course Tracks</p>
+            </div>
+            <div className="rounded-3xl bg-apple-bg p-5">
+              <Video className="h-5 w-5 text-[#7b61ff]" />
+              <p className="mt-2 text-2xl font-bold">{plannerSummary.totalEpisodes}</p>
+              <p className="text-xs text-apple-gray">Total Planned Episodes</p>
+            </div>
+            <div className="rounded-3xl bg-[#e8f5e9] p-5">
+              <CheckCircle2 className="h-5 w-5 text-[#248a3d]" />
+              <p className="mt-2 text-2xl font-bold text-[#248a3d]">{plannerSummary.recordedEpisodes}</p>
+              <p className="text-xs text-[#248a3d]">Uploaded on YouTube</p>
+            </div>
+            <div className="rounded-3xl bg-[#fff3e0] p-5">
+              <AlertTriangle className="h-5 w-5 text-[#c93400]" />
+              <p className="mt-2 text-2xl font-bold text-[#c93400]">{plannerSummary.pendingEpisodes}</p>
+              <p className="text-xs text-[#c93400]">Episodes Left to Record</p>
+            </div>
+          </section>
+
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPlannerDomain('All')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  plannerDomain === 'All'
+                    ? 'bg-apple-text text-white'
+                    : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                }`}
+              >
+                All Domains ({courseTracks.length})
+              </button>
+              {TRACK_DOMAINS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setPlannerDomain(d)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    plannerDomain === d
+                      ? 'bg-apple-blue text-white'
+                      : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-apple-text">
+              <input
+                type="checkbox"
+                checked={missingOnly}
+                onChange={(e) => setMissingOnly(e.target.checked)}
+                className="h-4 w-4 accent-apple-blue"
+              />
+              Show tracks needing videos only
+            </label>
+          </section>
+
+          <section className="space-y-3">
+            {filteredPlannerTracks.map((track) => {
+              const total = lessonCount(track);
+              const recorded = track.lessons.filter((l) => Boolean(l.videoUrl || l.videoId)).length;
+              const isExpanded = expandedTrack === track.slug;
+              const pct = total > 0 ? Math.round((recorded / total) * 100) : 0;
+
+              return (
+                <div
+                  key={track.slug}
+                  className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-sm"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandedTrack(isExpanded ? null : track.slug)}
+                    className="flex w-full flex-wrap items-center justify-between gap-4 p-5 text-left transition hover:bg-[#fafafa]"
+                  >
+                    <div className="flex items-center gap-3">
+                      {isExpanded ? (
+                        <ChevronDown className="h-4 w-4 text-apple-gray" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 text-apple-gray" />
+                      )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-base font-semibold text-apple-text">{track.title}</span>
+                          <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[11px] font-semibold text-apple-gray">
+                            {track.domain}
+                          </span>
+                          <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 text-[11px] font-semibold text-apple-blue">
+                            {track.level}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-apple-gray">
+                          Slug: <code>{track.slug}</code> · {track.blurb}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <p className="text-sm font-bold text-apple-text">
+                          {recorded} / {total} recorded
+                        </p>
+                        <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-apple-bg">
+                          <div
+                            className={`h-full rounded-full ${recorded === total ? 'bg-[#248a3d]' : 'bg-apple-blue'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                      <Link
+                        to={`/learn/${track.slug}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-3 py-1.5 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                      >
+                        View <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-black/[0.06] bg-[#fafafa] p-5">
+                      <p className="mb-3 text-xs text-apple-gray">
+                        Paste uploaded YouTube links into <code className="font-semibold text-apple-text">src/data/videos.csv</code> using the CSV row template button on any pending episode.
+                      </p>
+                      <div className="space-y-2">
+                        {track.lessons.map((lesson) => {
+                          const hasVideo = Boolean(lesson.videoUrl || lesson.videoId);
+                          const rowKey = `${track.slug}-${lesson.number}`;
+                          const escTitle = lesson.title.replace(/"/g, '""');
+                          const escSummary = lesson.summary.replace(/"/g, '""');
+                          const csvTemplate = `${track.slug},${lesson.number},"${escTitle}",${lesson.duration},https://www.youtube.com/watch?v=PASTE_ID,"${escSummary}"`;
+                          return (
+                            <div
+                              key={lesson.id}
+                              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.05] bg-white px-4 py-3 text-xs"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-apple-text">
+                                    Ep {lesson.number}: {lesson.title}
+                                  </span>
+                                  {lesson.stage && (
+                                    <span className="rounded-full bg-apple-bg px-2 py-0.5 text-[10px] font-semibold text-apple-gray">
+                                      {lesson.stage}
+                                    </span>
+                                  )}
+                                  <span className="text-apple-gray">{lesson.duration}</span>
+                                </div>
+                                <p className="mt-1 truncate text-[11px] text-apple-gray">{lesson.summary}</p>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                {hasVideo ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 font-semibold text-[#248a3d]">
+                                    <CheckCircle2 className="h-3.5 w-3.5" /> Recorded
+                                  </span>
+                                ) : (
+                                  <>
+                                    <span className="rounded-full bg-[#fff3e0] px-2.5 py-1 font-semibold text-[#c93400]">
+                                      Needs Recording
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => void copyCsvRow(rowKey, csvTemplate)}
+                                      className="inline-flex items-center gap-1 rounded-full bg-apple-blue px-3 py-1 font-semibold text-white hover:bg-apple-bluehover"
+                                    >
+                                      {copiedKey === rowKey ? (
+                                        <>
+                                          <Check className="h-3 w-3" /> Copied CSV
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="h-3 w-3" /> Copy CSV Row
+                                        </>
+                                      )}
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -7,10 +8,11 @@ import {
   Compass,
   Layers,
   PlayCircle,
+  Search,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { lessonCount } from '../data/learning';
+import { TRACK_DOMAINS, lessonCount, type Level, type TrackDomain } from '../data/learning';
 import { lessonKey, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
@@ -42,12 +44,44 @@ const flowSteps = [
 
 export default function Learn() {
   useSeo({
-    title: 'Structured Courses — Python, SQL, PySpark & Data Engineering',
-    description: 'Sequential Lesson 1 → Lesson 2 courses pairing YouTube tutorials, structured notes, and in-browser code practice.',
+    title: '32 Structured Courses — Data Engineering, AI, Analytics, Cloud & Backend',
+    description:
+      'Sequential Basic-to-Advanced tracks pairing YouTube tutorials, structured notes, code blueprints, and in-browser coding practice.',
     path: '/learn',
   });
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
+
+  const [domainFilter, setDomainFilter] = useState<'All' | TrackDomain>('All');
+  const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
+  const [query, setQuery] = useState('');
+
+  const domainCounts = useMemo(() => {
+    const counts = new Map<TrackDomain, number>();
+    for (const d of TRACK_DOMAINS) counts.set(d, 0);
+    for (const t of learnTopics) counts.set(t.domain, (counts.get(t.domain) ?? 0) + 1);
+    return counts;
+  }, [learnTopics]);
+
+  const filteredTopics = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return learnTopics.filter((t) => {
+      if (domainFilter !== 'All' && t.domain !== domainFilter) return false;
+      if (levelFilter !== 'All' && t.level !== levelFilter) return false;
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.blurb.toLowerCase().includes(q) ||
+        t.domain.toLowerCase().includes(q) ||
+        t.lessons.some((l) => l.title.toLowerCase().includes(q))
+      );
+    });
+  }, [learnTopics, domainFilter, levelFilter, query]);
+
+  const totalEpisodes = useMemo(
+    () => learnTopics.reduce((sum, t) => sum + lessonCount(t), 0),
+    [learnTopics],
+  );
 
   return (
     <div className="space-y-12 py-8 sm:py-10">
@@ -62,13 +96,13 @@ export default function Learn() {
             className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-blue shadow-sm"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            Structured Learning Tracks
+            {learnTopics.length} Complete Tracks · {totalEpisodes} Structured Lessons
           </motion.span>
           <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
             <Words text="Stop watching random videos. Learn in flow." />
           </h1>
           <p className="mt-3 text-base text-apple-gray sm:text-lg">
-            Click any technology below to open its dedicated course webpage—complete with sequential lessons (Lesson 1, Lesson 2, ...), embedded in-page video lessons, structured notes, and a built-in coding practice IDE inside every lesson.
+            Every technology track takes you from Basic foundations to Intermediate architecture and Advanced production — complete with structured notes, code blueprints, and in-browser coding practice inside every lesson.
           </p>
         </div>
 
@@ -88,115 +122,210 @@ export default function Learn() {
         </div>
       </section>
 
-      {/* Course Cards Grid */}
-      <section>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      {/* Filters + Course Cards Grid */}
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">All Technologies</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
+              All {learnTopics.length} Technologies · Basic to Advanced
+            </p>
             <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">Choose a Course Track</h2>
           </div>
           <p className="flex items-center gap-1.5 text-xs font-medium text-apple-gray">
             <ShieldCheck className="h-4 w-4 text-[#248a3d]" />
-            Progress is saved automatically in your browser
+            Progress syncs automatically across sessions
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {learnTopics.map((topic, idx) => {
-            const total = lessonCount(topic);
-            const completed = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
-            const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        {/* Domain pills, Level pills & Search */}
+        <div className="flex flex-col gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDomainFilter('All')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                domainFilter === 'All'
+                  ? 'bg-apple-text text-white shadow-sm'
+                  : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+              }`}
+            >
+              All Domains ({learnTopics.length})
+            </button>
+            {TRACK_DOMAINS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDomainFilter(d)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  domainFilter === d
+                    ? 'bg-apple-blue text-white shadow-sm'
+                    : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                }`}
+              >
+                {d} ({domainCounts.get(d) ?? 0})
+              </button>
+            ))}
+          </div>
 
-            return (
-              <Reveal key={topic.slug} delay={(idx % 2) * 0.07} y={20}>
-                <motion.div
-                  whileHover={{ y: -4 }}
-                  transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-                  className="flex h-full flex-col justify-between rounded-3xl border border-apple-line/80 bg-white p-6 shadow-sm transition hover:border-apple-blue/40 hover:shadow-md sm:p-7"
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.05] pt-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['All', 'Beginner', 'Intermediate', 'Advanced'] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    levelFilter === lvl
+                      ? 'bg-apple-text text-white'
+                      : 'bg-apple-bg/70 text-apple-gray hover:text-apple-text'
+                  }`}
                 >
-                  <div>
-                    {/* Top row */}
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-apple-bg text-apple-text">
-                          {idx + 1}
-                        </span>
-                        {total} Structured Lessons
-                      </span>
-                      <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
-                        {topic.level}
-                      </span>
-                    </div>
+                  {lvl === 'All' ? 'All Levels' : lvl}
+                </button>
+              ))}
+            </div>
 
-                    {/* Title & description */}
-                    <Link to={`/learn/${topic.slug}`} className="group mt-3 block">
-                      <h3 className="text-2xl font-semibold transition-colors group-hover:text-apple-blue">
-                        {topic.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm text-apple-gray">{topic.blurb}</p>
-                    </Link>
-
-                    {/* Progress bar */}
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-apple-gray">Course progress</span>
-                        <span className="font-semibold">
-                          {completed} / {total} lessons ({pct}%)
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-apple-bg">
-                        <div
-                          className="h-full rounded-full bg-apple-blue transition-all duration-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Direct lesson links preview (Lesson 1, Lesson 2...) */}
-                    <div className="mt-5 space-y-2 border-t border-apple-line/60 pt-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                        Course Syllabus (Watch + Practice)
-                      </p>
-                      <ul className="space-y-1.5">
-                        {topic.lessons.map((lesson) => {
-                          const isDone = p.lessons.includes(lessonKey(topic.slug, lesson.id));
-                          return (
-                            <li key={lesson.id}>
-                              <Link
-                                to={`/learn/${topic.slug}/${lesson.id}`}
-                                className="flex items-center justify-between gap-3 rounded-xl bg-apple-bg/70 px-3.5 py-2.5 text-xs transition hover:bg-apple-bg"
-                              >
-                                <span className="flex items-center gap-2.5 font-medium text-apple-text">
-                                  {isDone ? (
-                                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#248a3d]" />
-                                  ) : (
-                                    <PlayCircle className="h-4 w-4 shrink-0 text-apple-blue" />
-                                  )}
-                                  <span>
-                                    <strong className="font-semibold">Lesson {lesson.number}:</strong> {lesson.title}
-                                  </span>
-                                </span>
-                                <span className="shrink-0 text-[11px] text-apple-gray">{lesson.duration}</span>
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  </div>
-
-                  {/* Action button */}
-                  <div className="mt-6 pt-2">
-                    <Link to={`/learn/${topic.slug}`} className="btn btn-primary w-full justify-between !px-5 !py-3 text-sm">
-                      <span>{completed > 0 ? `Continue ${topic.title}` : `Start ${topic.title} (Lesson 1)`}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </motion.div>
-              </Reveal>
-            );
-          })}
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-gray" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search tracks or lesson topics..."
+                className="w-full rounded-full border border-black/[0.08] bg-apple-bg/60 py-1.5 pl-8 pr-4 text-xs text-apple-text outline-none transition focus:border-apple-blue focus:bg-white"
+              />
+            </div>
+          </div>
         </div>
+
+        {filteredTopics.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-apple-line bg-white p-12 text-center">
+            <p className="text-base font-semibold text-apple-text">No tracks match that filter.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setDomainFilter('All');
+                setLevelFilter('All');
+                setQuery('');
+              }}
+              className="btn btn-primary mt-4 text-xs"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {filteredTopics.map((topic, idx) => {
+              const total = lessonCount(topic);
+              const completed = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
+              const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+              const previewLessons = topic.lessons.slice(0, 4);
+              const remaining = Math.max(0, total - previewLessons.length);
+
+              return (
+                <Reveal key={topic.slug} delay={(idx % 3) * 0.04} y={16}>
+                  <motion.div
+                    whileHover={{ y: -4 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+                    className="flex h-full flex-col justify-between rounded-3xl border border-apple-line/80 bg-white p-6 shadow-sm transition hover:border-apple-blue/40 hover:shadow-md sm:p-7"
+                  >
+                    <div>
+                      {/* Top row */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-apple-gray">
+                          <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[11px] font-semibold text-apple-text">
+                            {topic.domain}
+                          </span>
+                          <span>{total} Lessons</span>
+                        </span>
+                        <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
+                          {topic.level}
+                        </span>
+                      </div>
+
+                      {/* Title & description */}
+                      <Link to={`/learn/${topic.slug}`} className="group mt-3 block">
+                        <h3 className="text-2xl font-semibold transition-colors group-hover:text-apple-blue">
+                          {topic.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm text-apple-gray">{topic.blurb}</p>
+                      </Link>
+
+                      {/* Progress bar */}
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-apple-gray">Course progress</span>
+                          <span className="font-semibold">
+                            {completed} / {total} lessons ({pct}%)
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-apple-bg">
+                          <div
+                            className="h-full rounded-full bg-apple-blue transition-all duration-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Preview first 4 lessons so all 32 cards stay uniform */}
+                      <div className="mt-5 space-y-2 border-t border-apple-line/60 pt-4">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                          Syllabus Preview (Basic → Advanced)
+                        </p>
+                        <ul className="space-y-1.5">
+                          {previewLessons.map((lesson) => {
+                            const isDone = p.lessons.includes(lessonKey(topic.slug, lesson.id));
+                            return (
+                              <li key={lesson.id}>
+                                <Link
+                                  to={`/learn/${topic.slug}/${lesson.id}`}
+                                  className="flex items-center justify-between gap-3 rounded-xl bg-apple-bg/70 px-3.5 py-2 text-xs transition hover:bg-apple-bg"
+                                >
+                                  <span className="flex min-w-0 items-center gap-2 font-medium text-apple-text">
+                                    {isDone ? (
+                                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#248a3d]" />
+                                    ) : (
+                                      <PlayCircle className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
+                                    )}
+                                    <span className="truncate">
+                                      <strong className="font-semibold">L{lesson.number}:</strong> {lesson.title}
+                                    </span>
+                                  </span>
+                                  <span className="shrink-0 text-[11px] text-apple-gray">{lesson.duration}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {remaining > 0 && (
+                          <Link
+                            to={`/learn/${topic.slug}`}
+                            className="block pl-1 pt-0.5 text-xs font-semibold text-apple-blue hover:underline"
+                          >
+                            + {remaining} more lessons through Advanced &amp; Production →
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action button */}
+                    <div className="mt-6 pt-2">
+                      <Link
+                        to={`/learn/${topic.slug}`}
+                        className="btn btn-primary w-full justify-between !px-5 !py-3 text-sm"
+                      >
+                        <span className="truncate">
+                          {completed > 0 ? `Continue ${topic.title}` : `Open Track Syllabus`}
+                        </span>
+                        <ArrowRight className="h-4 w-4 shrink-0" />
+                      </Link>
+                    </div>
+                  </motion.div>
+                </Reveal>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );
