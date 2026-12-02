@@ -13,6 +13,7 @@ import {
   Clock,
   Eye,
   Flag,
+  History,
   Layers,
   Loader2,
   Lock,
@@ -22,8 +23,11 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Sparkles,
+  Table2,
   Target,
+  TrendingUp,
   UserCheck,
   XCircle,
 } from 'lucide-react';
@@ -52,20 +56,246 @@ interface LocalSnowStats {
   setsCompleted: Record<string, { score: number; total: number; pct: number }>;
 }
 
-type HubTab = 'sets' | 'domains' | 'study';
+interface SavedSnowAttempt {
+  id: number;
+  topic_slug: string;
+  topic_title: string;
+  mode: string;
+  score: number;
+  total: number;
+  pct: number;
+  passed: boolean;
+  duration_sec: number;
+  violations: number;
+  integrity_status: string;
+  created_at: string;
+}
+
+type HubTab = 'domains' | 'builder' | 'sets' | 'study' | 'reference' | 'history';
 type SessionMode = 'practice' | 'proctored';
 type ActiveStage = 'hub' | 'precheck' | 'exam' | 'report';
+type BuilderFocus = 'balanced' | 'multi' | 'wrong' | 'unseen';
 
 const STORAGE_KEY = 'tj:snowpro:v1';
 const MAX_VIOLATIONS = 3;
 const STUDY_PAGE_SIZE = 20;
 
-const COF_C03_BLUEPRINT = [
-  { name: 'Architecture & AI Data Cloud', weight: 31, label: 'Domain 1 · 31%' },
-  { name: 'Account Management & Governance', weight: 20, label: 'Domain 2 · 20%' },
-  { name: 'Data Loading & Connectivity', weight: 18, label: 'Domain 3 · 18%' },
-  { name: 'Performance, Querying & Transformations', weight: 21, label: 'Domain 4 · 21%' },
-  { name: 'Data Collaboration', weight: 10, label: 'Domain 5 · 10%' },
+interface BlueprintSubtopic {
+  label: string;
+  pattern: RegExp;
+}
+
+interface BlueprintDomain {
+  name: string;
+  weight: number;
+  label: string;
+  summary: string;
+  subtopics: BlueprintSubtopic[];
+}
+
+const COF_C03_BLUEPRINT: readonly BlueprintDomain[] = [
+  {
+    name: 'Architecture & AI Data Cloud',
+    weight: 31,
+    label: 'Domain 1 · 31%',
+    summary:
+      'Three-layer architecture, Editions, Gen 1/Gen 2 virtual warehouses, Cortex AI/ML functions, Iceberg & Hybrid tables, Notebooks, Workspaces & connectors.',
+    subtopics: [
+      {
+        label: '3-Layer Architecture & Editions',
+        pattern: /(cloud services|three-layer|3-layer|micro-partition|shared-data|snowflake edition|business critical|enterprise edition|vps)/i,
+      },
+      {
+        label: 'Gen 2 Warehouses & Multi-Cluster',
+        pattern: /(gen ?2|gen2|multi-cluster|scaling policy|economy|standard|snowpark-optimized|query acceleration|qas|warehouse size)/i,
+      },
+      {
+        label: 'Cortex AI, Document AI & ML',
+        pattern: /(cortex|llm|complete|embed|sentiment|summarize|translate|document ai|copilot|analyst|search service|forecast|anomaly|ml functions)/i,
+      },
+      {
+        label: 'Apache Iceberg & Hybrid Tables',
+        pattern: /(iceberg|unistore|hybrid table|catalog-linked|open catalog|polaris|external volume)/i,
+      },
+      {
+        label: 'Notebooks, Streamlit, Snowpark & Git',
+        pattern: /(notebook|workspace|streamlit|snowpark|spcs|container services|git repository|snowflake cli|sql api)/i,
+      },
+      {
+        label: 'Parameters & Connectors',
+        pattern: /(parameter|jdbc|odbc|python connector|spark connector|statement_timeout|timezone)/i,
+      },
+    ],
+  },
+  {
+    name: 'Account Management & Governance',
+    weight: 20,
+    label: 'Domain 2 · 20%',
+    summary:
+      'RBAC/DAC/UBAC access control, secondary roles, masking & row access policies, Horizon catalog, Trust Center, authentication, resource monitors & budgets.',
+    subtopics: [
+      {
+        label: 'RBAC, DAC & Future Grants',
+        pattern: /(rbac|future grant|secondary role|ownership|access control|ubac|sysadmin|securityadmin|accountadmin|useradmin)/i,
+      },
+      {
+        label: 'Masking, Row & Projection Policies',
+        pattern: /(masking|row access|projection policy|aggregation policy|tag-based|object tagging|privacy policy)/i,
+      },
+      {
+        label: 'Auth, MFA, Key Pair, OAuth & Network',
+        pattern: /(mfa|network policy|key-pair|key pair|oauth|saml|sso|scim|authentication policy|programmatic access|pat\b|tri-secret)/i,
+      },
+      {
+        label: 'Horizon, Trust Center & Access History',
+        pattern: /(horizon|trust center|access history|classification|lineage|cis benchmark|object dependencies)/i,
+      },
+      {
+        label: 'Resource Monitors & Budgets',
+        pattern: /(resource monitor|budget|credit quota|auto_suspend|auto_resume|suspend_immediate|cost management)/i,
+      },
+    ],
+  },
+  {
+    name: 'Data Loading & Connectivity',
+    weight: 18,
+    label: 'Domain 3 · 18%',
+    summary:
+      'Internal/external stages, storage integrations, COPY INTO, Snowpipe, Snowpipe Streaming, Openflow, unloading, and semi-structured VARIANT/Iceberg ingestion.',
+    subtopics: [
+      {
+        label: 'Stages, File Formats & COPY INTO',
+        pattern: /(copy into|internal stage|external stage|storage integration|file format|purge|on_error|validation_mode|user stage|table stage)/i,
+      },
+      {
+        label: 'Snowpipe & Streaming / Openflow',
+        pattern: /(snowpipe|auto_ingest|streaming|ingest_sdk|openflow|kafka|event notification)/i,
+      },
+      {
+        label: 'Data Unloading & Cloud Exports',
+        pattern: /(unload|get @|copy into @|partition by|max_file_size|single = true|header = true)/i,
+      },
+      {
+        label: 'Semi-Structured VARIANT & FLATTEN',
+        pattern: /(variant|parse_json|flatten|lateral|semi-structured|parquet|avro|orc|infer_schema|schema detection|object_construct)/i,
+      },
+    ],
+  },
+  {
+    name: 'Performance, Querying & Transformations',
+    weight: 21,
+    label: 'Domain 4 · 21%',
+    summary:
+      'Micro-partition pruning, clustering keys, search optimization, caching layers, Query Profile, Streams, Tasks, Dynamic Tables, Time Travel, Fail-safe & cloning.',
+    subtopics: [
+      {
+        label: 'Clustering & Search Optimization',
+        pattern: /(cluster|recluster|clustering_depth|search optimization|micro-partition|pruning)/i,
+      },
+      {
+        label: 'Caching Layers & Query Profile',
+        pattern: /(result cache|warehouse cache|ssd cache|metadata cache|query profile|spilling|spill|query_history)/i,
+      },
+      {
+        label: 'Streams, Tasks & Dynamic Tables',
+        pattern: /(stream|task|dynamic table|target_lag|serverless task|alert|system\$stream_has_data)/i,
+      },
+      {
+        label: 'Time Travel, Fail-safe & Cloning',
+        pattern: /(time travel|fail-safe|failsafe|zero-copy|clone|transient|temporary|data_retention|undrop|at\(|before\()/i,
+      },
+      {
+        label: 'Views, Materialized Views & UDFs',
+        pattern: /(materialized view|secure view|udf|udtf|stored procedure|caller.*rights|owner.*rights|asof join|qualify)/i,
+      },
+    ],
+  },
+  {
+    name: 'Data Collaboration',
+    weight: 10,
+    label: 'Domain 5 · 10%',
+    summary:
+      'Direct shares, Reader Accounts, Snowflake Marketplace listings, Cross-Cloud Auto-Fulfillment, Data Clean Rooms, and Account Replication / Failover Groups.',
+    subtopics: [
+      {
+        label: 'Direct Shares & Reader Accounts',
+        pattern: /(direct share|secure share|reader account|share object|reference_usage)/i,
+      },
+      {
+        label: 'Marketplace, Listings & Clean Rooms',
+        pattern: /(marketplace|listing|data exchange|clean room|auto-fulfillment|cross-cloud|internal marketplace)/i,
+      },
+      {
+        label: 'Replication & Failover Groups',
+        pattern: /(replication|failover group|account replication|client redirect|organization|business continuity|rpo|rto)/i,
+      },
+    ],
+  },
+] as const;
+
+const COF_C03_CHEAT_SHEETS = [
+  {
+    title: 'Snowflake Editions Matrix',
+    domain: 'Domain 1 · Architecture',
+    columns: ['Feature', 'Standard', 'Enterprise', 'Business Critical', 'VPS'],
+    rows: [
+      ['Time Travel Retention', '0–1 day', 'Up to 90 days', 'Up to 90 days', 'Up to 90 days'],
+      ['Multi-Cluster Warehouses', 'No', 'Yes (1–10 clusters)', 'Yes', 'Yes'],
+      ['Materialized Views & Search Opt', 'No', 'Yes', 'Yes', 'Yes'],
+      ['Dynamic Data Masking & Row Access', 'No', 'Yes', 'Yes', 'Yes'],
+      ['Tri-Secret Secure (CMK) & PrivateLink', 'No', 'No', 'Yes', 'Yes'],
+      ['Dedicated Single-Tenant Virtual Env', 'No', 'No', 'No', 'Yes'],
+    ],
+  },
+  {
+    title: 'Table Types & Data Protection',
+    domain: 'Domain 4 · Transformations',
+    columns: ['Table Type', 'Max Time Travel', 'Fail-safe', 'Scope & Use Case'],
+    rows: [
+      ['Permanent', '0–90 days (Enterprise+)', '7 days', 'Default durable production tables; zero-copy clonable'],
+      ['Transient', '0–1 day', '0 days', 'ETL staging / scratch persisted across sessions without Fail-safe cost'],
+      ['Temporary', '0–1 day', '0 days', 'Session-scoped only; dropped automatically at session end'],
+      ['External Table', 'None', 'None', 'Read-only metadata pointer over cloud object storage files'],
+      ['Apache Iceberg Table', 'Configured via catalog', '0 days (Parquet)', 'Open table format in external cloud bucket with Snowflake or external catalog'],
+      ['Hybrid Table (Unistore)', 'Managed transactional', '7 days', 'Row-level locking, enforced PK/FK/unique constraints, OLTP point lookups'],
+    ],
+  },
+  {
+    title: 'Warehouse Sizing, Gen 2 & Caching Layers',
+    domain: 'Domain 1 & 4 · Compute & Performance',
+    columns: ['Layer / Policy', 'Where Stored & Lifecycle', 'Key Exam Rule'],
+    rows: [
+      ['Result Cache (Cloud Services)', 'Cloud Services tier · 24h TTL (resets on reuse up to 31d)', 'Requires identical SQL, unchanged micro-partitions, no volatile functions, USE_CACHED_RESULT = TRUE'],
+      ['Local Disk Cache (SSD)', 'Active Virtual Warehouse SSD · cleared on suspend', 'Speeds subsequent scans of the same table data; lost when warehouse suspends'],
+      ['Metadata Cache', 'Cloud Services tier · Always warm', 'Serves COUNT(*), MIN/MAX, and table row counts without starting a warehouse'],
+      ['Multi-Cluster Scaling', 'STANDARD vs ECONOMY policies', 'STANDARD spins up immediately on queuing; ECONOMY waits until load stays above 6 minutes'],
+      ['Gen 2 & Snowpark-Optimized', 'Hardware tiers on warehouse creation', 'Gen 2 boosts analytical DML/scan speed; Snowpark-Optimized gives 16x memory for ML/DataFrames'],
+    ],
+  },
+  {
+    title: 'Ingestion & CDC Decision Matrix',
+    domain: 'Domain 3 & 4 · Loading & Pipelines',
+    columns: ['Method', 'Latency & Compute', 'Best Fit Exam Scenario'],
+    rows: [
+      ['COPY INTO <table>', 'Batch · User Virtual Warehouse', 'Scheduled bulk file loads; keeps 64-day load metadata to prevent duplicates'],
+      ['Snowpipe (REST / Auto-Ingest)', 'Micro-batch (~seconds–minutes) · Serverless', 'Continuous event-driven files from S3/GCS/Azure Blob using cloud event notifications'],
+      ['Snowpipe Streaming', 'Sub-second row-level · Serverless', 'High-throughput Kafka/SDK streaming rows directly without intermediate stage files'],
+      ['Snowflake Openflow', 'BYOC / Managed multimodal pipeline', 'Unstructured + structured connectors (databases, SaaS, PDFs, Slack, SharePoint) via NiFi runtime'],
+      ['Streams + Dynamic Tables', 'Declarative CDC · TARGET_LAG driven', 'Streams track offset DML changes; Dynamic Tables auto-refresh incremental SQL with TARGET_LAG'],
+    ],
+  },
+  {
+    title: 'Governance, Policies & Telemetry Views',
+    domain: 'Domain 2 · Security & Observability',
+    columns: ['Schema / Feature', 'Retention & Latency', 'Access & Key Behaviour'],
+    rows: [
+      ['INFORMATION_SCHEMA', '7–14 days · Real-time', 'Present in every database; no latency; includes dropped objects within retention'],
+      ['SNOWFLAKE.ACCOUNT_USAGE', '365 days · 45 min–3 hr latency', 'Account-wide historical telemetry (QUERY_HISTORY, ACCESS_HISTORY, METERING); needs IMPORTED PRIVILEGES'],
+      ['Policy Evaluation Order', 'Precedence hierarchy', 'Projection / Masking / Row Access policies override direct SELECT grants; parameter precedence: Account < User < Session < Object'],
+      ['Network & Auth Policies', 'ACCOUNT / SECURITYADMIN', 'Key-pair, SAML/SSO, MFA, OAuth, and Programmatic Access Tokens (PATs); Account & User Network Policies govern IP allowlists'],
+      ['Horizon & Trust Center', 'Account Governance Hub', 'CIS Benchmarks scanner, automated sensitive data classification, object tagging & lineage tracking'],
+    ],
+  },
 ] as const;
 
 const SNOW_DOMAINS = COF_C03_BLUEPRINT.map((d) => d.name);
@@ -173,6 +403,14 @@ export default function SnowflakeExam() {
   const [studyPage, setStudyPage] = useState(1);
   const [studyPicks, setStudyPicks] = useState<Record<string, number[]>>({});
   const [studyRevealed, setStudyRevealed] = useState<Record<string, boolean>>({});
+  const [pastAttempts, setPastAttempts] = useState<SavedSnowAttempt[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // Custom Exam Builder state
+  const [builderDomains, setBuilderDomains] = useState<string[]>(() => [...SNOW_DOMAINS]);
+  const [builderCount, setBuilderCount] = useState<15 | 25 | 50 | 100>(25);
+  const [builderMode, setBuilderMode] = useState<SessionMode>('practice');
+  const [builderFocus, setBuilderFocus] = useState<BuilderFocus>('balanced');
 
   // Active Quiz / Proctored Exam session state
   const [stage, setStage] = useState<ActiveStage>('hub');
@@ -211,9 +449,26 @@ export default function SnowflakeExam() {
     integrity: 'practice' | 'verified_clean' | 'warnings' | 'flagged';
   } | null>(null);
 
+  const loadSnowHistory = useCallback(async () => {
+    if (!user) return;
+    setLoadingHistory(true);
+    try {
+      const res = await fetch('/api/quiz', { credentials: 'include' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { attempts?: SavedSnowAttempt[] };
+      const snowOnly = (data.attempts ?? []).filter((a) => a.topic_slug?.startsWith('snowflake'));
+      setPastAttempts(snowOnly);
+    } catch {
+      // Ignore history fetch errors silently
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) {
       setBank([]);
+      setPastAttempts([]);
       setLoadingBank(false);
       openAuthModal('signin');
       return;
@@ -237,10 +492,11 @@ export default function SnowflakeExam() {
           setLoadingBank(false);
         }
       });
+    void loadSnowHistory();
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, loadSnowHistory]);
 
   const persistStats = useCallback((updater: (prev: LocalSnowStats) => LocalSnowStats) => {
     setStats((prev) => {
@@ -422,6 +678,7 @@ export default function SnowflakeExam() {
               integrityStatus: integrity,
             }),
           });
+          void loadSnowHistory();
         } catch {
           // Non-blocking save
         }
@@ -433,6 +690,7 @@ export default function SnowflakeExam() {
     },
     [
       answers,
+      loadSnowHistory,
       passingPct,
       persistStats,
       sessionId,
@@ -535,6 +793,46 @@ export default function SnowflakeExam() {
     };
   }, [stage, sessionMode, recordViolation]);
 
+  // Keyboard shortcuts during active exam (1-4 pick option, Left/Right navigate, F flag)
+  useEffect(() => {
+    if (stage !== 'exam' || showSubmitModal || needsFullscreen || sessionQuestions.length === 0) return;
+    const onShortcut = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const cur = sessionQuestions[currentIdx];
+      if (!cur) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setCurrentIdx((c) => Math.min(sessionQuestions.length - 1, c + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setCurrentIdx((c) => Math.max(0, c - 1));
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        setFlagged((p) => ({ ...p, [cur.id]: !p[cur.id] }));
+      } else if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx < cur.options.length) {
+          e.preventDefault();
+          setAnswers((prev) => {
+            const picked = prev[cur.id] ?? [];
+            if (cur.multiSelect) {
+              return {
+                ...prev,
+                [cur.id]: picked.includes(idx) ? picked.filter((x) => x !== idx) : [...picked, idx],
+              };
+            }
+            return { ...prev, [cur.id]: [idx] };
+          });
+        }
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, [stage, showSubmitModal, needsFullscreen, sessionQuestions, currentIdx]);
+
   // Derived analytics & domain stats from local bank + user stats
   const domainBreakdown = useMemo(() => {
     return COF_C03_BLUEPRINT.map((dom) => {
@@ -542,9 +840,57 @@ export default function SnowflakeExam() {
       const attempted = qs.filter((q) => Boolean(stats.answered[q.id])).length;
       const correct = qs.filter((q) => stats.answered[q.id]?.correct).length;
       const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
-      return { domain: dom.name, label: dom.label, weight: dom.weight, total: qs.length, attempted, correct, accuracy };
+      return {
+        domain: dom.name,
+        label: dom.label,
+        weight: dom.weight,
+        summary: dom.summary,
+        subtopics: dom.subtopics,
+        total: qs.length,
+        attempted,
+        correct,
+        accuracy,
+      };
     });
   }, [bank, stats.answered]);
+
+  const estimatedScaledScore = useMemo(() => {
+    const attemptedDomains = domainBreakdown.filter((d) => d.attempted > 0);
+    if (attemptedDomains.length === 0) return 0;
+    const totalWeight = attemptedDomains.reduce((sum, d) => sum + d.weight, 0);
+    const weightedPct = attemptedDomains.reduce((sum, d) => sum + d.accuracy * d.weight, 0) / totalWeight;
+    return Math.round(weightedPct * 10);
+  }, [domainBreakdown]);
+
+  const weakestDomain = useMemo(() => {
+    const attempted = domainBreakdown.filter((d) => d.attempted > 0);
+    if (attempted.length === 0) return null;
+    return [...attempted].sort((a, b) => a.accuracy - b.accuracy)[0];
+  }, [domainBreakdown]);
+
+  const adaptivePool = useMemo(() => {
+    const missed = bank.filter((q) => stats.answered[q.id] && !stats.answered[q.id].correct);
+    const seenIds = new Set(missed.map((q) => q.id));
+    if (missed.length >= 20) return shuffleSlice(missed, 20);
+    const weakDomQs = weakestDomain
+      ? bank.filter((q) => q.domain === weakestDomain.domain && !seenIds.has(q.id))
+      : [];
+    const combined = [...missed, ...shuffleSlice(weakDomQs, 20 - missed.length)];
+    if (combined.length >= 20) return shuffleSlice(combined, 20);
+    const fallback = bank.filter((q) => !seenIds.has(q.id) && !combined.some((c) => c.id === q.id));
+    return shuffleSlice([...combined, ...fallback], Math.min(20, bank.length));
+  }, [bank, stats.answered, weakestDomain]);
+
+  const builderPool = useMemo(() => {
+    const activeDoms = new Set(builderDomains);
+    return bank.filter((q) => {
+      if (!activeDoms.has(q.domain)) return false;
+      if (builderFocus === 'multi') return q.multiSelect;
+      if (builderFocus === 'wrong') return Boolean(stats.answered[q.id] && !stats.answered[q.id].correct);
+      if (builderFocus === 'unseen') return !stats.answered[q.id];
+      return true;
+    });
+  }, [bank, builderDomains, builderFocus, stats.answered]);
 
   const trainingSets = useMemo(() => {
     const sets: Array<{ id: string; title: string; questions: SnowQuestion[] }> = [];
@@ -1097,6 +1443,11 @@ export default function SnowflakeExam() {
                 >
                   <ArrowLeft className="h-3.5 w-3.5" /> Previous
                 </button>
+                <span className="hidden text-[11px] font-medium text-apple-gray sm:inline">
+                  Shortcuts: <kbd className="rounded bg-apple-bg px-1.5 py-0.5 font-mono">1–4</kbd> select ·{' '}
+                  <kbd className="rounded bg-apple-bg px-1.5 py-0.5 font-mono">←/→</kbd> navigate ·{' '}
+                  <kbd className="rounded bg-apple-bg px-1.5 py-0.5 font-mono">F</kbd> flag
+                </span>
                 {currentIdx < sessionQuestions.length - 1 ? (
                   <button
                     type="button"
@@ -1221,7 +1572,7 @@ export default function SnowflakeExam() {
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <Link to="/quiz" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#56ccf2] hover:underline">
-              <ArrowLeft className="h-3.5 w-3.5" /> All 33 Topic Quizzes
+              <ArrowLeft className="h-3.5 w-3.5" /> All Topic Quizzes
             </Link>
             <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#56ccf2]">
               <Sparkles className="h-3.5 w-3.5" /> Official COF-C03 Syllabus · 5 Weighted Domains
@@ -1230,9 +1581,9 @@ export default function SnowflakeExam() {
               Snowflake SnowPro Core (COF-C03) Training.
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
-              Built for the new 5-domain <strong>COF-C03</strong> exam: Snowflake AI Data Cloud &amp; Cortex (31%),
-              Performance, Querying &amp; Dynamic Tables (21%), Governance &amp; Horizon (20%), Loading &amp; Streaming
-              (18%), and Collaboration (10%).
+              Unified preparation for the official 5-domain <strong>COF-C03</strong> blueprint: Architecture &amp; AI
+              Data Cloud (31%), Performance, Querying &amp; Transformations (21%), Account Management &amp; Governance
+              (20%), Data Loading &amp; Connectivity (18%), and Data Collaboration (10%).
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1268,21 +1619,61 @@ export default function SnowflakeExam() {
               >
                 <Target className="h-4 w-4" /> Quick Proctored Sprint
               </button>
+              <button
+                type="button"
+                onClick={() =>
+                  prepareSession({
+                    id: 'snowflake-adaptive-drill',
+                    title: weakestDomain
+                      ? `Adaptive Weak-Spot Drill (${weakestDomain.domain})`
+                      : 'Adaptive Weak-Spot Remediation Drill',
+                    questions: adaptivePool,
+                    mode: 'practice',
+                    durationMinutes: 25,
+                    passPct: 75,
+                  })
+                }
+                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold text-[#56ccf2] hover:bg-white/20"
+              >
+                <TrendingUp className="h-4 w-4" /> Adaptive Weak-Spot Drill
+              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 sm:shrink-0">
-            <div className="rounded-2xl bg-white/[0.08] p-4 text-center">
-              <p className="text-2xl font-bold">{Object.keys(stats.setsCompleted).length}</p>
-              <p className="text-[11px] text-white/75">Modules Done</p>
+          <div className="space-y-3 sm:shrink-0 lg:w-72">
+            <div className="rounded-2xl bg-white/[0.08] p-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-white/80">Est. COF-C03 Readiness</span>
+                <span className="font-mono font-bold text-[#56ccf2]">
+                  {answeredTotal > 0 ? `${estimatedScaledScore} / 1000` : 'Unrated'}
+                </span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    estimatedScaledScore >= 750 ? 'bg-[#30d158]' : 'bg-[#29b5e8]'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.round(estimatedScaledScore / 10))}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-[11px] text-white/65">
+                Passing target: 750 / 1000{weakestDomain ? ` · Focus: ${weakestDomain.domain}` : ''}
+              </p>
             </div>
-            <div className="rounded-2xl bg-white/[0.08] p-4 text-center">
-              <p className="text-2xl font-bold text-[#56ccf2]">{answeredTotal}</p>
-              <p className="text-[11px] text-white/75">Practiced</p>
-            </div>
-            <div className="rounded-2xl bg-white/[0.08] p-4 text-center">
-              <p className="text-2xl font-bold text-[#30d158]">{overallAccuracy}%</p>
-              <p className="text-[11px] text-white/75">Accuracy</p>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl bg-white/[0.08] p-3 text-center">
+                <p className="text-xl font-bold">{Object.keys(stats.setsCompleted).length}</p>
+                <p className="text-[11px] text-white/75">Modules</p>
+              </div>
+              <div className="rounded-2xl bg-white/[0.08] p-3 text-center">
+                <p className="text-xl font-bold text-[#56ccf2]">{answeredTotal}</p>
+                <p className="text-[11px] text-white/75">Practiced</p>
+              </div>
+              <div className="rounded-2xl bg-white/[0.08] p-3 text-center">
+                <p className="text-xl font-bold text-[#30d158]">{overallAccuracy}%</p>
+                <p className="text-[11px] text-white/75">Accuracy</p>
+              </div>
             </div>
           </div>
         </div>
@@ -1290,17 +1681,20 @@ export default function SnowflakeExam() {
 
       {/* Mode Switch Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex rounded-full bg-apple-bg p-1">
+        <div className="flex flex-wrap gap-1 rounded-3xl bg-apple-bg p-1 sm:rounded-full">
           {([
-            ['domains', 'COF-C03 Domain Drills'],
+            ['domains', 'COF-C03 Domains'],
+            ['builder', 'Custom Builder'],
             ['sets', 'Practice Sets'],
             ['study', 'Topic Explorer'],
+            ['reference', 'COF-C03 Cheat Sheet'],
+            ['history', 'Attempt History'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setHubTab(key)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:px-5 ${
+              className={`rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 ${
                 hubTab === key ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
               }`}
             >
@@ -1414,134 +1808,149 @@ export default function SnowflakeExam() {
         </div>
       )}
 
-      {/* COF-C03 Domain Mastery Drills (with Featured AI Data Cloud Spotlight Card) */}
+      {/* Unified COF-C03 Certification Syllabus Domains */}
       {hubTab === 'domains' && (
-        <section className="grid gap-5 md:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-3xl border border-[#29b5e8]/30 bg-gradient-to-br from-[#0f172a] to-[#0b3a66] p-6 text-white shadow-md md:col-span-2">
+        <section className="space-y-5">
+          <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#56ccf2]">
-                  <Sparkles className="h-3.5 w-3.5" /> COF-C03 AI Data Cloud Spotlight
-                </span>
-                <h2 className="mt-2.5 text-2xl font-semibold">
-                  Snowflake AI Data Cloud: Cortex AI, Iceberg, Notebooks &amp; Gen 2 Compute
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-blue">
+                  Unified COF-C03 Exam Blueprint
+                </p>
+                <h2 className="mt-1 text-xl font-semibold text-apple-text">
+                  All 5 SnowPro Core Certification Domains
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-white/80 sm:text-sm">
-                  Focused certification drill covering Snowflake Cortex LLM functions, Cortex Search &amp; Analyst,
-                  Document AI, Model Registry, Snowpark Container Services, Apache Iceberg tables, Streamlit, and
-                  Gen 2 virtual warehouses.
+                <p className="mt-1 text-xs text-apple-gray">
+                  Drill a full domain or click any syllabus subtopic below to launch a focused 15-question micro-drill.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2 sm:shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const aiQs = bank.filter((q) =>
-                      /(cortex|ai data cloud|notebook|streamlit|document ai|model registry|feature store|gen ?2|iceberg|spcs|container services|hybrid table)/i.test(
-                        q.question + ' ' + q.explanation,
-                      ),
-                    );
-                    prepareSession({
-                      id: 'snowflake-ai-data-cloud-drill',
-                      title: 'Snowflake AI Data Cloud — COF-C03 Spotlight Drill',
-                      questions: shuffleSlice(aiQs.length >= 20 ? aiQs : bank.filter((q) => q.domain === 'Architecture & AI Data Cloud'), 25),
-                      mode: 'practice',
-                      durationMinutes: 30,
-                      passPct: 75,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#29b5e8] px-5 py-2.5 text-xs font-bold text-[#06182c] transition hover:opacity-90"
-                >
-                  <Play className="h-3.5 w-3.5" /> AI Data Cloud Practice Drill
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const aiQs = bank.filter((q) =>
-                      /(cortex|ai data cloud|notebook|streamlit|document ai|model registry|feature store|gen ?2|iceberg|spcs|container services|hybrid table)/i.test(
-                        q.question + ' ' + q.explanation,
-                      ),
-                    );
-                    prepareSession({
-                      id: 'snowflake-ai-data-cloud-proctored',
-                      title: 'Snowflake AI Data Cloud — Proctored Exam',
-                      questions: shuffleSlice(aiQs.length >= 20 ? aiQs : bank.filter((q) => q.domain === 'Architecture & AI Data Cloud'), 30),
-                      mode: 'proctored',
-                      durationMinutes: 35,
-                      passPct: 75,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/25"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" /> Proctored AI Drill
-                </button>
+              <div className="flex flex-wrap gap-2">
+                {COF_C03_BLUEPRINT.map((dom) => (
+                  <span
+                    key={dom.name}
+                    className="rounded-full bg-apple-bg px-3 py-1 text-[11px] font-semibold text-apple-text"
+                  >
+                    {dom.name.split('&')[0].trim()} · {dom.weight}%
+                  </span>
+                ))}
               </div>
             </div>
           </div>
 
-          {domainBreakdown.map((d) => (
-            <div
-              key={d.domain}
-              className="flex flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold uppercase tracking-wider text-apple-blue">{d.label}</span>
-                  <span className="font-semibold text-apple-gray">
-                    {d.attempted > 0 ? `${d.accuracy}% mastery` : 'Ready to drill'}
-                  </span>
-                </div>
-                <h2 className="mt-2 text-xl font-semibold text-apple-text">{d.domain}</h2>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-apple-bg">
-                  <div
-                    className="h-full rounded-full bg-apple-blue transition-all"
-                    style={{ width: `${d.total > 0 ? Math.round((d.attempted / d.total) * 100) : 0}%` }}
-                  />
-                </div>
-              </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            {domainBreakdown.map((d) => (
+              <div
+                key={d.domain}
+                className="flex flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold uppercase tracking-wider text-apple-blue">{d.label}</span>
+                    <span
+                      className={`font-semibold ${
+                        d.attempted > 0
+                          ? d.accuracy >= 75
+                            ? 'text-[#248a3d]'
+                            : 'text-[#b86e00]'
+                          : 'text-apple-gray'
+                      }`}
+                    >
+                      {d.attempted > 0 ? `${d.accuracy}% mastery` : 'Ready to drill'}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 text-xl font-semibold text-apple-text">{d.domain}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-apple-gray">{d.summary}</p>
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const domQs = bank.filter((q) => q.domain === d.domain);
-                    prepareSession({
-                      id: `snowflake-dom-${d.domain.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-                      title: `${d.domain} — 20-Q Sprint`,
-                      questions: shuffleSlice(domQs, 20),
-                      mode: 'practice',
-                      durationMinutes: 25,
-                      passPct: 75,
-                    });
-                  }}
-                  className="btn btn-primary !py-2 text-xs"
-                >
-                  20-Q Practice Drill
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const domQs = bank.filter((q) => q.domain === d.domain);
-                    prepareSession({
-                      id: `snowflake-dom-proctored-${d.domain.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-                      title: `${d.domain} — Proctored Exam`,
-                      questions: shuffleSlice(domQs, 25),
-                      mode: 'proctored',
-                      durationMinutes: 30,
-                      passPct: 75,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-apple-blue" /> 25-Q Proctored Drill
-                </button>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-apple-bg">
+                    <div
+                      className="h-full rounded-full bg-apple-blue transition-all"
+                      style={{ width: `${d.total > 0 ? Math.round((d.attempted / d.total) * 100) : 0}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">
+                      Syllabus Subtopic Drills (15-Q)
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {d.subtopics.map((sub) => (
+                        <button
+                          key={sub.label}
+                          type="button"
+                          onClick={() => {
+                            const domQs = bank.filter((q) => q.domain === d.domain);
+                            const matched = domQs.filter((q) => sub.pattern.test(q.question + ' ' + q.explanation));
+                            const fill =
+                              matched.length >= 15
+                                ? shuffleSlice(matched, 15)
+                                : [
+                                    ...matched,
+                                    ...shuffleSlice(
+                                      domQs.filter((q) => !matched.some((m) => m.id === q.id)),
+                                      15 - matched.length,
+                                    ),
+                                  ];
+                            prepareSession({
+                              id: `snowflake-sub-${sub.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                              title: `${d.domain}: ${sub.label}`,
+                              questions: shuffleSlice(fill, Math.min(15, fill.length)),
+                              mode: 'practice',
+                              durationMinutes: 20,
+                              passPct: 75,
+                            });
+                          }}
+                          className="rounded-full border border-black/[0.08] bg-apple-bg/70 px-3 py-1 text-[11px] font-medium text-apple-text transition hover:border-apple-blue/40 hover:bg-[#e8f1fd] hover:text-apple-blue"
+                        >
+                          {sub.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-black/[0.05] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const domQs = bank.filter((q) => q.domain === d.domain);
+                      prepareSession({
+                        id: `snowflake-dom-${d.domain.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                        title: `${d.domain} — 20-Q Sprint`,
+                        questions: shuffleSlice(domQs, 20),
+                        mode: 'practice',
+                        durationMinutes: 25,
+                        passPct: 75,
+                      });
+                    }}
+                    className="btn btn-primary !py-2 text-xs"
+                  >
+                    20-Q Practice Drill
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const domQs = bank.filter((q) => q.domain === d.domain);
+                      prepareSession({
+                        id: `snowflake-dom-proctored-${d.domain.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                        title: `${d.domain} — Proctored Exam`,
+                        questions: shuffleSlice(domQs, 25),
+                        mode: 'proctored',
+                        durationMinutes: 30,
+                        passPct: 75,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-apple-blue" /> 25-Q Proctored Drill
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </section>
       )}
 
-      {/* TAB 3: Full 1,343-Question Study Explorer */}
+      {/* Study Explorer */}
       {hubTab === 'study' && (
         <section className="space-y-5">
           <div className="flex flex-col gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-5">
@@ -1750,6 +2159,329 @@ export default function SnowflakeExam() {
               >
                 Next Page
               </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Custom COF-C03 Exam Builder */}
+      {hubTab === 'builder' && (
+        <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-black/[0.05] pb-5">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-bold text-apple-blue">
+                <Sliders className="h-3.5 w-3.5" /> Custom COF-C03 Session Generator
+              </span>
+              <h2 className="mt-2.5 text-2xl font-semibold text-apple-text">Build Your Custom Exam</h2>
+              <p className="mt-1 text-xs text-apple-gray">
+                Select any mix of COF-C03 domains, question count, focus filter, and study vs proctored mode.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setBuilderDomains([...SNOW_DOMAINS])}
+                className="rounded-full bg-apple-bg px-3.5 py-1.5 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+              >
+                Select All Domains
+              </button>
+              <button
+                type="button"
+                onClick={() => setBuilderDomains([])}
+                className="rounded-full bg-apple-bg px-3.5 py-1.5 text-xs font-semibold text-apple-gray hover:text-apple-text"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-7">
+              <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">1. Included Domains</p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {COF_C03_BLUEPRINT.map((dom) => {
+                  const active = builderDomains.includes(dom.name);
+                  return (
+                    <button
+                      key={dom.name}
+                      type="button"
+                      onClick={() =>
+                        setBuilderDomains((prev) =>
+                          prev.includes(dom.name) ? prev.filter((x) => x !== dom.name) : [...prev, dom.name],
+                        )
+                      }
+                      className={`flex items-start justify-between gap-2 rounded-2xl border p-4 text-left transition ${
+                        active
+                          ? 'border-apple-blue bg-[#f0f7ff]'
+                          : 'border-black/[0.08] bg-white hover:bg-apple-bg/60'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-apple-blue">{dom.label}</p>
+                        <p className="mt-1 text-xs font-semibold text-apple-text">{dom.name}</p>
+                      </div>
+                      <CheckCircle2
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${active ? 'text-apple-blue' : 'text-black/15'}`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-5 lg:col-span-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">2. Question Count</p>
+                <div className="mt-2 grid grid-cols-4 gap-2">
+                  {([15, 25, 50, 100] as const).map((cnt) => (
+                    <button
+                      key={cnt}
+                      type="button"
+                      onClick={() => setBuilderCount(cnt)}
+                      className={`rounded-2xl py-2.5 text-xs font-bold transition ${
+                        builderCount === cnt
+                          ? 'bg-apple-text text-white'
+                          : 'bg-apple-bg text-apple-text hover:bg-[#e5e5ea]'
+                      }`}
+                    >
+                      {cnt} Qs
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">3. Question Focus</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {([
+                    ['balanced', 'Balanced Mix'],
+                    ['multi', 'Multi-Select Only'],
+                    ['wrong', 'Needs Review (Missed)'],
+                    ['unseen', 'Unseen Questions'],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setBuilderFocus(key)}
+                      className={`rounded-2xl px-3 py-2 text-left text-xs font-semibold transition ${
+                        builderFocus === key
+                          ? 'bg-apple-blue text-white'
+                          : 'bg-apple-bg text-apple-text hover:bg-[#e5e5ea]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">4. Exam Mode</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBuilderMode('practice')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold transition ${
+                      builderMode === 'practice' ? 'bg-apple-text text-white' : 'bg-apple-bg text-apple-text'
+                    }`}
+                  >
+                    <Play className="h-3.5 w-3.5" /> Practice (Instant Check)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBuilderMode('proctored')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold transition ${
+                      builderMode === 'proctored' ? 'bg-apple-text text-white' : 'bg-apple-bg text-apple-text'
+                    }`}
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" /> Proctored Simulation
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-apple-bg/70 p-4">
+                {builderDomains.length === 0 ? (
+                  <p className="text-xs font-medium text-[#b86e00]">Select at least one COF-C03 domain to begin.</p>
+                ) : builderPool.length === 0 ? (
+                  <p className="text-xs font-medium text-[#b86e00]">
+                    No questions currently match this focus filter (for example, zero missed questions yet). Switch focus
+                    to Balanced Mix or Unseen.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-apple-text">
+                        Ready: up to {Math.min(builderCount, builderPool.length)} questions
+                      </p>
+                      <p className="text-[11px] text-apple-gray">
+                        {Math.round(Math.min(builderCount, builderPool.length) * 1.15)} min timer · Pass mark 750/1000
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const actualCount = Math.min(builderCount, builderPool.length);
+                        prepareSession({
+                          id: `snowflake-custom-${builderFocus}-${builderMode}`,
+                          title: `Custom COF-C03 ${builderMode === 'proctored' ? 'Exam' : 'Practice'} (${actualCount}-Q)`,
+                          questions: shuffleSlice(builderPool, actualCount),
+                          mode: builderMode,
+                          durationMinutes: Math.max(15, Math.round(actualCount * 1.15)),
+                          passPct: 75,
+                        });
+                      }}
+                      className="btn btn-primary !py-2.5 text-xs"
+                    >
+                      Launch Custom Exam <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* COF-C03 Exam Cheat Sheet & Reference Tables */}
+      {hubTab === 'reference' && (
+        <section className="space-y-5">
+          <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-apple-blue">
+              <Table2 className="h-4 w-4" /> COF-C03 Quick Reference &amp; Exam Cheat Sheet
+            </div>
+            <h2 className="mt-1.5 text-2xl font-semibold text-apple-text">
+              High-Yield Snowflake Facts &amp; Comparison Matrices
+            </h2>
+            <p className="mt-1 text-xs text-apple-gray">
+              Fast pre-exam review covering editions, retention rules, caching, ingestion methods, and governance views.
+            </p>
+          </div>
+
+          <div className="space-y-5">
+            {COF_C03_CHEAT_SHEETS.map((sheet) => (
+              <div
+                key={sheet.title}
+                className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-sm"
+              >
+                <div className="border-b border-black/[0.05] px-6 py-4">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+                    {sheet.domain}
+                  </span>
+                  <h3 className="mt-0.5 text-lg font-semibold text-apple-text">{sheet.title}</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-black/[0.05] bg-apple-bg/60 text-apple-gray">
+                        {sheet.columns.map((col) => (
+                          <th key={col} className="px-5 py-3 font-semibold">
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/[0.05]">
+                      {sheet.rows.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-apple-bg/30">
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={`px-5 py-3 leading-relaxed ${
+                                cIdx === 0 ? 'font-semibold text-apple-text' : 'text-apple-gray'
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Past Attempt History */}
+      {hubTab === 'history' && (
+        <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.05] pb-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-apple-blue">
+                <History className="h-4 w-4" /> Certification Transcript
+              </div>
+              <h2 className="mt-1 text-2xl font-semibold text-apple-text">Past SnowPro Exam Attempts</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadSnowHistory()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Refresh
+            </button>
+          </div>
+
+          {loadingHistory ? (
+            <div className="flex items-center justify-center gap-2 py-12 text-xs text-apple-gray">
+              <Loader2 className="h-4 w-4 animate-spin text-apple-blue" /> Loading exam attempts...
+            </div>
+          ) : pastAttempts.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="text-sm font-medium text-apple-text">No Snowflake exam attempts recorded yet.</p>
+              <p className="mt-1 text-xs text-apple-gray">
+                Complete any Practice Drill, Custom Exam, or Proctored Mock Exam to log your COF-C03 scores here.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 divide-y divide-black/[0.05]">
+              {pastAttempts.map((a) => (
+                <div key={a.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          a.passed ? 'bg-[#e8f5e9] text-[#248a3d]' : 'bg-[#fff3e0] text-[#b86e00]'
+                        }`}
+                      >
+                        {a.passed ? 'PASSED' : 'REVIEW'}
+                      </span>
+                      <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[11px] font-semibold capitalize text-apple-gray">
+                        {a.mode}
+                      </span>
+                      <span className="text-[11px] text-apple-gray">
+                        {new Date(a.created_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-semibold text-apple-text">{a.topic_title}</p>
+                  </div>
+
+                  <div className="flex items-center gap-5 text-right">
+                    <div>
+                      <p className="text-lg font-bold text-apple-text">{a.pct * 10} / 1000</p>
+                      <p className="text-[11px] text-apple-gray">
+                        {a.score}/{a.total} correct ({a.pct}%) · {formatClock(a.duration_sec)}
+                      </p>
+                    </div>
+                    {a.mode === 'proctored' && (
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          a.integrity_status === 'verified_clean'
+                            ? 'bg-[#e8f5e9] text-[#248a3d]'
+                            : 'bg-[#fff3e0] text-[#b86e00]'
+                        }`}
+                      >
+                        {a.integrity_status === 'verified_clean' ? 'Clean Proctor' : `${a.violations} Warnings`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
