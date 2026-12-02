@@ -173,6 +173,34 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
         </div>
       </section>
 
+      {/* Flagship Snowflake SnowPro Core 1,343-Question Certification Trainer */}
+      <section className="relative overflow-hidden rounded-[2rem] border border-[#29b5e8]/30 bg-gradient-to-r from-[#eef9ff] via-white to-[#f2f7ff] p-6 shadow-sm sm:p-8">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e1f4fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0074a6]">
+              <Sparkles className="h-3.5 w-3.5" /> Featured Certification Simulator · 1,343 Questions
+            </span>
+            <h2 className="mt-3 text-2xl font-semibold text-apple-text sm:text-3xl">
+              Snowflake SnowPro Core Exam Training Center
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-apple-gray">
+              Dedicated exam preparation suite extracted from the full SnowPro Core bank: 27 sequential 50-question
+              training sets, 7 Snowflake domain drills, multi-select practice with official documentation explanations,
+              and a full <strong>100-Question Proctored Mock Exam</strong>.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
+            <Link
+              to="/snowflake-exam"
+              className="btn btn-primary !px-6 !py-3 text-sm"
+            >
+              Open Snowflake Training (1,343 Qs) <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Filter Bar */}
       <section className="flex flex-col gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex flex-wrap items-center gap-2">

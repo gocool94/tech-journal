@@ -11,6 +11,7 @@ const urls = new Set([
   '/roadmap',
   '/practice',
   '/quiz',
+  '/snowflake-exam',
   '/blogs',
   '/trainings',
   '/about',
