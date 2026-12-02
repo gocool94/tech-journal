@@ -108,7 +108,7 @@ export default function Learn() {
             {learnTopics.length} Complete Tracks · {totalEpisodes} Structured Lessons
           </motion.span>
           <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
-            <Words text="Stop watching random videos. Learn in flow." />
+            <Words text="Complete Engineering Courses. Basics to Production." />
           </h1>
           <p className="mt-3 text-base text-apple-gray sm:text-lg">
             Every technology track takes you from Basic foundations to Intermediate architecture and Advanced production — complete with structured notes, code blueprints, and in-browser coding practice inside every lesson.

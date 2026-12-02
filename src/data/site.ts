@@ -7,7 +7,7 @@ export const site = {
   brand: 'Tech Journal',
   tagline: 'Learn technology. Build real skills.',
   subTagline:
-    'Clear, practical tutorials on Data Engineering, Python, SQL, Cloud and more - with videos, notes and hands-on practice in one place.',
+    'Master 33 guided courses, 40 career roadmaps, an in-browser Python & DuckDB SQL coding arena, proctored certification exams, and deep engineering guides.',
   youtubeChannel: 'https://www.youtube.com/@TechJournalTamil',
   youtubeSubscribe: 'https://www.youtube.com/@TechJournalTamil?sub_confirmation=1',
 

@@ -46,9 +46,9 @@ const codeLines = [
 
 export default function Home() {
   useSeo({
-    title: 'Tech Journal — Learn Data Engineering, Python & SQL',
+    title: 'Tech Journal — Data Engineering, AI, Rust, Coding IDE & Proctored Exams',
     description:
-      'Structured YouTube video tracks, 40 interactive IT roadmaps, 15 engineering guides, and a 606-problem Python & DuckDB SQL coding arena.',
+      '33 guided technology courses, 40 interactive IT roadmaps, a 606-problem Python & DuckDB SQL coding arena, proctored SnowPro COF-C03 & topic exams, and engineering blogs.',
     path: '/',
     jsonLd: {
       '@type': 'WebSite',
@@ -91,22 +91,24 @@ export default function Home() {
             className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-4 py-1.5 text-xs font-semibold text-apple-text shadow-sm backdrop-blur"
           >
             <span className="flex h-2 w-2 rounded-full bg-apple-blue" />
-            <span>Structured Courses · Built-in Coding IDE · Study Notes</span>
+            <span>33 Course Tracks · 40 Roadmaps · Coding IDE · Proctored Exams</span>
           </motion.div>
 
-          <h1 className="mt-6 text-5xl font-semibold leading-[1.03] tracking-tight sm:text-7xl lg:text-[5.25rem]">
-            <Words text="Stop watching random videos." delay={0.05} />
+          <h1 className="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl lg:text-[4.85rem]">
+            <Words text="Master Data, AI & Cloud." delay={0.05} />
             <br />
-            <Words text="Learn in flow." wordClassName="gradient-text" delay={0.35} />
+            <Words text="Code, test & certify in one place." wordClassName="gradient-text" delay={0.35} />
           </h1>
 
           <motion.p
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.65, ease }}
-            className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-apple-gray sm:text-xl"
+            className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-apple-gray sm:text-xl"
           >
-            {site.subTagline} Follow a step-by-step <strong className="font-semibold text-apple-text">Lesson 1 → Lesson 2</strong> curriculum and practise every concept immediately in your browser.
+            {site.subTagline} Follow structured courses from basics to production, solve real Python &amp; DuckDB SQL
+            problems in your browser, and validate your skills with{' '}
+            <strong className="font-semibold text-apple-text">SnowPro COF-C03 &amp; Proctored Exams</strong>.
           </motion.p>
 
           <motion.div
@@ -115,16 +117,23 @@ export default function Home() {
             transition={{ duration: 0.8, delay: 0.8, ease }}
             className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
           >
-            <Link to={`/learn/${lastTopic.slug}`} className="btn btn-primary shadow-lg shadow-apple-blue/20">
+            <Link to="/learn" className="btn btn-primary shadow-lg shadow-apple-blue/20">
               <Play className="h-4 w-4" />
-              {p.last ? `Continue ${lastTopic.title}` : 'Start Learning Track'}
+              Explore Courses
             </Link>
             <Link
               to={`/practice/${nextProblem.id}`}
               className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
             >
               <Code2 className="h-4 w-4 text-apple-blue" />
-              Open Practice IDE
+              Open Coding IDE
+            </Link>
+            <Link
+              to="/quiz"
+              className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
+            >
+              <GraduationCap className="h-4 w-4 text-[#248a3d]" />
+              Proctored Exams &amp; COF-C03
             </Link>
             <a
               href={site.youtubeChannel}
@@ -203,26 +212,26 @@ export default function Home() {
                   </pre>
                 </div>
 
-                {/* Right: The 3-Step Guided Flow */}
+                {/* Right: Core Platform Pillars */}
                 <div className="space-y-3 lg:col-span-5">
                   {[
                     {
-                      step: 'STEP 01',
-                      title: 'Sequential Lesson Series',
-                      desc: 'Follow Lesson 1, Lesson 2, Lesson 3 in order—no algorithm distractions.',
-                      to: `/learn/${lastTopic.slug}`,
+                      step: 'COURSES & ROADMAPS',
+                      title: '33 Structured Tracks & 40 Roadmaps',
+                      desc: 'Follow Python, SQL, Rust, PySpark, Snowflake, AI & Cloud from basics to production.',
+                      to: '/roadmap',
                     },
                     {
-                      step: 'STEP 02',
-                      title: 'Code Blueprint & Key Notes',
-                      desc: 'Review the core architecture and SQL/Python patterns right below the video.',
-                      to: `/learn/${lastTopic.slug}`,
-                    },
-                    {
-                      step: 'STEP 03',
-                      title: 'Built-in Coding Verification',
-                      desc: 'Run automated tests in the browser to unlock the next lesson.',
+                      step: 'PRACTICE ARENA',
+                      title: 'In-Browser Python & DuckDB SQL IDE',
+                      desc: 'Run real SQL analytics and Python code against automated test suites with zero setup.',
                       to: '/practice',
+                    },
+                    {
+                      step: 'CERTIFICATION PREP',
+                      title: 'SnowPro COF-C03 & Proctored Exams',
+                      desc: 'Train on enterprise scenarios and launch lockdown proctored mock certifications.',
+                      to: '/quiz',
                     },
                   ].map((item) => (
                     <Link
@@ -251,7 +260,7 @@ export default function Home() {
       <section className="w-full py-6">
         <ScrollWords
           className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
-          text="Most students get stuck because random videos never show how the pieces connect. Here, every technology is a guided course—watch the lesson, study the blueprint, and write real code before moving forward."
+          text="Roadmaps, guided engineering courses, live browser Python & DuckDB SQL execution, technical field blogs, and proctored COF-C03 certification exams—built together in one career platform."
         />
       </section>
 
