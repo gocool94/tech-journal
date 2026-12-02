@@ -24,10 +24,10 @@ import { ease } from './motion';
 const nav = [
   { to: '/', label: 'Home', end: true },
   { to: '/roadmap', label: 'Roadmap' },
-  { to: '/learn/python', label: 'Python' },
   { to: '/learn', label: 'Courses', end: true },
   { to: '/my-learning', label: 'My Learning' },
   { to: '/practice', label: 'Practice' },
+  { to: '/quiz', label: 'Quiz' },
   { to: '/blogs', label: 'Blogs' },
   { to: '/trainings', label: 'Trainings' },
   { to: '/about', label: 'About' },

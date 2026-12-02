@@ -116,6 +116,31 @@ export function ensureLearningTables(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS quiz_attempts (
+          id BIGSERIAL PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          topic_slug TEXT NOT NULL,
+          topic_title TEXT NOT NULL,
+          mode TEXT NOT NULL DEFAULT 'practice',
+          score INT NOT NULL,
+          total INT NOT NULL,
+          pct INT NOT NULL,
+          passed BOOLEAN NOT NULL DEFAULT FALSE,
+          duration_sec INT NOT NULL DEFAULT 0,
+          violations INT NOT NULL DEFAULT 0,
+          violation_log JSONB NOT NULL DEFAULT '[]'::jsonb,
+          webcam_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+          integrity_status TEXT NOT NULL DEFAULT 'practice',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user_topic
+        ON quiz_attempts (user_id, topic_slug, created_at DESC)
+      `;
     })().catch((err) => {
       _tablesReady = null;
       throw err;

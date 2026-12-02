@@ -14,14 +14,17 @@ import {
   Code2,
   Lightbulb,
   Loader2,
+  Lock,
   Play,
   PlayCircle,
   RotateCcw,
   Terminal,
+  UserCheck,
   XCircle,
 } from 'lucide-react';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
 import { lessonKey, progress, useProgress } from '../lib/progress';
+import { openAuthModal, useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import VideoPlayer from '../components/VideoPlayer';
@@ -39,6 +42,7 @@ const levelStyle = {
 export default function Course() {
   const { slug, lessonId } = useParams();
   const navigate = useNavigate();
+  const user = useAuth();
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
 
@@ -450,6 +454,36 @@ export default function Course() {
                 </span>
               </div>
 
+              {!user ? (
+                <div className="p-8 text-center sm:p-10">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-apple-bg text-apple-blue">
+                    <Lock className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-4 text-xl font-semibold text-apple-text">
+                    Sign in to unlock Practice: {lesson.practice.title}
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-apple-gray">
+                    You can watch all video lessons and read notes without an account. Sign in free to write code in the
+                    in-browser IDE, run test cases, and mark Lesson {lesson.number} complete.
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('signin')}
+                      className="btn btn-primary !py-2.5 text-xs sm:text-sm"
+                    >
+                      <UserCheck className="h-4 w-4" /> Sign In to Practice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('signup')}
+                      className="btn btn-ghost !py-2.5 text-xs sm:text-sm"
+                    >
+                      Create Free Account
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="grid gap-6 p-6 sm:p-8 xl:grid-cols-12">
                 {/* Problem instructions */}
                 <div className="space-y-4 xl:col-span-5">
@@ -629,6 +663,7 @@ export default function Course() {
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Bottom Lesson Navigation Bar: Previous Lesson <-> Next Lesson */}

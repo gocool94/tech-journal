@@ -34,6 +34,7 @@ const Learn = lazyRetry(() => import('./pages/Learn'));
 const Course = lazyRetry(() => import('./pages/Course'));
 const Roadmap = lazyRetry(() => import('./pages/Roadmap'));
 const Practice = lazyRetry(() => import('./pages/Practice'));
+const Quiz = lazyRetry(() => import('./pages/Quiz'));
 const Blogs = lazyRetry(() => import('./pages/Blogs'));
 const BlogPostPage = lazyRetry(() => import('./pages/BlogPost'));
 const Trainings = lazyRetry(() => import('./pages/Trainings'));
@@ -119,6 +120,8 @@ export default function App() {
             <Route path="/my-learning" element={<MyLearning />} />
             <Route path="/practice" element={<Practice />} />
             <Route path="/practice/:id" element={<Practice />} />
+            <Route path="/quiz" element={<Quiz />} />
+            <Route path="/quiz/:slug" element={<Quiz />} />
             <Route path="/blogs" element={<Blogs />} />
             <Route path="/blogs/:slug" element={<BlogPostPage />} />
             <Route path="/trainings" element={<Trainings />} />

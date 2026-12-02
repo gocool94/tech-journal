@@ -5227,108 +5227,193 @@
     ]
   },
   {
-    "id": "rust-data-systems",
-    "title": "Rust for Data & Systems Engineering",
+    "id": "rust",
+    "title": "Rust Programming (Systems, Backend & Data Engines)",
     "category": "Software & Languages",
-    "badge": "Ownership · Polars · PyO3 · High Performance",
-    "duration": "10 Weeks",
-    "level": "Advanced",
-    "subtitle": "Write blazingly fast, memory-safe CLI tools, Python extensions (PyO3), and data engines in Rust.",
-    "courseUrl": "/practice",
+    "badge": "Ownership · Tokio Async · Axum · Polars & PyO3",
+    "duration": "12 Weeks",
+    "level": "Beginner to Advanced",
+    "subtitle": "Master Rust from first Cargo binary and borrow-checker mastery to Tokio async APIs, Apache Arrow/Polars data engines, and PyO3 Python extensions.",
+    "courseUrl": "/learn/rust",
     "phases": [
       {
-        "id": "rust-data-systems-p1",
+        "id": "rust-p1",
         "step": "Phase 01",
-        "title": "Ownership, Borrowing & Types",
-        "subtitle": "Stage 1 · Rust for Data & Systems Engineering",
+        "title": "Foundations, Ownership & Type Safety",
+        "subtitle": "Eliminate memory bugs and null-pointer crashes at compile time",
         "branches": [
           {
-            "id": "rust-data-systems-b1",
-            "title": "Ownership, Borrowing & Types Core",
+            "id": "rust-b1",
+            "title": "Cargo Tooling, Control Flow & Memory Model",
             "type": "core",
-            "description": "Core concepts and architecture for Ownership, Borrowing & Types.",
+            "description": "Set up rustup/Cargo and understand stack vs heap allocation and immutable bindings.",
             "topics": [
-              "Ownership Rules, References, Slices & Lifetimes",
-              "Enums, Pattern Matching, Option<T> & Result<T, E>",
-              "Traits, Generics, Iterators & Cargo Tooling"
+              "rustup, Cargo Workspaces, clippy & rustfmt",
+              "Scalar/Compound Types, Tuples, Arrays & Expressions",
+              "Ownership Rules, Move Semantics & Drop Trait",
+              "Immutable (&T) vs Exclusive Mutable (&mut T) References & Slices"
             ],
-            "lessonUrl": "/practice"
+            "lessonUrl": "/learn/rust/rust-lesson-1"
           },
           {
-            "id": "rust-data-systems-b2",
-            "title": "Ownership, Borrowing & Types In Practice",
-            "type": "advanced",
-            "description": "Hands-on implementation and production workflows.",
-            "topics": [
-              "Ownership Rules, References, Slices & Lifetimes",
-              "Enums, Pattern Matching, Option<T> & Result<T, E>",
-              "Traits, Generics, Iterators & Cargo Tooling"
-            ],
-            "lessonUrl": "/practice"
-          }
-        ]
-      },
-      {
-        "id": "rust-data-systems-p2",
-        "step": "Phase 02",
-        "title": "Concurrency & Async Rust",
-        "subtitle": "Stage 2 · Rust for Data & Systems Engineering",
-        "branches": [
-          {
-            "id": "rust-data-systems-b3",
-            "title": "Concurrency & Async Rust Core",
+            "id": "rust-b2",
+            "title": "Algebraic Data Types & Error Propagation",
             "type": "core",
-            "description": "Core concepts and architecture for Concurrency & Async Rust.",
+            "description": "Model valid domain states cleanly and handle failures without exceptions.",
             "topics": [
-              "Fearless Concurrency: Threads, Channels, Arc & Mutex",
-              "Async/Await with Tokio Runtime",
-              "Zero-Copy Serialization with Serde"
+              "Structs, Tuple Structs & impl Methods",
+              "Rich Enums, Exhaustive match, if let & let-else",
+              "Option<T> & Result<T, E> with the ? Operator",
+              "Custom Errors with thiserror (Libs) vs anyhow (Binaries)"
             ],
-            "lessonUrl": "/practice"
+            "lessonUrl": "/learn/rust/rust-lesson-3"
           },
           {
-            "id": "rust-data-systems-b4",
-            "title": "Concurrency & Async Rust In Practice",
-            "type": "advanced",
-            "description": "Hands-on implementation and production workflows.",
-            "topics": [
-              "Fearless Concurrency: Threads, Channels, Arc & Mutex",
-              "Async/Await with Tokio Runtime",
-              "Zero-Copy Serialization with Serde"
-            ],
-            "lessonUrl": "/practice"
-          }
-        ]
-      },
-      {
-        "id": "rust-data-systems-p3",
-        "step": "Phase 03",
-        "title": "Data Tooling & Python Extensions",
-        "subtitle": "Stage 3 · Rust for Data & Systems Engineering",
-        "branches": [
-          {
-            "id": "rust-data-systems-b5",
-            "title": "Data Tooling & Python Extensions Core",
-            "type": "core",
-            "description": "Core concepts and architecture for Data Tooling & Python Extensions.",
-            "topics": [
-              "Building High-Speed Python Packages with PyO3 & Maturin",
-              "Apache Arrow & Polars DataFrame Internals",
-              "Fast CLI Tools with Clap & Ripgrep-Style I/O"
-            ],
-            "lessonUrl": "/practice"
-          },
-          {
-            "id": "rust-data-systems-b6",
-            "title": "Data Tooling & Python Extensions In Practice",
+            "id": "rust-b3",
+            "title": "Collections, String Internals & Ownership Exercises",
             "type": "project",
-            "description": "Hands-on implementation and production workflows.",
+            "description": "Compare &str vs String and manipulate HashMaps safely.",
             "topics": [
-              "Building High-Speed Python Packages with PyO3 & Maturin",
-              "Apache Arrow & Polars DataFrame Internals",
-              "Fast CLI Tools with Clap & Ripgrep-Style I/O"
+              "UTF-8 Strings, String Slices & Cow<'a, str>",
+              "Vec<T>, VecDeque, HashMap Entry API & BTreeMap",
+              "Build a Zero-Crash Log File Filter CLI Tool"
             ],
-            "lessonUrl": "/practice"
+            "lessonUrl": "/learn/rust/rust-lesson-2"
+          }
+        ]
+      },
+      {
+        "id": "rust-p2",
+        "step": "Phase 02",
+        "title": "Traits, Lifetimes, Testing & Iterators",
+        "subtitle": "Write idiomatic, reusable, zero-cost generic Rust",
+        "branches": [
+          {
+            "id": "rust-b4",
+            "title": "Generics, Traits & Polymorphism",
+            "type": "core",
+            "description": "Design composable trait contracts with static and dynamic dispatch.",
+            "topics": [
+              "Generic Functions, Structs & Monomorphization",
+              "Defining Traits, Default Methods & Supertraits",
+              "Static Dispatch (impl Trait) vs Trait Objects (dyn Trait)",
+              "Standard Traits: Debug, Clone, PartialEq, From/Into & Display"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-5"
+          },
+          {
+            "id": "rust-b5",
+            "title": "Lifetimes & Smart Pointers",
+            "type": "advanced",
+            "description": "Satisfy the borrow checker on complex data graphs and shared state.",
+            "topics": [
+              "Lifetime Annotations ('a), Elision Rules & 'static",
+              "Box<T>, Deref & Drop Smart Pointer Mechanics",
+              "Rc<T> / RefCell<T> (Single-Thread) vs Arc<T> / Mutex<T>",
+              "Pin<P> & Unpin Essentials for Self-Referential Futures"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-6"
+          },
+          {
+            "id": "rust-b6",
+            "title": "Iterators, Cargo Tests & Benchmarks",
+            "type": "project",
+            "description": "Replace manual loops with zero-allocation pipelines verified by Criterion.",
+            "topics": [
+              "Closures (Fn, FnMut, FnOnce) & Lazy Iterator Adapters",
+              "Unit Tests (#[cfg(test)]), Integration Tests & Doc Tests",
+              "Criterion Micro-Benchmarking & Flamegraph Profiling"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-7"
+          }
+        ]
+      },
+      {
+        "id": "rust-p3",
+        "step": "Phase 03",
+        "title": "Fearless Concurrency, Tokio Async & Backend APIs",
+        "subtitle": "Scale high-throughput networked services and concurrent pipelines",
+        "branches": [
+          {
+            "id": "rust-b7",
+            "title": "Multi-Threading & Data Parallelism",
+            "type": "core",
+            "description": "Run CPU-heavy compute safely across every core.",
+            "topics": [
+              "Send & Sync Compile-Time Thread Safety Guarantees",
+              "Scoped Threads, mpsc Channels & Crossbeam",
+              "Rayon Parallel Iterators (par_iter) for Data Transforms"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-9"
+          },
+          {
+            "id": "rust-b8",
+            "title": "Tokio Async/Await & Channels",
+            "type": "advanced",
+            "description": "Orchestrate thousands of concurrent network tasks cleanly.",
+            "topics": [
+              "Futures State Machine & Tokio Work-Stealing Scheduler",
+              "tokio::spawn, JoinSet, select! & Graceful Shutdown",
+              "Bounded mpsc Backpressure & Semaphores"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-9"
+          },
+          {
+            "id": "rust-b9",
+            "title": "Axum APIs, Serde & SQLx Persistence",
+            "type": "project",
+            "description": "Ship compile-time checked SQL queries and typed HTTP/JSON services.",
+            "topics": [
+              "Serde Zero-Reflection Serialization & Validation",
+              "Axum Routers, Typed Extractors, State & Tower Middleware",
+              "Compile-Time Verified Postgres Queries with SQLx"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-10"
+          }
+        ]
+      },
+      {
+        "id": "rust-p4",
+        "step": "Phase 04",
+        "title": "Rust for Data Engineering, PyO3 & Production Systems",
+        "subtitle": "Power modern analytics engines, Python acceleration, and WebAssembly",
+        "branches": [
+          {
+            "id": "rust-b10",
+            "title": "Apache Arrow, Polars & DataFusion Internals",
+            "type": "core",
+            "description": "Process multi-gigabyte columnar files in milliseconds.",
+            "topics": [
+              "Apache Arrow Columnar Memory Layout & Zero-Copy IPC",
+              "Polars LazyFrame Predicate & Projection Pushdown",
+              "Embedding SQL Query Execution with Apache DataFusion",
+              "Reading/Writing Delta Lake & Parquet with delta-rs"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-11"
+          },
+          {
+            "id": "rust-b11",
+            "title": "Native Python Extensions with PyO3 & Maturin",
+            "type": "advanced",
+            "description": "Replace slow Python loops with multi-threaded Rust wheels.",
+            "topics": [
+              "#[pyfunction], #[pyclass] & Zero-Copy Buffer Conversions",
+              "Releasing the CPython GIL (py.allow_threads)",
+              "Publishing Cross-Platform Wheels via Maturin & GitHub Actions"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-12"
+          },
+          {
+            "id": "rust-b12",
+            "title": "Production Packaging, FFI & WebAssembly",
+            "type": "project",
+            "description": "Deploy ultra-small containers and browser-native Rust engines.",
+            "topics": [
+              "Multi-Stage Distroless/Scratch Docker Images (<20 MB)",
+              "Structured Observability with tracing & OpenTelemetry",
+              "Targeting wasm32-unknown-unknown & wasm-bindgen"
+            ],
+            "lessonUrl": "/learn/rust/rust-lesson-12"
           }
         ]
       }

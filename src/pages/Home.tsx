@@ -293,17 +293,17 @@ export default function Home() {
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {(['python', 'sql', 'data-engineering', 'pyspark', 'dbt', 'gen-ai', 'ai-agents', 'cloud']
+          {(['python', 'sql', 'data-engineering', 'pyspark', 'rust', 'gen-ai', 'cloud']
             .map((slug) => learnTopics.find((t) => t.slug === slug))
             .filter((t): t is (typeof learnTopics)[number] => Boolean(t))
-            .slice(0, 8)
+            .slice(0, 7)
           ).map((topic, i) => {
             const count = lessonCount(topic);
             const done = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
             const pct = count > 0 ? Math.round((done / count) * 100) : 0;
 
             return (
-              <Reveal key={topic.slug} delay={(i % 3) * 0.06} y={24}>
+              <Reveal key={topic.slug} delay={(i % 4) * 0.05} y={24}>
                 <motion.div
                   whileHover={{ y: -6 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 24 }}
@@ -320,10 +320,10 @@ export default function Home() {
                     </div>
 
                     <Link to={`/learn/${topic.slug}`} className="mt-4 block">
-                      <h3 className="text-2xl font-semibold tracking-tight transition-colors group-hover:text-apple-blue">
+                      <h3 className="line-clamp-1 text-xl font-semibold tracking-tight transition-colors group-hover:text-apple-blue">
                         {topic.title}
                       </h3>
-                      <p className="mt-1.5 text-sm text-apple-gray">{topic.blurb}</p>
+                      <p className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm text-apple-gray">{topic.blurb}</p>
                     </Link>
 
                     {/* Preview of Lesson 1, Lesson 2 */}
@@ -348,8 +348,8 @@ export default function Home() {
                         );
                       })}
                       {topic.lessons.length > 2 && (
-                        <p className="pl-2 text-[11px] font-medium text-apple-gray">
-                          + {topic.lessons.length - 2} more lesson{topic.lessons.length - 2 > 1 ? 's' : ''} with hands-on practice
+                        <p className="truncate pl-2 text-[11px] font-medium text-apple-gray">
+                          + {topic.lessons.length - 2} more lessons with hands-on practice
                         </p>
                       )}
                     </div>
@@ -380,6 +380,30 @@ export default function Home() {
               </Reveal>
             );
           })}
+
+          {/* 8th Uniform Continue Path Card */}
+          <Reveal delay={0.35} y={24}>
+            <div className="flex h-full flex-col justify-between rounded-3xl bg-[#141417] p-6 text-white shadow-lg sm:p-7">
+              <div>
+                <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#2997ff]">
+                  Continue Path
+                </span>
+                <h3 className="mt-4 text-2xl font-semibold tracking-tight">
+                  +{Math.max(0, learnTopics.length - 7)} More Tracks
+                </h3>
+                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-white/70">
+                  Expand into dbt, Snowflake, Databricks, Kafka, Airflow, DuckDB, Polars, RAG, AI Agents, Docker, Kubernetes &amp; System Design.
+                </p>
+              </div>
+              <Link
+                to="/learn"
+                className="mt-6 inline-flex w-full items-center justify-between rounded-2xl bg-apple-blue px-4 py-3 text-xs font-semibold text-white transition hover:bg-apple-bluehover"
+              >
+                <span>Expand All {learnTopics.length} Courses</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 

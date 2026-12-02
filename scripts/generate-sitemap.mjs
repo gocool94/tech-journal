@@ -10,6 +10,7 @@ const urls = new Set([
   '/learn',
   '/roadmap',
   '/practice',
+  '/quiz',
   '/blogs',
   '/trainings',
   '/about',
@@ -30,6 +31,7 @@ for (const filePath of trackFiles) {
   const src = fs.readFileSync(filePath, 'utf8');
   for (const m of src.matchAll(/slug:\s*'([^']+)'/g)) {
     urls.add(`/learn/${m[1]}`);
+    urls.add(`/quiz/${m[1]}`);
   }
 }
 

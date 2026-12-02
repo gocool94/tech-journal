@@ -21,6 +21,7 @@ import {
   Layers,
   List,
   Loader2,
+  Lock,
   Play,
   RotateCcw,
   Search,
@@ -29,6 +30,7 @@ import {
   Sparkles,
   Table2,
   Terminal,
+  UserCheck,
   X,
   XCircle,
 } from 'lucide-react';
@@ -46,6 +48,7 @@ import {
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
 import { progress, streak, useProgress } from '../lib/progress';
+import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
@@ -1721,6 +1724,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
 export default function Practice() {
   const { id } = useParams();
+  const user = useAuth();
   const activeProblem = id ? problems.find((p) => p.id === id) : undefined;
   useSeo({
     title: activeProblem
@@ -1731,5 +1735,44 @@ export default function Practice() {
       : `Solve ${pythonProblems.length} Python challenges and ${sqlProblems.length} basic-to-advanced analytical DuckDB-Wasm SQL queries directly in your browser.`,
     path: activeProblem ? `/practice/${activeProblem.id}` : '/practice',
   });
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-xl py-16 sm:py-24">
+        <div className="rounded-3xl border border-black/[0.06] bg-white p-8 text-center shadow-sm sm:p-10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-apple-bg text-apple-blue">
+            <Lock className="h-7 w-7" />
+          </div>
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-semibold text-apple-blue">
+            {pythonProblems.length} Python + {sqlProblems.length} DuckDB SQL Challenges
+          </span>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-apple-text">
+            Sign in to access Practice Arena
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-apple-gray">
+            Create a free Tech Journal account or sign in to run Python &amp; analytical DuckDB SQL code right in your
+            browser, pass automated test cases, and track your solved problem streak.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => openAuthModal('signin')}
+              className="btn btn-primary"
+            >
+              <UserCheck className="h-4 w-4" /> Sign In to Practice
+            </button>
+            <button
+              type="button"
+              onClick={() => openAuthModal('signup')}
+              className="btn btn-ghost"
+            >
+              Create Free Account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return id ? <ProblemWorkspace problemId={id} /> : <ProblemCatalog />;
 }

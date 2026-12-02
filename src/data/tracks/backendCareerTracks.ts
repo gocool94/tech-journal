@@ -1204,4 +1204,295 @@ def dedupe_key(evt: TrackingEvent) -> str:
       },
     ],
   }),
+  buildTrack({
+    slug: 'rust',
+    domain: 'Backend & Career',
+    title: 'Rust Programming (Basic to Advanced)',
+    level: 'Intermediate',
+    blurb: 'Master ownership, lifetimes, fearless concurrency, Tokio async services, Polars/Arrow data tooling, and PyO3 Python extensions.',
+    outcomes: [
+      'Write memory-safe, zero-cost-abstraction Rust using ownership, borrowing, lifetimes, enums, and traits',
+      'Build high-throughput concurrent systems and async REST/gRPC backends with Tokio, Axum, and Serde',
+      'Supercharge Python and data pipelines with Polars, Apache Arrow, Apache DataFusion, and PyO3 native extensions',
+    ],
+    episodes: [
+      {
+        title: 'Cargo, Variables, Types & Your First Rust CLI',
+        stage: '1. Foundations',
+        duration: '15 min',
+        summary: 'Install the Rust toolchain via rustup, initialize a Cargo project, understand immutable-by-default bindings, scalar/compound types, and expressions.',
+        keyPoints: [
+          'Variables are immutable by default; opt into mutability explicitly with `let mut` and type annotations where needed',
+          'Expressions return values in Rust blocks, eliminating redundant intermediate variables and making control flow crisp',
+          'Cargo unifies package management, building, formatting (`cargo fmt`), linting (`cargo clippy`), and testing',
+        ],
+        snippetLabel: 'Cargo Main & Expression Control Flow',
+        code: `fn main() {
+    let workers: u32 = 4;
+    let mode = if workers > 2 { "parallel" } else { "single" };
+    println!("Pipeline mode: {mode} ({workers} workers)");
+}`,
+        practiceKey: 'batchSum',
+      },
+      {
+        title: 'Ownership, Move Semantics & The Borrow Checker',
+        stage: '1. Foundations',
+        duration: '18 min',
+        summary: 'Understand why Rust needs neither garbage collection nor manual free calls through compile-time ownership rules.',
+        keyPoints: [
+          'Every value in Rust has one owner; when the owner leaves scope, `drop` frees heap memory deterministically',
+          'Assigning heap types like `String` or `Vec<T>` moves ownership unless explicitly cloned with `.clone()`',
+          'Borrowing passes `&T` (unlimited shared reads) or `&mut T` (one exclusive writer) without transferring ownership',
+        ],
+        snippetLabel: 'Immutable & Mutable Borrowing',
+        code: `fn normalize_inplace(tags: &mut Vec<String>) {
+    for tag in tags.iter_mut() {
+        *tag = tag.trim().to_lowercase();
+    }
+}
+
+fn count_valid(tags: &[String]) -> usize {
+    tags.iter().filter(|t| !t.is_empty()).count()
+}`,
+        practiceKey: 'cleanRows',
+      },
+      {
+        title: 'Structs, Enums & Pattern Matching Power',
+        stage: '1. Foundations',
+        duration: '16 min',
+        summary: 'Model strict domain states cleanly using algebraic data types (`enum`), structs, `impl` blocks, and exhaustive `match` expressions.',
+        keyPoints: [
+          'Rust enums store typed payloads inside variants, making invalid application states unrepresentable at compile time',
+          'The compiler enforces exhaustive pattern matching so new enum variants never cause silent bugs downstream',
+          '`if let` and `let ... else` keep single-variant matching concise without deeply nested boilerplate',
+        ],
+        snippetLabel: 'Typed Pipeline Event Enum',
+        code: `enum JobStatus {
+    Queued,
+    Running { progress_pct: u8 },
+    Failed { code: u16, reason: String },
+    Completed,
+}
+
+fn summarize(status: &JobStatus) -> String {
+    match status {
+        JobStatus::Queued => "Waiting in queue".into(),
+        JobStatus::Running { progress_pct } => format!("Running ({progress_pct}%)"),
+        JobStatus::Failed { code, reason } => format!("Err {code}: {reason}"),
+        JobStatus::Completed => "Succeeded".into(),
+    }
+}`,
+        practiceKey: 'validatePort',
+      },
+      {
+        title: 'Error Handling Mastery: Option, Result & ? Operator',
+        stage: '1. Foundations',
+        duration: '15 min',
+        summary: 'Eliminate null pointer crashes forever using `Option<T>`, propagate typed errors cleanly with `?`, and compose `thiserror` / `anyhow`.',
+        keyPoints: [
+          'Rust replaces `null` with `Option<T>` (`Some(v)` / `None`), forcing callers to handle absence explicitly',
+          '`Result<T, E>` encodes recoverable failures; the `?` operator unwinds errors concisely up the call stack',
+          'Use `thiserror` for structured library errors and `anyhow::Result` inside binaries and CLI pipelines',
+        ],
+        snippetLabel: 'Composing Result With ? Operator',
+        code: `use std::num::ParseIntError;
+
+fn parse_port(raw: &str) -> Result<u16, String> {
+    let port: u16 = raw.trim().parse().map_err(|e: ParseIntError| e.to_string())?;
+    if !(1..=65535).contains(&port) {
+        return Err(format!("Port out of range: {port}"));
+    }
+    Ok(port)
+}`,
+        practiceKey: 'validatePort',
+      },
+      {
+        title: 'Generics, Traits & Zero-Cost Polymorphism',
+        stage: '2. Intermediate',
+        duration: '18 min',
+        summary: 'Write reusable abstractions with Traits, trait bounds, monomorphization vs `dyn Trait` dynamic dispatch, and Derive macros.',
+        keyPoints: [
+          'Traits define shared behavior contracts similar to interfaces, without runtime overhead when monomorphized statically',
+          'Standard traits like `Debug`, `Clone`, `PartialEq`, `From`/`Into`, and `Display` unlock idiomatic ergonomics',
+          'Use `impl Trait` / generic `<T: Trait>` for zero-cost static dispatch or `Box<dyn Trait>` for heterogeneous collections',
+        ],
+        snippetLabel: 'Generic DataSink Trait',
+        code: `trait RecordSink {
+    fn write_batch(&mut self, rows: &[String]) -> usize;
+}
+
+fn flush_all<S: RecordSink>(sink: &mut S, batch: Vec<String>) -> usize {
+    sink.write_batch(&batch)
+}`,
+        practiceKey: 'dedupe',
+      },
+      {
+        title: 'Lifetimes, Smart Pointers & Interior Mutability',
+        stage: '2. Intermediate',
+        duration: '19 min',
+        summary: 'Read explicit lifetime annotations (`&\'a T`) effortlessly and choose between `Box`, `Rc`, `Arc`, `RefCell`, and `Mutex`.',
+        keyPoints: [
+          'Lifetime parameters (`\'a`) prove to the borrow checker that returned references never outlive their source data',
+          'Use `Box<T>` for recursive heap types, `Rc<T>` for single-threaded sharing, and `Arc<T>` across threads',
+          'Combine `Arc<RwLock<T>>` or `Arc<Mutex<T>>` for safe shared mutable state across multi-threaded workers',
+        ],
+        snippetLabel: 'Lifetime-Annotated Slice Parser',
+        code: `struct LogSlice<'a> {
+    level: &'a str,
+    message: &'a str,
+}
+
+fn split_log<'a>(line: &'a str) -> Option<LogSlice<'a>> {
+    let (level, message) = line.split_once(':')?;
+    Some(LogSlice { level: level.trim(), message: message.trim() })
+}`,
+        practiceKey: 'normalizeEmails',
+      },
+      {
+        title: 'Iterators, Closures & High-Speed Collections',
+        stage: '2. Intermediate',
+        duration: '16 min',
+        summary: 'Write zero-allocation lazy iterator chains (`.map()`, `.filter()`, `.fold()`), understand `Fn`/`FnMut`/`FnOnce`, and master `HashMap`/`BTreeMap`.',
+        keyPoints: [
+          'Rust iterators are lazy and compile down to tight loops matching handwritten C without intermediate `Vec` allocations',
+          'Use `entry()` API on `HashMap` to perform single-lookup upserts and frequency counts cleanly',
+          'Prefer borrowing slices (`&[T]`, `&str`) in helper functions over taking owned `Vec<T>` or `String` arguments',
+        ],
+        snippetLabel: 'Single-Pass HashMap Entry Aggregation',
+        code: `use std::collections::HashMap;
+
+fn count_events(events: &[&str]) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+    for &ev in events {
+        *counts.entry(ev.to_string()).or_insert(0) += 1;
+    }
+    counts
+}`,
+        practiceKey: 'topRank',
+      },
+      {
+        title: 'Cargo Workspaces, Unit/Integration Tests & Benchmarking',
+        stage: '2. Intermediate',
+        duration: '15 min',
+        summary: 'Organize multi-crate workspaces, write inline unit tests (`#[cfg(test)]`), doc tests, and Criterion micro-benchmarks.',
+        keyPoints: [
+          'Workspaces share a single `Cargo.lock` and `target/` directory across libraries, CLIs, and API binaries',
+          'Code examples in `///` doc comments run automatically as tests during `cargo test`',
+          'Profile tight inner loops with `criterion` benchmarks and Flamegraphs before optimizing blindly',
+        ],
+        snippetLabel: 'Inline Unit Test Module',
+        code: `pub fn clean_positive(nums: &[i32]) -> Vec<i32> {
+    nums.iter().copied().filter(|&n| n > 0).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn filters_non_positive() {
+        assert_eq!(clean_positive(&[10, -2, 0, 5]), vec![10, 5]);
+    }
+}`,
+        practiceKey: 'cleanRows',
+      },
+      {
+        title: 'Fearless Concurrency & Tokio Async/Await Runtime',
+        stage: '3. Advanced & Production',
+        duration: '20 min',
+        summary: 'Scale CPU-bound work with `rayon` parallel iterators and I/O-bound pipelines with `tokio::spawn`, `mpsc` channels, and `select!`.',
+        keyPoints: [
+          'Send and Sync marker traits make data races a compile-time error rather than flaky production bugs',
+          'Use Rayon (`par_iter`) for CPU-heavy transforms and Tokio (`tokio::spawn`, `JoinSet`) for high-concurrency network I/O',
+          'Bounded `tokio::sync::mpsc` channels enforce backpressure cleanly between ingestion and sink tasks',
+        ],
+        snippetLabel: 'Concurrent Tokio Fan-Out With Channels',
+        code: `use tokio::sync::mpsc;
+
+async fn fan_out_batches(batches: Vec<u64>) -> u64 {
+    let (tx, mut rx) = mpsc::channel(32);
+    for b in batches {
+        let tx_c = tx.clone();
+        tokio::spawn(async move { let _ = tx_c.send(b * 2).await; });
+    }
+    drop(tx);
+    let mut sum = 0;
+    while let Some(v) = rx.recv().await { sum += v; }
+    sum
+}`,
+        practiceKey: 'movingWindow',
+      },
+      {
+        title: 'Production REST & Streaming APIs with Axum & Serde',
+        stage: '3. Advanced & Production',
+        duration: '19 min',
+        summary: 'Build ultra-low-latency microservices using Axum routers, Serde JSON serialization, shared `State`, Tower middleware, and SQLx.',
+        keyPoints: [
+          'Serde derives compile-time JSON/Parquet/MsgPack serializers with zero runtime reflection cost',
+          'Axum extractors (`Json`, `Path`, `State`) reject malformed payloads automatically before handler execution',
+          'Tower layers add timeouts, structured `tracing` logs, CORS, and rate limiting across every route',
+        ],
+        snippetLabel: 'Typed Axum JSON Handler',
+        code: `use axum::{extract::State, routing::post, Json, Router};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+#[derive(Deserialize)]
+struct IngestReq { source: String, rows: usize }
+#[derive(Serialize)]
+struct IngestAck { status: &'static str, accepted: usize }
+
+async fn ingest(State(_env): State<Arc<String>>, Json(req): Json<IngestReq>) -> Json<IngestAck> {
+    Json(IngestAck { status: "ok", accepted: req.rows })
+}`,
+        practiceKey: 'validatePort',
+      },
+      {
+        title: 'Rust for Data Engineering: Polars, Apache Arrow & DataFusion',
+        stage: '3. Advanced & Production',
+        duration: '20 min',
+        summary: 'Understand why modern data tools (Polars, Ruff, uv, DataFusion, Delta-rs) are built in Rust and process millions of rows natively.',
+        keyPoints: [
+          'Apache Arrow columnar memory layout enables zero-copy interchange between Rust engines, DuckDB, and Parquet',
+          'Polars LazyFrame applies predicate & projection pushdown across multi-threaded Rust query execution plans',
+          'Apache DataFusion lets you embed a custom distributed SQL optimizer inside a single Rust binary',
+        ],
+        snippetLabel: 'Polars LazyFrame Aggregation in Rust',
+        code: `use polars::prelude::*;
+
+fn top_region_revenue(df: LazyFrame) -> PolarsResult<DataFrame> {
+    df.filter(col("amount").gt(lit(0)))
+      .group_by([col("region")])
+      .agg([col("amount").sum().alias("total_revenue")])
+      .sort(["total_revenue"], SortMultipleOptions::default().with_order_descending(true))
+      .collect()
+}`,
+        practiceKey: 'movingWindow',
+      },
+      {
+        title: 'Supercharging Python with PyO3, Maturin & WebAssembly',
+        stage: '3. Advanced & Production',
+        duration: '18 min',
+        summary: 'Compile native Rust libraries callable cleanly from Python (`pip install`) with PyO3/Maturin, plus target `wasm32` for browser compute.',
+        keyPoints: [
+          'PyO3 exposes `#[pyfunction]` and `#[pyclass]` Rust modules as native CPython wheels with Maturin',
+          'Release the Python GIL via `py.allow_threads(|| ...)` so multi-threaded Rust compute scales across every CPU core',
+          'Build `distroless` / scratch multi-stage Docker images producing <20 MB Rust binaries with near-instant cold starts',
+        ],
+        snippetLabel: 'PyO3 Native Python Function',
+        code: `use pyo3::prelude::*;
+
+#[pyfunction]
+fn sum_positive(records: Vec<i64>) -> i64 {
+    records.into_iter().filter(|&x| x > 0).sum()
+}
+
+#[pymodule]
+fn fast_pipeline(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(sum_positive, m)?)?;
+    Ok(())
+}`,
+        practiceKey: 'batchSum',
+      },
+    ],
+  }),
 ];

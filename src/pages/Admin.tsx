@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   AlertTriangle,
+  Award,
   BarChart3,
   Check,
   CheckCircle2,
@@ -12,13 +14,17 @@ import {
   Download,
   ExternalLink,
   Film,
+  Flame,
   GraduationCap,
   Loader2,
   Lock,
   LogOut,
   Mail,
+  Search,
   ShieldAlert,
+  ShieldCheck,
   TrendingDown,
+  Trophy,
   Users,
   Video,
 } from 'lucide-react';
@@ -30,6 +36,26 @@ import { PageHeader } from '../components/motion';
 
 const INSTRUCTOR_EMAIL = 'techjournal4u@gmail.com';
 
+interface StudentRecord {
+  id: string;
+  name: string;
+  email: string;
+  goal: string;
+  joined_at: string;
+  videos_watched: number;
+  lessons_completed: number;
+  courses_started: string[];
+  problems_solved: number;
+  quizzes_taken: number;
+  quizzes_passed: number;
+  proctored_passed: number;
+  avg_quiz_pct: number;
+  proctor_violations: number;
+  streak_days: number;
+  roadmap_nodes: number;
+  last_active_at: string | null;
+}
+
 interface DashboardData {
   summary: {
     total_students: number;
@@ -38,6 +64,9 @@ interface DashboardData {
     total_completions: number;
     total_solved: number;
     total_roadmap_nodes: number;
+    total_quiz_attempts?: number;
+    proctored_passes?: number;
+    flagged_exams?: number;
     active_7d: number;
   };
   lessonStats: Array<{
@@ -57,6 +86,23 @@ interface DashboardData {
     passed_attempts: number;
     unique_users: number;
   }>;
+  quizStats?: Array<{
+    topic_slug: string;
+    topic_title: string;
+    total_attempts: number;
+    proctored_attempts: number;
+    passed_attempts: number;
+    flagged_attempts: number;
+    avg_pct: number;
+  }>;
+  recentActivity?: Array<{
+    kind: 'lesson' | 'quiz' | 'problem' | string;
+    student_name: string;
+    student_email: string;
+    action_label: string;
+    target_label: string;
+    event_at: string;
+  }>;
   leads: Array<{
     id: number;
     name: string;
@@ -68,17 +114,41 @@ interface DashboardData {
     notes: string;
     created_at: string;
   }>;
-  students: Array<{
-    id: string;
-    name: string;
-    email: string;
-    goal: string;
-    joined_at: string;
-    videos_watched: number;
-    lessons_completed: number;
-    problems_solved: number;
-    last_active_at: string | null;
-  }>;
+  students: StudentRecord[];
+}
+
+function relativeTime(iso: string | null | undefined): string {
+  if (!iso) return 'Not active yet';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 2) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function studentScore(s: StudentRecord): number {
+  return (
+    (s.lessons_completed || 0) * 10 +
+    (s.problems_solved || 0) * 15 +
+    (s.proctored_passed || 0) * 35 +
+    (s.quizzes_passed || 0) * 15 +
+    (s.streak_days || 0) * 5
+  );
+}
+
+function studentTier(s: StudentRecord) {
+  const xp = studentScore(s);
+  if (xp >= 80 || (s.proctored_passed || 0) >= 1) {
+    return { label: 'Power Learner', cls: 'bg-[#e8f5e9] text-[#248a3d]' };
+  }
+  if (xp > 0 || (s.videos_watched || 0) > 0) {
+    return { label: 'Active', cls: 'bg-[#e8f1fd] text-apple-blue' };
+  }
+  return { label: 'New Signup', cls: 'bg-apple-bg text-apple-gray' };
 }
 
 export default function Admin() {
@@ -93,7 +163,10 @@ export default function Admin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [courseFilter, setCourseFilter] = useState('ALL');
-  const [tab, setTab] = useState<'insights' | 'leads' | 'students' | 'youtube'>('insights');
+  const [tab, setTab] = useState<'insights' | 'youtube' | 'leads' | 'students'>('insights');
+  const [studentQuery, setStudentQuery] = useState('');
+  const [studentTierFilter, setStudentTierFilter] = useState<'All' | 'Power Learner' | 'Active' | 'New Signup'>('All');
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const { topics: courseTracks } = useCourses();
   const [plannerDomain, setPlannerDomain] = useState<'All' | TrackDomain>('All');
   const [missingOnly, setMissingOnly] = useState(false);
@@ -186,6 +259,27 @@ export default function Admin() {
   const filteredLessons = data
     ? data.lessonStats.filter((l) => courseFilter === 'ALL' || l.course_slug === courseFilter)
     : [];
+
+  const filteredStudents = useMemo(() => {
+    if (!data) return [];
+    const q = studentQuery.trim().toLowerCase();
+    return data.students.filter((s) => {
+      const tier = studentTier(s).label;
+      if (studentTierFilter !== 'All' && tier !== studentTierFilter) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        s.goal.toLowerCase().includes(q) ||
+        (s.courses_started ?? []).some((c) => c.toLowerCase().includes(q))
+      );
+    });
+  }, [data, studentQuery, studentTierFilter]);
+
+  const topStudents = useMemo(() => {
+    if (!data) return [];
+    return [...data.students].sort((a, b) => studentScore(b) - studentScore(a)).slice(0, 5);
+  }, [data]);
 
   // Gate 1: Not signed in -> Instructor Sign-In Form
   if (!user) {
@@ -305,9 +399,9 @@ export default function Admin() {
           <p className="text-xs text-apple-gray">Registered Students</p>
         </div>
         <div className="rounded-3xl bg-apple-bg p-5">
-          <GraduationCap className="h-5 w-5 text-[#2cbb5d]" />
-          <p className="mt-3 text-3xl font-bold">{data.summary.total_leads}</p>
-          <p className="text-xs text-apple-gray">Cohort Waitlist Leads</p>
+          <BarChart3 className="h-5 w-5 text-[#ff375f]" />
+          <p className="mt-3 text-3xl font-bold">{data.summary.active_7d}</p>
+          <p className="text-xs text-apple-gray">Active Learners (7d)</p>
         </div>
         <div className="rounded-3xl bg-apple-bg p-5">
           <Video className="h-5 w-5 text-[#7b61ff]" />
@@ -324,10 +418,10 @@ export default function Admin() {
           <p className="mt-3 text-3xl font-bold">{data.summary.total_solved}</p>
           <p className="text-xs text-apple-gray">IDE Problems Solved</p>
         </div>
-        <div className="rounded-3xl bg-apple-bg p-5">
-          <BarChart3 className="h-5 w-5 text-[#ff375f]" />
-          <p className="mt-3 text-3xl font-bold">{data.summary.active_7d}</p>
-          <p className="text-xs text-apple-gray">Active Learners (7d)</p>
+        <div className="rounded-3xl bg-[#e8f5e9] p-5">
+          <ShieldCheck className="h-5 w-5 text-[#248a3d]" />
+          <p className="mt-3 text-3xl font-bold text-[#248a3d]">{data.summary.proctored_passes ?? 0}</p>
+          <p className="text-xs text-[#248a3d]">Proctored Exam Passes</p>
         </div>
       </section>
 
@@ -466,6 +560,115 @@ export default function Admin() {
               </div>
             )}
           </section>
+
+          {/* Top Learners Leaderboard */}
+          <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm lg:col-span-5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#248a3d]">
+              <Trophy className="h-4 w-4" /> Top Learners Leaderboard
+            </span>
+            <h2 className="mt-1 text-xl font-semibold">Most Active Students</h2>
+            <p className="mt-1 text-xs text-apple-gray">Ranked by completed lessons, solved problems &amp; passed exams.</p>
+
+            {topStudents.length === 0 ? (
+              <p className="py-10 text-center text-sm text-apple-gray">No registered students yet.</p>
+            ) : (
+              <div className="mt-5 space-y-2.5">
+                {topStudents.map((s, idx) => {
+                  const xp = studentScore(s);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedStudentId(s.id);
+                        setTab('students');
+                      }}
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-apple-bg/60 px-4 py-3 text-left transition hover:bg-apple-bg"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-apple-blue to-[#7b61ff] text-xs font-bold text-white">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-apple-text">{s.name}</p>
+                          <p className="truncate text-[11px] text-apple-gray">
+                            {s.lessons_completed} lessons · {s.problems_solved} solved · {s.proctored_passed} proctored
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-apple-blue shadow-sm">
+                        {xp} XP
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Live Student Activity Stream */}
+          <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm lg:col-span-7">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-apple-blue">
+              <Activity className="h-4 w-4" /> Real-Time Student Pulse
+            </span>
+            <h2 className="mt-1 text-xl font-semibold">Recent Student Activity Feed</h2>
+            <p className="mt-1 text-xs text-apple-gray">Latest lessons watched, coding challenges solved, and proctored exams submitted.</p>
+
+            {(data.recentActivity ?? []).length === 0 ? (
+              <p className="py-10 text-center text-sm text-apple-gray">
+                No recent student activity logged yet. Events appear automatically as signed-in learners study.
+              </p>
+            ) : (
+              <div className="mt-5 max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
+                {(data.recentActivity ?? []).map((ev, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-apple-bg/55 px-4 py-3 text-xs"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white font-bold text-apple-text shadow-sm">
+                        {ev.student_name.charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-apple-text">
+                          {ev.student_name}{' '}
+                          <span className="font-normal text-apple-gray">· {ev.action_label}</span>
+                        </p>
+                        <p className="truncate text-[11px] font-medium text-apple-blue">{ev.target_label}</p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-apple-gray">{relativeTime(ev.event_at)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Quiz & Proctored Exam Integrity Summary */}
+          {(data.quizStats ?? []).length > 0 && (
+            <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm lg:col-span-12">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#248a3d]">
+                <ShieldCheck className="h-4 w-4" /> Certification Exam Telemetry
+              </span>
+              <h2 className="mt-1 text-xl font-semibold">Topic Quiz &amp; Proctoring Pass Rates</h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {(data.quizStats ?? []).map((qz) => (
+                  <div key={qz.topic_slug} className="rounded-2xl bg-apple-bg/65 p-4 text-xs">
+                    <p className="truncate font-semibold text-apple-text">{qz.topic_title}</p>
+                    <p className="mt-1 text-apple-gray">
+                      {qz.total_attempts} attempts ({qz.proctored_attempts} proctored)
+                    </p>
+                    <div className="mt-2 flex items-center justify-between font-semibold">
+                      <span className="text-[#248a3d]">Avg {qz.avg_pct}%</span>
+                      {qz.flagged_attempts > 0 && (
+                        <span className="text-[#d91b42]">{qz.flagged_attempts} flagged</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
@@ -512,39 +715,79 @@ export default function Admin() {
       )}
 
       {tab === 'students' && (
-        <section className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-black/[0.06] bg-[#fafafa] text-xs uppercase tracking-wider text-apple-gray">
-                <tr>
-                  <th className="px-5 py-3.5">Student</th>
-                  <th className="px-4 py-3.5">Goal</th>
-                  <th className="px-4 py-3.5">Videos Watched</th>
-                  <th className="px-4 py-3.5">Completed</th>
-                  <th className="px-4 py-3.5">IDE Solved</th>
-                  <th className="px-5 py-3.5">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.students.map((s) => (
-                  <tr key={s.id} className="border-b border-black/[0.04]">
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold">{s.name}</p>
-                      <p className="text-xs text-apple-gray">{s.email}</p>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-apple-gray">{s.goal || '-'}</td>
-                    <td className="px-4 py-3.5 font-semibold">{s.videos_watched}</td>
-                    <td className="px-4 py-3.5 font-semibold text-[#008c7a]">{s.lessons_completed}</td>
-                    <td className="px-4 py-3.5 font-semibold text-apple-blue">{s.problems_solved}</td>
-                    <td className="px-5 py-3.5 text-xs text-apple-gray">
-                      {new Date(s.joined_at).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="space-y-4">
+          {/* Student Search & Engagement Tier Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              {(['All', 'Power Learner', 'Active', 'New Signup'] as const).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setStudentTierFilter(tier)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    studentTierFilter === tier
+                      ? 'bg-apple-text text-white'
+                      : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                  }`}
+                >
+                  {tier === 'All' ? `All (${data.students.length})` : tier}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-gray" />
+              <input
+                type="search"
+                value={studentQuery}
+                onChange={(e) => setStudentQuery(e.target.value)}
+                placeholder="Search student name, email, course..."
+                className="w-full rounded-full border border-black/[0.08] bg-apple-bg/60 py-1.5 pl-9 pr-4 text-xs outline-none focus:border-apple-blue focus:bg-white"
+              />
+            </div>
           </div>
-        </section>
+
+          <section className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-black/[0.06] bg-[#fafafa] text-xs uppercase tracking-wider text-apple-gray">
+                  <tr>
+                    <th className="px-5 py-3.5">Student</th>
+                    <th className="px-4 py-3.5">Tier &amp; Goal</th>
+                    <th className="px-4 py-3.5">Streak</th>
+                    <th className="px-4 py-3.5">Courses &amp; Lessons</th>
+                    <th className="px-4 py-3.5">IDE &amp; Quizzes</th>
+                    <th className="px-5 py-3.5">Last Active</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStudents.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-12 text-center text-sm text-apple-gray">
+                        No students match this filter.
+                      </td>
+                    </tr>
+                  )}
+                  {filteredStudents.map((s) => {
+                    const tier = studentTier(s);
+                    const isOpen = selectedStudentId === s.id;
+                    const courses = s.courses_started ?? [];
+                    return (
+                      <FragmentRow
+                        key={s.id}
+                        s={s}
+                        tier={tier}
+                        courses={courses}
+                        isOpen={isOpen}
+                        onToggle={() => setSelectedStudentId(isOpen ? null : s.id)}
+                      />
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       )}
 
       {tab === 'youtube' && (
@@ -746,5 +989,139 @@ export default function Admin() {
         </div>
       )}
     </div>
+  );
+}
+
+function FragmentRow({
+  s,
+  tier,
+  courses,
+  isOpen,
+  onToggle,
+}: {
+  s: StudentRecord;
+  tier: { label: string; cls: string };
+  courses: string[];
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const xp = studentScore(s);
+  const initials = s.name
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join('');
+
+  return (
+    <>
+      <tr
+        onClick={onToggle}
+        className="cursor-pointer border-b border-black/[0.04] transition hover:bg-[#f9fafe]"
+      >
+        <td className="px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-apple-blue to-[#7b61ff] text-xs font-bold text-white">
+              {initials || 'TJ'}
+            </span>
+            <div>
+              <p className="font-semibold text-apple-text">{s.name}</p>
+              <p className="text-xs text-apple-gray">{s.email}</p>
+            </div>
+          </div>
+        </td>
+        <td className="px-4 py-3.5">
+          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tier.cls}`}>
+            {tier.label}
+          </span>
+          <p className="mt-1 max-w-[180px] truncate text-xs text-apple-gray">{s.goal || 'No goal set'}</p>
+        </td>
+        <td className="px-4 py-3.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#fff4e0] px-2.5 py-0.5 text-xs font-semibold text-[#b86e00]">
+            <Flame className="h-3.5 w-3.5 text-[#ff9500]" /> {s.streak_days}d
+          </span>
+        </td>
+        <td className="px-4 py-3.5 text-xs">
+          <p className="font-semibold text-[#008c7a]">
+            {s.lessons_completed} done <span className="font-normal text-apple-gray">({s.videos_watched} seen)</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-apple-gray">
+            {courses.length > 0 ? `${courses.length} course${courses.length > 1 ? 's' : ''} started` : 'No courses yet'}
+          </p>
+        </td>
+        <td className="px-4 py-3.5 text-xs">
+          <p className="font-semibold text-apple-blue">{s.problems_solved} solved</p>
+          <p className="mt-0.5 text-[11px] text-apple-gray">
+            {s.quizzes_taken > 0
+              ? `${s.quizzes_passed}/${s.quizzes_taken} quizzes (${s.avg_quiz_pct}% avg)`
+              : 'No quizzes yet'}
+          </p>
+        </td>
+        <td className="px-5 py-3.5 text-xs text-apple-gray">
+          <p className="font-medium text-apple-text">{relativeTime(s.last_active_at)}</p>
+          <p className="mt-0.5 text-[11px]">Joined {new Date(s.joined_at).toLocaleDateString()}</p>
+        </td>
+      </tr>
+
+      {isOpen && (
+        <tr className="border-b border-black/[0.06] bg-[#f8f9fb]">
+          <td colSpan={6} className="px-6 py-5">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div className="rounded-2xl bg-white p-4 shadow-sm sm:col-span-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
+                  Student Courses &amp; Progress
+                </p>
+                {courses.length === 0 ? (
+                  <p className="mt-2 text-xs text-apple-gray">Has not opened any video lesson yet.</p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {courses.map((c) => (
+                      <span
+                        key={c}
+                        className="rounded-full bg-apple-bg px-2.5 py-1 text-[11px] font-semibold text-apple-text"
+                      >
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-3 text-xs text-apple-gray">
+                  Roadmap checkpoints ticked: <strong className="text-apple-text">{s.roadmap_nodes}</strong> · Engagement
+                  Score: <strong className="text-apple-blue">{xp} XP</strong>
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#248a3d]">
+                  Exams &amp; Integrity
+                </p>
+                <div className="mt-2 space-y-1 text-xs">
+                  <p>
+                    <Award className="mr-1 inline h-3.5 w-3.5 text-[#248a3d]" />
+                    Proctored Passes: <strong>{s.proctored_passed}</strong>
+                  </p>
+                  <p>Avg Quiz Score: <strong>{s.avg_quiz_pct}%</strong></p>
+                  <p className={s.proctor_violations > 0 ? 'font-semibold text-[#c93400]' : 'text-apple-gray'}>
+                    Total Proctor Warnings: {s.proctor_violations}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-sm">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">Quick Actions</p>
+                  <p className="mt-1 text-xs text-apple-gray">Goal: {s.goal || 'Not specified'}</p>
+                </div>
+                <a
+                  href={`mailto:${s.email}?subject=Tech%20Journal%20Check-in`}
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-2 text-xs font-semibold text-white hover:bg-apple-bluehover"
+                >
+                  <Mail className="h-3.5 w-3.5" /> Email {s.name.split(' ')[0]}
+                </a>
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

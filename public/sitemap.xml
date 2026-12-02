@@ -4,6 +4,7 @@
   <url><loc>https://techjournal.in/learn</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/roadmap</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/practice</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
+  <url><loc>https://techjournal.in/quiz</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/blogs</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/trainings</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/about</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
@@ -11,37 +12,71 @@
   <url><loc>https://techjournal.in/privacy</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/terms</loc><lastmod>2026-12-02</lastmod><priority>0.9</priority></url>
   <url><loc>https://techjournal.in/learn/python</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/python</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/gen-ai</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/gen-ai</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/rag-systems</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/rag-systems</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/ai-agents</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/ai-agents</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/machine-learning</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/machine-learning</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/mlops</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/mlops</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/llms-local-finetuning</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/llms-local-finetuning</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/duckdb-polars</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/duckdb-polars</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/pandas-numpy</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/pandas-numpy</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/microsoft-fabric</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/microsoft-fabric</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/power-bi</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/power-bi</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/data-modeling</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/data-modeling</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/data-quality</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/data-quality</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/fastapi-backend</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/fastapi-backend</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/system-design</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/system-design</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/dsa-python</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/dsa-python</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/interview</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/interview</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/learn/rust</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/rust</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/cloud</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/cloud</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/linux</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/linux</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/git-github</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/git-github</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/docker-containers</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/docker-containers</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/kubernetes</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/kubernetes</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/terraform-iac</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/terraform-iac</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/sql</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/sql</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/data-engineering</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/data-engineering</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/pyspark</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/pyspark</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/dbt</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/dbt</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/snowflake</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/snowflake</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/databricks</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/databricks</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/kafka</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/kafka</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/airflow</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/airflow</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/learn/iceberg-lakehouse</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/quiz/iceberg-lakehouse</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/roadmap/data-engineering</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/roadmap/python</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/roadmap/data-analyst</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
@@ -81,7 +116,7 @@
   <url><loc>https://techjournal.in/roadmap/fastapi-python-backend</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/roadmap/mobile-flutter-react-native</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/roadmap/linux-networking-cs</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
-  <url><loc>https://techjournal.in/roadmap/rust-data-systems</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://techjournal.in/roadmap/rust</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/practice/two-sum</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/practice/reverse-string</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://techjournal.in/practice/fizzbuzz</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>

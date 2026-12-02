@@ -120,7 +120,8 @@ export default function Roadmap() {
     });
   }, [searchQuery, selectedCategory]);
 
-  const activeRoadmap = id ? masterclassRoadmaps.find((r) => r.id === id) : undefined;
+  const resolvedId = id === 'rust-data-systems' ? 'rust' : id;
+  const activeRoadmap = resolvedId ? masterclassRoadmaps.find((r) => r.id === resolvedId) : undefined;
 
   const getRoadmapStats = (rm: MasterclassRoadmap) => {
     const allKeys = rm.phases.flatMap((p) =>

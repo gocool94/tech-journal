@@ -73,19 +73,64 @@ export async function GET(request: Request): Promise<Response> {
         u.email,
         COALESCE(u.goal, '') AS goal,
         u."createdAt" AS joined_at,
-        COUNT(DISTINCT wh.id)::int AS videos_watched,
-        COUNT(DISTINCT CASE WHEN wh.completed THEN wh.id END)::int AS lessons_completed,
-        COUNT(DISTINCT sp.problem_id)::int AS problems_solved,
-        MAX(wh.last_watched_at) AS last_active_at
+        COALESCE(wh.videos_watched, 0)::int AS videos_watched,
+        COALESCE(wh.lessons_completed, 0)::int AS lessons_completed,
+        COALESCE(wh.courses_started, ARRAY[]::text[]) AS courses_started,
+        COALESCE(sp.problems_solved, 0)::int AS problems_solved,
+        COALESCE(qa.quizzes_taken, 0)::int AS quizzes_taken,
+        COALESCE(qa.quizzes_passed, 0)::int AS quizzes_passed,
+        COALESCE(qa.proctored_passed, 0)::int AS proctored_passed,
+        COALESCE(qa.avg_quiz_pct, 0)::int AS avg_quiz_pct,
+        COALESCE(qa.proctor_violations, 0)::int AS proctor_violations,
+        COALESCE(ad.streak_days, 0)::int AS streak_days,
+        COALESCE(rp.roadmap_nodes, 0)::int AS roadmap_nodes,
+        GREATEST(wh.last_watched_at, qa.last_quiz_at, sp.last_solved_at) AS last_active_at
       FROM "user" u
-      LEFT JOIN watch_history wh ON wh.user_id = u.id
-      LEFT JOIN solved_problems sp ON sp.user_id = u.id
-      GROUP BY u.id, u.name, u.email, u.goal, u."createdAt"
+      LEFT JOIN (
+        SELECT
+          user_id,
+          COUNT(*)::int AS videos_watched,
+          COUNT(CASE WHEN completed THEN 1 END)::int AS lessons_completed,
+          ARRAY_AGG(DISTINCT course_title) AS courses_started,
+          MAX(last_watched_at) AS last_watched_at
+        FROM watch_history
+        GROUP BY user_id
+      ) wh ON wh.user_id = u.id
+      LEFT JOIN (
+        SELECT
+          user_id,
+          COUNT(*)::int AS problems_solved,
+          MAX(solved_at) AS last_solved_at
+        FROM solved_problems
+        GROUP BY user_id
+      ) sp ON sp.user_id = u.id
+      LEFT JOIN (
+        SELECT
+          user_id,
+          COUNT(*)::int AS quizzes_taken,
+          COUNT(CASE WHEN passed THEN 1 END)::int AS quizzes_passed,
+          COUNT(CASE WHEN mode = 'proctored' AND passed THEN 1 END)::int AS proctored_passed,
+          ROUND(AVG(pct))::int AS avg_quiz_pct,
+          COALESCE(SUM(violations), 0)::int AS proctor_violations,
+          MAX(created_at) AS last_quiz_at
+        FROM quiz_attempts
+        GROUP BY user_id
+      ) qa ON qa.user_id = u.id
+      LEFT JOIN (
+        SELECT user_id, COUNT(*)::int AS streak_days
+        FROM activity_days
+        GROUP BY user_id
+      ) ad ON ad.user_id = u.id
+      LEFT JOIN (
+        SELECT user_id, COUNT(*)::int AS roadmap_nodes
+        FROM roadmap_progress
+        GROUP BY user_id
+      ) rp ON rp.user_id = u.id
       ORDER BY u."createdAt" DESC
     `;
 
     if (format === 'dashboard') {
-      const [lessonStats, problemStats, leads, summaryRows, activeRows] = await Promise.all([
+      const [lessonStats, problemStats, quizStats, recentActivity, leads, summaryRows, activeRows] = await Promise.all([
         sql`
           SELECT
             course_slug,
@@ -113,6 +158,59 @@ export async function GET(request: Request): Promise<Response> {
           LIMIT 30
         `,
         sql`
+          SELECT
+            topic_slug,
+            MAX(topic_title) AS topic_title,
+            COUNT(*)::int AS total_attempts,
+            COUNT(CASE WHEN mode = 'proctored' THEN 1 END)::int AS proctored_attempts,
+            COUNT(CASE WHEN passed THEN 1 END)::int AS passed_attempts,
+            COUNT(CASE WHEN integrity_status = 'flagged' THEN 1 END)::int AS flagged_attempts,
+            ROUND(AVG(pct))::int AS avg_pct
+          FROM quiz_attempts
+          GROUP BY topic_slug
+          ORDER BY total_attempts DESC
+          LIMIT 30
+        `,
+        sql`
+          SELECT * FROM (
+            SELECT
+              'lesson' AS kind,
+              u.name AS student_name,
+              u.email AS student_email,
+              CASE WHEN wh.completed THEN 'Completed lesson' ELSE 'Watched lesson' END AS action_label,
+              wh.course_title || ' · Ep ' || wh.lesson_number || ': ' || wh.lesson_title AS target_label,
+              wh.last_watched_at AS event_at
+            FROM watch_history wh
+            JOIN "user" u ON u.id = wh.user_id
+            UNION ALL
+            SELECT
+              'quiz' AS kind,
+              u.name AS student_name,
+              u.email AS student_email,
+              CASE
+                WHEN qa.mode = 'proctored' AND qa.passed THEN 'Passed Proctored Exam (' || qa.pct || '%)'
+                WHEN qa.mode = 'proctored' THEN 'Attempted Proctored Exam (' || qa.pct || '%)'
+                ELSE 'Completed Practice Quiz (' || qa.pct || '%)'
+              END AS action_label,
+              qa.topic_title AS target_label,
+              qa.created_at AS event_at
+            FROM quiz_attempts qa
+            JOIN "user" u ON u.id = qa.user_id
+            UNION ALL
+            SELECT
+              'problem' AS kind,
+              u.name AS student_name,
+              u.email AS student_email,
+              'Solved coding challenge' AS action_label,
+              sp.problem_id AS target_label,
+              sp.solved_at AS event_at
+            FROM solved_problems sp
+            JOIN "user" u ON u.id = sp.user_id
+          ) feed
+          ORDER BY event_at DESC
+          LIMIT 25
+        `,
+        sql`
           SELECT id, name, email, COALESCE(whatsapp, '') AS whatsapp,
                  training_id, training_title, COALESCE(experience, '') AS experience,
                  COALESCE(notes, '') AS notes, created_at
@@ -127,7 +225,10 @@ export async function GET(request: Request): Promise<Response> {
             (SELECT COALESCE(SUM(watch_count), 0)::int FROM watch_history) AS total_views,
             (SELECT COUNT(*)::int FROM watch_history WHERE completed = TRUE) AS total_completions,
             (SELECT COUNT(*)::int FROM solved_problems) AS total_solved,
-            (SELECT COUNT(*)::int FROM roadmap_progress) AS total_roadmap_nodes
+            (SELECT COUNT(*)::int FROM roadmap_progress) AS total_roadmap_nodes,
+            (SELECT COUNT(*)::int FROM quiz_attempts) AS total_quiz_attempts,
+            (SELECT COUNT(*)::int FROM quiz_attempts WHERE mode = 'proctored' AND passed = TRUE) AS proctored_passes,
+            (SELECT COUNT(*)::int FROM quiz_attempts WHERE integrity_status = 'flagged') AS flagged_exams
         `,
         sql`
           SELECT COUNT(DISTINCT user_id)::int AS active_7d
@@ -145,6 +246,8 @@ export async function GET(request: Request): Promise<Response> {
         summary,
         lessonStats,
         problemStats,
+        quizStats,
+        recentActivity,
         leads,
         students,
       });
