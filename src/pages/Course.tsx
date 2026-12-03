@@ -18,11 +18,13 @@ import {
   Lightbulb,
   Loader2,
   Lock,
+  PanelLeftOpen,
   Play,
   PlayCircle,
   RotateCcw,
   Terminal,
   UserCheck,
+  X,
   XCircle,
 } from 'lucide-react';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
@@ -39,6 +41,7 @@ import { loadDsaCompletionDates, recordDsaCompletionDate } from '../components/D
 
 const DsaMasteryLab = lazy(() => import('../components/DsaMasteryLab'));
 const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
+const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOverview'));
 
 type Lang = 'py' | 'js';
 
@@ -82,7 +85,11 @@ export default function Course() {
   const [showSolution, setShowSolution] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [dsaLabMeta, setDsaLabMeta] = useState<DsaDayLabMeta | null>(null);
+  const [syllabusOpen, setSyllabusOpen] = useState(false);
+  const labRef = useRef<HTMLDivElement | null>(null);
   const practiceRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLDivElement | null>(null);
+  const quizRef = useRef<HTMLDivElement | null>(null);
 
   const isDsaTrack = topic.slug === 'python-dsa-105';
 
@@ -171,6 +178,7 @@ export default function Course() {
   const [selectedStage, setSelectedStage] = useState<string>('ALL');
 
   useEffect(() => {
+    setSyllabusOpen(false);
     if (lesson.stage) {
       setSelectedStage(lesson.stage);
     } else {
@@ -191,6 +199,7 @@ export default function Course() {
   const draftKey = `tj:lesson-code:${lesson.id}:${lang}`;
 
   useEffect(() => {
+    if (!user) return;
     progress.recordWatch({
       courseSlug: topic.slug,
       courseTitle: topic.title,
@@ -199,7 +208,7 @@ export default function Course() {
       lessonTitle: lesson.title,
       videoUrl: lesson.videoUrl || lesson.videoId,
     });
-  }, [topic.slug, topic.title, lesson.id, lesson.number, lesson.title, lesson.videoUrl, lesson.videoId]);
+  }, [user, topic.slug, topic.title, lesson.id, lesson.number, lesson.title, lesson.videoUrl, lesson.videoId]);
 
   useEffect(() => {
     setCode(localStorage.getItem(draftKey) ?? lesson.practice.starter[lang]);
@@ -256,18 +265,74 @@ export default function Course() {
   const total = output?.results.length ?? 0;
   const allPassed = Boolean(output && !output.fatal && total > 0 && passed === total);
 
+  const videoSection = (
+    <div ref={videoRef} className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <PlayCircle className="h-4 w-4 text-apple-blue" />
+          <span>
+            {isDsaTrack
+              ? `Path Step 3 · Watch Walkthrough & Reference Blueprint`
+              : `Step 1 · Watch Lesson Video`}
+          </span>
+        </div>
+        <span className="text-xs font-medium text-apple-gray">
+          Lesson {lesson.number} · {lesson.duration}
+        </span>
+      </div>
+
+      <div className="space-y-6 p-6 sm:p-8">
+        <VideoPlayer
+          url={lesson.videoUrl || lesson.videoId || topic.playlistId}
+          title={`Lesson ${lesson.number}: ${lesson.title}`}
+        />
+
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="rounded-2xl bg-apple-bg p-5 lg:col-span-6">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
+              <BookOpen className="h-4 w-4 text-apple-blue" />
+              Key Takeaways · Lesson {lesson.number}
+            </div>
+            <ul className="mt-3 space-y-2.5">
+              {lesson.keyPoints.map((pt) => (
+                <li key={pt} className="flex items-start gap-2.5 text-sm text-apple-text">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl bg-[#141417] p-5 text-white lg:col-span-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs text-white/60">
+              <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#2997ff]">
+                <Terminal className="h-3.5 w-3.5" />
+                {lesson.codeSnippet.label}
+              </span>
+              <span>Code Blueprint</span>
+            </div>
+            <pre className="mt-3 overflow-x-auto font-mono text-xs leading-6 text-white/90">
+              {lesson.codeSnippet.code}
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="py-6 sm:py-8">
-      {/* Top Course Breadcrumb & Progress Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-5 py-4 sm:px-7">
+      {/* Top Course Breadcrumb, Distraction-Free Syllabus Toggle & Progress Header */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-5 py-4 sm:px-7">
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/learn"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-text shadow-sm transition hover:text-apple-blue"
+          <button
+            type="button"
+            onClick={() => setSyllabusOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-apple-text px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            All Courses
-          </Link>
+            <PanelLeftOpen className="h-3.5 w-3.5" />
+            Syllabus ({lesson.number}/{topic.lessons.length})
+          </button>
           <span className="text-sm font-semibold text-apple-text">{topic.title}</span>
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
             {topic.level}
@@ -292,9 +357,27 @@ export default function Course() {
         </div>
       </div>
 
-      {/* Stage Tabs (Basic -> Intermediate -> OOP -> Advanced -> Daily Problems) */}
+      {/* Sign-In Notice for Tracking & Interactive Participation */}
+      {!user && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3.5 text-xs">
+          <div className="flex items-center gap-2.5 text-apple-text">
+            <Lock className="h-4 w-4 shrink-0 text-apple-blue" />
+            <span>
+              <strong>Viewing Lesson Preview:</strong> You can inspect the visual diagrams, notes, prompts &amp; code
+              blueprint. <strong>Sign in free</strong> to participate interactively, run tests, and track completion.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1.5 text-xs">
+              <UserCheck className="h-3.5 w-3.5" /> Sign In
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Stage Tabs */}
       {stages.length > 0 && (
-        <div className="mb-6 overflow-x-auto rounded-3xl border border-apple-line/70 bg-white p-2 shadow-sm">
+        <div className="mb-5 overflow-x-auto rounded-3xl border border-apple-line/70 bg-white p-2 shadow-sm">
           <div className="flex w-max items-center gap-1.5">
             <button
               onClick={() => setSelectedStage('ALL')}
@@ -342,9 +425,9 @@ export default function Course() {
         </div>
       )}
 
-      {/* 105-Day DSA Streak, Heatmap & Shareable Milestone Card */}
+      {/* Track-Level 105-Day Streak Heatmap & Visual Learning Path Overview */}
       {isDsaTrack && (
-        <div className="mb-6">
+        <div className="mb-6 space-y-4">
           <Suspense fallback={null}>
             <DsaStreakHub
               lessons={topic.lessons}
@@ -353,131 +436,142 @@ export default function Course() {
               streakDays={streak(p.days)}
               onSelectLesson={(id) => navigate(`/learn/${topic.slug}/${id}`)}
             />
+            <DsaTrackPathOverview
+              stages={stages}
+              lessons={topic.lessons}
+              currentStage={lesson.stage}
+              completedIds={completedDsaIds}
+              onSelectStage={(st, firstId) => {
+                setSelectedStage(st);
+                navigate(`/learn/${topic.slug}/${firstId}`);
+              }}
+            />
           </Suspense>
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[310px_1fr]">
-        {/* Left Syllabus Rail: Lesson 1, Lesson 2, Lesson 3... */}
-        <aside className="space-y-4">
-          <div className="card p-3.5">
-            <div className="flex items-center justify-between px-3 py-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                {selectedStage === 'ALL' ? 'Course Syllabus' : selectedStage}
-              </p>
-              <span className="text-[11px] font-semibold text-apple-blue">
-                {visibleLessons.length} lessons
-              </span>
-            </div>
-            <div className="mt-1 max-h-[620px] space-y-1.5 overflow-y-auto pr-1">
-              {visibleLessons.map((item) => {
-                const active = item.id === lesson.id;
-                const itemKey = lessonKey(topic.slug, item.id);
-                const done = p.lessons.includes(itemKey);
-                const seen = !done && p.history.some((h) => h.key === itemKey);
-                return (
+      {/* Collapsible Distraction-Free Syllabus Drawer (Hidden by default, auto-hides on select) */}
+      <AnimatePresence>
+        {syllabusOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[90] flex bg-black/40 backdrop-blur-xs"
+            onClick={() => setSyllabusOpen(false)}
+          >
+            <motion.aside
+              initial={{ x: -340 }}
+              animate={{ x: 0 }}
+              exit={{ x: -340 }}
+              transition={{ duration: 0.22, ease }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-80 max-w-[90vw] flex-col justify-between overflow-y-auto bg-white p-4 shadow-2xl"
+            >
+              <div>
+                <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-apple-blue">
+                      {selectedStage === 'ALL' ? 'Course Syllabus' : selectedStage}
+                    </p>
+                    <p className="text-[11px] font-medium text-apple-gray">
+                      {visibleLessons.length} lessons · select a lesson to focus
+                    </p>
+                  </div>
                   <button
-                    key={item.id}
-                    onClick={() => navigate(`/learn/${topic.slug}/${item.id}`)}
-                    className="relative flex w-full items-start gap-3 rounded-2xl p-3 text-left transition"
+                    type="button"
+                    onClick={() => setSyllabusOpen(false)}
+                    aria-label="Close syllabus"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-apple-bg text-apple-text hover:bg-[#e5e5ea]"
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="lesson-active-pill"
-                        className="absolute inset-0 rounded-2xl bg-white shadow-sm"
-                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      />
-                    )}
-                    <span className="relative mt-0.5 shrink-0">
-                      {done ? (
-                        <CheckCircle2 className="h-5 w-5 text-[#248a3d]" />
-                      ) : (
-                        <span
-                          className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
-                            active
-                              ? 'bg-apple-blue text-white'
-                              : seen
-                                ? 'bg-apple-blue/15 text-apple-blue'
-                                : 'bg-white text-apple-gray'
-                          }`}
-                        >
-                          {item.number}
-                        </span>
-                      )}
-                    </span>
-                    <span className="relative flex-1">
-                      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
-                        <span>
-                          Lesson {item.number} · {item.duration}
-                        </span>
-                        {seen && (
-                          <span className="rounded-full bg-apple-blue/10 px-1.5 py-0.5 text-[9px] font-bold text-apple-blue">
-                            SEEN
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className={`mt-0.5 block text-sm font-medium leading-snug ${
-                          active ? 'text-apple-text' : 'text-apple-gray'
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-3 space-y-1.5">
+                  {visibleLessons.map((item) => {
+                    const active = item.id === lesson.id;
+                    const itemKey = lessonKey(topic.slug, item.id);
+                    const done = p.lessons.includes(itemKey);
+                    const seen = !done && p.history.some((h) => h.key === itemKey);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          navigate(`/learn/${topic.slug}/${item.id}`);
+                          setSyllabusOpen(false);
+                        }}
+                        className={`relative flex w-full items-start gap-3 rounded-2xl p-3 text-left transition ${
+                          active ? 'bg-[#f0f7ff]' : 'hover:bg-apple-bg/60'
                         }`}
                       >
-                        {item.title}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                        <span className="mt-0.5 shrink-0">
+                          {done ? (
+                            <CheckCircle2 className="h-5 w-5 text-[#248a3d]" />
+                          ) : (
+                            <span
+                              className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
+                                active
+                                  ? 'bg-apple-blue text-white'
+                                  : seen
+                                    ? 'bg-apple-blue/15 text-apple-blue'
+                                    : 'bg-apple-bg text-apple-gray'
+                              }`}
+                            >
+                              {item.number}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex-1">
+                          <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
+                            <span>
+                              Day {item.number} · {item.duration}
+                            </span>
+                            {seen && (
+                              <span className="rounded-full bg-apple-blue/10 px-1.5 py-0.5 text-[9px] font-bold text-apple-blue">
+                                SEEN
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className={`mt-0.5 block text-sm font-medium leading-snug ${
+                              active ? 'text-apple-text' : 'text-apple-gray'
+                            }`}
+                          >
+                            {item.title}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          {/* Topic Exam / Snowflake SnowPro Training Link */}
-          <div className="rounded-3xl bg-[#141417] p-4 text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2997ff]">
-              Certification Prep
-            </p>
-            <p className="mt-1 text-sm font-semibold">Ready to test your knowledge?</p>
-            <div className="mt-3 flex flex-col gap-2">
-              <Link
-                to={`/quiz/${topic.slug}?mode=proctored`}
-                className="inline-flex items-center justify-between rounded-2xl bg-apple-blue px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-apple-bluehover"
-              >
-                <span>Take {topic.title} Proctored Quiz</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-              </Link>
-              {topic.slug === 'snowflake' && (
+              <div className="mt-4 space-y-2 border-t border-black/[0.06] pt-4">
                 <Link
-                  to="/snowflake-exam"
-                  className="inline-flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-[#56ccf2] transition hover:bg-white/20"
+                  to={`/quiz/${topic.slug}?mode=proctored`}
+                  onClick={() => setSyllabusOpen(false)}
+                  className="flex items-center justify-between rounded-2xl bg-[#141417] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-apple-blue"
                 >
-                  <span>SnowPro Core Exam Training</span>
+                  <span>Take {topic.title} Quiz</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Link>
-              )}
-            </div>
-          </div>
-
-          {/* Switch to another course quickly */}
-          <div className="rounded-3xl border border-apple-line/70 bg-white p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Other Courses</p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {learnTopics.map((t) => (
                 <Link
-                  key={t.slug}
-                  to={`/learn/${t.slug}`}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    t.slug === topic.slug
-                      ? 'bg-apple-text text-white'
-                      : 'bg-apple-bg text-apple-gray hover:text-apple-text'
-                  }`}
+                  to="/learn"
+                  onClick={() => setSyllabusOpen(false)}
+                  className="flex items-center justify-center rounded-2xl bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-gray hover:text-apple-text"
                 >
-                  {t.title}
+                  Back to Course Catalog
                 </Link>
-              ))}
-            </div>
-          </div>
-        </aside>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        {/* Main Lesson Content: Watch + Notes + Practice IDE */}
+      {/* Full-Width Distraction-Free Guided Learning Path Canvas */}
+      <div className="mx-auto max-w-5xl">
         <AnimatePresence mode="wait">
           <motion.div
             key={lesson.id}
@@ -487,20 +581,29 @@ export default function Course() {
             transition={{ duration: 0.35, ease }}
             className="space-y-6"
           >
-            {/* Lesson Header Card */}
+            {/* Lesson Header & Path Rail */}
             <div className="rounded-3xl border border-apple-line/80 bg-white p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="rounded-full bg-apple-blue/10 px-3.5 py-1 text-xs font-semibold text-apple-blue">
-                    Lesson {lesson.number} of {topic.lessons.length}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSyllabusOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue/10 px-3.5 py-1 text-xs font-semibold text-apple-blue hover:bg-apple-blue/15"
+                  >
+                    Day {lesson.number} of {topic.lessons.length}
+                  </button>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
                     <Clock className="h-3.5 w-3.5" /> {lesson.duration}
                   </span>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => {
+                    if (!user) {
+                      openAuthModal('signin');
+                      return;
+                    }
                     progress.toggleLesson(currentKey);
                     if (isDsaTrack && !isLessonDone) recordDsaCompletionDate(lesson.id);
                   }}
@@ -511,92 +614,68 @@ export default function Course() {
                   }`}
                 >
                   {isLessonDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
-                  {isLessonDone ? 'Lesson Completed' : 'Mark Lesson Complete'}
+                  {isLessonDone ? 'Lesson Completed' : 'Mark Complete'}
                 </button>
               </div>
 
               <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">
-                Lesson {lesson.number}: {lesson.title}
+                {isDsaTrack ? `Day ${lesson.number}` : `Lesson ${lesson.number}`}: {lesson.title}
               </h1>
               <p className="mt-2 text-base leading-relaxed text-apple-gray">{lesson.summary}</p>
-            </div>
 
-            {/* STEP 1: Embedded In-Page Video Player & Concept Walkthrough */}
-            <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <PlayCircle className="h-4 w-4 text-apple-blue" />
-                  <span>Step 1 · Watch Lesson Video</span>
-                </div>
-                <span className="text-xs font-medium text-apple-gray">
-                  Lesson {lesson.number} · {lesson.duration}
-                </span>
-              </div>
-
-              <div className="space-y-6 p-6 sm:p-8">
-                {/* Embedded Video Player (Never navigates away from the site!) */}
-                <VideoPlayer
-                  url={lesson.videoUrl || lesson.videoId || topic.playlistId}
-                  title={`Lesson ${lesson.number}: ${lesson.title}`}
-                />
-
-                {/* Code Blueprint & Key Takeaways Grid */}
-                <div className="grid gap-5 lg:grid-cols-12">
-                  {/* Key Takeaways */}
-                  <div className="rounded-2xl bg-apple-bg p-5 lg:col-span-6">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                      <BookOpen className="h-4 w-4 text-apple-blue" />
-                      Key Takeaways · Lesson {lesson.number}
-                    </div>
-                    <ul className="mt-3 space-y-2.5">
-                      {lesson.keyPoints.map((pt) => (
-                        <li key={pt} className="flex items-start gap-2.5 text-sm text-apple-text">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
-                          <span>{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Lesson Code Blueprint */}
-                  <div className="rounded-2xl bg-[#141417] p-5 text-white lg:col-span-6">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs text-white/60">
-                      <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#2997ff]">
-                        <Terminal className="h-3.5 w-3.5" />
-                        {lesson.codeSnippet.label}
+              {/* Guided Interactive Path Strip for 105-Day DSA */}
+              {isDsaTrack && (
+                <div className="mt-5 grid grid-cols-2 gap-2 border-t border-black/[0.05] pt-4 sm:grid-cols-4">
+                  {[
+                    { num: '1', label: 'Visual & Debug Lab', ref: labRef },
+                    { num: '2', label: 'Code In Browser', ref: practiceRef },
+                    { num: '3', label: 'Video & Blueprint', ref: videoRef },
+                    { num: '4', label: 'Quiz & Homework', ref: quizRef },
+                  ].map((stop) => (
+                    <button
+                      key={stop.num}
+                      type="button"
+                      onClick={() => stop.ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                      className="flex items-center gap-2 rounded-2xl bg-apple-bg/70 px-3 py-2 text-left text-xs font-semibold text-apple-text transition hover:bg-[#e8f1fd] hover:text-apple-blue"
+                    >
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-apple-blue text-[10px] font-bold text-white">
+                        {stop.num}
                       </span>
-                      <span>Code Blueprint</span>
-                    </div>
-                    <pre className="mt-3 overflow-x-auto font-mono text-xs leading-6 text-white/90">
-                      {lesson.codeSnippet.code}
-                    </pre>
-                  </div>
+                      <span className="truncate">{stop.label}</span>
+                    </button>
+                  ))}
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* Interactive DSA Intuition, Visualizer, Bug Hunt, Parsons, TLE & Trade-off Lab */}
+            {/* Non-DSA tracks lead with Video; 105-Day DSA leads with Visual & Interactive Labs */}
+            {!isDsaTrack && videoSection}
+
             {isDsaTrack && dsaLabMeta && (
-              <Suspense fallback={null}>
-                <DsaMasteryLab
-                  meta={dsaLabMeta}
-                  lesson={lesson}
-                  spacedReview={spacedReview}
-                  onJumpToStep2={() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                />
-              </Suspense>
+              <div ref={labRef}>
+                <Suspense fallback={null}>
+                  <DsaMasteryLab
+                    meta={dsaLabMeta}
+                    lesson={lesson}
+                    spacedReview={spacedReview}
+                    canParticipate={Boolean(user)}
+                    onRequireAuth={() => openAuthModal('signin')}
+                    onJumpToStep2={() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  />
+                </Suspense>
+              </div>
             )}
 
-            {/* Non-intrusive AdSense slot between Step 1 (Video) and Step 2 (Practice IDE) */}
+            {/* Non-intrusive AdSense slot */}
             <AdSlot format="horizontal" />
 
-            {/* STEP 2: Hands-on Practice IDE right inside the lesson */}
+            {/* Hands-on Practice IDE right inside the lesson */}
             <div ref={practiceRef} className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <Code2 className="h-4 w-4 text-apple-blue" />
                   <span>
-                    Step 2 · Hands-On Practice for Lesson {lesson.number}: {lesson.practice.title}
+                    {isDsaTrack ? 'Path Step 2' : 'Step 2'} · Hands-On Practice: {lesson.practice.title}
                   </span>
                 </div>
                 <span className="text-xs text-apple-gray">
@@ -816,17 +895,22 @@ export default function Course() {
               )}
             </div>
 
-            {/* STEP 3: Inline Concept & Complexity Quick Check */}
-            {lesson.miniQuiz && lesson.miniQuiz.length > 0 && (
+            {/* 105-Day DSA places Video & Code Blueprint cleanly AFTER Interactive Lab + Hands-on IDE */}
+            {isDsaTrack && videoSection}
+
+            {/* Inline Concept & Complexity Quick Check + Homework */}
+            <div ref={quizRef} className="space-y-6">
+              {lesson.miniQuiz && lesson.miniQuiz.length > 0 && (
               <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
                   <div className="flex items-center gap-2 text-sm font-semibold">
                     <HelpCircle className="h-4 w-4 text-apple-blue" />
-                    <span>Step 3 · Quick Concept &amp; Complexity Quiz</span>
+                    <span>{isDsaTrack ? 'Path Step 4' : 'Step 3'} · Quick Concept &amp; Complexity Quiz</span>
                   </div>
                   <span className="text-xs font-semibold text-apple-gray">
-                    {lesson.miniQuiz.filter((q) => quizAnswers[q.id] === q.correctIndex).length} /{' '}
-                    {lesson.miniQuiz.length} correct
+                    {!user
+                      ? 'Sign in to answer & track'
+                      : `${lesson.miniQuiz.filter((q) => quizAnswers[q.id] === q.correctIndex).length} / ${lesson.miniQuiz.length} correct`}
                   </span>
                 </div>
 
@@ -860,9 +944,13 @@ export default function Course() {
                               <button
                                 key={optIdx}
                                 type="button"
-                                onClick={() =>
-                                  setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                                }
+                                onClick={() => {
+                                  if (!user) {
+                                    openAuthModal('signin');
+                                    return;
+                                  }
+                                  setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
+                                }}
                                 className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${btnCls}`}
                               >
                                 <span>{opt}</span>
@@ -943,6 +1031,7 @@ export default function Course() {
                 )}
               </div>
             )}
+            </div>
 
             {/* Bottom Lesson Navigation Bar: Previous Lesson <-> Next Lesson */}
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-6 py-4">

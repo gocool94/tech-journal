@@ -22,6 +22,7 @@ import {
 import type { Lesson } from '../data/sharedPractices';
 import type { DsaDayLabMeta } from '../data/tracks/dsa105/labTypes';
 import { buildVisualTrace } from '../lib/dsaVisualizers';
+import DsaVisualStage from './DsaVisualStage';
 
 type LabTab = 'visualizer' | 'bughunt' | 'parsons' | 'tle' | 'tradeoffs';
 
@@ -92,11 +93,15 @@ export default function DsaMasteryLab({
   meta,
   lesson,
   spacedReview,
+  canParticipate = true,
+  onRequireAuth,
   onJumpToStep2,
 }: {
   meta: DsaDayLabMeta;
   lesson: Lesson;
   spacedReview: SpacedReviewItem | null;
+  canParticipate?: boolean;
+  onRequireAuth?: () => void;
   onJumpToStep2?: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<LabTab>('visualizer');
@@ -147,11 +152,17 @@ export default function DsaMasteryLab({
   }, [meta]);
 
   const frames = useMemo(
-    () => buildVisualTrace(meta.visualKind, visInput),
-    [meta.visualKind, visInput],
+    () => buildVisualTrace(meta.visualKind, visInput, lesson.title),
+    [meta.visualKind, visInput, lesson.title],
   );
   const safeFrameIdx = Math.min(visStepIdx, Math.max(0, frames.length - 1));
   const currentFrame = frames[safeFrameIdx];
+
+  const requireAuth = () => {
+    if (canParticipate) return true;
+    onRequireAuth?.();
+    return false;
+  };
 
   useEffect(() => {
     if (!isPlaying || frames.length <= 1) return;
@@ -188,6 +199,7 @@ export default function DsaMasteryLab({
   );
 
   const moveParsons = (idx: number, dir: -1 | 1) => {
+    if (!requireAuth()) return;
     const target = idx + dir;
     if (target < 0 || target >= parsonsLines.length) return;
     setParsonsChecked(false);
@@ -200,6 +212,22 @@ export default function DsaMasteryLab({
 
   return (
     <div className="space-y-5">
+      {!canParticipate && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3 text-xs">
+          <span className="font-medium text-apple-text">
+            <strong>Preview Mode:</strong> Everything is visible to explore. Sign in free to run visual steps, hunt bugs,
+            solve challenges, and save your 105-day streak.
+          </span>
+          <button
+            type="button"
+            onClick={() => onRequireAuth?.()}
+            className="rounded-full bg-apple-blue px-4 py-1.5 font-semibold text-white hover:bg-apple-bluehover"
+          >
+            Sign In to Participate
+          </button>
+        </div>
+      )}
+
       {/* Spaced Repetition (+3d / +7d / +21d) Daily 2-Min Warmup */}
       {spacedReview && (
         <div className="rounded-3xl border border-[#7b61ff]/25 bg-gradient-to-r from-[#f8f6ff] via-white to-[#f4f8ff] p-5 shadow-sm">
@@ -226,7 +254,10 @@ export default function DsaMasteryLab({
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setReviewPick(idx)}
+                  onClick={() => {
+                    if (!requireAuth()) return;
+                    setReviewPick(idx);
+                  }}
                   className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition ${
                     answered
                       ? isRight
@@ -287,7 +318,10 @@ export default function DsaMasteryLab({
               <button
                 key={idx}
                 type="button"
-                onClick={() => setPatternPick(idx)}
+                onClick={() => {
+                  if (!requireAuth()) return;
+                  setPatternPick(idx);
+                }}
                 className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left text-xs transition ${
                   answered
                     ? isRight
@@ -361,6 +395,7 @@ export default function DsaMasteryLab({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireAuth()) return;
                       setIsPlaying(false);
                       setVisStepIdx((s) => Math.max(0, s - 1));
                     }}
@@ -372,6 +407,7 @@ export default function DsaMasteryLab({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireAuth()) return;
                       if (safeFrameIdx >= frames.length - 1) setVisStepIdx(0);
                       setIsPlaying((p) => !p);
                     }}
@@ -383,6 +419,7 @@ export default function DsaMasteryLab({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireAuth()) return;
                       setIsPlaying(false);
                       setVisStepIdx((s) => Math.min(frames.length - 1, s + 1));
                     }}
@@ -394,6 +431,7 @@ export default function DsaMasteryLab({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireAuth()) return;
                       setIsPlaying(false);
                       setVisStepIdx(0);
                     }}
@@ -409,6 +447,7 @@ export default function DsaMasteryLab({
                     type="text"
                     value={visInput}
                     onChange={(e) => {
+                      if (!requireAuth()) return;
                       setVisInput(e.target.value);
                       setVisStepIdx(0);
                       setIsPlaying(false);
@@ -428,32 +467,7 @@ export default function DsaMasteryLab({
                   </span>
                 </div>
 
-                {/* Cells Canvas */}
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  {currentFrame.cells.map((cell, idx) => (
-                    <div key={idx} className="flex flex-col items-center gap-1">
-                      <div className="min-h-[16px] text-[10px] font-bold text-[#ffd60a]">
-                        {cell.pointers?.join('/') ?? ''}
-                      </div>
-                      <div
-                        className={`flex h-12 min-w-[48px] items-center justify-center rounded-xl border px-2.5 font-mono text-sm font-bold transition ${
-                          cell.state === 'active'
-                            ? 'scale-105 border-[#2997ff] bg-[#2997ff] text-white shadow-md'
-                            : cell.state === 'done'
-                              ? 'border-[#30d158]/60 bg-[#30d158]/20 text-[#30d158]'
-                              : cell.state === 'highlight'
-                                ? 'border-[#ffd60a]/60 bg-[#ffd60a]/15 text-[#ffd60a]'
-                                : cell.state === 'muted'
-                                  ? 'border-white/5 bg-white/[0.03] text-white/30'
-                                  : 'border-white/15 bg-white/[0.08] text-white'
-                        }`}
-                      >
-                        {cell.value}
-                      </div>
-                      <span className="font-mono text-[10px] text-white/50">{cell.label}</span>
-                    </div>
-                  ))}
-                </div>
+                <DsaVisualStage frame={currentFrame} />
 
                 {/* Auxiliary Data Structure (Stack / Heap / Map / Prefix) */}
                 {currentFrame.auxLabel && currentFrame.auxItems && (
@@ -504,6 +518,7 @@ export default function DsaMasteryLab({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireAuth()) return;
                       setBugSecondsLeft(60);
                       setBugTimerRunning((r) => !r);
                     }}
@@ -516,7 +531,10 @@ export default function DsaMasteryLab({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setBugHintOpen((h) => !h)}
+                    onClick={() => {
+                      if (!requireAuth()) return;
+                      setBugHintOpen((h) => !h);
+                    }}
                     className="rounded-full bg-apple-bg px-3.5 py-1.5 text-xs font-semibold text-apple-blue"
                   >
                     {bugHintOpen ? 'Hide Hint' : 'Hint'}
@@ -540,6 +558,7 @@ export default function DsaMasteryLab({
                       key={lineNum}
                       type="button"
                       onClick={() => {
+                        if (!requireAuth()) return;
                         setSelectedBugLine(lineNum);
                         if (isBug) setBugTimerRunning(false);
                       }}
@@ -595,6 +614,7 @@ export default function DsaMasteryLab({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireAuth()) return;
                       setParsonsLines(deterministicShuffle(meta.parsons.orderedLines, meta.day));
                       setParsonsChecked(false);
                     }}
@@ -604,7 +624,10 @@ export default function DsaMasteryLab({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setParsonsChecked(true)}
+                    onClick={() => {
+                      if (!requireAuth()) return;
+                      setParsonsChecked(true);
+                    }}
                     className="rounded-full bg-apple-blue px-4 py-1.5 text-xs font-semibold text-white"
                   >
                     Verify Sequence
@@ -766,7 +789,10 @@ export default function DsaMasteryLab({
                         <input
                           type="checkbox"
                           checked={Boolean(checkedEdges[idx])}
-                          onChange={() => setCheckedEdges((p) => ({ ...p, [idx]: !p[idx] }))}
+                          onChange={() => {
+                            if (!requireAuth()) return;
+                            setCheckedEdges((p) => ({ ...p, [idx]: !p[idx] }));
+                          }}
                           className="h-3.5 w-3.5 accent-apple-blue"
                         />
                         <span className={checkedEdges[idx] ? 'line-through text-apple-gray' : ''}>{ec}</span>

@@ -122,12 +122,15 @@ export default function Layout() {
           {/* Right Utilities: Search, Student Progress Pill, YouTube Subscribe, Sign In */}
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5">
             <button
+              type="button"
               onClick={openSearch}
-              className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/[0.06] bg-apple-bg/90 px-3 text-xs text-apple-gray transition hover:border-black/15 hover:bg-[#ececf0] hover:text-apple-text 2xl:px-3.5"
-              title="Search courses, lessons, and problems (Ctrl+K)"
+              className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg/90 px-3.5 text-xs text-apple-gray shadow-inner transition hover:border-apple-blue/40 hover:bg-white hover:text-apple-text md:w-52 lg:w-60 justify-between"
+              title="Search topics, DSA days, and certifications (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden 2xl:inline">Search...</span>
+              <span className="flex items-center gap-2 truncate">
+                <Search className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
+                <span className="hidden truncate md:inline">Search DSA, certs, notes...</span>
+              </span>
               <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray shadow-sm md:inline">
                 ⌘K
               </kbd>
