@@ -7,11 +7,14 @@ import { python } from '@codemirror/lang-python';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   CheckCircle2,
   Circle,
   Clock,
   Code2,
+  ExternalLink,
+  HelpCircle,
   Lightbulb,
   Loader2,
   Lock,
@@ -71,6 +74,7 @@ export default function Course() {
   const [output, setOutput] = useState<RunOutput | null>(null);
   const [running, setRunning] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
 
   const stages = useMemo(
     () => Array.from(new Set(topic.lessons.map((l) => l.stage).filter((s): s is string => Boolean(s)))),
@@ -113,6 +117,7 @@ export default function Course() {
     setCode(localStorage.getItem(draftKey) ?? lesson.practice.starter[lang]);
     setOutput(null);
     setShowSolution(false);
+    setQuizAnswers({});
   }, [draftKey, lesson.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -691,6 +696,134 @@ export default function Course() {
               </div>
               )}
             </div>
+
+            {/* STEP 3: Inline Concept & Complexity Quick Check */}
+            {lesson.miniQuiz && lesson.miniQuiz.length > 0 && (
+              <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <HelpCircle className="h-4 w-4 text-apple-blue" />
+                    <span>Step 3 · Quick Concept &amp; Complexity Quiz</span>
+                  </div>
+                  <span className="text-xs font-semibold text-apple-gray">
+                    {lesson.miniQuiz.filter((q) => quizAnswers[q.id] === q.correctIndex).length} /{' '}
+                    {lesson.miniQuiz.length} correct
+                  </span>
+                </div>
+
+                <div className="grid gap-5 p-6 sm:p-8 lg:grid-cols-2">
+                  {lesson.miniQuiz.map((q, qIdx) => {
+                    const chosen = quizAnswers[q.id];
+                    const answered = chosen !== undefined;
+                    const isCorrect = chosen === q.correctIndex;
+                    return (
+                      <div key={q.id} className="rounded-2xl border border-apple-line/70 bg-apple-bg/50 p-5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
+                          Question {qIdx + 1}
+                        </p>
+                        <p className="mt-1.5 text-sm font-semibold text-apple-text">{q.question}</p>
+                        <div className="mt-3 space-y-2">
+                          {q.options.map((opt, optIdx) => {
+                            const selected = chosen === optIdx;
+                            const rightOpt = optIdx === q.correctIndex;
+                            let btnCls =
+                              'border-apple-line/80 bg-white text-apple-text hover:border-apple-blue/60';
+                            if (answered) {
+                              if (rightOpt) {
+                                btnCls = 'border-[#248a3d] bg-[#e8f5e9] text-[#248a3d] font-semibold';
+                              } else if (selected) {
+                                btnCls = 'border-[#d70015] bg-[#fdecea] text-[#d70015]';
+                              } else {
+                                btnCls = 'border-apple-line/50 bg-white/60 text-apple-gray';
+                              }
+                            }
+                            return (
+                              <button
+                                key={optIdx}
+                                type="button"
+                                onClick={() =>
+                                  setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                                }
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${btnCls}`}
+                              >
+                                <span>{opt}</span>
+                                {answered && rightOpt && (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#248a3d]" />
+                                )}
+                                {answered && selected && !rightOpt && (
+                                  <XCircle className="h-4 w-4 shrink-0 text-[#d70015]" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {answered && (
+                          <p
+                            className={`mt-3 rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                              isCorrect
+                                ? 'bg-[#e8f5e9] text-[#248a3d]'
+                                : 'bg-white text-apple-gray'
+                            }`}
+                          >
+                            <strong>{isCorrect ? 'Correct: ' : 'Explanation: '}</strong>
+                            {q.explanation}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* STEP 4: Daily Homework & Phase Checkpoint */}
+            {(lesson.homework || lesson.phaseQuiz) && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {lesson.homework && (
+                  <div className="flex flex-col justify-between rounded-3xl border border-apple-line/80 bg-white p-6">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
+                        <Code2 className="h-3.5 w-3.5" /> Step 4 · {lesson.homework.platform} Homework
+                      </span>
+                      <h3 className="mt-3 text-lg font-semibold text-apple-text">
+                        {lesson.homework.title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-apple-gray">
+                        Apply today’s pattern on {lesson.homework.platform} to lock in muscle memory under real judge constraints.
+                      </p>
+                    </div>
+                    <a
+                      href={lesson.homework.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white transition hover:bg-apple-blue"
+                    >
+                      Solve on {lesson.homework.platform} <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+
+                {lesson.phaseQuiz && (
+                  <div className="flex flex-col justify-between rounded-3xl bg-[#141417] p-6 text-white">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#2997ff]">
+                        <Award className="h-3.5 w-3.5" /> Phase Milestone Unlocked
+                      </span>
+                      <h3 className="mt-3 text-lg font-semibold">{lesson.phaseQuiz.label}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-white/70">
+                        Test your mastery of this phase with a timed checkpoint exam before advancing.
+                      </p>
+                    </div>
+                    <Link
+                      to={`/quiz/${lesson.phaseQuiz.slug}`}
+                      className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white transition hover:bg-apple-bluehover"
+                    >
+                      Launch Phase Quiz <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Bottom Lesson Navigation Bar: Previous Lesson <-> Next Lesson */}
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-6 py-4">

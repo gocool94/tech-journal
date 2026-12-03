@@ -8,24 +8,36 @@
 // ============================================================
 
 import { pythonLessons } from './pythonLessons';
-import {
-  sharedPractices,
-  type LearnTopic,
-  type Lesson,
-  type LessonPractice,
-  type Level,
-  type TrackDomain,
+import type {
+  LearnTopic,
+  Lesson,
+  LessonHomework,
+  LessonMiniQuizQuestion,
+  LessonPractice,
+  Level,
+  TrackDomain,
 } from './sharedPractices';
+import { sharedPractices } from './sharedPractices';
 import { dataEngTracks } from './tracks/dataEngTracks';
 import { analyticsTracks } from './tracks/analyticsTracks';
 import { aiTracks } from './tracks/aiTracks';
 import { cloudDevopsTracks } from './tracks/cloudDevopsTracks';
 import { backendCareerTracks } from './tracks/backendCareerTracks';
+import { dsa105Track } from './tracks/dsa105';
 
-export type { LearnTopic, Lesson, LessonPractice, Level, TrackDomain };
+export type {
+  LearnTopic,
+  Lesson,
+  LessonHomework,
+  LessonMiniQuizQuestion,
+  LessonPractice,
+  Level,
+  TrackDomain,
+};
 export { sharedPractices };
 
 export const TRACK_DOMAINS: TrackDomain[] = [
+  'DSA & Algorithms',
   'Data Engineering',
   'Analytics & BI',
   'AI & LLMs',
@@ -52,6 +64,7 @@ const pythonTopic: LearnTopic = {
 };
 
 export const learnTopics: LearnTopic[] = [
+  dsa105Track,
   pythonTopic,
   ...dataEngTracks,
   ...analyticsTracks,

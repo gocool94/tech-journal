@@ -1,5 +1,532 @@
 [
   {
+    "id": "python-dsa-105",
+    "title": "105 Days of Python DSA",
+    "category": "DSA & Algorithms",
+    "badge": "13 Phases · Daily Videos, Python/JS Practice & Quizzes",
+    "duration": "105 Days (30 min/day)",
+    "level": "Beginner to Advanced",
+    "subtitle": "Structured 105-day Python Data Structures & Algorithms pathway covering Fundamentals, Arrays, Sorting, Strings, Linked Lists, Stacks/Queues, Trees, Heaps, Graphs, Backtracking, DP, Greedy & Competitive Algorithms.",
+    "courseUrl": "/learn/python-dsa-105",
+    "phases": [
+      {
+        "id": "dsa-phase-1",
+        "step": "Phase 01 (Days 1–5)",
+        "title": "Python Fundamentals for DSA",
+        "subtitle": "Build fluent Python syntax, functions, collections, and OOP patterns needed for coding interviews.",
+        "branches": [
+          {
+            "id": "dsa-p1-b1",
+            "title": "Days 1–2: Python Basics & Control Flow",
+            "type": "core",
+            "description": "Master Python variables, primitive types (int, float, str, bool), arithmetic/logical operators, and swapping values without temporary storage.",
+            "topics": [
+              "Day 1: Python Basics - Variables, Data Types & Operators",
+              "Day 2: Control Flow - If/Else & Loops"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-1"
+          },
+          {
+            "id": "dsa-p1-b2",
+            "title": "Days 3–5: Functions & Recursion Basics to Lists, Tuples, Sets & Dictionaries",
+            "type": "core",
+            "description": "Design modular functions with parameters and defaults, and write base-case + recursive-case functions.",
+            "topics": [
+              "Day 3: Functions & Recursion Basics",
+              "Day 4: Strings & String Manipulation",
+              "Day 5: Lists, Tuples, Sets & Dictionaries"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-3"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-2",
+        "step": "Phase 02 (Days 6–10)",
+        "title": "Complexity Analysis & Arrays",
+        "subtitle": "Analyze Big-O bounds and master two pointers, sliding window, prefix sums, and Kadane's algorithm.",
+        "branches": [
+          {
+            "id": "dsa-p2-b1",
+            "title": "Days 6–7: Time & Space Complexity (Big O) & Arrays",
+            "type": "core",
+            "description": "Analyze O(1), O(log n), O(n), O(n log n), and O(n^2) growth rates and trade space for time using sets or Floyd cycle detection.",
+            "topics": [
+              "Day 6: Time & Space Complexity (Big O)",
+              "Day 7: Arrays - Basics & Operations"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-6"
+          },
+          {
+            "id": "dsa-p2-b2",
+            "title": "Days 8–10: Two Pointers Technique to Prefix Sum & Difference Array",
+            "type": "core",
+            "description": "Apply converging left/right pointers and fast/slow pointers to solve palindrome and pair problems in O(1) space.",
+            "topics": [
+              "Day 8: Two Pointers Technique",
+              "Day 9: Sliding Window Technique",
+              "Day 10: Prefix Sum & Difference Array"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-8"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-3",
+        "step": "Phase 03 (Days 11–18)",
+        "title": "Searching & Sorting",
+        "subtitle": "Master binary search variations, classic O(n^2) sorts, Merge/Quick/Heap sort, and linear-time sorts.",
+        "branches": [
+          {
+            "id": "dsa-p3-b1",
+            "title": "Days 11–12: Linear & Binary Search & Binary Search on Answer",
+            "type": "core",
+            "description": "Contrast linear search with O(log n) binary search on sorted arrays using overflow-safe midpoint calculation.",
+            "topics": [
+              "Day 11: Linear & Binary Search",
+              "Day 12: Binary Search on Answer"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-11"
+          },
+          {
+            "id": "dsa-p3-b2",
+            "title": "Days 13–15: Bubble, Selection & Insertion Sort to Heap Sort & Counting Sort",
+            "type": "core",
+            "description": "Implement quadratic comparison sorts, understand sorting stability, and see why Insertion Sort shines on nearly sorted data.",
+            "topics": [
+              "Day 13: Bubble, Selection & Insertion Sort",
+              "Day 14: Merge Sort & Quick Sort",
+              "Day 15: Heap Sort & Counting Sort"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-13"
+          },
+          {
+            "id": "dsa-p3-b3",
+            "title": "Days 16–18: Sorting Custom Objects & Comparators to Matrix Binary Search",
+            "type": "core",
+            "description": "Sort tuples, records, and strings by multi-key criteria using Python `key=` functions and lambdas.",
+            "topics": [
+              "Day 16: Sorting Custom Objects & Comparators",
+              "Day 17: Matrix / 2D Array Traversal",
+              "Day 18: Matrix Binary Search"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-16"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-4",
+        "step": "Phase 04 (Days 19–24)",
+        "title": "Hashing & String Algorithms",
+        "subtitle": "Design O(1) hash maps/sets and implement KMP, Rabin-Karp, Z-algorithm, and trie string matching.",
+        "branches": [
+          {
+            "id": "dsa-p4-b1",
+            "title": "Days 19–21: Hash Maps & Hash Sets to String Matching",
+            "type": "core",
+            "description": "Design canonical hash keys (`sorted(s)` or 26-letter frequency tuples) to group anagrams cleanly.",
+            "topics": [
+              "Day 19: Hash Maps & Hash Sets",
+              "Day 20: Frequency Counting Pattern",
+              "Day 21: String Matching - KMP Algorithm"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-19"
+          },
+          {
+            "id": "dsa-p4-b2",
+            "title": "Days 22–24: Rabin-Karp (Rolling Hash) to String Permutations & Anagrams",
+            "type": "core",
+            "description": "Compute O(1) sliding string hashes via polynomial rolling hash and handle hash collisions cleanly.",
+            "topics": [
+              "Day 22: Rabin-Karp (Rolling Hash)",
+              "Day 23: Trie Data Structure",
+              "Day 24: String Permutations & Anagrams"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-22"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-5",
+        "step": "Phase 05 (Days 25–29)",
+        "title": "Linked Lists",
+        "subtitle": "Manipulate singly/doubly linked lists, cycle detection, in-place reversal, and LRU Cache.",
+        "branches": [
+          {
+            "id": "dsa-p5-b1",
+            "title": "Days 25–26: Singly Linked List & Doubly Linked List",
+            "type": "core",
+            "description": "Master pointer manipulation in singly linked lists and reverse nodes iteratively in O(n) time and O(1) space.",
+            "topics": [
+              "Day 25: Singly Linked List",
+              "Day 26: Doubly Linked List"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-25"
+          },
+          {
+            "id": "dsa-p5-b2",
+            "title": "Days 27–29: Linked List Reversal Patterns to Merge & Sort Linked Lists",
+            "type": "core",
+            "description": "Reverse a contiguous sublist `[left, right]` in-place in one pass using head-insertion pointer splicing.",
+            "topics": [
+              "Day 27: Linked List Reversal Patterns",
+              "Day 28: Floyd's Cycle Detection",
+              "Day 29: Merge & Sort Linked Lists"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-27"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-6",
+        "step": "Phase 06 (Days 30–35)",
+        "title": "Stacks & Queues",
+        "subtitle": "Solve monotonic stack/deque, min-stack, expression evaluation, and circular queue problems.",
+        "branches": [
+          {
+            "id": "dsa-p6-b1",
+            "title": "Days 30–32: Stack to Monotonic Stack",
+            "type": "core",
+            "description": "Apply Last-In-First-Out (LIFO) stacks for nested structure matching and Valid Parentheses.",
+            "topics": [
+              "Day 30: Stack - Implementation & Operations",
+              "Day 31: Stack Applications - Infix/Postfix",
+              "Day 32: Monotonic Stack"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-30"
+          },
+          {
+            "id": "dsa-p6-b2",
+            "title": "Days 33–35: Queue & Deque to LRU Cache Design",
+            "type": "core",
+            "description": "Master FIFO queues with `collections.deque` (O(1) `popleft`) and implement a Queue using two Stacks in amortized O(1) time.",
+            "topics": [
+              "Day 33: Queue & Deque",
+              "Day 34: Queue Applications - Sliding Window",
+              "Day 35: LRU Cache Design"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-33"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-7",
+        "step": "Phase 07 (Days 36–45)",
+        "title": "Trees",
+        "subtitle": "Traverse binary trees, BSTs, AVL/Red-Black balancing, Trie, Segment Tree, and Fenwick Tree.",
+        "branches": [
+          {
+            "id": "dsa-p7-b1",
+            "title": "Days 36–38: Binary Tree to Binary Tree",
+            "type": "core",
+            "description": "Learn tree terminology (root, leaf, height, depth) and compute Maximum Depth with both recursive DFS and iterative BFS.",
+            "topics": [
+              "Day 36: Binary Tree - Basics & Traversals",
+              "Day 37: Binary Tree - DFS Traversals",
+              "Day 38: Binary Tree - BFS (Level Order)"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-36"
+          },
+          {
+            "id": "dsa-p7-b2",
+            "title": "Days 39–41: Binary Search Tree to Lowest Common Ancestor",
+            "type": "core",
+            "description": "Search, insert, and delete in Binary Search Trees using the left < root < right ordering invariant.",
+            "topics": [
+              "Day 39: Binary Search Tree - Operations",
+              "Day 40: BST Validation & Construction",
+              "Day 41: Lowest Common Ancestor"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-39"
+          },
+          {
+            "id": "dsa-p7-b3",
+            "title": "Days 42–45: Balanced Binary Trees to Tree Serialization & Deserialization",
+            "type": "advanced",
+            "description": "Understand AVL balance factors and rotations, and construct a height-balanced BST from a sorted array.",
+            "topics": [
+              "Day 42: Balanced Binary Trees - AVL",
+              "Day 43: Segment Tree",
+              "Day 44: Fenwick Tree (Binary Indexed Tree)",
+              "Day 45: Tree Serialization & Deserialization"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-42"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-8",
+        "step": "Phase 08 (Days 46–49)",
+        "title": "Heaps & Priority Queues",
+        "subtitle": "Build binary heaps, heapify in O(n), two-heap median streams, and k-way merges.",
+        "branches": [
+          {
+            "id": "dsa-p8-b1",
+            "title": "Days 46–47: Heap Data Structure & Priority Queue & Heapify",
+            "type": "core",
+            "description": "Maintain a fixed-size min-heap of size `k` (or Quickselect) to find the Kth Largest Element efficiently.",
+            "topics": [
+              "Day 46: Heap Data Structure",
+              "Day 47: Priority Queue & Heapify"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-46"
+          },
+          {
+            "id": "dsa-p8-b2",
+            "title": "Days 48–49: Kth Largest/Smallest Patterns & Merge K Sorted Lists/Arrays",
+            "type": "advanced",
+            "description": "Maintain a streaming median in O(log n) per insertion and O(1) lookup using two balanced heaps (max-heap + min-heap).",
+            "topics": [
+              "Day 48: Kth Largest/Smallest Patterns",
+              "Day 49: Merge K Sorted Lists/Arrays"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-48"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-9",
+        "step": "Phase 09 (Days 50–62)",
+        "title": "Graphs",
+        "subtitle": "Master BFS/DFS, topological sort, Union-Find, MST, Dijkstra, Bellman-Ford, Floyd-Warshall, and SCC/Bridges.",
+        "branches": [
+          {
+            "id": "dsa-p9-b1",
+            "title": "Days 50–53: Graph Representation to Topological Sort (Kahn's Algorithm)",
+            "type": "advanced",
+            "description": "Represent sparse and dense graphs using adjacency lists vs matrices and check path existence with BFS.",
+            "topics": [
+              "Day 50: Graph Representation",
+              "Day 51: Graph BFS Traversal",
+              "Day 52: Graph DFS Traversal",
+              "Day 53: Topological Sort (Kahn's Algorithm)"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-50"
+          },
+          {
+            "id": "dsa-p9-b2",
+            "title": "Days 54–56: Cycle Detection in Graphs to Minimum Spanning Tree",
+            "type": "advanced",
+            "description": "Emit full topological orderings (Course Schedule II) and contrast directed 3-color DFS vs undirected parent-check DFS.",
+            "topics": [
+              "Day 54: Cycle Detection in Graphs",
+              "Day 55: Union Find (Disjoint Set)",
+              "Day 56: Minimum Spanning Tree - Kruskal's"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-54"
+          },
+          {
+            "id": "dsa-p9-b3",
+            "title": "Days 57–59: Minimum Spanning Tree to Shortest Path",
+            "type": "advanced",
+            "description": "Grow a Minimum Spanning Tree from a starting vertex using a min-heap priority queue, including virtual-root MST modeling.",
+            "topics": [
+              "Day 57: Minimum Spanning Tree - Prim's",
+              "Day 58: Shortest Path - Dijkstra's Algorithm",
+              "Day 59: Shortest Path - Bellman-Ford"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-57"
+          },
+          {
+            "id": "dsa-p9-b4",
+            "title": "Days 60–62: Shortest Path to Bridges & Articulation Points",
+            "type": "advanced",
+            "description": "Compute All-Pairs Shortest Paths across small dense graphs in O(V^3) time using intermediate-vertex DP.",
+            "topics": [
+              "Day 60: Shortest Path - Floyd-Warshall",
+              "Day 61: Strongly Connected Components",
+              "Day 62: Bridges & Articulation Points"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-60"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-10",
+        "step": "Phase 10 (Days 63–72)",
+        "title": "Recursion & Backtracking",
+        "subtitle": "Design recursion trees and backtracking pruning for N-Queens, Sudoku, Subsets, and Permutations.",
+        "branches": [
+          {
+            "id": "dsa-p10-b1",
+            "title": "Days 63–65: Recursion Deep Dive to Backtracking",
+            "type": "advanced",
+            "description": "Visualize recursion call trees and prune invalid branches early to generate all well-formed parentheses.",
+            "topics": [
+              "Day 63: Recursion Deep Dive",
+              "Day 64: Backtracking - N-Queens",
+              "Day 65: Backtracking - Sudoku Solver"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-63"
+          },
+          {
+            "id": "dsa-p10-b2",
+            "title": "Days 66–68: Backtracking to Backtracking",
+            "type": "advanced",
+            "description": "Generate the power set of an array (`2^n` subsets) and deduplicate repeated elements cleanly via sorting.",
+            "topics": [
+              "Day 66: Backtracking - Subsets",
+              "Day 67: Backtracking - Permutations",
+              "Day 68: Backtracking - Combination Sum"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-66"
+          },
+          {
+            "id": "dsa-p10-b3",
+            "title": "Days 69–72: Backtracking to Backtracking",
+            "type": "advanced",
+            "description": "Search 2D character grids with DFS backtracking and temporary in-place cell masking.",
+            "topics": [
+              "Day 69: Backtracking - Word Search",
+              "Day 70: Backtracking - Palindrome Partitioning",
+              "Day 71: Backtracking - Rat in a Maze",
+              "Day 72: Backtracking - Advanced Patterns"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-69"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-11",
+        "step": "Phase 11 (Days 73–90)",
+        "title": "Dynamic Programming",
+        "subtitle": "Transition from memoization to 1D/2D tabulation, Knapsack, LCS/LIS, Interval/Tree/Digit DP.",
+        "branches": [
+          {
+            "id": "dsa-p11-b1",
+            "title": "Days 73–77: DP Introduction to DP",
+            "type": "advanced",
+            "description": "Identify overlapping subproblems and optimal substructure, progressing from O(2^n) recursion to O(n) memoization, tabulation, and O(1) space.",
+            "topics": [
+              "Day 73: DP Introduction - Memoization vs Tabulation",
+              "Day 74: DP - Climbing Stairs",
+              "Day 75: DP - House Robber",
+              "Day 76: DP - 0/1 Knapsack",
+              "Day 77: DP - Unbounded Knapsack"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-73"
+          },
+          {
+            "id": "dsa-p11-b2",
+            "title": "Days 78–82: DP to DP",
+            "type": "advanced",
+            "description": "Compute the fewest coins needed to form `amount` by initializing unreachable states to infinity.",
+            "topics": [
+              "Day 78: DP - Coin Change (Minimum Coins)",
+              "Day 79: DP - Longest Common Subsequence",
+              "Day 80: DP - Longest Increasing Subsequence",
+              "Day 81: DP - Edit Distance",
+              "Day 82: DP - Matrix Chain Multiplication"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-78"
+          },
+          {
+            "id": "dsa-p11-b3",
+            "title": "Days 83–86: DP to DP",
+            "type": "advanced",
+            "description": "Find the Longest Palindromic Substring in O(n^2) time and O(1) space using expand-around-center for odd and even centers.",
+            "topics": [
+              "Day 83: DP - Palindrome Substrings",
+              "Day 84: DP - Word Break",
+              "Day 85: DP - Decode Ways",
+              "Day 86: DP - Unique Paths"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-83"
+          },
+          {
+            "id": "dsa-p11-b4",
+            "title": "Days 87–90: DP to DP",
+            "type": "advanced",
+            "description": "Minimize total grid path cost moving right or down using top-down/bottom-up grid DP.",
+            "topics": [
+              "Day 87: DP - Minimum Path Sum",
+              "Day 88: DP - DP on Trees",
+              "Day 89: DP - DP on Graphs",
+              "Day 90: DP - Bitmask DP"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-87"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-12",
+        "step": "Phase 12 (Days 91–95)",
+        "title": "Greedy Algorithms",
+        "subtitle": "Prove greedy choice property across interval scheduling, Huffman coding, and Jump Game variants.",
+        "branches": [
+          {
+            "id": "dsa-p12-b1",
+            "title": "Days 91–92: Greedy & Greedy",
+            "type": "advanced",
+            "description": "Sort intervals by earliest finish time (`x[1]`) to maximize non-overlapping intervals and minimize removals.",
+            "topics": [
+              "Day 91: Greedy - Activity Selection",
+              "Day 92: Greedy - Interval Scheduling"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-91"
+          },
+          {
+            "id": "dsa-p12-b2",
+            "title": "Days 93–95: Greedy to Greedy",
+            "type": "advanced",
+            "description": "Repeatedly merge the two smallest weights using a min-heap (Huffman Coding & Minimum Cost to Connect Sticks).",
+            "topics": [
+              "Day 93: Greedy - Huffman Coding",
+              "Day 94: Greedy - Fractional Knapsack",
+              "Day 95: Greedy - Advanced Problems"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-93"
+          }
+        ]
+      },
+      {
+        "id": "dsa-phase-13",
+        "step": "Phase 13 (Days 96–105)",
+        "title": "Advanced Topics",
+        "subtitle": "Tackle Bitmask DP, Meet-in-the-Middle, Monotonic Queue Optimization, Sweep Line, Mo's, HLD, and Centroids.",
+        "branches": [
+          {
+            "id": "dsa-p13-b1",
+            "title": "Days 96–98: Bit Manipulation Basics to Sweep Line Algorithm",
+            "type": "advanced",
+            "description": "Harness XOR properties (`a ^ a == 0`, `a ^ 0 == a`) to find unique elements in O(n) time and O(1) space.",
+            "topics": [
+              "Day 96: Bit Manipulation Basics",
+              "Day 97: Bit Manipulation Tricks",
+              "Day 98: Sweep Line Algorithm"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-96"
+          },
+          {
+            "id": "dsa-p13-b2",
+            "title": "Days 99–101: Mo's Algorithm to Persistent Data Structures",
+            "type": "advanced",
+            "description": "Answer offline static range queries efficiently by sorting `(l, r)` queries into `sqrt(n)` blocks.",
+            "topics": [
+              "Day 99: Mo's Algorithm",
+              "Day 100: Sqrt Decomposition",
+              "Day 101: Persistent Data Structures"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-99"
+          },
+          {
+            "id": "dsa-p13-b3",
+            "title": "Days 102–105: Suffix Array & LCP to Final Review & Contest Strategy",
+            "type": "project",
+            "description": "Construct Suffix Arrays via prefix-doubling and compute Longest Common Prefix (LCP) arrays in O(n) via Kasai’s algorithm.",
+            "topics": [
+              "Day 102: Suffix Array & LCP",
+              "Day 103: Heavy Light Decomposition",
+              "Day 104: Centroid Decomposition",
+              "Day 105: Final Review & Contest Strategy"
+            ],
+            "lessonUrl": "/learn/python-dsa-105/dsa-day-102"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "data-engineering",
     "title": "Data Engineering",
     "category": "Data & Analytics",

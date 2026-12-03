@@ -5,7 +5,22 @@ export type TrackDomain =
   | 'Analytics & BI'
   | 'AI & LLMs'
   | 'Cloud & DevOps'
-  | 'Backend & Career';
+  | 'Backend & Career'
+  | 'DSA & Algorithms';
+
+export interface LessonHomework {
+  title: string;
+  platform: 'LeetCode' | 'GeeksforGeeks' | 'SPOJ' | 'Codeforces' | string;
+  url: string;
+}
+
+export interface LessonMiniQuizQuestion {
+  id: string;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+}
 
 export interface LessonPractice {
   title: string;
@@ -32,6 +47,12 @@ export interface Lesson {
     code: string;
   };
   practice: LessonPractice;
+  homework?: LessonHomework;
+  miniQuiz?: LessonMiniQuizQuestion[];
+  phaseQuiz?: {
+    slug: string;
+    label: string;
+  };
 }
 
 export interface LearnTopic {

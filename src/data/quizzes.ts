@@ -2,10 +2,12 @@ import type { QuizDifficulty, QuizQuestion, TopicQuiz } from './quizTypes';
 import { quizBankA } from './quizzes/quizBankA';
 import { quizBankB } from './quizzes/quizBankB';
 import { quizBankC } from './quizzes/quizBankC';
+import { dsaQuizzes } from './quizzes/dsaQuizzes';
 
 export type { QuizDifficulty, QuizQuestion, TopicQuiz };
 
 export const topicQuizzes: TopicQuiz[] = [
+  ...dsaQuizzes,
   ...quizBankA,
   ...quizBankB,
   ...quizBankC,

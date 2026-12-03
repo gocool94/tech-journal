@@ -1,3 +1,5 @@
+import type { TrackDomain } from './sharedPractices';
+
 export type QuizDifficulty = 'Basic' | 'Intermediate' | 'Advanced';
 
 export interface QuizQuestion {
@@ -12,6 +14,7 @@ export interface QuizQuestion {
 
 export interface TopicQuiz {
   slug: string;
+  domain?: TrackDomain;
   examTitle: string;
   durationMinutes: number;
   passingScore: number;
