@@ -18,10 +18,13 @@ import {
   Lightbulb,
   Loader2,
   Lock,
+  Maximize2,
+  Minimize2,
   PanelLeftOpen,
   Play,
   PlayCircle,
   RotateCcw,
+  Sparkles,
   Terminal,
   UserCheck,
   X,
@@ -36,12 +39,36 @@ import VideoPlayer from '../components/VideoPlayer';
 import AdSlot from '../components/AdSlot';
 import { ease } from '../components/motion';
 import type { DsaDayLabMeta } from '../data/tracks/dsa105/labTypes';
+import { STRUCTURED_DOMAIN_SLUGS, type DomainDayLabMeta } from '../data/tracks/domainLabTypes';
 import type { SpacedReviewItem } from '../components/DsaMasteryLab';
 import { loadDsaCompletionDates, recordDsaCompletionDate } from '../components/DsaStreakHub';
 
 const DsaMasteryLab = lazy(() => import('../components/DsaMasteryLab'));
 const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
 const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOverview'));
+const DomainCourseLab = lazy(() => import('../components/DomainCourseLab'));
+const CourseSqlWorkbench = lazy(() => import('../components/CourseSqlWorkbench'));
+
+const DSA_CHAPTER_BRIEFS: { match: string; focus: string }[] = [
+  { match: 'Foundations', focus: 'Build clean Python syntax, loops, conditionals, and complexity habits before tackling interview constraints.' },
+  { match: 'Arrays', focus: 'Learn contiguous memory lookups, prefix sums, two pointers, and in-place partitioning without extra passes.' },
+  { match: 'Hashing', focus: 'Trade O(n) space for O(1) lookups using hash maps and sets to collapse nested O(n^2) scans.' },
+  { match: 'Searching', focus: 'Exploit sorted structure and monotonic answer spaces with binary search and shrinking sliding windows.' },
+  { match: 'Sorting', focus: 'Compare partition-based and divide-and-conquer sorts, custom comparators, and interval sweeps.' },
+  { match: 'Linked List', focus: 'Master pointer rewiring, dummy head sentinels, and fast/slow cycle detection in O(1) auxiliary space.' },
+  { match: 'Stack', focus: 'Use LIFO monotonic stacks and FIFO deques to resolve nearest-greater bounds and level-order traversal.' },
+  { match: 'Recursion', focus: 'Structure base cases, state choices, and pruning cleanly for subsets, permutations, and constraint search.' },
+  { match: 'Tree', focus: 'Think recursively across subtrees with DFS traversals, BFS levels, BST invariants, and LCA reasoning.' },
+  { match: 'Heap', focus: 'Maintain running top-K, streaming medians, and greedy priority schedules in O(log n) per push/pop.' },
+  { match: 'Graph', focus: 'Model state networks via adjacency lists, BFS shortest hops, DFS components, topological sort, and Dijkstra.' },
+  { match: 'Dynamic', focus: 'Spot overlapping subproblems, define minimal DP states, and compress transitions to 1D tables.' },
+];
+
+function getDsaChapterBrief(stage?: string): string {
+  if (!stage) return 'Connect the chapter pattern cleanly before watching the walkthrough and writing code.';
+  const hit = DSA_CHAPTER_BRIEFS.find((c) => stage.toLowerCase().includes(c.match.toLowerCase()));
+  return hit?.focus ?? 'Understand how this chapter’s core pattern shrinks time and space complexity before coding.';
+}
 
 type Lang = 'py' | 'js';
 
@@ -83,8 +110,10 @@ export default function Course() {
   const [output, setOutput] = useState<RunOutput | null>(null);
   const [running, setRunning] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
+  const [ideExpanded, setIdeExpanded] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [dsaLabMeta, setDsaLabMeta] = useState<DsaDayLabMeta | null>(null);
+  const [domainLabMeta, setDomainLabMeta] = useState<DomainDayLabMeta | null>(null);
   const [syllabusOpen, setSyllabusOpen] = useState(false);
   const labRef = useRef<HTMLDivElement | null>(null);
   const practiceRef = useRef<HTMLDivElement | null>(null);
@@ -92,6 +121,7 @@ export default function Course() {
   const quizRef = useRef<HTMLDivElement | null>(null);
 
   const isDsaTrack = topic.slug === 'python-dsa-105';
+  const isStructuredDomain = STRUCTURED_DOMAIN_SLUGS.has(topic.slug);
 
   useEffect(() => {
     if (!isDsaTrack) {
@@ -112,6 +142,26 @@ export default function Course() {
       cancelled = true;
     };
   }, [isDsaTrack, lesson.number]);
+
+  useEffect(() => {
+    if (!isStructuredDomain) {
+      setDomainLabMeta(null);
+      return;
+    }
+    let cancelled = false;
+    import('../data/tracks/labs/domainLabData')
+      .then((mod) => {
+        if (!cancelled) {
+          setDomainLabMeta(mod.getDomainLabMeta(topic.slug, lesson.number) ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDomainLabMeta(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isStructuredDomain, topic.slug, lesson.number]);
 
   const completedDsaIds = useMemo(() => {
     const s = new Set<string>();
@@ -271,9 +321,9 @@ export default function Course() {
         <div className="flex items-center gap-2 text-sm font-semibold">
           <PlayCircle className="h-4 w-4 text-apple-blue" />
           <span>
-            {isDsaTrack
-              ? `Path Step 3 · Watch Walkthrough & Reference Blueprint`
-              : `Step 1 · Watch Lesson Video`}
+            {isDsaTrack || isStructuredDomain
+              ? 'Path Step 2 · Watch Walkthrough & Reference Blueprint'
+              : 'Step 1 · Watch Lesson Video'}
           </span>
         </div>
         <span className="text-xs font-medium text-apple-gray">
@@ -571,7 +621,7 @@ export default function Course() {
       </AnimatePresence>
 
       {/* Full-Width Distraction-Free Guided Learning Path Canvas */}
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-7xl">
         <AnimatePresence mode="wait">
           <motion.div
             key={lesson.id}
@@ -581,7 +631,7 @@ export default function Course() {
             transition={{ duration: 0.35, ease }}
             className="space-y-6"
           >
-            {/* Lesson Header & Path Rail */}
+            {/* Step 1 · Chapter & Problem / Topic Intro Card */}
             <div className="rounded-3xl border border-apple-line/80 bg-white p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -590,8 +640,13 @@ export default function Course() {
                     onClick={() => setSyllabusOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue/10 px-3.5 py-1 text-xs font-semibold text-apple-blue hover:bg-apple-blue/15"
                   >
-                    Day {lesson.number} of {topic.lessons.length}
+                    {isDsaTrack ? 'Day' : 'Lesson'} {lesson.number} of {topic.lessons.length}
                   </button>
+                  {lesson.stage && (
+                    <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-semibold text-apple-text">
+                      {lesson.stage}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
                     <Clock className="h-3.5 w-3.5" /> {lesson.duration}
                   </span>
@@ -621,16 +676,54 @@ export default function Course() {
               <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">
                 {isDsaTrack ? `Day ${lesson.number}` : `Lesson ${lesson.number}`}: {lesson.title}
               </h1>
-              <p className="mt-2 text-base leading-relaxed text-apple-gray">{lesson.summary}</p>
 
-              {/* Guided Interactive Path Strip for 105-Day DSA */}
-              {isDsaTrack && (
+              {/* Chapter Context + Problem / Topic Intro Box */}
+              {(isDsaTrack || isStructuredDomain) && (
+                <div className="mt-4 grid gap-3 rounded-2xl border border-apple-blue/20 bg-gradient-to-r from-[#f6f9ff] to-[#f8fafc] p-4 sm:p-5 lg:grid-cols-12">
+                  <div className="lg:col-span-6">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
+                      <Sparkles className="h-3.5 w-3.5" /> Path Step 1 · Chapter Focus
+                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-apple-text">
+                      {isDsaTrack
+                        ? getDsaChapterBrief(lesson.stage)
+                        : lesson.chapterIntro || domainLabMeta?.chapterIntro || topic.blurb}
+                    </p>
+                  </div>
+                  <div className="border-t border-apple-blue/15 pt-3 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">
+                      {isDsaTrack ? 'Today’s Problem Intro' : 'What You Will Master'}
+                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-apple-text">{lesson.summary}</p>
+                    {isDsaTrack && dsaLabMeta?.patternDetector?.invariant && (
+                      <p className="mt-1.5 text-xs font-medium text-apple-blue">
+                        Core invariant: {dsaLabMeta.patternDetector.invariant}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!isDsaTrack && !isStructuredDomain && (
+                <p className="mt-2 max-w-4xl text-base leading-relaxed text-apple-gray">{lesson.summary}</p>
+              )}
+
+              {/* Guided Learning Path Strip */}
+              {(isDsaTrack || isStructuredDomain) && (
                 <div className="mt-5 grid grid-cols-2 gap-2 border-t border-black/[0.05] pt-4 sm:grid-cols-4">
                   {[
-                    { num: '1', label: 'Visual & Debug Lab', ref: labRef },
-                    { num: '2', label: 'Code In Browser', ref: practiceRef },
-                    { num: '3', label: 'Video & Blueprint', ref: videoRef },
-                    { num: '4', label: 'Quiz & Homework', ref: quizRef },
+                    { num: '2', label: 'Video & Blueprint', ref: videoRef },
+                    {
+                      num: '3',
+                      label: isDsaTrack ? 'Visual & Debug Lab' : 'Architecture & Bug Lab',
+                      ref: labRef,
+                    },
+                    {
+                      num: '4',
+                      label: lesson.sqlPractice ? 'SQL Workbench' : 'Practice Workbench',
+                      ref: practiceRef,
+                    },
+                    { num: '5', label: isDsaTrack ? 'Quiz & Homework' : 'Concept Check', ref: quizRef },
                   ].map((stop) => (
                     <button
                       key={stop.num}
@@ -648,9 +741,10 @@ export default function Course() {
               )}
             </div>
 
-            {/* Non-DSA tracks lead with Video; 105-Day DSA leads with Visual & Interactive Labs */}
-            {!isDsaTrack && videoSection}
+            {/* Step 2 · Video Walkthrough & Blueprint (Always leads right after Chapter/Problem Intro) */}
+            {videoSection}
 
+            {/* Step 3 · Interactive Visual & Intuition Lab (DSA or Domain Architecture) */}
             {isDsaTrack && dsaLabMeta && (
               <div ref={labRef}>
                 <Suspense fallback={null}>
@@ -666,20 +760,54 @@ export default function Course() {
               </div>
             )}
 
+            {!isDsaTrack && isStructuredDomain && domainLabMeta && (
+              <div ref={labRef}>
+                <Suspense fallback={null}>
+                  <DomainCourseLab
+                    slug={topic.slug}
+                    meta={domainLabMeta}
+                    lesson={lesson}
+                    canParticipate={Boolean(user)}
+                    onRequireAuth={() => openAuthModal('signin')}
+                    onJumpToPractice={() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  />
+                </Suspense>
+              </div>
+            )}
+
             {/* Non-intrusive AdSense slot */}
             <AdSlot format="horizontal" />
 
-            {/* Hands-on Practice IDE right inside the lesson */}
-            <div ref={practiceRef} className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
+            {/* Step 4 · Expansive Practice Workbench (Pure DuckDB SQL OR Spacious Python/JS IDE) */}
+            <div ref={practiceRef}>
+              {lesson.sqlPractice ? (
+                <Suspense fallback={null}>
+                  <CourseSqlWorkbench
+                    lessonId={lesson.id}
+                    lessonNumber={lesson.number}
+                    sqlPractice={lesson.sqlPractice}
+                    stepLabel={isStructuredDomain || isDsaTrack ? 'Path Step 4' : 'Step 2'}
+                    canParticipate={Boolean(user)}
+                    onRequireAuth={() => openAuthModal('signin')}
+                    onAllPassed={() => progress.markLessonDone(currentKey)}
+                    nextLessonNumber={nextLesson?.number}
+                    onGoNext={
+                      nextLesson ? () => navigate(`/learn/${topic.slug}/${nextLesson.id}`) : undefined
+                    }
+                  />
+                </Suspense>
+              ) : (
+            <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-4">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <Code2 className="h-4 w-4 text-apple-blue" />
                   <span>
-                    {isDsaTrack ? 'Path Step 2' : 'Step 2'} · Hands-On Practice: {lesson.practice.title}
+                    {isDsaTrack || isStructuredDomain ? 'Path Step 4' : 'Step 2'} · Hands-On Practice:{' '}
+                    {lesson.practice.title}
                   </span>
                 </div>
                 <span className="text-xs text-apple-gray">
-                  Pass all test cases to automatically complete Lesson {lesson.number}
+                  Pass all test cases to complete Lesson {lesson.number} · Ctrl/Cmd+Enter runs tests
                 </span>
               </div>
 
@@ -715,7 +843,7 @@ export default function Course() {
               ) : (
               <div className="grid gap-6 p-6 sm:p-8 xl:grid-cols-12">
                 {/* Problem instructions */}
-                <div className="space-y-4 xl:col-span-5">
+                <div className="space-y-4 xl:col-span-4">
                   <h3 className="text-xl font-semibold">{lesson.practice.title}</h3>
                   <p className="text-sm leading-relaxed text-apple-text">
                     {lesson.practice.prompt.split('`').map((part, i) =>
@@ -759,9 +887,9 @@ export default function Course() {
                 </div>
 
                 {/* Embedded CodeMirror Editor + Test Runner */}
-                <div className="flex flex-col gap-4 xl:col-span-7">
-                  <div className="overflow-hidden rounded-2xl border border-apple-line">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-3.5 py-2">
+                <div className="flex flex-col gap-4 xl:col-span-8">
+                  <div className="overflow-hidden rounded-2xl border border-apple-line shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-4 py-2.5">
                       <div className="flex rounded-full bg-white p-0.5">
                         {(['py', 'js'] as Lang[]).map((l) => (
                           <button
@@ -777,6 +905,15 @@ export default function Course() {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIdeExpanded((e) => !e)}
+                          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-apple-gray hover:bg-white hover:text-apple-text"
+                          title={ideExpanded ? 'Standard editor height' : 'Expand editor height'}
+                        >
+                          {ideExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                          <span className="hidden sm:inline">{ideExpanded ? 'Compact' : 'Expand'}</span>
+                        </button>
                         <button
                           onClick={resetCode}
                           className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-apple-gray hover:bg-white hover:text-apple-text"
@@ -798,14 +935,23 @@ export default function Course() {
                       </div>
                     </div>
 
-                    <CodeMirror
-                      value={code}
-                      height="220px"
-                      theme="light"
-                      extensions={extensions}
-                      onChange={onChange}
-                      basicSetup={{ tabSize: 4 }}
-                    />
+                    <div
+                      onKeyDown={(e) => {
+                        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                          e.preventDefault();
+                          void runPractice();
+                        }
+                      }}
+                    >
+                      <CodeMirror
+                        value={code}
+                        height={ideExpanded ? '540px' : '400px'}
+                        theme="light"
+                        extensions={extensions}
+                        onChange={onChange}
+                        basicSetup={{ tabSize: 4 }}
+                      />
+                    </div>
                   </div>
 
                   {/* Test Output */}
@@ -894,18 +1040,19 @@ export default function Course() {
               </div>
               )}
             </div>
+              )}
+            </div>
 
-            {/* 105-Day DSA places Video & Code Blueprint cleanly AFTER Interactive Lab + Hands-on IDE */}
-            {isDsaTrack && videoSection}
-
-            {/* Inline Concept & Complexity Quick Check + Homework */}
+            {/* Step 5 · Inline Concept & Complexity Quick Check + Homework */}
             <div ref={quizRef} className="space-y-6">
               {lesson.miniQuiz && lesson.miniQuiz.length > 0 && (
               <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
                   <div className="flex items-center gap-2 text-sm font-semibold">
                     <HelpCircle className="h-4 w-4 text-apple-blue" />
-                    <span>{isDsaTrack ? 'Path Step 4' : 'Step 3'} · Quick Concept &amp; Complexity Quiz</span>
+                    <span>
+                      {isDsaTrack || isStructuredDomain ? 'Path Step 5' : 'Step 3'} · Quick Concept &amp; Complexity Quiz
+                    </span>
                   </div>
                   <span className="text-xs font-semibold text-apple-gray">
                     {!user

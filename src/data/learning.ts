@@ -24,6 +24,7 @@ import { aiTracks } from './tracks/aiTracks';
 import { cloudDevopsTracks } from './tracks/cloudDevopsTracks';
 import { backendCareerTracks } from './tracks/backendCareerTracks';
 import { dsa105Track } from './tracks/dsa105';
+import { COURSE_CONTENT_BY_SLUG } from './tracks/labs/domainLabData';
 
 export type {
   LearnTopic,
@@ -31,9 +32,10 @@ export type {
   LessonHomework,
   LessonMiniQuizQuestion,
   LessonPractice,
+  LessonSqlPractice,
   Level,
   TrackDomain,
-};
+} from './sharedPractices';
 export { sharedPractices };
 
 export const TRACK_DOMAINS: TrackDomain[] = [
@@ -63,7 +65,28 @@ const pythonTopic: LearnTopic = {
   lessons: pythonLessons,
 };
 
-export const learnTopics: LearnTopic[] = [
+function enrichStructuredTopics(topics: LearnTopic[]): LearnTopic[] {
+  return topics.map((topic) => {
+    const overrides = COURSE_CONTENT_BY_SLUG[topic.slug];
+    if (!overrides) return topic;
+    return {
+      ...topic,
+      lessons: topic.lessons.map((lesson) => {
+        const ov = overrides[lesson.number];
+        if (!ov) return lesson;
+        return {
+          ...lesson,
+          chapterIntro: ov.chapterIntro,
+          sqlPractice: ov.sqlPractice ?? lesson.sqlPractice,
+          practice: ov.practice ?? lesson.practice,
+          miniQuiz: ov.miniQuiz ?? lesson.miniQuiz,
+        };
+      }),
+    };
+  });
+}
+
+export const learnTopics: LearnTopic[] = enrichStructuredTopics([
   dsa105Track,
   pythonTopic,
   ...dataEngTracks,
@@ -71,4 +94,4 @@ export const learnTopics: LearnTopic[] = [
   ...aiTracks,
   ...cloudDevopsTracks,
   ...backendCareerTracks,
-];
+]);

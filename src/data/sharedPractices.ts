@@ -1,3 +1,5 @@
+import type { SqlTestCase } from '../lib/sqlRunner';
+
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export type TrackDomain =
@@ -32,6 +34,17 @@ export interface LessonPractice {
   tests: { input: unknown[]; expected: unknown }[];
 }
 
+export interface LessonSqlPractice {
+  title: string;
+  prompt: string;
+  hint?: string;
+  dialectLabel?: string;
+  orderMatters?: boolean;
+  starterSql: string;
+  solutionSql: string;
+  tests: SqlTestCase[];
+}
+
 export interface Lesson {
   id: string;
   number: number;
@@ -40,6 +53,7 @@ export interface Lesson {
   duration: string;
   videoId?: string;
   videoUrl?: string;
+  chapterIntro?: string;
   summary: string;
   keyPoints: string[];
   codeSnippet: {
@@ -47,6 +61,7 @@ export interface Lesson {
     code: string;
   };
   practice: LessonPractice;
+  sqlPractice?: LessonSqlPractice;
   homework?: LessonHomework;
   miniQuiz?: LessonMiniQuizQuestion[];
   phaseQuiz?: {
