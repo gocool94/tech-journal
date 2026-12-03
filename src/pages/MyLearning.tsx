@@ -105,7 +105,7 @@ export default function MyLearning() {
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-apple-gray">
             Create a free Tech Journal account or sign in to unlock your personal watch history, course completion
-            tracking, solved Python &amp; DuckDB SQL challenges, and daily study streak across devices.
+            tracking, solved coding &amp; SQL challenges, and daily study streak across devices.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button

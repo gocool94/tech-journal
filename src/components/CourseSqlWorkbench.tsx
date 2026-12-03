@@ -153,7 +153,7 @@ export default function CourseSqlWorkbench({
             {stepLabel} · {sqlPractice.title}
           </span>
           <span className="rounded-full bg-[#e6f7f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#007364]">
-            {sqlPractice.dialectLabel ?? 'SQL (DuckDB Engine)'}
+            Interactive SQL
           </span>
         </div>
         <span className="text-xs text-apple-gray">
@@ -170,8 +170,8 @@ export default function CourseSqlWorkbench({
             Sign in to run live SQL Lab: {sqlPractice.title}
           </h3>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-apple-gray">
-            Preview the lesson video and flow explorer freely. Sign in for free to write real SQL against in-browser
-            DuckDB tables, inspect query output rows, and track completion.
+            Preview the lesson video and flow explorer freely. Sign in for free to write real SQL against live sample
+            tables, inspect query output rows, and track completion.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -308,7 +308,7 @@ export default function CourseSqlWorkbench({
             <div className="rounded-2xl bg-apple-bg p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                  DuckDB Verification Results
+                  SQL Verification Results
                 </span>
                 {output && !output.fatal && (
                   <span className={`text-xs font-semibold ${allPassed ? 'text-[#248a3d]' : 'text-[#c93400]'}`}>
@@ -319,7 +319,7 @@ export default function CourseSqlWorkbench({
 
               {running && (
                 <p className="mt-2 text-xs text-apple-gray">
-                  Running SQL inside in-browser DuckDB WASM engine...
+                  Executing SQL query in your browser...
                 </p>
               )}
 

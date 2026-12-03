@@ -46,9 +46,9 @@ const codeLines = [
 
 export default function Home() {
   useSeo({
-    title: 'Tech Journal — Data Engineering, AI, Rust, Coding IDE & Proctored Exams',
+    title: 'Tech Journal — Courses, Roadmaps, Hands-On Practice & Exam Prep',
     description:
-      '33 guided technology courses, 40 interactive IT roadmaps, a 606-problem Python & DuckDB SQL coding arena, proctored SnowPro COF-C03 & topic exams, and engineering blogs.',
+      'Guided technology courses, clear career roadmaps, interactive in-browser coding and SQL practice, certification prep, and engineering guides.',
     path: '/',
     jsonLd: {
       '@type': 'WebSite',
@@ -91,13 +91,13 @@ export default function Home() {
             className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-4 py-1.5 text-xs font-semibold text-apple-text shadow-sm backdrop-blur"
           >
             <span className="flex h-2 w-2 rounded-full bg-apple-blue" />
-            <span>33 Course Tracks · 40 Roadmaps · Coding IDE · Proctored Exams</span>
+            <span>Guided Courses · Career Roadmaps · Live Practice · Certification Prep</span>
           </motion.div>
 
           <h1 className="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl lg:text-[4.85rem]">
-            <Words text="Master Data, AI & Cloud." delay={0.05} />
+            <Words text="Learn Modern Tech." delay={0.05} />
             <br />
-            <Words text="Code, test & certify in one place." wordClassName="gradient-text" delay={0.35} />
+            <Words text="Build & practice in one place." wordClassName="gradient-text" delay={0.35} />
           </h1>
 
           <motion.p
@@ -106,9 +106,8 @@ export default function Home() {
             transition={{ duration: 0.8, delay: 0.65, ease }}
             className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-apple-gray sm:text-xl"
           >
-            {site.subTagline} Follow structured courses from basics to production, solve real Python &amp; DuckDB SQL
-            problems in your browser, and validate your skills with{' '}
-            <strong className="font-semibold text-apple-text">SnowPro COF-C03 &amp; Proctored Exams</strong>.
+            {site.subTagline} Follow structured paths from basics to production, solve coding and SQL problems right in
+            your browser, and test your readiness with realistic mock exams.
           </motion.p>
 
           <motion.div
@@ -129,11 +128,11 @@ export default function Home() {
               Open Coding IDE
             </Link>
             <Link
-              to="/quiz"
+              to="/certifications"
               className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
             >
               <GraduationCap className="h-4 w-4 text-[#248a3d]" />
-              Proctored Exams &amp; COF-C03
+              Certification Prep
             </Link>
             <a
               href={site.youtubeChannel}
@@ -217,21 +216,21 @@ export default function Home() {
                   {[
                     {
                       step: 'COURSES & ROADMAPS',
-                      title: '33 Structured Tracks & 40 Roadmaps',
-                      desc: 'Follow Python, SQL, Rust, PySpark, Snowflake, AI & Cloud from basics to production.',
+                      title: 'Guided Paths & Career Roadmaps',
+                      desc: 'Follow structured engineering paths across programming, data, AI, and cloud.',
                       to: '/roadmap',
                     },
                     {
                       step: 'PRACTICE ARENA',
-                      title: 'In-Browser Python & DuckDB SQL IDE',
-                      desc: 'Run real SQL analytics and Python code against automated test suites with zero setup.',
+                      title: 'Interactive Coding & SQL IDE',
+                      desc: 'Write code and SQL queries right in your browser against automated test suites.',
                       to: '/practice',
                     },
                     {
                       step: 'CERTIFICATION PREP',
-                      title: 'SnowPro COF-C03 & Proctored Exams',
-                      desc: 'Train on enterprise scenarios and launch lockdown proctored mock certifications.',
-                      to: '/quiz',
+                      title: 'Certifications & Practice Exams',
+                      desc: 'Train on real-world scenarios and test readiness with timed mock exams.',
+                      to: '/certifications',
                     },
                   ].map((item) => (
                     <Link
@@ -260,7 +259,7 @@ export default function Home() {
       <section className="w-full py-6">
         <ScrollWords
           className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
-          text="Roadmaps, guided engineering courses, live browser Python & DuckDB SQL execution, technical field blogs, and proctored COF-C03 certification exams—built together in one career platform."
+          text="Guided courses, clear career roadmaps, live coding and SQL practice, practical engineering guides, and certification mock exams—thoughtfully unified in one learning platform."
         />
       </section>
 
@@ -441,7 +440,7 @@ export default function Home() {
                 to="/practice?track=sql"
                 className="rounded-full bg-[#e6f7f5] px-3 py-1 text-xs font-bold text-[#008c7a] shadow-sm transition hover:bg-[#008c7a] hover:text-white"
               >
-                SQL Arena · DuckDB ({sqlProblems.length})
+                SQL Practice Arena ({sqlProblems.length})
               </Link>
               {CATEGORIES.slice(0, 5).map((cat) => (
                 <Link

@@ -340,13 +340,13 @@ function ProblemCatalog() {
             }`}
           >
             <Database className="h-3.5 w-3.5" />
-            SQL · DuckDB-Wasm ({sqlProblems.length})
+            SQL Practice ({sqlProblems.length})
           </button>
         </div>
 
         <p className="text-xs text-apple-gray">
-          Zero-setup browser engines: <strong className="text-apple-text">Pyodide Python 3</strong> &amp;{' '}
-          <strong className="text-[#008c7a]">DuckDB-Wasm Analytical SQL</strong>
+          Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript</strong> &amp;{' '}
+          <strong className="text-[#008c7a]">Interactive SQL</strong>
         </p>
       </section>
 
@@ -359,13 +359,13 @@ function ProblemCatalog() {
         >
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
-              <Database className="h-3.5 w-3.5" /> DuckDB-Wasm Arena
+              <Database className="h-3.5 w-3.5" /> SQL Arena
             </span>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
           <h2 className="mt-4 text-xl font-semibold">Analytical SQL ({sqlProblems.length} Problems)</h2>
           <p className="mt-1 text-xs text-white/85">
-            Basic SELECT to Window Functions, CTEs, ETL Cleaning, Sessionization &amp; Analytics in DuckDB.
+            Basic SELECT to Window Functions, CTEs, ETL Cleaning, Sessionization &amp; Analytics queries.
           </p>
         </button>
 
@@ -1728,11 +1728,11 @@ export default function Practice() {
   const activeProblem = id ? problems.find((p) => p.id === id) : undefined;
   useSeo({
     title: activeProblem
-      ? `#${activeProblem.number} ${activeProblem.title} (${activeProblem.kind === 'sql' ? 'DuckDB SQL' : activeProblem.difficulty})`
-      : `Practice Arena — ${pythonProblems.length} Python & ${sqlProblems.length} DuckDB SQL Problems`,
+      ? `#${activeProblem.number} ${activeProblem.title} (${activeProblem.kind === 'sql' ? 'SQL' : activeProblem.difficulty})`
+      : `Practice Arena — Coding & SQL Challenges`,
     description: activeProblem
       ? activeProblem.description.slice(0, 155)
-      : `Solve ${pythonProblems.length} Python challenges and ${sqlProblems.length} basic-to-advanced analytical DuckDB-Wasm SQL queries directly in your browser.`,
+      : `Solve coding and analytical SQL challenges directly in your browser with instant automated verification.`,
     path: activeProblem ? `/practice/${activeProblem.id}` : '/practice',
   });
 
@@ -1744,13 +1744,13 @@ export default function Practice() {
             <Lock className="h-7 w-7" />
           </div>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-semibold text-apple-blue">
-            {pythonProblems.length} Python + {sqlProblems.length} DuckDB SQL Challenges
+            Coding &amp; SQL Challenges
           </span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-apple-text">
             Sign in to access Practice Arena
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-apple-gray">
-            Create a free Tech Journal account or sign in to run Python &amp; analytical DuckDB SQL code right in your
+            Create a free Tech Journal account or sign in to run code and SQL queries right in your
             browser, pass automated test cases, and track your solved problem streak.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">

@@ -166,7 +166,7 @@ export default function CommandPalette() {
                     go(results[idx]);
                   }
                 }}
-                placeholder="Search 105-Day DSA, Snowflake COF-C03, problems, roadmaps..."
+                placeholder="Search courses, coding challenges, roadmaps, certifications..."
                 className="flex-1 bg-transparent text-base font-medium text-apple-text outline-none placeholder:text-apple-gray"
               />
               {q.length > 0 && (
