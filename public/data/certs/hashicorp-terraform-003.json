@@ -1,0 +1,1655 @@
+[
+  {
+    "id": "cert-tf-1",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A platform team is migrating from shell-scripted AWS CLI provisioning scripts to Terraform. Which two core properties explain why declarative Infrastructure as Code (IaC) in Terraform behaves more predictably than imperative scripts? (Choose two.)",
+    "options": [
+      "Repeatedly running `terraform apply` on an unchanged configuration against unchanged infrastructure is idempotent and makes zero changes.",
+      "Declarative HCL eliminates the need for any state tracking file.",
+      "Terraform executes every resource block strictly in top-to-bottom file order regardless of references.",
+      "Terraform automatically detects and reverts out-of-band console changes even when no one runs `terraform plan` or `apply`.",
+      "Terraform configurations declare the desired end state rather than step-by-step creation commands, allowing Terraform to compute the required diff against current state."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Declarative IaC specifies the desired target state (not procedural steps) and is idempotent when re-applied. Terraform builds a dependency graph (not file order) and relies on state during plan/apply runs."
+  },
+  {
+    "id": "cert-tf-2",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer adds `required_providers { aws = { source = \"hashicorp/aws\", version = \"~> 5.30.0\" } }` to `versions.tf` and runs `terraform init`. Which provider version will Terraform refuse to install?",
+    "options": [
+      "`5.30.12`",
+      "`5.30.4`",
+      "`5.31.0`",
+      "`5.30.0`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The pessimistic constraint operator `~> 5.30.0` allows incrementing only the rightmost specified version component (patch releases `>= 5.30.0` and `< 5.31.0`). Thus `5.31.0` is disallowed (whereas `~> 5.30` would allow `5.31.x`)."
+  },
+  {
+    "id": "cert-tf-3",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A developer clones a Terraform repository containing `.terraform.lock.hcl` and runs `terraform init` on a Linux CI runner after the lock file was generated on an Apple Silicon macOS laptop. `terraform init` fails with a checksum/platform error for the AWS provider. Why, and how should the team prevent this?",
+    "options": [
+      "Run `terraform fmt -recursive` before committing on macOS.",
+      "Delete `.terraform.lock.hcl` permanently because HashiCorp recommends never versioning lock files.",
+      "`.terraform.lock.hcl` only cached `darwin_arm64` hashes; run `terraform providers lock -platform=linux_amd64 -platform=darwin_arm64` and commit the updated lock file.",
+      "Commit the entire `.terraform/` binary directory to Git instead of `.terraform.lock.hcl`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`.terraform.lock.hcl` records provider package checksums for platforms seen during `init`. Using `terraform providers lock -platform=...` pre-populates hashes for all CI/developer architectures."
+  },
+  {
+    "id": "cert-tf-4",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer updates `version = \"~> 5.0\"` in `required_providers`, but `terraform init` keeps selecting version `5.20.0` instead of the newly released `5.45.0`. Which two facts explain this behavior and how to upgrade safely? (Choose two.)",
+    "options": [
+      "Running `terraform apply -refresh-only` upgrades provider binaries automatically.",
+      "Running `terraform validate -upgrade` updates `.terraform.lock.hcl`.",
+      "Terraform always ignores `required_providers` constraints after the first apply.",
+      "Running `terraform init -upgrade` fetches the newest provider version satisfying `~> 5.0` and updates `.terraform.lock.hcl`.",
+      "`.terraform.lock.hcl` pins the previously recorded `5.20.0` version, so standard `terraform init` honors the lock file."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`terraform init` strictly honors `.terraform.lock.hcl` by default; passing `-upgrade` instructs Terraform to resolve the latest provider matching `required_providers` and record its new hashes in `.terraform.lock.hcl`."
+  },
+  {
+    "id": "cert-tf-5",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "In a CI pipeline, a team wants `terraform init` to fail immediately if `.terraform.lock.hcl` is missing hashes or out of sync with `required_providers`, rather than silently modifying the lock file during CI. Which flag enforces this?",
+    "options": [
+      "`terraform init -lockfile=readonly`",
+      "`terraform init -backend=false`",
+      "`terraform init -reconfigure`",
+      "`terraform init -get=false`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform init -lockfile=readonly` forbids modifying `.terraform.lock.hcl`, causing CI to fail if a developer forgot to update and commit the lock file."
+  },
+  {
+    "id": "cert-tf-6",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Which two statements accurately compare `terraform fmt` and `terraform validate`? (Choose two.)",
+    "options": [
+      "`terraform validate` checks syntax, attribute types, and internal variable/resource references without accessing remote APIs or state.",
+      "`terraform validate` connects to the cloud provider API to confirm IAM permissions.",
+      "`terraform fmt` rewrites `.tf` files to canonical HCL formatting/indentation and does not require `terraform init`.",
+      "`terraform validate` works without running `terraform init` first even when modules or external providers are used.",
+      "`terraform fmt` automatically fixes invalid resource attribute names."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`terraform fmt` formats HCL files offline, while `terraform validate` performs static config/type validation using installed provider schemas (requiring `terraform init` first) without contacting remote cloud APIs."
+  },
+  {
+    "id": "cert-tf-7",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer generates an execution plan using `terraform plan -out=tfplan.binary` and later runs `terraform apply tfplan.binary`. What happens during `terraform apply tfplan.binary`?",
+    "options": [
+      "Terraform re-runs `terraform init` and ignores the saved plan if any state changed.",
+      "Terraform prompts for interactive `yes` confirmation before applying.",
+      "Terraform converts `tfplan.binary` into HCL and commits it to Git.",
+      "Terraform executes the exact planned actions recorded in `tfplan.binary` without prompting for confirmation and without re-evaluating changes made after the plan."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Passing a saved plan file to `terraform apply` skips the interactive approval prompt and guarantees Terraform executes only the exact diff captured in that plan (failing if state drifted since the plan was created)."
+  },
+  {
+    "id": "cert-tf-8",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A compute instance `aws_instance.app_server` became corrupted at the OS level, so the engineer wants Terraform to destroy and recreate that specific instance on the next apply without editing `.tf` files. Which modern command replaces the deprecated `terraform taint` workflow?",
+    "options": [
+      "`terraform state rm aws_instance.app_server`",
+      "`terraform apply -replace=\"aws_instance.app_server\"`",
+      "`terraform destroy -target=aws_instance.app_server`",
+      "`terraform refresh -replace=\"aws_instance.app_server\"`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform apply -replace=\"<address>\"` (or `terraform plan -replace=...`) safely plans and executes the destruction and recreation of a single resource in one operation without mutating state ahead of time like legacy `taint`."
+  },
+  {
+    "id": "cert-tf-9",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A Terraform configuration needs to deploy an S3 bucket in `us-east-1` and replicate it to a disaster-recovery bucket in `us-west-2` within the same root module. How should the engineer configure the AWS providers?",
+    "options": [
+      "Set `region = \"global\"` on the AWS provider block.",
+      "Define a default `provider \"aws\"` for `us-east-1`, define a second `provider \"aws\"` with `alias = \"west\"` for `us-west-2`, and pass `provider = aws.west` on the DR bucket resource.",
+      "List two regions as an array inside a single `provider \"aws\" { region = [\"us-east-1\", \"us-west-2\"] }` block.",
+      "Create two separate `.terraform.lock.hcl` files in the same directory."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Multiple configurations of the same provider use `alias = \"<name>\"`, and resources or child modules select the non-default provider via `provider = <provider>.<alias>`."
+  },
+  {
+    "id": "cert-tf-10",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A team runs `terraform init` in a freshly cloned repo that defines a child module `./modules/vpc` and the `hashicorp/random` provider. Which artifacts does `terraform init` download or initialize? (Choose two.)",
+    "options": [
+      "Cloud resource passwords into `terraform.tfvars`.",
+      "Compiled Kubernetes YAML manifests into `.terraform/charts/`.",
+      "All existing cloud infrastructure into `terraform.tfstate` automatically.",
+      "Remote/registry child modules into `.terraform/modules/`.",
+      "Required provider plugin binaries into `.terraform/providers/` (and backend configuration)."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`terraform init` initializes the backend, downloads referenced modules, and installs provider plugins into `.terraform/` (creating/updating `.terraform.lock.hcl`). It does not import existing cloud resources or generate `.tfvars`."
+  },
+  {
+    "id": "cert-tf-11",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Why should the `.terraform/` directory be listed in `.gitignore`, while `.terraform.lock.hcl` SHOULD be committed to Git?",
+    "options": [
+      "`.terraform.lock.hcl` contains the entire infrastructure state snapshot.",
+      "Git refuses to track hidden folders starting with a dot.",
+      "`.terraform/` contains large OS-specific provider binaries and downloaded module copies, whereas `.terraform.lock.hcl` is a small text lockfile pinning exact provider versions and checksums.",
+      "`.terraform/` contains plaintext cloud credentials, whereas `.terraform.lock.hcl` is encrypted."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`.terraform/` holds cached binaries/plugins specific to the local OS/arch and can be hundreds of megabytes; `.terraform.lock.hcl` ensures every engineer and CI job installs identical verified provider versions."
+  },
+  {
+    "id": "cert-tf-12",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "In a `terraform plan` output, what does the `-/+` (`must be replaced`) symbol next to a resource indicate?",
+    "options": [
+      "The resource exists in state only and will be removed from state without touching cloud APIs.",
+      "The resource will be modified in place without downtime.",
+      "The resource will be imported from the cloud provider.",
+      "An immutable attribute changed, so Terraform will destroy the existing resource and create a new replacement (or create-then-destroy if configured)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`-/+` indicates resource replacement (destroy then create, or `+/-` when `create_before_destroy` is set) because the modified argument cannot be updated in place by the cloud provider."
+  },
+  {
+    "id": "cert-tf-13",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Which command tears down all infrastructure managed by the current workspace without first prompting for interactive confirmation, typically used in ephemeral CI cleanup jobs?",
+    "options": [
+      "`terraform destroy -auto-approve`",
+      "`terraform plan -destroy`",
+      "`terraform apply -refresh-only -auto-approve`",
+      "`terraform state rm *`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform destroy -auto-approve` (equivalent to `terraform apply -destroy -auto-approve`) destroys all resources tracked in the active state without waiting for interactive `yes` input."
+  },
+  {
+    "id": "cert-tf-14",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer changes the `backend \"s3\"` bucket name inside `backend.tf` and runs `terraform init`. Terraform exits with an error stating the backend configuration changed. Which two flags resolve this depending on whether the engineer wants to copy existing state or start fresh? (Choose two.)",
+    "options": [
+      "`-upgrade` to automatically migrate state across S3 buckets.",
+      "`-migrate-state` to copy existing state from the old backend to the new S3 bucket.",
+      "`-reconfigure` to disregard any existing state migration and initialize the new backend cleanly.",
+      "`-force-copy-all` to merge two unrelated state files together.",
+      "`-lock=false` to bypass backend validation."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "When backend settings change, `terraform init -migrate-state` transfers existing state to the new backend, while `-reconfigure` switches to the new backend configuration without migrating previous state."
+  },
+  {
+    "id": "cert-tf-15",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Which two supported mechanisms allow `terraform init` to install provider plugins in an air-gapped environment with no public internet access? (Choose two.)",
+    "options": [
+      "`terraform init` cannot run without internet access under any circumstances.",
+      "Terraform compiles Go source code from `.terraform.lock.hcl`.",
+      "Configure a `filesystem_mirror` or `network_mirror` inside the CLI configuration (`~/.terraformrc` / `terraform.rc` `provider_installation` block).",
+      "Pass `terraform init -plugin-dir=/path/to/local/plugins` pointing to a pre-populated local plugin directory.",
+      "Terraform automatically falls back to Docker Hub."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Air-gapped environments use `filesystem_mirror` or `network_mirror` rules in `.terraformrc` / `terraform.rc`, or the `-plugin-dir` CLI flag pointing to cached provider binaries."
+  },
+  {
+    "id": "cert-tf-16",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "What does `terraform plan -detailed-exitcode` return when a configuration has pending infrastructure changes (non-empty diff) and succeeds without errors?",
+    "options": [
+      "Exit code `1`",
+      "Exit code `3`",
+      "Exit code `2`",
+      "Exit code `0`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "With `-detailed-exitcode`, `terraform plan` returns `0` for succeeded with empty diff (no changes), `1` for error, and `2` for succeeded with non-empty diff (changes present)—widely used in drift-detection CI jobs."
+  },
+  {
+    "id": "cert-tf-17",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer puts `provider \"aws\"` configuration inside a reusable child module `modules/network/main.tf` and publishes it to the team. Why is this considered an anti-pattern in Terraform?",
+    "options": [
+      "Provider blocks in child modules automatically destroy resources in the root module.",
+      "Child modules are prohibited from referencing any AWS resources.",
+      "Terraform refuses to download modules that mention a provider name.",
+      "Modules with embedded `provider` blocks cannot use `for_each`, `count`, or `depends_on` on the `module` call, and prevent callers from passing custom/aliased providers cleanly."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "HashiCorp recommends declaring `required_providers` (and optional `configuration_aliases`) in child modules while configuring actual `provider` blocks only in the root module—otherwise `count`, `for_each`, and `depends_on` on the module fail."
+  },
+  {
+    "id": "cert-tf-18",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A configuration defines a `data \"aws_ami\" \"ubuntu\"` block alongside `resource \"aws_instance\" \"web\"`. When does Terraform read the `data` source during a normal `plan`/`apply` workflow?",
+    "options": [
+      "Data sources are cached forever inside `.terraform.lock.hcl`.",
+      "During the `plan` phase (unless its inputs depend on unknown values from resources not yet created, in which case reading is deferred to `apply`).",
+      "Only after `terraform apply` finishes creating all resources.",
+      "Only when `terraform init` runs."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Terraform evaluates `data` sources during `plan` whenever all arguments are known; if an argument references an attribute known only after apply (e.g., a newly created VPC ID), Terraform defers reading the data source until `apply`."
+  },
+  {
+    "id": "cert-tf-19",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Which command runs only in-memory formatting checks in CI and exits with a non-zero status code if any `.tf` file needs formatting, WITHOUT modifying the files on disk?",
+    "options": [
+      "`terraform validate -check`",
+      "`terraform fmt -check -diff`",
+      "`terraform plan -fmt`",
+      "`terraform fmt -write=true`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform fmt -check` (often paired with `-recursive` and `-diff`) checks formatting without overwriting files and returns exit code 3 if any file is unformatted."
+  },
+  {
+    "id": "cert-tf-20",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer wants to test a single configuration change on `aws_security_group.api` quickly during an emergency incident, temporarily skipping refresh of 400 unrelated resources in state. Which flag speeds up the plan (at the risk of missing external drift)?",
+    "options": [
+      "`-parallelism=0`",
+      "`-compact-warnings`",
+      "`-refresh=false`",
+      "`-lock=false`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform plan -refresh=false` (or `apply -refresh=false`) trusts the existing state file without calling cloud APIs to refresh current resource attributes, accelerating large plans while risking stale drift detection."
+  },
+  {
+    "id": "cert-tf-21",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Which two statements describe the `terraform` configuration block (`terraform { ... }`)? (Choose two.)",
+    "options": [
+      "It supports dynamic `for_each` loops inside `backend \"s3\"`.",
+      "It may only contain constant values (no variables, locals, or function interpolations) for settings like `required_version`, `required_providers`, and `backend`.",
+      "It is executed after all `resource` blocks finish creating.",
+      "It specifies `required_version` to constrain which Terraform CLI binary versions can run the configuration.",
+      "It stores actual resource IDs created during `terraform apply`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "The `terraform {}` block configures Terraform itself (`required_version`, `required_providers`, `backend`/`cloud`) and is evaluated before variables/expressions are available, so it only accepts literal static values."
+  },
+  {
+    "id": "cert-tf-22",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "A user runs `terraform graph | dot -Tsvg > graph.svg`. What does `terraform graph` produce?",
+    "options": [
+      "An execution log of the last `terraform apply`.",
+      "A JSON schema of all provider plugins.",
+      "A visual representation (in DOT language) of the resource and module dependency graph computed from references and `depends_on`.",
+      "A billing cost breakdown chart from the AWS Pricing API."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform graph` outputs the dependency DAG in Graphviz DOT format so engineers can inspect implicit and explicit resource ordering."
+  },
+  {
+    "id": "cert-tf-23",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "During `terraform apply`, Terraform hits cloud provider API rate-limiting (`ThrottlingException`) because it sends too many concurrent requests across 200 resources. Which CLI flag reduces concurrency from the default of 10?",
+    "options": [
+      "`-threads=3`",
+      "`-parallelism=3`",
+      "`-batch-size=3`",
+      "`-rate-limit=3`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Terraform defaults to `-parallelism=10` concurrent graph walks/API operations; lowering `-parallelism=3` throttles concurrent provider calls."
+  },
+  {
+    "id": "cert-tf-24",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "What is the effect of running `terraform apply -target=module.vpc` during normal day-to-day operations?",
+    "options": [
+      "`-target` bypasses dependency ordering and destroys `module.vpc` before its dependents.",
+      "Terraform permanently locks all non-targeted resources in state.",
+      "Terraform restricts operations to `module.vpc` and its direct dependencies, leaving other modified resources unapplied; HashiCorp recommends using `-target` only for exceptional recovery scenarios.",
+      "Terraform deletes every resource outside `module.vpc`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`-target` narrows Terraform's plan/apply to the specified address(es) and their dependencies. Routine use can leave configuration and state diverged, so it is intended for exceptional troubleshooting/recovery."
+  },
+  {
+    "id": "cert-tf-25",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer removes a `resource \"aws_s3_bucket\" \"logs\"` block from `.tf` files and runs `terraform plan`. What action does Terraform plan for that bucket?",
+    "options": [
+      "Terraform automatically converts the deleted resource into a `data` source.",
+      "Terraform fails validation because a resource in state has no matching HCL block.",
+      "`# aws_s3_bucket.logs will be destroyed` (unless prevented by `prevent_destroy` or removed from state first).",
+      "Terraform ignores deleted `.tf` blocks and leaves the bucket untouched in state and AWS."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because Terraform is declarative, removing a resource block from HCL tells Terraform the desired state no longer includes that resource, so `plan` schedules its destruction."
+  },
+  {
+    "id": "cert-tf-26",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "Which two statements accurately describe Terraform `provisioner` blocks (`local-exec`, `remote-exec`)? (Choose two.)",
+    "options": [
+      "Provisioners run only at resource creation time (or destruction time with `when = destroy`) and are NOT tracked in state for drift or idempotency.",
+      "If a creation-time provisioner fails, Terraform leaves the resource fully healthy in state without tainting it.",
+      "`remote-exec` executes on the engineer's local workstation rather than the target VM.",
+      "HashiCorp classifies provisioners as a last resort when native provider resources or cloud-init/user_data cannot achieve the goal.",
+      "Provisioners automatically re-run on every `terraform plan` to verify server configuration."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Provisioners are a last-resort imperative escape hatch; they run once at creation (or `when = destroy`), are not modeled in declarative state, and failure marks the resource tainted unless `on_failure = continue` is set."
+  },
+  {
+    "id": "cert-tf-27",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "An engineer adds `required_version = \">= 1.6.0, < 1.10.0\"` to `versions.tf` and tries running `terraform plan` with Terraform v1.5.7. What happens?",
+    "options": [
+      "Terraform automatically downloads v1.9.0 in the background and continues.",
+      "Terraform only checks `required_version` during `terraform destroy`.",
+      "Terraform immediately exits with an unsupported Terraform Core version error before refreshing state or planning.",
+      "Terraform emits a warning and proceeds anyway."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Terraform enforces `required_version` at command startup and immediately errors out if the CLI version falls outside the allowed constraint."
+  },
+  {
+    "id": "cert-tf-28",
+    "domain": "IaC Concepts & Core Terraform Workflow",
+    "question": "What is the function of `terraform console`?",
+    "options": [
+      "It opens an interactive REPL shell to evaluate HCL expressions, functions, and references against the current configuration and state without modifying infrastructure.",
+      "It opens an SSH session to provisioned EC2 instances.",
+      "It launches the HCP Terraform web UI locally on port 8080.",
+      "It executes `terraform apply` interactively resource-by-resource."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform console` starts an interactive evaluator bound to the current configuration and state, ideal for testing `cidrsubnet()`, `for` expressions, and `lookup()` logic."
+  },
+  {
+    "id": "cert-tf-29",
+    "domain": "Terraform State & Remote Backends",
+    "question": "A teammate runs `terraform apply` which creates an `aws_db_instance` using `random_password.db_pass.result`. The engineer marks both the variable and output as `sensitive = true`. Where does the plaintext database password STILL exist?",
+    "options": [
+      "Inside `main.tf` as a generated comment.",
+      "Only in `.terraform.lock.hcl`.",
+      "Nowhere—marking `sensitive = true` automatically encrypts the value inside `terraform.tfstate`.",
+      "Inside the `terraform.tfstate` JSON file in plaintext, which is why state backends must use encryption at rest and strict access controls."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`sensitive = true` only redacts values from CLI stdout/stderr logs; Terraform state still stores resource attributes and outputs in plaintext JSON, requiring encrypted remote backends (S3 KMS, HCP Terraform) and least-privilege IAM."
+  },
+  {
+    "id": "cert-tf-30",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Why does Terraform require a state file (`terraform.tfstate`) even though cloud providers already have APIs to list existing resources?",
+    "options": [
+      "Terraform cannot authenticate to AWS or Azure without reading credentials from `terraform.tfstate`.",
+      "State compiles HCL into binary machine code.",
+      "Provider APIs do not support querying existing resources at all.",
+      "State maps HCL resource addresses to real-world cloud IDs, caches attributes for performance, and tracks metadata/dependencies for resources removed from `.tf` files."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "State binds logical Terraform resource addresses to cloud object IDs, tracks dependencies of deleted resources (no longer in HCL), and caches attributes for fast diffs."
+  },
+  {
+    "id": "cert-tf-31",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Two engineers run `terraform apply` simultaneously against the same production configuration stored in a shared remote backend with state locking enabled. Which two statements describe what happens? (Choose two.)",
+    "options": [
+      "The first engineer's apply is cancelled and rolled back.",
+      "The first engineer's run acquires the remote state lock for the duration of the apply.",
+      "The second command automatically switches to a new workspace.",
+      "Both applies run concurrently and merge their JSON state files afterward.",
+      "The second engineer's run fails with `Error acquiring the state lock` (or waits up to `-lock-timeout` if configured) rather than corrupting state."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "State locking serializes state-mutating operations: the first run holds the lock while subsequent runs fail immediately (or wait if `-lock-timeout` is specified) until the lock is released."
+  },
+  {
+    "id": "cert-tf-32",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer's laptop crashed mid-`apply`, leaving a stale lock in the remote backend even though no Terraform process is running anywhere. After verifying no CI job or teammate is running Terraform, which command safely clears the orphaned lock?",
+    "options": [
+      "`terraform force-unlock <LOCK_ID>`",
+      "`terraform state rm --lock`",
+      "`terraform apply -lock=false`",
+      "`terraform init -reconfigure`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform force-unlock <LOCK_ID>` manually releases a stale lock using the Lock ID reported in the error output. (`-lock=false` is dangerous because it disables locking rather than clearing the stale lock safely.)"
+  },
+  {
+    "id": "cert-tf-33",
+    "domain": "Terraform State & Remote Backends",
+    "question": "A networking team manages the shared VPC in `network/terraform.tfstate` and exports `vpc_id` and `private_subnet_ids` as root `output` blocks. How can an application team's separate Terraform root module read those outputs natively?",
+    "options": [
+      "Copy `network/terraform.tfstate` into `.terraform/`.",
+      "Use a `terraform_remote_state` data source pointing to the networking backend, and reference `data.terraform_remote_state.network.outputs.vpc_id`.",
+      "Reference `module.network.vpc_id` without declaring any module or data block.",
+      "Import the networking state file directly with `terraform state push`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The `terraform_remote_state` data source reads root-level `outputs` from another workspace/state backend in read-only mode (note: HCP Terraform `tfe_outputs` or cloud-native data sources are even more granular alternatives)."
+  },
+  {
+    "id": "cert-tf-34",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Someone manually changed an EC2 instance's tags and security group rules in the AWS Console. The engineer wants to inspect the drift and update `terraform.tfstate` to match reality WITHOUT modifying any AWS resources yet. Which command is the modern replacement for deprecated `terraform refresh`?",
+    "options": [
+      "`terraform plan -refresh=false`",
+      "`terraform apply -refresh-only`",
+      "`terraform state pull --sync`",
+      "`terraform import aws_instance.web`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform apply -refresh-only` displays every detected drift change interactively and lets the engineer confirm before updating state—safer than legacy `terraform refresh` which silently overwrote state without review."
+  },
+  {
+    "id": "cert-tf-35",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer refactors `resource \"aws_s3_bucket\" \"data\"` to `resource \"aws_s3_bucket\" \"analytics_data\"` inside the same configuration. Without telling Terraform, `plan` would destroy the existing bucket and create a new one. Which two approaches preserve the existing bucket by updating its state address? (Choose two.)",
+    "options": [
+      "Set `lifecycle { ignore_changes = all }` on `aws_s3_bucket.analytics_data`.",
+      "Run `terraform state rm aws_s3_bucket.data` without importing it back.",
+      "Add a declarative `moved { from = aws_s3_bucket.data, to = aws_s3_bucket.analytics_data }` block in HCL and run `terraform apply`.",
+      "Run `terraform state mv aws_s3_bucket.data aws_s3_bucket.analytics_data`.",
+      "Run `terraform apply -replace=aws_s3_bucket.data`."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Both declarative `moved {}` blocks (recommended for team/VCS workflows) and imperative `terraform state mv` update the resource address in state without destroying/recreating the underlying cloud resource."
+  },
+  {
+    "id": "cert-tf-36",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Why do teams increasingly prefer declarative `moved {}` blocks (Terraform 1.1+) over `terraform state mv` when refactoring published modules or team repositories?",
+    "options": [
+      "`terraform state mv` deletes cloud resources before recreating them.",
+      "`moved {}` blocks are committed to version control, reviewed in PRs, and automatically executed in CI/downstream consumer runs without requiring manual CLI access to every environment's state.",
+      "`moved {}` blocks bypass state locking in remote backends.",
+      "`moved {}` blocks work even if the resource was already deleted from AWS."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`moved` blocks codify state refactoring in Git so `terraform plan/apply` automatically migrates state across dev, staging, and prod (and downstream module callers) cleanly without out-of-band `state mv` commands."
+  },
+  {
+    "id": "cert-tf-37",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineering team needs to adopt an existing manually created GCP Cloud Storage bucket (`my-legacy-bucket`) into Terraform management without recreating it. Using Terraform 1.5+, how can they adopt it declaratively AND auto-generate the starting HCL resource block?",
+    "options": [
+      "Run `terraform state mv my-legacy-bucket google_storage_bucket.legacy`.",
+      "Run `terraform init -import=my-legacy-bucket`.",
+      "Add a `moved {}` block pointing from `null` to `google_storage_bucket.legacy`.",
+      "Add an `import { to = google_storage_bucket.legacy, id = \"my-legacy-bucket\" }` block and run `terraform plan -generate-config-out=generated.tf`, then review and run `terraform apply`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Terraform 1.5+ declarative `import {}` blocks let `terraform plan -generate-config-out=...` scaffold HCL and bring existing cloud resources into state cleanly during `terraform apply`."
+  },
+  {
+    "id": "cert-tf-38",
+    "domain": "Terraform State & Remote Backends",
+    "question": "What happens when you run `terraform state rm aws_iam_role.legacy`?",
+    "options": [
+      "Terraform moves the IAM role to a `default` workspace.",
+      "Terraform immediately deletes the IAM role in AWS and removes it from state.",
+      "Terraform deletes the `.tf` resource block from disk automatically.",
+      "Terraform stops tracking `aws_iam_role.legacy` in state while leaving the actual IAM role intact in AWS (though if the HCL block remains, the next `plan` will try to create a new one)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform state rm` forgets/orphans a resource from Terraform state without destroying the live cloud object—useful when handing off ownership or deleting a resource from HCL without destroying it."
+  },
+  {
+    "id": "cert-tf-39",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Which two `terraform state` subcommands allow inspecting tracked resource addresses and full stored attributes from the active state without calling cloud APIs? (Choose two.)",
+    "options": [
+      "`terraform state list`",
+      "`terraform state diff`",
+      "`terraform state validate`",
+      "`terraform state show <address>`",
+      "`terraform state inspect <address>`"
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`terraform state list` prints every resource address currently in state, and `terraform state show <address>` displays all attributes recorded in state for a specific resource."
+  },
+  {
+    "id": "cert-tf-40",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer uses Terraform CLI workspaces (`default`, `staging`, `prod`) in a single root directory and wants to scale instance count dynamically based on the active workspace. Which built-in expression evaluates to the active workspace name?",
+    "options": [
+      "`local.workspace_id`",
+      "`env.TF_WORKSPACE`",
+      "`terraform.workspace`",
+      "`var.workspace_name`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The built-in `terraform.workspace` symbol returns the current CLI workspace name (e.g., `count = terraform.workspace == \"prod\" ? 3 : 1`)."
+  },
+  {
+    "id": "cert-tf-41",
+    "domain": "Terraform State & Remote Backends",
+    "question": "When are Terraform CLI workspaces (`terraform workspace new ...`) LESS suitable than separate root module directories (or separate HCP Terraform workspaces with distinct VCS paths/variables)?",
+    "options": [
+      "When you want to store state in an S3 bucket.",
+      "When you want to use `terraform.workspace` in resource tags.",
+      "When `dev` and `prod` require completely different backend isolation, IAM credentials, or divergent architectural HCL code rather than identical parameterized configs.",
+      "CLI workspaces cannot be used with AWS providers."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "CLI workspaces share the same backend credentials and HCL code; when environments need strict blast-radius/IAM separation or differing topologies, separate directories/state backends or HCP Terraform workspaces are preferred."
+  },
+  {
+    "id": "cert-tf-42",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer accidentally ran `terraform apply` locally without configuring a remote backend, creating a local `terraform.tfstate`. After adding a `backend \"s3\"` block, which two steps safely migrate the existing local state to S3 without recreating resources? (Choose two.)",
+    "options": [
+      "Run `terraform state rm` on every resource before migrating.",
+      "Run `terraform init -migrate-state` and confirm `yes` when prompted to copy existing local state into S3.",
+      "Once confirmed in S3, remove the stale local `terraform.tfstate` (and backup if outside Git) and verify `terraform plan` shows no changes.",
+      "Rename `terraform.tfstate` to `s3.tfstate` locally.",
+      "Delete `terraform.tfstate` before running `terraform init` and run `terraform apply`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Adding a `backend \"s3\"` block and running `terraform init -migrate-state` copies local state into S3; verifying `terraform plan` reports `No changes` confirms all resources remain tracked cleanly."
+  },
+  {
+    "id": "cert-tf-43",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Why should teams never manually edit `terraform.tfstate` in a text editor if `terraform state` subcommands or `moved`/`import` blocks can do the job?",
+    "options": [
+      "Editing `terraform.tfstate` deletes cloud resources immediately.",
+      "Manual edits can corrupt JSON structure, break dependency metadata or `serial` numbers, and cause remote backends to reject state updates or lose resource tracking.",
+      "`terraform.tfstate` is stored in binary Protobuf format.",
+      "Terraform state files are digitally signed with a private key only HashiCorp holds."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "State JSON tracks `serial`, `lineage`, schema versions, and dependency links; manual edits risk breaking integrity. If emergency repair is unavoidable, use `terraform state pull` / `push` cautiously."
+  },
+  {
+    "id": "cert-tf-44",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Which two benefits do remote backends (such as S3 with locking, GCS, or HCP Terraform) provide over committing `terraform.tfstate` to Git? (Choose two.)",
+    "options": [
+      "Secrets stored in state are not pushed into Git commit history, and remote backends support encryption at rest and IAM access control.",
+      "Remote backends automatically prevent any drift from occurring in the cloud.",
+      "Remote backends encrypt secrets before writing them to local `.tf` files.",
+      "Remote backends eliminate the need for `.terraform.lock.hcl`.",
+      "Automatic state locking prevents simultaneous team runs from overwriting each other's state changes."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Committing state to Git lacks locking (causing race conditions) and leaks plaintext secrets into Git history; remote backends solve locking, access control, and encryption at rest."
+  },
+  {
+    "id": "cert-tf-45",
+    "domain": "Terraform State & Remote Backends",
+    "question": "In the Terraform `cloud {}` block (or legacy `remote` backend) connecting to HCP Terraform, why is an S3/DynamoDB backend NOT configured alongside it?",
+    "options": [
+      "S3 buckets cannot store Terraform state when HCP Terraform is used.",
+      "HCP Terraform does not use state files.",
+      "HCP Terraform acts as the remote state backend and locking engine itself (supporting encrypted versioned state and remote execution), and a configuration can have only one backend/`cloud` block.",
+      "`cloud {}` automatically provisions a DynamoDB table in your AWS account."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "A Terraform root module can use only a single state backend. Using `cloud {}` delegates state storage, versioning, encryption, and locking directly to HCP Terraform."
+  },
+  {
+    "id": "cert-tf-46",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer runs `terraform state pull > backup.tfstate` before a risky state migration, and then needs to restore that exact state snapshot to the remote backend after an error. Which command uploads the state file while respecting backend locking and serial checks?",
+    "options": [
+      "`terraform state push backup.tfstate`",
+      "`terraform apply -state=backup.tfstate`",
+      "`terraform init -migrate-state backup.tfstate`",
+      "`terraform import -state=backup.tfstate`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform state push` uploads a local state file to the configured remote backend while verifying lineage and serial numbers (requiring `-force` only to override mismatched lineage/lower serial)."
+  },
+  {
+    "id": "cert-tf-47",
+    "domain": "Terraform State & Remote Backends",
+    "question": "A module currently creates 3 subnets using `count = 3` (`aws_subnet.private[0]`, `[1]`, `[2]`). The team refactors it to `for_each = toset(var.azs)` (`aws_subnet.private[\"us-east-1a\"]`, etc.). How can they migrate existing state cleanly using `moved` blocks?",
+    "options": [
+      "Add three `moved` blocks mapping `from = aws_subnet.private[0]` to `to = aws_subnet.private[\"us-east-1a\"]` (and similarly for `[1]` and `[2]`).",
+      "Switching from `count` to `for_each` is impossible without destroying all subnets.",
+      "Run `terraform refresh` and Terraform auto-maps indices to map keys.",
+      "Add one `moved` block `from = aws_subnet.private` to `to = aws_subnet.private.*`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Explicit `moved` blocks per index (`from = aws_subnet.private[0]`, `to = aws_subnet.private[\"us-east-1a\"]`) smoothly transition `count`-indexed resources to `for_each`-keyed addresses without recreating them."
+  },
+  {
+    "id": "cert-tf-48",
+    "domain": "Terraform State & Remote Backends",
+    "question": "What happens if an engineer tries to delete a non-empty Terraform CLI workspace (`terraform workspace delete staging`) that still contains tracked resources in its state?",
+    "options": [
+      "Terraform deletes the workspace silently and leaves resources untracked.",
+      "Terraform refuses to delete the workspace unless `-force` is passed (or the resources are destroyed first), preventing accidental orphaned cloud infrastructure.",
+      "Terraform merges the `staging` state into `default`.",
+      "Terraform automatically runs `terraform destroy` on all resources in `staging` first."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform workspace delete` errors if the workspace state is not empty (unless `-force` is explicitly provided), protecting against inadvertently losing track of live resources."
+  },
+  {
+    "id": "cert-tf-49",
+    "domain": "Terraform State & Remote Backends",
+    "question": "A remote S3 backend is configured with `bucket = \"corp-tf-state\"`, `key = \"prod/app/terraform.tfstate\"`, `encrypt = true`. Historically DynamoDB (`dynamodb_table`) was required for S3 locking, and in newer Terraform (`>= 1.10`), `use_lockfile = true` enables native S3 conditional-write locking. What risk exists if locking is omitted (`dynamodb_table` / `use_lockfile` not set)?",
+    "options": [
+      "`terraform_remote_state` becomes read-write.",
+      "`encrypt = true` stops working without DynamoDB.",
+      "Concurrent `terraform apply` runs can race and overwrite `terraform.tfstate`, resulting in lost resource tracking or duplicate cloud resources.",
+      "Terraform refuses to read or write to S3 without a lock table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Without state locking enabled on the S3 backend, two concurrent `apply` operations can overwrite each other's state updates, causing state corruption and orphaned resources."
+  },
+  {
+    "id": "cert-tf-50",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer connects a root configuration to a legacy resource via `import { to = aws_vpc.main, id = \"vpc-0abc123\" }`. After running `terraform apply` successfully, what should they do with the `import {}` block?",
+    "options": [
+      "They may safely remove the `import {}` block (it is idempotent if kept, and commonly removed once the resource is in state and HCL matches) without destroying the VPC.",
+      "They must convert `import {}` into a `moved {}` block.",
+      "They must keep the `import {}` block forever or the next `apply` will destroy `aws_vpc.main`.",
+      "They must run `terraform state rm aws_vpc.main` right after importing."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Once `import {}` brings the resource into state and its HCL `resource` block matches, `import {}` is a no-op if left behind and is usually removed to keep config clean—removing `import {}` does NOT affect the `resource` block."
+  },
+  {
+    "id": "cert-tf-51",
+    "domain": "Terraform State & Remote Backends",
+    "question": "A teammate runs `terraform state mv aws_security_group.web module.network.aws_security_group.web` after moving the security group into a child module. What happens if they forget to remove the old `resource \"aws_security_group\" \"web\"` block from the root `main.tf`?",
+    "options": [
+      "Terraform deletes `module.network.aws_security_group.web`.",
+      "Terraform automatically deletes the old block from `main.tf`.",
+      "Terraform throws a syntax error during `terraform fmt`.",
+      "The next `terraform plan` will plan to CREATE a brand-new duplicate security group in the root module because HCL still declares `aws_security_group.web`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "State commands only update the state file; you must also update HCL to match the move, otherwise Terraform sees the root resource as missing from state and plans to create it anew."
+  },
+  {
+    "id": "cert-tf-52",
+    "domain": "Terraform State & Remote Backends",
+    "question": "Which two statements accurately compare `import {}` blocks (Terraform 1.5+) and the legacy `terraform import` CLI command? (Choose two.)",
+    "options": [
+      "`import {}` blocks support `-generate-config-out` to scaffold HCL for imported resources, whereas `terraform import` CLI mutates state immediately and requires pre-written HCL.",
+      "`import {}` blocks cannot import resources into child modules.",
+      "`import {}` blocks execute as part of `terraform plan` and `terraform apply`, allowing teams to review the import in a plan before mutating state.",
+      "Legacy `terraform import` automatically generates `.tf` files inside the current directory.",
+      "`import {}` blocks work only with local state backends."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Declarative `import {}` blocks integrate into `plan/apply` (making imports reviewable in CI/VCS) and can generate starter HCL via `-generate-config-out`, whereas CLI `terraform import` modifies state immediately and requires existing HCL."
+  },
+  {
+    "id": "cert-tf-53",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer stores state in HCP Terraform and wants to roll back after an unintended state mutation occurred two hours ago. Which HCP Terraform feature assists with recovering an older state?",
+    "options": [
+      "HCP Terraform disables state history unless Sentinel is enabled.",
+      "HCP Terraform automatically snapshots EC2 EBS volumes on every plan.",
+      "HCP Terraform maintains immutable, versioned state history per workspace so authorized operators can inspect or download prior state versions.",
+      "HCP Terraform runs `git revert` on `.terraform.lock.hcl`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "HCP Terraform (as well as S3 buckets with object versioning enabled) keeps a full history of state revisions with serial numbers and diffs."
+  },
+  {
+    "id": "cert-tf-54",
+    "domain": "Terraform State & Remote Backends",
+    "question": "When running `terraform output -json` in a CI pipeline, what happens to an `output` block marked `sensitive = true`?",
+    "options": [
+      "`terraform output` decrypts the value using a KMS key stored in `variables.tf`.",
+      "The raw output value IS included in `terraform output -json` (and `terraform output <name>`), whereas `terraform apply` redacts it from terminal summary logs.",
+      "Terraform refuses to run `terraform output -json` if any output is sensitive.",
+      "The value is replaced with `\"<sensitive>\"` even in `terraform output -json`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Marking an output `sensitive = true` suppresses its display during `terraform plan`/`apply` and plain `terraform output` table summaries, but `terraform output -json` (or `terraform output <exact_name>`) emits the value for automation scripts."
+  },
+  {
+    "id": "cert-tf-55",
+    "domain": "Terraform State & Remote Backends",
+    "question": "An engineer changes an `aws_instance` tag manually in AWS, runs `terraform plan`, and sees Terraform plans to revert the tag back to the HCL value (`~ tags = { \"Env\" = \"staging\" -> \"prod\" }`). Which two statements explain this drift behavior? (Choose two.)",
+    "options": [
+      "During `terraform plan`, Terraform refreshes current attributes from the cloud API by default and diffs live state against the HCL config.",
+      "State files contain a read-only copy of `.tf` files.",
+      "The AWS provider blocks any manual Console edits to Terraform-created resources.",
+      "Terraform polls the AWS CloudTrail API continuously in the background.",
+      "If the team wants to accept the manual `staging` tag instead of reverting it, they can update HCL to `\"staging\"` (or inspect state via `apply -refresh-only`)."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "By default (`-refresh=true`), `terraform plan` queries provider APIs to detect live drift and plans changes to reconcile back to HCL unless HCL is updated to match."
+  },
+  {
+    "id": "cert-tf-56",
+    "domain": "Terraform State & Remote Backends",
+    "question": "In a multi-workspace CLI workflow, an engineer wants to verify which workspace is currently active before running `terraform destroy`. Which command prints the workspace list with an asterisk `*` next to the active workspace (or `show` prints only the active name)?",
+    "options": [
+      "`terraform state workspace`",
+      "`terraform workspace list` (and `terraform workspace show`)",
+      "`terraform init -list-workspaces`",
+      "`terraform env list`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform workspace list` lists all workspaces with `*` marking the active one, and `terraform workspace show` prints just the active workspace name."
+  },
+  {
+    "id": "cert-tf-57",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A variable `instance_type` has `default = \"t3.micro\"` in `variables.tf`. The environment has `TF_VAR_instance_type=\"t3.small\"`, `terraform.tfvars` sets `instance_type = \"t3.medium\"`, `prod.auto.tfvars` sets `instance_type = \"t3.large\"`, and the engineer runs `terraform plan -var=\"instance_type=t3.xlarge\"`. Which value wins?",
+    "options": [
+      "`t3.micro`",
+      "`t3.large`",
+      "`t3.small`",
+      "`t3.xlarge`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Terraform variable precedence from lowest to highest is: `default` < `TF_VAR_` env vars < `terraform.tfvars` < `terraform.tfvars.json` < `*.auto.tfvars` < CLI `-var` / `-var-file`. Thus `-var` wins."
+  },
+  {
+    "id": "cert-tf-58",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "If the `-var` flag from the previous scenario is omitted, and BOTH `TF_VAR_instance_type=\"t3.small\"` and `terraform.tfvars` (`instance_type = \"t3.medium\"`) are present (without `auto.tfvars`), which value does Terraform use?",
+    "options": [
+      "`t3.medium` (from `terraform.tfvars`)",
+      "Terraform fails with an ambiguous variable definition error.",
+      "Terraform uses the `default` in `variables.tf`.",
+      "`t3.small` (from `TF_VAR_`)"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform.tfvars` (and `*.auto.tfvars`) has higher precedence than `TF_VAR_` environment variables."
+  },
+  {
+    "id": "cert-tf-59",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A module creates three IAM users from `var.usernames = [\"alice\", \"bob\", \"charlie\"]` using `count = length(var.usernames)`. Later, `\"bob\"` is removed from the middle of the list (`[\"alice\", \"charlie\"]`). What destructive behavior occurs, and what is the recommended fix?",
+    "options": [
+      "Replacing `list(string)` with `tuple` fixes `count` index shifting.",
+      "Terraform automatically reindexes `count` without modifying `\"charlie\"`.",
+      "Only `\"bob\"` is deleted; `\"charlie\"` stays untouched.",
+      "Index `[1]` shifts from `\"bob\"` to `\"charlie\"`, causing Terraform to modify/destroy-recreate `\"charlie\"` and delete `[2]`. Switching to `for_each = toset(var.usernames)` keys instances by username so only `\"bob\"` is destroyed."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`count` keys resources by integer index (`[0], [1], [2]`), so removing a middle element shifts all subsequent indices. `for_each` keys instances by map key or set string (`[\"charlie\"]`), isolating deletions cleanly."
+  },
+  {
+    "id": "cert-tf-60",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer tries to pass `for_each = aws_subnet.private[*].id` on an `aws_route_table_association` resource, where `aws_subnet.private` is created in the same `apply`. Terraform fails during `plan` with `Invalid for_each argument: The \"for_each\" map includes keys derived from resource attributes that cannot be determined until apply`. Why?",
+    "options": [
+      "`for_each` only accepts `list(number)` types.",
+      "Splat expressions `[*]` are deprecated in Terraform 1.x.",
+      "`for_each` cannot be used on `aws_route_table_association`.",
+      "`for_each` keys must be known at `plan` time so Terraform can determine resource instance addresses; use static map keys (e.g., `for_each = var.subnet_cidrs` or `aws_subnet.private` keyed by AZ) instead of apply-time subnet IDs as keys."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Terraform must compute exact state addresses (`resource[\"key\"]`) during `plan`, so `for_each` map keys / set elements cannot depend on resource attributes unknown until `apply` (whereas map values CAN be unknown)."
+  },
+  {
+    "id": "cert-tf-61",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An `aws_security_group` needs a variable number of `ingress` nested blocks driven by `var.ingress_rules` (a list of objects containing `port`, `cidr`, and `description`). Which HCL construct generates repeated nested configuration blocks cleanly?",
+    "options": [
+      "A `for_each` meta-argument directly on the `ingress` nested block.",
+      "A `dynamic \"ingress\"` block with `for_each = var.ingress_rules` and a `content { ... }` block.",
+      "A `count = length(var.ingress_rules)` inside `ingress {}`.",
+      "A `templatefile()` call returning HCL syntax inside `aws_security_group`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`dynamic \"<block_label>\"` iterates over a collection via `for_each` and renders nested blocks using `content { ... }` (accessing `<block_label>.value` or a custom `iterator`)."
+  },
+  {
+    "id": "cert-tf-62",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A production `aws_launch_template` or `aws_acm_certificate` is attached to an active load balancer. When its immutable attributes change, destroying the old resource before creating the replacement would cause an outage or fail due to active dependencies. Which `lifecycle` meta-argument prevents downtime?",
+    "options": [
+      "`lifecycle { prevent_destroy = true }`",
+      "`lifecycle { replace_triggered_by = [] }`",
+      "`lifecycle { create_before_destroy = true }`",
+      "`lifecycle { ignore_changes = all }`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`create_before_destroy = true` reverses Terraform's default replacement order so the new resource is created and swapped in before the old resource is destroyed."
+  },
+  {
+    "id": "cert-tf-63",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A team places `lifecycle { prevent_destroy = true }` on their production `aws_db_instance.primary`. Which two statements accurately describe what `prevent_destroy` does and does NOT protect against? (Choose two.)",
+    "options": [
+      "It blocks `terraform state rm` from removing the resource from state.",
+      "It automatically converts replacements into `create_before_destroy`.",
+      "It enables AWS Termination Protection API flags automatically even outside Terraform.",
+      "It does NOT prevent destruction if an engineer deletes the entire `resource \"aws_db_instance\" \"primary\"` block (along with its `lifecycle` block) from the `.tf` file.",
+      "It causes `terraform plan` or `terraform apply` to fail with an error if the plan would destroy `aws_db_instance.primary` (including via replacement or `terraform destroy`)."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`prevent_destroy = true` instructs Terraform to reject any plan that destroys that resource while the `lifecycle` block exists in config; however, deleting the entire resource block from HCL removes the guard too."
+  },
+  {
+    "id": "cert-tf-64",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An Auto Scaling Group or ECS Service updates `desired_capacity` via external autoscaling policies, causing Terraform to try resetting `desired_capacity` back to the initial value on every `plan`. Which `lifecycle` rule prevents Terraform from reverting externally managed scaling changes?",
+    "options": [
+      "`lifecycle { prevent_destroy = true }`",
+      "`lifecycle { create_before_destroy = true }`",
+      "`lifecycle { postcondition { condition = self.desired_capacity > 0 } }`",
+      "`lifecycle { ignore_changes = [desired_capacity] }`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`ignore_changes = [desired_capacity]` tells Terraform to apply `desired_capacity` only on initial creation and ignore subsequent diffs on that attribute."
+  },
+  {
+    "id": "cert-tf-65",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "Which two statements accurately compare `variable` blocks and `locals` blocks in HCL? (Choose two.)",
+    "options": [
+      "`variable` blocks cannot define `type` constraints or `validation` rules.",
+      "`locals` values are automatically exported as root module `output` values.",
+      "Input `variable` blocks expose parameters that callers/CLI/`tfvars` can override, whereas `locals` compute internal named expressions and cannot be set directly from outside the module.",
+      "`locals` can only be declared in `main.tf`.",
+      "`locals` can reference input variables, resource attributes, data sources, and Terraform functions, whereas `variable` `default` values must be static literals."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Variables form a module's public input API (supporting `type`, `validation`, `default` constants), while `locals` hold private reusable expressions derived from variables, resources, and functions."
+  },
+  {
+    "id": "cert-tf-66",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A module author wants to reject any `var.environment` value not in `[\"dev\", \"staging\", \"prod\"]` at `plan` time with a clear custom error message. Which block inside `variable \"environment\"` enforces this?",
+    "options": [
+      "An `assert` block inside `locals`.",
+      "A `lifecycle { precondition { ... } }` block inside `variable`.",
+      "A `validation { condition = contains([\"dev\", \"staging\", \"prod\"], var.environment), error_message = \"...\" }` block.",
+      "Setting `nullable = false` on `variable \"environment\"`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Input variable `validation` blocks evaluate `condition` against `var.<name>` early during `validate`/`plan` and emit `error_message` when `false`."
+  },
+  {
+    "id": "cert-tf-67",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer has a VPC CIDR `10.0.0.0/16` and needs to dynamically carve out `/24` subnets and assign a static host IP inside HCL without hardcoding strings. Which two built-in Terraform expressions produce `\"10.0.2.0/24\"` and `\"10.0.2.10\"` respectively? (Choose two.)",
+    "options": [
+      "`cidrsubnet(\"10.0.0.0/16\", 24, 2)` for `\"10.0.2.0/24\"`",
+      "`cidrhost(\"10.0.2.0/24\", 10)` for `\"10.0.2.10\"`",
+      "`cidrsubnet(\"10.0.0.0/16\", 8, 2)` for `\"10.0.2.0/24\"`",
+      "`split(\".\", \"10.0.0.0/16\")` for `\"10.0.2.10\"`",
+      "`cidrnetmask(\"10.0.0.0/16\")` for `\"10.0.2.0/24\"`"
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`cidrsubnet(prefix, newbits, netnum)` adds `newbits` (8, turning `/16` into `/24`) at index 2 (`10.0.2.0/24`), and `cidrhost(prefix, hostnum)` calculates the host IP at offset `10` (`10.0.2.10`)."
+  },
+  {
+    "id": "cert-tf-68",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer creates 3 EC2 instances using `aws_instance.app` with `count = 3`, and wants an `output \"instance_ips\"` returning a list of all three `private_ip` values concisely. Which expression produces `[\"10.0.1.5\", \"10.0.1.6\", \"10.0.1.7\"]`?",
+    "options": [
+      "`aws_instance.app[0..2].private_ip`",
+      "`aws_instance.app[*].private_ip` (or `[for inst in aws_instance.app : inst.private_ip]`)",
+      "`values(aws_instance.app).private_ip`",
+      "`aws_instance.app.private_ip`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The splat expression `[*]` iterates over list-indexed (`count`) resources and extracts `.private_ip` into a list (for `for_each` maps, use `[for k, v in ... : v.private_ip]` or `values(...)[*].private_ip`)."
+  },
+  {
+    "id": "cert-tf-69",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A variable `var.user_list` is a list of objects `[{ name = \"a\", role = \"admin\" }, { name = \"b\", role = \"viewer\" }]`. Which HCL `for` expression transforms it into a map keyed by `name` (`{ \"a\" = \"admin\", \"b\" = \"viewer\" }`)?",
+    "options": [
+      "`{for u in var.user_list : u.name => u.role}`",
+      "`{for u in var.user_list : u.name, u.role}`",
+      "`toset([for u in var.user_list : u.role])`",
+      "`[for u in var.user_list : u.name => u.role]`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Wrapping a `for` expression in curly braces `{ ... }` with `key => value` produces an object/map, whereas square brackets `[ ... ]` produce a tuple/list."
+  },
+  {
+    "id": "cert-tf-70",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A Terraform module needs to merge `var.default_tags` with resource-specific tags, while ensuring a nested list of security group IDs passed from multiple sub-modules is collapsed into a single flat list without duplicates. Which two Terraform built-in functions accomplish these tasks? (Choose two.)",
+    "options": [
+      "`merge(var.default_tags, { Name = \"api\" })`",
+      "`zipmap(var.base_sgs, var.extra_sgs)`",
+      "`concat_maps(var.default_tags)`",
+      "`jsondecode([var.base_sgs, var.extra_sgs])`",
+      "`distinct(flatten([var.base_sgs, var.extra_sgs]))`"
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`merge()` combines maps (later keys override earlier ones), `flatten()` collapses nested lists into a single flat list, and `distinct()` removes duplicate elements."
+  },
+  {
+    "id": "cert-tf-71",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer wants to read an optional JSON setting via `try(jsondecode(var.raw_config).timeout, 30)` so that if `var.raw_config` is malformed or lacks `.timeout`, it safely falls back to `30`. How does `try()` work?",
+    "options": [
+      "It skips the entire resource if `var.raw_config` is null.",
+      "It evaluates its arguments in order and returns the result of the first expression that does not produce an error.",
+      "It catches cloud API HTTP 500 errors during `terraform apply` and retries 30 times.",
+      "It converts any string to an integer automatically."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`try(expr1, expr2, ...)` evaluates expressions left-to-right and returns the first one that succeeds without an evaluation error."
+  },
+  {
+    "id": "cert-tf-72",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "When calling a child module from the public Terraform Registry (`source = \"terraform-aws-modules/vpc/aws\"`), an engineer adds `version = \"~> 5.0\"`. What happens if they later switch `source = \"./modules/vpc\"` (a local relative path) while keeping `version = \"~> 5.0\"`?",
+    "options": [
+      "Terraform searches the public registry for `./modules/vpc`.",
+      "Terraform silently ignores `version` on local modules.",
+      "Terraform reads the `VERSION` file inside `./modules/vpc/`.",
+      "Terraform throws an error because `version` constraints are only supported for Terraform Registry modules, not local paths or direct Git URLs."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `version` argument on a `module` block applies exclusively to Registry modules; Git sources use `?ref=v1.2.3` in the URL, and local paths cannot take `version`."
+  },
+  {
+    "id": "cert-tf-73",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A root module calls `module \"database\" { source = \"./modules/rds\" }` and needs the RDS endpoint created inside that child module to pass into `module \"app\"`. What must exist in `./modules/rds` for `module.database.endpoint` to be accessible in the root module?",
+    "options": [
+      "Nothing; root modules can access any internal `aws_db_instance` resource inside a child module directly via `module.database.aws_db_instance.this.endpoint`.",
+      "An `output \"endpoint\"` block declared inside `./modules/rds`.",
+      "A `variable \"endpoint\"` block declared inside `./modules/rds`.",
+      "A `terraform_remote_state` block inside `./modules/rds`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Child module resources are encapsulated; only values explicitly exposed via `output` blocks inside the child module are accessible to the caller as `module.<module_name>.<output_name>`."
+  },
+  {
+    "id": "cert-tf-74",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An IAM role policy attachment and an S3 bucket have no direct HCL attribute reference between an `aws_instance` and an `aws_iam_role_policy` that grants the instance permission to read S3 during boot. How should the engineer guarantee Terraform creates the IAM policy attachment BEFORE launching the EC2 instance?",
+    "options": [
+      "Wrap `aws_instance` inside `lifecycle { create_before_destroy = true }`.",
+      "Use `terraform apply -parallelism=1`.",
+      "Put `aws_iam_role_policy` above `aws_instance` in `main.tf`.",
+      "Add `depends_on = [aws_iam_role_policy.s3_read]` inside `resource \"aws_instance\"`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When no implicit attribute reference creates a dependency edge, `depends_on` explicitly forces Terraform to order resource creation/destruction safely."
+  },
+  {
+    "id": "cert-tf-75",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "Why does HashiCorp warn against overusing `depends_on` on `module` or `data` blocks when an implicit attribute reference can be used instead?",
+    "options": [
+      "`depends_on` causes all resources in the module to be replaced on every run.",
+      "`depends_on` cannot accept more than one resource address.",
+      "`depends_on` disables state locking.",
+      "`depends_on` on a `data` source or `module` forces Terraform to defer reading the `data` source until `apply` whenever ANY upstream resource in `depends_on` has pending changes, producing less predictable plans."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Unlike targeted attribute references, `depends_on` makes a `data` block wait until `apply` whenever any target resource in `depends_on` is modified, hiding plan-time diffs."
+  },
+  {
+    "id": "cert-tf-76",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer wants to load a user-data cloud-init script `scripts/init.sh.tftpl` and inject dynamic variables (`db_host`, `env`) cleanly into `aws_instance.user_data`. Which built-in function is designed for external templated files?",
+    "options": [
+      "`templatefile(\"${path.module}/scripts/init.sh.tftpl\", { db_host = aws_db_instance.main.address, env = var.env })`",
+      "`fileencode(\"scripts/init.sh.tftpl\", var.env)`",
+      "`jsonencode(\"scripts/init.sh.tftpl\")`",
+      "`formatfile(\"scripts/init.sh.tftpl\", var.env)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`templatefile(path, vars)` reads a template file at the specified path (using `path.module` for module-relative portability) and renders `${...}` / `%{...}` template directives with the supplied map."
+  },
+  {
+    "id": "cert-tf-77",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "Which two statements accurately describe `path.module`, `path.root`, and `path.cwd` inside a reusable child module `modules/s3-site`? (Choose two.)",
+    "options": [
+      "`path.root` always points to `/` on Linux.",
+      "`path.module` only works in the root module.",
+      "`path.root` resolves to the caller's root module directory, so `file(\"${path.root}/policy.json\")` breaks when the module is consumed from another repository.",
+      "`path.module` resolves to the directory of the module where the expression is written (`modules/s3-site`), making it portable for bundled templates or JSON policies.",
+      "`file()` ignores path expressions completely."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`path.module` always points to the filesystem directory containing the current module, whereas `path.root` points to the root module directory from which Terraform was invoked."
+  },
+  {
+    "id": "cert-tf-78",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A resource `aws_ecs_task_definition` has `container_definitions = jsonencode([...])`. Why is `jsonencode(...)` with HCL objects preferred over raw heredoc JSON strings (`<<EOF ... EOF`)?",
+    "options": [
+      "`jsonencode()` compresses JSON to reduce AWS API payload limits.",
+      "`jsonencode()` guarantees syntactically valid JSON, automatically escapes special characters, and preserves proper HCL types (booleans, numbers, lists) from variables.",
+      "Heredoc strings cannot interpolate variables in HCL.",
+      "`jsonencode()` encrypts values inside `terraform.tfstate`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`jsonencode()` serializes native HCL structures cleanly into valid JSON without manual escaping or trailing-comma bugs common in hand-written heredoc JSON."
+  },
+  {
+    "id": "cert-tf-79",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer declares `variable \"tags\" { type = map(string), default = { Owner = \"platform\" }, nullable = false }`, and a caller passes `tags = null` to the module. With `nullable = false`, what happens?",
+    "options": [
+      "`nullable = false` only applies to `string` variables.",
+      "Terraform fails with a type error rejecting `null`.",
+      "Terraform sets `var.tags` to `{}` (an empty map).",
+      "Terraform uses the variable's `default` value (`{ Owner = \"platform\" }`) instead of `null`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `nullable = false` on a variable with a `default` causes passing `null` to fall back to the `default` value; if no `default` exists, passing `null` fails validation."
+  },
+  {
+    "id": "cert-tf-80",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "Which two HCL features introduced in Terraform 1.2+ / 1.5+ validate infrastructure assumptions at `plan` or `apply` time directly inside resources, data sources, or standalone `check` blocks? (Choose two.)",
+    "options": [
+      "Top-level `check \"name\" { data ... assert { ... } }` blocks that emit non-blocking warnings if assertions fail.",
+      "`provider { validate_state = true }`",
+      "`lifecycle { precondition { ... } postcondition { ... } }` blocks on resources, data sources, and outputs.",
+      "`terraform fmt --assert`",
+      "`backend { check_assertions = true }`"
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`precondition`/`postcondition` enforce hard guarantees on resources, data sources, and outputs (failing the run if violated), while `check` blocks run continuous assertions that emit warnings without halting `apply`."
+  },
+  {
+    "id": "cert-tf-81",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer wants `aws_ecs_service.web` to automatically be replaced whenever `null_resource.app_version` (or an `aws_s3_object.config` etag) changes, even though `aws_ecs_service` doesn't directly reference that attribute in a force-new argument. Which `lifecycle` argument handles this cleanly?",
+    "options": [
+      "`lifecycle { create_before_destroy = true }`",
+      "`lifecycle { replace_triggered_by = [aws_s3_object.config.etag] }`",
+      "`depends_on = [aws_s3_object.config]`",
+      "`lifecycle { ignore_changes = [aws_s3_object.config] }`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`replace_triggered_by` (Terraform 1.2+) triggers replacement of the enclosing resource whenever any listed managed resource or resource attribute changes in the plan."
+  },
+  {
+    "id": "cert-tf-82",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "A resource uses `variable \"ports\" { type = object({ http = number, https = optional(number, 443) }) }`. If a caller supplies `ports = { http = 80 }`, what is `var.ports.https`?",
+    "options": [
+      "`80`",
+      "Terraform fails because `https` was omitted from the object.",
+      "`null`",
+      "`443`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`optional(type, default)` in object type constraints lets callers omit optional keys while falling back to the specified default (`443`), or `null` if no default is given."
+  },
+  {
+    "id": "cert-tf-83",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "In Terraform, what is the difference between a `list(string)` and a `set(string)` type constraint?",
+    "options": [
+      "`set(string)` preserves insertion order and allows duplicate elements.",
+      "There is no difference; they are aliases.",
+      "`list(string)` can be passed directly to `for_each` without `toset()`.",
+      "`list(string)` preserves element order and allows duplicates (indexed by integer), whereas `set(string)` is unordered, deduplicates values, and can be passed directly to `for_each`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Sets have no order and contain unique elements only (making them valid for `for_each`), whereas lists are ordered sequences that may contain duplicates."
+  },
+  {
+    "id": "cert-tf-84",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "An engineer defines a child module using `source = \"git::https://github.com/acme/tf-mods.git//modules/vpc?ref=v2.1.0\"`. What does the double slash `//` indicate in the module source string?",
+    "options": [
+      "It indicates an HTTP protocol fallback.",
+      "It tells Terraform to download all branches simultaneously.",
+      "It comments out the rest of the URL.",
+      "It separates the Git repository root URL from the subdirectory path (`modules/vpc`) inside the repo, while `?ref=v2.1.0` pins the Git tag/commit."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In Terraform module source URLs, `//` marks the subdirectory inside the archive/Git repo, and `?ref=...` pins a specific tag, branch, or commit SHA."
+  },
+  {
+    "id": "cert-tf-85",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "What does `coalesce(var.override_name, local.computed_name, \"default-app\")` return?",
+    "options": [
+      "All three strings concatenated with hyphens.",
+      "The first argument that is neither `null` nor an empty string `\"\"`.",
+      "A boolean indicating whether all three values are equal.",
+      "The alphabetically smallest string."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`coalesce()` accepts any number of arguments of compatible types and returns the first non-null, non-empty-string value."
+  },
+  {
+    "id": "cert-tf-86",
+    "domain": "HCL Configuration, Variables & Modules",
+    "question": "Which two statements are best practices when authoring reusable Terraform modules? (Choose two.)",
+    "options": [
+      "Keep modules focused and composable, expose clear `description`s on every `variable` and `output`, and avoid hardcoding environment-specific values inside the module.",
+      "Always set `prevent_destroy = true` on every resource inside public modules so callers cannot customize lifecycle.",
+      "Use `terraform_remote_state` inside child modules to couple them tightly to a specific S3 bucket name.",
+      "Declare `required_providers` (with minimum versions) inside the module, leaving concrete `provider` authentication/region blocks to the root module.",
+      "Embed `backend \"s3\" {}` inside every child module."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Well-designed modules are composable, well-documented, omit `backend` and concrete `provider` blocks (using `required_providers` instead), and accept configuration via variables."
+  },
+  {
+    "id": "cert-tf-87",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "A company migrates from open-source Terraform CLI + S3 to HCP Terraform (formerly Terraform Cloud). Which two capabilities are provided natively by HCP Terraform without building custom CI/CD glue? (Choose two.)",
+    "options": [
+      "VCS-driven runs that trigger speculative `terraform plan` previews on pull requests and queued runs on merge.",
+      "Zero-cost unlimited AWS compute hosting for application containers.",
+      "Automatic translation of CloudFormation YAML into HCL modules.",
+      "Replacing the need for `.tf` configuration files entirely.",
+      "Managed remote state storage with encryption, versioning, state locking, and remote run execution."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "HCP Terraform provides built-in VCS integration (speculative PR plans + apply on merge), encrypted/versioned remote state with locking, remote execution, Private Registry, and policy governance."
+  },
+  {
+    "id": "cert-tf-88",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "In HCP Terraform, what is a **speculative plan** triggered by opening a GitHub Pull Request?",
+    "options": [
+      "A plan that automatically applies changes to a temporary shadow AWS account.",
+      "A read-only plan run that shows proposed infrastructure diffs in the PR check without acquiring a persistent lock on applies or allowing that plan to be applied directly.",
+      "A plan that bypasses `terraform validate`.",
+      "A plan that locks the workspace for 24 hours until the PR is closed."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Speculative plans execute `terraform plan` against current state to preview PR impact safely; they cannot be applied directly and do not block other runs."
+  },
+  {
+    "id": "cert-tf-89",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "An organization enforces Sentinel or Open Policy Agent (OPA) Policy-as-Code checks in HCP Terraform. A security policy forbidding public S3 buckets (`acl = \"public-read\"`) is set to `soft-mandatory`, while a cost-tagging policy is set to `advisory`. What happens if a `plan` violates BOTH policies?",
+    "options": [
+      "Both policies completely block the run with no override possible.",
+      "Neither policy blocks the run; both only send email warnings.",
+      "The run is halted until an authorized team member explicitly overrides the `soft-mandatory` policy; the `advisory` violation only logs a warning.",
+      "`advisory` blocks the run, while `soft-mandatory` is ignored."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Policy enforcement levels in HCP Terraform are: `advisory` (warn only), `soft-mandatory` (blocks unless overridden by a user with override permissions), and `hard-mandatory` (strictly blocks with no override)."
+  },
+  {
+    "id": "cert-tf-90",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "Which two statements accurately describe how Sentinel and Open Policy Agent (OPA) policy checks execute in an HCP Terraform run? (Choose two.)",
+    "options": [
+      "Policy checks run *after* `terraform plan` completes and *before* `terraform apply` executes.",
+      "Policy checks run only *after* `terraform apply` finishes creating resources in AWS.",
+      "Policy checks run before `terraform init` downloads provider plugins.",
+      "Policies inspect the planned infrastructure changes (plan JSON, configuration, and state) so non-compliant resources are blocked before provisioning.",
+      "Policy checks execute only during `terraform fmt`."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Policy checks (Sentinel and OPA) evaluate the generated plan output (plus config/state) between `plan` and `apply` so non-compliant changes are caught before resources are created."
+  },
+  {
+    "id": "cert-tf-91",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "A security team wants to integrate Snyk IaC vulnerability scanning before `plan` and Infracost cloud cost estimation after `plan` (before `apply`) inside HCP Terraform runs. Which HCP Terraform feature enables integrating external HTTP/SaaS services into run stages?",
+    "options": [
+      "Terraform CLI Workspaces.",
+      "Run Tasks (supporting `pre-plan`, `post-plan`, and `pre-apply` webhook stages with advisory or mandatory enforcement).",
+      "Private Registry Provider Mirrors.",
+      "Local-exec Provisioners."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "HCP Terraform Run Tasks send run metadata/plan payloads to external integrations (such as Infracost, Snyk, Prisma Cloud) at `pre-plan`, `post-plan`, or `pre-apply` stages and can pass/warn/fail the run."
+  },
+  {
+    "id": "cert-tf-92",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "Which two benefits come from publishing internal Terraform modules to the **HCP Terraform Private Registry** rather than referencing raw Git URLs everywhere? (Choose two.)",
+    "options": [
+      "Allowing modules to run without any cloud credentials.",
+      "Semantic version (`version = \"~> 2.0\"`) constraints and automatic version upgrades without editing Git `?ref=` tags across dozens of repos.",
+      "Bypassing `terraform init` completely.",
+      "Auto-generated documentation of inputs/outputs, no-code provisioning support, and centralized organizational discoverability.",
+      "Automatically converting HCL modules into Helm charts."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "The HCP Terraform Private Registry acts like a private Terraform Hub: it supports semantic `version` constraints, generates docs from module source, integrates with no-code modules, and tracks module usage."
+  },
+  {
+    "id": "cert-tf-93",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "An enterprise manages 80 AWS workspaces in HCP Terraform and wants to rotate short-lived OIDC AWS credentials or shared `environment = prod` tags across 30 workspaces from a single place rather than duplicating variables 30 times. Which HCP Terraform feature solves this?",
+    "options": [
+      "Variable Sets (assigned globally or scoped to specific Projects/Workspaces, supporting Dynamic Provider Credentials via OIDC).",
+      "`.terraform.lock.hcl` global overrides.",
+      "Run Triggers.",
+      "`terraform_remote_state` sharing."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "HCP Terraform Variable Sets allow centrally defining Terraform and Environment variables (including Dynamic Provider Credentials via OIDC) and attaching them across multiple workspaces or projects."
+  },
+  {
+    "id": "cert-tf-94",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "What is the purpose of **Run Triggers** in HCP Terraform?",
+    "options": [
+      "To trigger a `terraform destroy` when an EC2 instance CPU reaches 90%.",
+      "To run `terraform fmt` on every Git commit locally.",
+      "To bypass Sentinel `hard-mandatory` policies.",
+      "To automatically queue a `plan`/`apply` in a downstream workspace (e.g., `app-prod`) whenever an upstream workspace (e.g., `network-prod`) successfully completes an apply."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Run Triggers link workspaces in a dependency chain so a successful apply in an upstream workspace automatically kicks off a run in subscribed downstream workspaces."
+  },
+  {
+    "id": "cert-tf-95",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "A regulated bank uses HCP Terraform SaaS for state and RBAC, but all cloud APIs (`AWS PrivateLink` / internal Vault / on-prem vSphere) are reachable ONLY from inside the corporate VPC—never from the public internet. How can HCP Terraform execute `plan` and `apply` inside the private network?",
+    "options": [
+      "Deploy self-hosted **HCP Terraform Agents** inside the corporate VPC and set the workspace execution mode to `Agent`.",
+      "Set the workspace execution mode to `Remote` and whitelist all internet IPs.",
+      "Agents are only available in Terraform Community Edition CLI.",
+      "Store AWS private keys inside `variables.tf`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "HCP Terraform Agents run lightweight polling containers/binaries inside your private VPC/data center and execute Terraform plans/applies locally against private endpoints while keeping state and governance in HCP Terraform."
+  },
+  {
+    "id": "cert-tf-96",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "What is the difference between a **hard-mandatory** Sentinel/OPA policy failure and a **workspace-level RBAC Read** permission in HCP Terraform?",
+    "options": [
+      "RBAC Read permissions allow users to run `terraform apply`.",
+      "Sentinel policies only apply to `local` execution mode.",
+      "`hard-mandatory` only logs warnings to Slack.",
+      "`hard-mandatory` prevents ANY user (even workspace admins) from applying a non-compliant plan, whereas RBAC team permissions govern who can read, plan, apply, or manage variables on a workspace."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Policy enforcement (`hard-mandatory`) enforces compliance guardrails on the *plan content* that cannot be overridden even by admins, whereas RBAC teams control *user actions* (Read, Plan, Write, Admin) per project/workspace."
+  },
+  {
+    "id": "cert-tf-97",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "Which three HCP Terraform workspace workflows exist for initiating runs? (Choose three.)",
+    "options": [
+      "API-driven workflow (uploading configuration tarballs and triggering runs via the HCP Terraform REST API).",
+      "DNS-driven workflow (updating TXT records to trigger plans).",
+      "VCS-driven workflow (triggered automatically by commits/PRs to a connected Git repository).",
+      "FTP-driven workflow (uploading `.tfstate` files over SFTP).",
+      "CLI-driven workflow (running `terraform plan`/`apply` locally with `cloud {}` block streaming execution to HCP Terraform)."
+    ],
+    "correctIndices": [
+      0,
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "HCP Terraform supports three primary run workflows: VCS-driven (GitHub/GitLab/Bitbucket/Azure DevOps), CLI-driven (via `cloud {}` integration), and API-driven (custom CI/CD pipelines)."
+  },
+  {
+    "id": "cert-tf-98",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "A platform team wants HCP Terraform to automatically check every 24 hours whether production AWS resources have drifted from their Terraform configuration without running `apply`, and alert Slack if drift is found. Which capability handles this?",
+    "options": [
+      "Adding `ignore_changes = all` to every resource.",
+      "HCP Terraform Continuous Validation / Drift Detection (Health Assessments) on workspaces.",
+      "`terraform fmt -check`",
+      "Enabling `prevent_destroy = true` on the workspace."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "HCP Terraform Health Assessments perform scheduled automated drift detection (comparing live infrastructure against state) and continuous `check` block validation, sending notifications when drift is detected."
+  },
+  {
+    "id": "cert-tf-99",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "In HCP Terraform, how do **Projects** help enterprises organize dozens of workspaces?",
+    "options": [
+      "Projects merge all member workspaces into one shared `terraform.tfstate` file.",
+      "Projects replace Git repositories entirely.",
+      "Projects group related workspaces (e.g., by business unit or application) so RBAC team permissions, policy sets, and variable sets can be scoped cleanly at the Project level.",
+      "A workspace can belong to five different Projects simultaneously."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "HCP Terraform Projects are organizational containers for workspaces (1-to-many) that simplify RBAC inheritance, policy set scoping, and variable set assignment."
+  },
+  {
+    "id": "cert-tf-100",
+    "domain": "HCP Terraform & Enterprise Governance",
+    "question": "A developer uses `cloud {}` in `terraform.tf` and runs `terraform login` locally. Where does `terraform login` store the HCP Terraform API token by default on Linux/macOS/Windows?",
+    "options": [
+      "Inside `.terraform.lock.hcl` in the project directory.",
+      "Inside `variables.tf`.",
+      "Inside the local user CLI credentials file (`~/.terraform.d/credentials.tfrc.json` or `%APPDATA%\\terraform.d\\credentials.tfrc.json`), outside the project Git repository.",
+      "Inside `terraform.tfstate`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`terraform login` opens a browser OAuth flow and writes the generated API token into the user's local `credentials.tfrc.json` file so secrets are never accidentally committed to the project repo."
+  }
+]

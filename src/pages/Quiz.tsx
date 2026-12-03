@@ -117,7 +117,7 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return topicQuizzes.filter((qz) => {
-      const d = domainMap.get(qz.slug) ?? 'Backend & Career';
+      const d = qz.domain ?? domainMap.get(qz.slug) ?? 'Backend & Career';
       if (domain !== 'All' && d !== domain) return false;
       if (!q) return true;
       return qz.examTitle.toLowerCase().includes(q) || qz.slug.toLowerCase().includes(q) || d.toLowerCase().includes(q);
@@ -173,29 +173,29 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
         </div>
       </section>
 
-      {/* Flagship Snowflake SnowPro Core 1,343-Question Certification Trainer */}
+      {/* Certifications Hub Spotlight Banner */}
       <section className="relative overflow-hidden rounded-[2rem] border border-[#29b5e8]/30 bg-gradient-to-r from-[#eef9ff] via-white to-[#f2f7ff] p-6 shadow-sm sm:p-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e1f4fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0074a6]">
-              <Sparkles className="h-3.5 w-3.5" /> Featured Certification Simulator · SnowPro Core (COF-C03)
+              <Sparkles className="h-3.5 w-3.5" /> Vendor Certification Simulators · Company-Wise Hub
             </span>
             <h2 className="mt-3 text-2xl font-semibold text-apple-text sm:text-3xl">
-              Snowflake SnowPro Core (COF-C03) Training Center
+              Snowflake, Databricks, Microsoft, AWS, dbt &amp; Kubernetes Certifications
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-apple-gray">
-              Aligned with the new 5-domain <strong>COF-C03</strong> exam blueprint: Snowflake AI Data Cloud &amp; Cortex,
-              Horizon Governance, Snowpipe Streaming, Dynamic Tables, Iceberg, Data Clean Rooms, and weighted{' '}
-              <strong>100-Question Proctored Mock Exams</strong>.
+              Practice weighted blueprint exams across all <strong>Snowflake SnowPro</strong> tracks (Associate, Core
+              COF-C03, Architect, Data Engineer, Admin, Analyst, ML/Data Science, Gen AI &amp; Native Apps) plus
+              Databricks, Microsoft Fabric (DP-600/DP-700), AWS, dbt Labs, Terraform, and CKAD.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
-            <Link
-              to="/snowflake-exam"
-              className="btn btn-primary !px-6 !py-3 text-sm"
-            >
-              Open Snowflake Exam Training <ArrowRight className="h-4 w-4" />
+            <Link to="/certifications" className="btn btn-primary !px-6 !py-3 text-sm">
+              Open Certifications Hub <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link to="/snowflake-exam" className="btn btn-ghost !bg-white !px-5 !py-3 text-sm">
+              SnowPro Core (COF-C03)
             </Link>
           </div>
         </div>

@@ -1,0 +1,1988 @@
+[
+  {
+    "id": "cert-awsde-1",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A retail analytics team ingests clickstream events from mobile apps into an Amazon Kinesis Data Stream configured with 10 shards in Provisioned mode. Every evening during flash sales, producers encounter `ProvisionedThroughputExceededException` errors even though total stream throughput is only 4 MB/sec (4,000 records/sec), well below the stream's 10 MB/sec aggregate ingress limit. Investigation shows 85% of events carry `customer_tier=anonymous` as the partition key. Which change resolves the throttling with minimal application disruption?",
+    "options": [
+      "Increase the stream's data retention period from 24 hours to 7 days.",
+      "Switch the Kinesis Data Stream to Enhanced Fan-Out for all producers.",
+      "Reduce the KCL consumer polling interval from 1,000 ms to 200 ms.",
+      "Replace the low-cardinality `customer_tier` partition key with a high-cardinality value such as a UUID or `session_id` concatenated with a random suffix."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Each Kinesis shard supports up to 1 MB/sec or 1,000 records/sec ingress. Using a low-cardinality partition key (`anonymous`) hashes 85% of traffic to a single hot shard, exceeding that shard's 1 MB/s or 1,000 rec/s limit despite unused capacity on the other 9 shards. Using a high-cardinality partition key (such as UUID or session_id) distributes writes evenly across all shards."
+  },
+  {
+    "id": "cert-awsde-2",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A financial platform consumes real-time stock ticks from an Amazon Kinesis Data Stream using four independent downstream microservices (fraud detection, real-time dashboarding, compliance archiving, and alerting). Each microservice experiences latency spikes and `ReadProvisionedThroughputExceeded` errors because all four share the stream's default 2 MB/sec per-shard read limit. What should the data engineer implement to give every consumer dedicated read throughput and sub-100 ms delivery latency?",
+    "options": [
+      "Register each of the four microservices as an Enhanced Fan-Out (EFO) consumer using `RegisterStreamConsumer` and HTTP/2 push delivery.",
+      "Configure producers to aggregate records with the Kinesis Producer Library (KPL) without changing consumers.",
+      "Replace Kinesis Data Streams with Amazon Data Firehose with a 60-second buffer interval.",
+      "Increase the Kinesis Data Stream retention period to 365 days."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Kinesis consumers share 2 MB/sec read throughput per shard via `GetRecords` polling. Enhanced Fan-Out (EFO) provides each registered consumer with a dedicated 2 MB/sec pipe per shard pushed over HTTP/2 (`SubscribeToShard`), eliminating read contention and lowering propagation latency to ~70 ms."
+  },
+  {
+    "id": "cert-awsde-3",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A telemetry team needs to ingest IoT JSON messages via Amazon Data Firehose and write them into Amazon S3 as Apache Parquet files partitioned by `s3://telemetry-lake/year=YYYY/month=MM/day=DD/device_type=TYPE/` based on fields inside each JSON payload—without writing custom Lambda orchestration or Spark jobs. Which two Firehose features must be configured together? (Choose two.)",
+    "options": [
+      "Enable Kinesis Enhanced Fan-Out on the Firehose delivery stream.",
+      "Attach an Amazon MSK Connect S3 sink connector directly to the Firehose delivery stream.",
+      "Set the Firehose buffer interval to 0 seconds so every record writes an individual Parquet file immediately.",
+      "Enable Dynamic Partitioning with inline JSON parsing (jq expressions) to extract `device_type` and timestamp fields for the S3 prefix.",
+      "Enable Firehose Record Format Conversion using an AWS Glue Data Catalog table schema to convert JSON into Parquet."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Firehose Dynamic Partitioning extracts keys (such as `device_type` and date attributes) via inline jq parsing or Lambda to route records into partitioned S3 prefixes. Record Format Conversion uses a Glue Data Catalog schema to transform incoming JSON into Parquet or ORC before S3 delivery. Setting buffer interval to 0s is invalid/unnecessary and creates tiny files."
+  },
+  {
+    "id": "cert-awsde-4",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An engineering team uses Amazon Managed Streaming for Apache Kafka (Amazon MSK) for unpredictable, bursty event workloads ranging from 5 MB/sec overnight to 250 MB/sec during midday spikes. The team wants to avoid manually calculating broker counts, partition-to-broker placement, and storage scaling while staying fully compatible with existing Kafka clients. Which MSK configuration meets these requirements?",
+    "options": [
+      "Amazon MSK Serverless, which automatically provisions and scales compute and storage capacity as throughput changes.",
+      "Amazon Data Firehose configured with a direct Kafka protocol endpoint.",
+      "MSK Provisioned with `kafka.m5.4xlarge` brokers and manual EBS volume expansion.",
+      "Amazon SQS FIFO queues fronted by an Application Load Balancer."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon MSK Serverless automatically manages cluster capacity, broker scaling, and partition storage for variable or unpredictable Kafka workloads while remaining wire-compatible with standard Apache Kafka producers and consumers."
+  },
+  {
+    "id": "cert-awsde-5",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A healthcare company is migrating a 4 TB production PostgreSQL database on Amazon RDS to Amazon Redshift using AWS DMS with minimal downtime. After the initial full load completes, ongoing changes (`INSERT`, `UPDATE`, `DELETE`) must be replicated continuously. Which prerequisite and task configuration are required on the PostgreSQL source and DMS task? (Choose two.)",
+    "options": [
+      "Set the DMS migration type to `Migrate existing data and replicate ongoing changes` (Full load + CDC).",
+      "Store PostgreSQL credentials in Amazon S3 in plaintext for the DMS replication instance.",
+      "Disable primary keys on all source PostgreSQL tables to speed up CDC capture.",
+      "Enable logical replication (`rds.logical_replication = 1`) in the RDS PostgreSQL parameter group so DMS can read WAL streams.",
+      "Configure the DMS task with `Full load` only and schedule it every 5 minutes via EventBridge."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Continuous replication after initial bulk migration requires DMS migration type 'Migrate existing data and replicate ongoing changes' (Full load + CDC). For RDS PostgreSQL CDC, logical replication (`rds.logical_replication = 1`) must be enabled in the DB parameter group so pglogical/wal2json can stream WAL changes."
+  },
+  {
+    "id": "cert-awsde-6",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data engineer runs an AWS DMS CDC task replicating an Oracle database with large `CLOB` and `BLOB` columns (up to 40 MB each) into Amazon S3. During testing, several large document payloads are truncated at 32 KB in the output Parquet files. Which DMS task LOB setting resolves truncation without failing on large objects?",
+    "options": [
+      "Switch from Full LOB mode to Limited LOB mode with `Max LOB size` set to 32 KB.",
+      "Enable Full LOB mode (or Inline LOB mode with an appropriate threshold) so DMS retrieves the complete LOB payload in chunks.",
+      "Enable Multi-AZ on the DMS replication instance.",
+      "Change the DMS endpoint SSL mode from `require` to `none`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Limited LOB mode truncates LOBs exceeding the configured `Max LOB size` (default 32 KB). Full LOB mode instructs DMS to look up each LOB size and migrate the entire object in chunks regardless of size, while Inline LOB mode transfers small LOBs inline and falls back to Full LOB for larger ones."
+  },
+  {
+    "id": "cert-awsde-7",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A marketing operations team must extract `Opportunities`, `Accounts`, and custom objects from Salesforce every hour, mask the `SSN__c` field during ingestion, and write the output to Amazon S3 as Parquet—using a managed, serverless AWS integration with zero custom Python code. Which service should they select?",
+    "options": [
+      "AWS DataSync",
+      "Amazon AppFlow",
+      "AWS Transfer Family",
+      "Amazon Kinesis Video Streams"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon AppFlow is a fully managed SaaS integration service supporting Salesforce, Zendesk, SAP, ServiceNow, and others. It provides scheduled, incremental, or event-driven flows with built-in field mapping, masking, filtering, and Parquet output to Amazon S3 without writing custom code."
+  },
+  {
+    "id": "cert-awsde-8",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Glue PySpark ETL job reads daily JSON files from `s3://raw-orders/` where a vendor occasionally changes a column (`discount_amount`) from integer (`0`) to string (`\"12.50\"`) or nested struct. When converted directly to a Spark DataFrame and written to Redshift, the job fails on mixed types. How should the engineer handle schema inconsistencies idiomatically in AWS Glue?",
+    "options": [
+      "Disable the AWS Glue Data Catalog and read files using `boto3.client('s3').get_object()` inside a single-node Python shell job.",
+      "Use an AWS Glue `DynamicFrame` and apply `ResolveChoice.apply()` (e.g., `cast:double` or `make_cols`) before converting `.toDF()` or writing out.",
+      "Increase the Glue worker type from `G.1X` to `G.8X`.",
+      "Use `spark.sql('MSCK REPAIR TABLE')` inside the Glue job before reading the JSON files."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Glue `DynamicFrame` records retain per-record schema flexibility for heterogeneous types (represented as choice types). `ResolveChoice` resolves conflicting data types by casting to a target type (`cast:double`), projecting (`project:string`), or splitting into typed columns (`make_cols`) before downstream load."
+  },
+  {
+    "id": "cert-awsde-9",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A scheduled AWS Glue ETL job runs hourly to process newly uploaded CSV files in `s3://landing-events/`. Even though Glue Job Bookmarks are enabled in the job configuration, every hourly run reprocesses the entire historical bucket from day one, causing duplicate records and rising costs. Reviewing the PySpark script, what are the two most likely causes? (Choose two.)",
+    "options": [
+      "The S3 bucket has Versioning enabled.",
+      "The script does not call `job.init(...)` at the beginning and `job.commit()` at the end of the script.",
+      "The Glue job is triggered by Amazon EventBridge instead of a Glue Schedule.",
+      "The Glue job uses `G.2X` workers instead of `G.1X` workers.",
+      "The script reads S3 using native `spark.read.csv(...)` instead of `glueContext.create_dynamic_frame.from_options(..., transformation_ctx='...')`."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "AWS Glue Job Bookmarks only track processed S3 objects/JDBC keys when reading via `DynamicFrame` with a consistent `transformation_ctx` AND when the script executes both `job.init()` and `job.commit()` to persist bookmark state."
+  },
+  {
+    "id": "cert-awsde-10",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data steward without Spark coding experience needs to visually profile 50 million customer survey records in S3, standardize phone numbers, impute missing postal codes, split delimited strings, and run the transformation recipe on a weekly schedule. Which AWS service is purpose-built for this?",
+    "options": [
+      "AWS DMS Schema Conversion Tool",
+      "Amazon EMR Studio with Livy",
+      "Amazon Athena Federated Query",
+      "AWS Glue DataBrew"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue DataBrew is a visual, no-code data preparation tool offering 250+ pre-built transformations (standardization, imputation, splitting, PII masking), interactive data profiling, and scheduled recipe jobs."
+  },
+  {
+    "id": "cert-awsde-11",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Glue ETL job reads a 10 TB partitioned Parquet dataset (`year`, `month`, `day`) in S3, but the job only needs the last 3 days of data. Currently, the Glue job lists and scans all 5 years of partitions before filtering in Spark, taking 45 minutes. Which optimization reduces S3 listing and scan time to seconds?",
+    "options": [
+      "Supply a `push_down_predicate` (e.g., `\"year='2026' and month='11' and day>='28'\"\") in `create_dynamic_frame.from_catalog`.",
+      "Switch the Glue job language from PySpark to Scala.",
+      "Set `enable_spark_ui = false` in job parameters.",
+      "Enable S3 Transfer Acceleration on the data lake bucket."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`push_down_predicate` prunes partitions at the Glue Data Catalog metadata level before listing or reading S3 files, skipping irrelevant historical partitions without scanning them in Spark."
+  },
+  {
+    "id": "cert-awsde-12",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A nightly batch pipeline runs on AWS Glue with a flexible 6-hour SLA and tolerates delayed job start times. The FinOps lead wants to cut the Glue ETL compute bill by roughly 30–34% without rewriting the PySpark code. Which configuration achieves this?",
+    "options": [
+      "Disable Glue Job Bookmarks.",
+      "Set `--execution-class FLEX` on the AWS Glue job.",
+      "Move the Glue job to a VPC without an S3 Gateway endpoint.",
+      "Convert all workers from `G.1X` to `G.4X`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Flex execution (`execution-class FLEX`) runs non-urgent batch jobs on spare capacity with flexible start times at a significantly lower DPU-hour rate (~34% savings) without code changes."
+  },
+  {
+    "id": "cert-awsde-13",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A Spark team runs a 40-node Amazon EMR on EC2 cluster processing 80 TB nightly. To minimize EC2 compute costs while protecting HDFS/Spark shuffle reliability from sudden Spot interruptions, how should the engineer configure the EMR node groups?",
+    "options": [
+      "Use only EBS `st1` volumes on the Primary node and disable YARN NodeManagers.",
+      "Place all Core nodes on Spot instances with a 1-node Primary group.",
+      "Run the Primary node on Spot instances and Task nodes on On-Demand instances.",
+      "Place the Primary node and all Core nodes on On-Demand instances, and run scalable Task nodes on Spot instances (using Graviton-based `r6g`/`m6g` types)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In EMR, Primary and Core nodes host HDFS data and YARN master services, so losing Core nodes to Spot reclamation risks HDFS block loss and job failure. Task nodes run compute/executors only and do not store HDFS blocks, making them ideal for Spot instances, while Graviton (`r6g`/`m6g`) lowers compute cost per vCPU."
+  },
+  {
+    "id": "cert-awsde-14",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A PySpark job running on Amazon EMR joins a 1.5 TB `fact_transactions` table with a 45 MB `dim_stores` lookup table, causing massive network shuffle and out-of-memory errors on a single executor due to a skewed store key. Which two Spark optimizations directly eliminate this bottleneck? (Choose two.)",
+    "options": [
+      "Enable Spark 3 Adaptive Query Execution (`spark.sql.adaptive.enabled=true` and `skewJoin.enabled=true`) to split skewed partitions dynamically.",
+      "Convert `dim_stores` from Parquet to uncompressed CSV before joining.",
+      "Repartition `fact_transactions` down to `coalesce(1)` before the join.",
+      "Disable EMRFS S3 encryption.",
+      "Broadcast the small `dim_stores` DataFrame using `F.broadcast(dim_stores)` so every executor receives a local copy without shuffling `fact_transactions`."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Broadcast joins send small dimension tables (<~10–100 MB) to all executors, eliminating the shuffle of the 1.5 TB fact table entirely. Enabling Spark Adaptive Query Execution (AQE) with skew join optimization automatically splits oversized skewed partitions into smaller sub-partitions."
+  },
+  {
+    "id": "cert-awsde-15",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A multi-step analytics pipeline consists of: (1) running an AWS Glue Crawler, (2) executing three parallel Glue ETL jobs, (3) triggering an Amazon EMR Serverless Spark job only if all three Glue jobs succeed, and (4) sending an SNS alert if any step fails. The team wants a serverless, pay-per-transition orchestrator without managing Airflow infrastructure. Which service fits best?",
+    "options": [
+      "Amazon EventBridge Scheduler alone",
+      "AWS Glue Triggers without Step Functions",
+      "Amazon MWAA",
+      "AWS Step Functions using native SDK/optimized `.sync` service integrations and a `Parallel` state with `Catch` error handling."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Step Functions provides serverless orchestration with `Parallel` states, synchronous `.sync` integrations for Glue and EMR Serverless, built-in `Retry`/`Catch` blocks to route failures to SNS, and zero cluster management (unlike MWAA)."
+  },
+  {
+    "id": "cert-awsde-16",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A company already maintains 120 complex Python Apache Airflow DAGs using custom operators, `S3KeySensor`, `RedshiftSQLOperator`, and `EmrAddStepsOperator`. They want to migrate to AWS while preserving their Airflow Python DAG code and minimizing operational patching of Airflow schedulers and workers. Which AWS service should they adopt?",
+    "options": [
+      "AWS Step Functions",
+      "AWS Glue Workflows",
+      "Amazon Managed Workflows for Apache Airflow (Amazon MWAA)",
+      "AWS Batch"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon MWAA is a managed Apache Airflow service that natively runs existing Python Airflow DAGs, providers, and sensors while AWS manages Airflow infrastructure, scaling, and upgrades."
+  },
+  {
+    "id": "cert-awsde-17",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Step Functions state machine needs to iterate over 250,000 CSV files listed in an S3 inventory manifest and invoke a Lambda transformation function with up to 1,000 concurrent executions—without hitting the Step Functions 256 KB state payload limit. Which Step Functions feature is designed for this scale?",
+    "options": [
+      "Standard `Inline Map` state reading the S3 file via `States.Array`.",
+      "Step Functions `Distributed Map` state with an S3 `ItemReader` and `MaxConcurrency` set to 1000.",
+      "Express Workflow invoked via API Gateway.",
+      "Nested `Wait` states inside a `Choice` loop."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Step Functions Distributed Map directly reads large S3 object lists or manifests via `ItemReader`, fans out up to 10,000 concurrent child executions, and avoids the 256 KB payload limit of Inline Map states."
+  },
+  {
+    "id": "cert-awsde-18",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Lambda function consumes batches of up to 500 records from an Amazon Kinesis Data Stream. Occasionally, one malformed JSON record inside a 500-record batch raises an unhandled exception, causing Lambda to retry the entire 500-record batch repeatedly and block shard progress. Which two event source mapping settings prevent one poison-pill record from blocking valid records? (Choose two.)",
+    "options": [
+      "Configure a `DestinationConfig` (`OnFailure`) to an SQS queue or SNS topic alongside `MaximumRetryAttempts` or `MaximumRecordAgeInSeconds`.",
+      "Enable `BisectBatchOnFunctionError` so Lambda splits failing batches in half until the bad record is isolated.",
+      "Increase Lambda ephemeral `/tmp` storage to 10 GB.",
+      "Disable CloudWatch Logs for the Lambda function.",
+      "Set `StartingPosition` to `LATEST` on every retry."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`BisectBatchOnFunctionError` recursively halves failed Kinesis batches to isolate the single bad record, while `MaximumRetryAttempts` / `MaximumRecordAgeInSeconds` with an `OnFailure` destination sends unprocessable metadata to SQS/SNS so the shard advances."
+  },
+  {
+    "id": "cert-awsde-19",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A Kinesis Data Stream currently has 4 shards (`shard-0` through `shard-3`). To increase throughput, a data engineer runs `UpdateShardCount` to scale up to 8 shards. How does this resharding affect a Lambda consumer's reading order and shard processing?",
+    "options": [
+      "Lambda stops consuming until the engineer manually deletes and recreates the event source mapping.",
+      "All records automatically re-hash backward into `shard-0`.",
+      "Parent shards become `CLOSED` and Lambda finishes reading remaining records in the parent shards before consuming new child shards to preserve per-key ordering.",
+      "Existing parent shards are closed immediately and deleted; any unread records in parent shards are discarded."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When Kinesis splits shards, parent shards enter the `CLOSED` state and retain unread records until retention expires. KCL and Lambda finish reading parent shards before processing child shards so per-partition-key ordering is preserved."
+  },
+  {
+    "id": "cert-awsde-20",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Glue job ingests 200,000 tiny 15 KB JSON files per hour from Amazon S3. The job spends 90% of its runtime listing files and creating Spark tasks, causing severe driver memory pressure. Which Glue reader option groups small S3 objects into larger chunks before creating Spark partitions?",
+    "options": [
+      "Set `worker_type` to `Standard` with 2 DPUs.",
+      "Turn on Glue Job Bookmarks with `bookmark-disable`.",
+      "Set `groupFiles: \"inPartition\"` and `groupSize` (e.g., `104857600` bytes) in `connection_options` of `create_dynamic_frame.from_options`.",
+      "Enable `useS3ListImplementation` without grouping."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue's `groupFiles` (`inPartition` or `acrossPartitions`) and `groupSize` parameters coalesce many small S3 files into larger memory-sized partitions (e.g., 100 MB) during read, drastically reducing Spark task scheduling overhead and driver OOMs."
+  },
+  {
+    "id": "cert-awsde-21",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A financial firm needs to ingest change data from an on-premises Microsoft SQL Server database into Amazon S3 as Parquet, transforming nested XML columns into flat relational columns before writing. Which combination minimizes operational effort while handling heterogeneous schema conversion?",
+    "options": [
+      "Amazon Athena `UNLOAD` running on the on-premises SQL Server.",
+      "AWS Storage Gateway Volume Gateway attached directly to Redshift.",
+      "AWS DMS (Full load + CDC) writing raw change records to Amazon S3, followed by an AWS Glue PySpark job using `Relationalize` or XML parsing to flatten into curated Parquet.",
+      "Amazon AppFlow connected to on-premises SQL Server over public internet."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS DMS natively supports SQL Server Full Load + CDC into S3 (raw/bronze layer), and AWS Glue PySpark (`Relationalize` / Spark XML) cleanly flattens nested structures into curated Parquet files."
+  },
+  {
+    "id": "cert-awsde-22",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An Amazon Kinesis Data Firehose delivery stream sends IoT records to Amazon Redshift. Periodically, records fail to load into Redshift due to malformed timestamps, and the data team needs to inspect only the failed records without losing valid data. Where does Firehose store records that fail Redshift COPY or transformation?",
+    "options": [
+      "Firehose deletes failed records immediately to maintain stream throughput.",
+      "Inside an automatically created Amazon DynamoDB table.",
+      "Inside AWS CloudTrail management events.",
+      "In the Amazon S3 intermediate bucket under an `errors/` prefix (or configured error output prefix), while valid records proceed."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When delivering to Redshift (via S3 `COPY`) or after Lambda transformation, Firehose writes failed records and error metadata to the configured S3 error prefix (e.g., `errors/` or custom `ErrorOutputPrefix`) for auditing and replay."
+  },
+  {
+    "id": "cert-awsde-23",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data engineer builds a real-time deduplication and sessionization pipeline reading JSON events from an Amazon MSK cluster. The engineer needs stateful, sub-second SQL windowing (`TUMBLE` / `HOP`) with exactly-once checkpointing to Amazon S3, without managing Apache Flink cluster patching. Which AWS service should they choose?",
+    "options": [
+      "Amazon Managed Service for Apache Flink (formerly Kinesis Data Analytics)",
+      "Amazon Athena Workgroups",
+      "AWS Glue DataBrew",
+      "AWS Data Pipeline"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon Managed Service for Apache Flink runs Apache Flink (SQL, DataStream API, Python/Java) serverless-style with managed checkpointing, state backends, and native MSK/Kinesis connectors for stateful windowing and deduplication."
+  },
+  {
+    "id": "cert-awsde-24",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A Python data engineering team has an existing 500 GB pandas-heavy preprocessing script that runs out of memory on a single EC2 instance. They want to scale pandas workloads across multiple workers inside AWS Glue without rewriting all pandas code into PySpark. Which AWS Glue engine feature supports distributed Python/pandas?",
+    "options": [
+      "AWS Glue for Ray (`Ray2.4` / `Z.2X` workers) using Modin / Ray Datasets.",
+      "AWS Glue Crawler with JSON classifier.",
+      "AWS Glue Python Shell (`0.0625` DPU) with single-threaded pandas.",
+      "AWS Glue Data Catalog API."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue for Ray lets Python engineers scale existing pandas/Python workflows across distributed `Z.2X` workers using Ray and Modin without rewriting everything into PySpark."
+  },
+  {
+    "id": "cert-awsde-25",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Glue Streaming ETL job consumes JSON events from Kinesis Data Streams and writes to an S3 Apache Iceberg table every 60 seconds. During an unexpected IAM permission error, the job crashes mid-microbatch. When restarted after fixing IAM, how does Glue Streaming prevent duplicate writes or skipped offsets?",
+    "options": [
+      "Glue Streaming relies on Spark Structured Streaming checkpoint metadata stored in the configured `--checkpointLocation` in Amazon S3.",
+      "Glue Streaming restarts from `TRIM_HORIZON` and ignores checkpoints.",
+      "The engineer must manually run `MSCK REPAIR TABLE` before restarting.",
+      "Glue Streaming automatically queries CloudTrail to reconstruct Kafka/Kinesis offsets."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Streaming jobs are built on Spark Structured Streaming and persist offsets and commit logs in the configured S3 `checkpointLocation`, enabling fault-tolerant recovery from the last committed microbatch."
+  },
+  {
+    "id": "cert-awsde-26",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An enterprise migrates 180 TB of on-premises NAS archive datasets to Amazon S3 over a 10 Gbps AWS Direct Connect link. They need automated scheduling, in-flight TLS encryption, incremental delta syncs, and checksum verification of transferred files. Which AWS service is purpose-built for this?",
+    "options": [
+      "AWS Glue Crawler",
+      "Amazon AppFlow",
+      "AWS DMS",
+      "AWS DataSync with an on-premises DataSync agent"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "AWS DataSync automates high-speed, encrypted, checksum-verified, incremental data transfers between on-premises NFS/SMB/HDFS/object storage (via an agent) and Amazon S3, EFS, or FSx."
+  },
+  {
+    "id": "cert-awsde-27",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data engineer wants to trigger an AWS Glue ETL job immediately whenever a new `.parquet` file lands under `s3://analytics-drop/raw/invoices/`, without polling S3 on a cron schedule. Which event-driven pattern requires the least custom code?",
+    "options": [
+      "Configure a CloudWatch metric alarm on `BucketSizeBytes` to invoke the Glue job.",
+      "Enable Amazon S3 Event Notifications to Amazon EventBridge, create an EventBridge rule matching `Object Created` + prefix `raw/invoices/` + suffix `.parquet`, and target an AWS Step Functions state machine (or Lambda) that starts the Glue job.",
+      "Attach an S3 lifecycle transition rule to trigger the Glue job.",
+      "Run an AWS Glue Crawler every 1 minute to detect new files."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "S3 Event Notifications integrated with Amazon EventBridge allow fine-grained prefix/suffix pattern matching on `Object Created` events and can directly trigger Step Functions or Lambda to start the Glue ETL job in near real time without polling."
+  },
+  {
+    "id": "cert-awsde-28",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A team uses an AWS Glue `DynamicFrame` `Relationalize.apply()` transform on deeply nested JSON customer profiles containing arrays of addresses and orders. What does `Relationalize.apply()` produce?",
+    "options": [
+      "A Glue Data Quality DQDL ruleset.",
+      "A `DynamicFrameCollection` containing a flattened root table and separate relational child tables for each nested array, linked by generated join keys.",
+      "An Amazon Redshift materialized view.",
+      "A single flattened table with arrays concatenated into comma-separated strings."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`Relationalize.apply()` unnests structs into dot-delimited columns and pivots nested arrays into separate child tables inside a `DynamicFrameCollection`, linking parent and child tables with generated foreign-key index columns."
+  },
+  {
+    "id": "cert-awsde-29",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data engineer designs an ingestion layer that collects logs from 400 microservices and delivers them to S3 in Apache Parquet format. Why might the engineer place Kinesis Data Streams ahead of Amazon Data Firehose instead of writing directly to Firehose? (Choose two.)",
+    "options": [
+      "To retain raw events in Kinesis for 7–365 days so multiple independent consumers or replay pipelines can reprocess historical streams.",
+      "Because Kinesis Data Streams automatically performs SQL `JOIN` queries without a consumer.",
+      "Because Firehose cannot deliver Parquet files to S3 unless Kinesis Data Streams is the source.",
+      "To allow both a real-time Flink fraud-detection consumer and an S3 archival Firehose consumer to read from the exact same stream simultaneously.",
+      "To bypass IAM authentication."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Firehose alone is a delivery pipeline with no multi-consumer replayable log retention. Placing Kinesis Data Streams in front provides durable 24h–365d retention, multiple parallel consumers (e.g., Flink + Firehose), and stream replay."
+  },
+  {
+    "id": "cert-awsde-30",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS DMS task migrates tables from MySQL to Amazon Redshift. During validation, the engineer notices that several `DATETIME` columns with millisecond precision or custom enum mappings need automated schema conversion before data migration begins. Which tool handles heterogeneous DDL translation prior to running the DMS replication task?",
+    "options": [
+      "AWS Glue DataBrew",
+      "AWS CloudFormation Drift Detection",
+      "AWS Schema Conversion Tool (AWS SCT) / DMS Schema Conversion",
+      "Amazon Athena CTAS"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS SCT (and managed DMS Schema Conversion) converts source database schemas, views, stored procedures, and data types between heterogeneous engines (e.g., Oracle/MySQL/SQL Server to Redshift/Aurora) before DMS transfers the rows."
+  },
+  {
+    "id": "cert-awsde-31",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An Amazon EMR Serverless application runs Spark jobs that occasionally process sudden 5x data volume spikes. Which two configuration settings ensure EMR Serverless scales smoothly without hitting worker caps or wasting idle compute? (Choose two.)",
+    "options": [
+      "Store all Spark shuffle files inside an Amazon RDS instance.",
+      "Enable `autoStart` and `autoStop` with a short `idleTimeoutMinutes` (e.g., 15 minutes) so workers terminate when no jobs are active.",
+      "Disable pre-initialized capacity and force single-driver execution.",
+      "Provision a fixed-size 50-node EC2 Auto Scaling group manually.",
+      "Configure `maximumCapacity` (vCPU, memory, disk) on the EMR Serverless application high enough to accommodate peak Spark executors."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "EMR Serverless uses `maximumCapacity` to bound burst scaling and `autoStart`/`autoStop` (`idleTimeoutMinutes`) to release pre-initialized workers during idle periods so you only pay for active execution."
+  },
+  {
+    "id": "cert-awsde-32",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A pipeline uses AWS Glue Python Shell jobs (`0.0625` DPU) to call a REST API, retrieve 5 MB JSON payloads, and write them to S3. Recently, API payloads grew to 2.5 GB and the Python Shell job crashes with `MemoryError`. What is the most cost-effective change that keeps the pipeline serverless in AWS Glue?",
+    "options": [
+      "Split the JSON across 1,000 SQS FIFO queues.",
+      "Migrate the script to AWS Glue Crawler.",
+      "Add 20 `G.2X` workers to the Python Shell job.",
+      "Increase the Python Shell job's `MaxCapacity` from `0.0625` DPU to `1` DPU (16 GB RAM), or switch to a Glue PySpark/Ray job if memory exceeds 16 GB."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Glue Python Shell jobs support `0.0625` DPU (1 GB RAM) or `1` DPU (16 GB RAM), which handles a 2.5 GB payload cleanly at low cost. Python Shell jobs do not support multi-worker `G.2X` scaling; for >16 GB, switch to Glue PySpark or Glue for Ray."
+  },
+  {
+    "id": "cert-awsde-33",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Glue job transforms 4 TB of raw CSVs into Parquet. Halfway through the write stage, the Spark UI shows 199 tasks finished in 2 minutes while 1 task has been running for 45 minutes with 90 GB of spill to disk. What is the root cause and best fix?",
+    "options": [
+      "IAM role session duration expired after 2 minutes; increase STS max session.",
+      "Data skew on a join or `groupBy` key; resolve it by salting the skewed key or enabling Spark Adaptive Query Execution (`skewJoin.enabled=true`).",
+      "The S3 bucket lacks a Lifecycle policy; add a Glacier transition rule.",
+      "Glue Data Catalog limits tables to 200 partitions; merge all partitions into one."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When 199 of 200 Spark tasks finish quickly and 1 straggler task spills tens of gigabytes, it is a classic data skew symptom (one key holds a disproportionate share of rows). Key salting or Spark AQE skew join splitting distributes the hot key across multiple tasks."
+  },
+  {
+    "id": "cert-awsde-34",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A media company streams click events into Kinesis Data Firehose and needs to drop sensitive `ip_address` fields and enrich each record with a `geo_region` lookup before writing to Amazon S3. How can Firehose execute this inline transformation?",
+    "options": [
+      "Enable Redshift Spectrum inside the Firehose console.",
+      "Attach an AWS Glue Crawler directly to Firehose.",
+      "Configure an S3 Bucket Policy to strip JSON keys upon `PutObject`.",
+      "Configure a Firehose Data Transformation AWS Lambda function that processes each buffered batch and returns `Ok`, `Dropped`, or `ProcessingFailed` record statuses."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Kinesis Data Firehose natively supports invoking an AWS Lambda function on buffered batches to transform, enrich, or filter records before delivery, returning `Ok`, `Dropped`, or `ProcessingFailed` per recordId."
+  },
+  {
+    "id": "cert-awsde-35",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A company wants to replicate an existing Amazon MSK cluster's topics and consumer offsets continuously from `us-east-1` to a disaster-recovery MSK cluster in `us-west-2` with zero producer code changes. Which approach is recommended?",
+    "options": [
+      "Use AWS DMS to replicate Kafka topics into RDS and back into MSK.",
+      "Deploy MirrorMaker 2 (MM2) on Amazon MSK Connect to replicate topics, schemas, and consumer offsets cross-region.",
+      "Use S3 Cross-Region Replication on the MSK ZooKeeper directory.",
+      "Take daily EBS snapshots of MSK brokers and restore them as Lambda layers."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Apache Kafka MirrorMaker 2 (MM2), easily run as a managed connector on Amazon MSK Connect, provides active-active or active-passive cross-region topic and consumer offset replication for MSK clusters."
+  },
+  {
+    "id": "cert-awsde-36",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data engineer runs an AWS Step Functions Express Workflow to enrich 10,000 events/sec from EventBridge and write them to DynamoDB. Why did the architect choose an Express Workflow instead of a Standard Workflow for this ingestion step? (Choose two.)",
+    "options": [
+      "Express Workflows can pause and wait for human approval for up to 1 year.",
+      "Express Workflows support very high event rates (over 100,000 executions/sec) at much lower per-execution cost than Standard Workflows.",
+      "Express Workflows can run Spark clusters natively inside each state.",
+      "Express Workflows guarantee strictly-once execution without idempotency.",
+      "The enrichment finishes in under 5 minutes and at-least-once (async) execution semantics are acceptable with idempotent DynamoDB writes."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Step Functions Express Workflows are built for high-volume, short-duration (<5 min) streaming/event processing at lower cost, whereas Standard Workflows run up to 1 year with exactly-once state transitions and higher per-transition cost."
+  },
+  {
+    "id": "cert-awsde-37",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS Glue Crawler runs daily over `s3://lake/sales/country=US/year=2026/month=11/day=01/`. Suddenly, a partner uploads files with a slightly different subfolder structure `s3://lake/sales/country=CA/2026/11/01/`, and the Crawler creates 50 separate Glue tables (`01`, `11`, `2026`, etc.) instead of updating one `sales` table. Which two actions prevent table explosion? (Choose two.)",
+    "options": [
+      "Configure the Crawler's `GroupingBehavior` to `CombineCompatibleSchemas` (`Create a single schema for each S3 path`) when schemas are compatible.",
+      "Convert all Parquet files to gzip-compressed XML.",
+      "Enforce consistent Hive-style `key=value` directory structure across all ingestion paths or point the Crawler at the common root with an exclude pattern for non-conforming paths.",
+      "Increase the Glue Crawler frequency from daily to every 5 minutes.",
+      "Switch the Crawler IAM role to `AdministratorAccess`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Glue Crawlers create separate tables when subfolder hierarchy or schemas diverge. Enabling `CombineCompatibleSchemas` and standardizing Hive-style partitioning (`key=value`) or using S3 exclude patterns keeps everything registered under a single partitioned table."
+  },
+  {
+    "id": "cert-awsde-38",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A healthcare analytics team ingests HL7/JSON messages into Amazon Kinesis Data Streams. To avoid hitting the 1 MB/sec shard ingress cap when sending thousands of small 400-byte events per second from high-throughput EC2 producers, which optimization should be enabled on the producer side?",
+    "options": [
+      "Use the Kinesis Producer Library (KPL) with `AggregationEnabled = true` to pack multiple small user records into a single 1 MB Kinesis record, and consume with KCL/Lambda to de-aggregate automatically.",
+      "Send each 400-byte record via `PutRecord` synchronously in a single thread without retries.",
+      "Increase the Kinesis retention period to 168 hours.",
+      "Disable TLS on the Kinesis endpoint."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "KPL record aggregation combines multiple small logical records into one physical Kinesis record (up to 1 MB), maximizing the 1,000 records/sec per-shard PUT quota. KCL and AWS Lambda automatically de-aggregate KPL records on read."
+  },
+  {
+    "id": "cert-awsde-39",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An Amazon EMR on EKS deployment runs Spark jobs alongside existing Kubernetes microservices. Why would a platform team choose EMR on EKS instead of EMR on EC2?",
+    "options": [
+      "Because EMR on EKS eliminates the need for IAM permissions entirely.",
+      "To consolidate Spark workloads onto shared EKS Kubernetes clusters with per-job container/Spark-version isolation and faster pod startup without managing separate EC2 Hadoop clusters.",
+      "Because EMR on EKS automatically converts Spark SQL into Redshift stored procedures.",
+      "Because EMR on EKS is the only EMR deployment model that can read from Amazon S3."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "EMR on EKS lets teams run Spark jobs on shared Amazon EKS clusters with containerized dependencies (different Spark/Python versions per job) and fast pod scaling, avoiding dedicated EC2 cluster management."
+  },
+  {
+    "id": "cert-awsde-40",
+    "domain": "Data Ingestion and Transformation",
+    "question": "An AWS DMS task is replicating a 2 TB MySQL table (`orders_history`) into Amazon S3, and the Full Load phase is taking 14 hours on a single thread. How can the engineer significantly accelerate the initial Full Load without altering the source database schema?",
+    "options": [
+      "Switch the DMS replication instance to `dms.t3.micro`.",
+      "Lower `CommitRate` from 10,000 to 100.",
+      "Disable `parallel-load` and enable `BatchApplyEnabled = false`.",
+      "Configure DMS table-mapping parallel load settings (`parallel-load` with `ranges` or `partitions-auto`) and increase `MaxFullLoadSubTasks` on a compute-optimized replication instance."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "DMS `parallel-load` (using numeric/date `ranges` or `partitions-auto`) splits a large table into parallel sub-tasks (`MaxFullLoadSubTasks`), dramatically speeding up Full Load throughput."
+  },
+  {
+    "id": "cert-awsde-41",
+    "domain": "Data Ingestion and Transformation",
+    "question": "A data engineer runs a 15-task pipeline in Amazon MWAA (`mw1.small` environment). Tasks occasionally sit in `queued` state for 20 minutes during the 08:00 UTC rush. Which MWAA settings should be adjusted to increase parallel task execution capacity? (Choose two.)",
+    "options": [
+      "Increase `MaxWorkers` (and `MinWorkers` if baseline load is high) so MWAA autoscales additional Celery workers during spikes.",
+      "Tune Airflow configuration overrides such as `celery.worker_concurrency` or upgrade the MWAA environment class (`mw1.medium` / `mw1.large`) if scheduler/DB CPU is saturated.",
+      "Disable Airflow metadata database backups.",
+      "Move DAG files from Amazon S3 into `/tmp` on a local laptop.",
+      "Replace all `PythonOperator` tasks with `BashOperator('sleep 600')`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "In MWAA, queued tasks occur when active tasks saturate available worker slots (`MinWorkers`/`MaxWorkers` × `celery.worker_concurrency`) or scheduler throughput (`environmentClass`). Raising `MaxWorkers`, tuning `worker_concurrency`, or scaling up the environment class resolves queueing."
+  },
+  {
+    "id": "cert-awsde-42",
+    "domain": "Data Store Management",
+    "question": "A GDPR compliance team requires an Amazon S3 data lake table to support row-level `DELETE` and `UPDATE` operations for customer erasure requests, ACID snapshot isolation for concurrent BI readers in Amazon Athena, and time-travel queries (`FOR SYSTEM_TIME AS OF`) without rewriting entire daily partitions manually. Which open table format should be used on S3?",
+    "options": [
+      "Uncompressed CSV with S3 Object Versioning",
+      "AWS Glue Schema Registry Avro files",
+      "Standard Hive-partitioned Gzip JSON",
+      "Apache Iceberg registered in the AWS Glue Data Catalog"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Apache Iceberg natively provides ACID transactions, row-level `UPDATE`/`DELETE`/`MERGE` via delete files or copy-on-write, schema evolution, and snapshot time travel (`FOR SYSTEM_TIME AS OF`) directly on S3 with Amazon Athena and AWS Glue."
+  },
+  {
+    "id": "cert-awsde-43",
+    "domain": "Data Store Management",
+    "question": "An Amazon Athena table backed by 8 years of IoT logs in S3 has over 450,000 Hive partitions (`year/month/day/hour/region`). Simple `SELECT` queries spend 35 seconds in query planning just calling `GetPartitions` on the AWS Glue Data Catalog before reading any S3 data. Which two solutions eliminate the Glue Catalog partition-listing bottleneck? (Choose two.)",
+    "options": [
+      "Increase the Athena query timeout to 60 minutes.",
+      "Convert all Parquet files to single-line JSON.",
+      "Enable Athena Partition Projection (`projection.enabled = true`) in table properties so Athena computes partition S3 paths algorithmically instead of querying Glue Catalog.",
+      "Add an AWS Glue Partition Index on the frequently filtered partition keys (`year`, `month`, `region`).",
+      "Move the data into Amazon Glacier Deep Archive."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Athena Partition Projection derives partition paths mathematically from table properties (`range`, `enum`, `date`) with zero `GetPartitions` API calls. Alternatively, AWS Glue Partition Indexes speed up `GetPartitions` filtering in the catalog when tables have hundreds of thousands of partitions."
+  },
+  {
+    "id": "cert-awsde-44",
+    "domain": "Data Store Management",
+    "question": "An Amazon Redshift data warehouse stores a 12-billion-row `fact_sales` table frequently joined on `customer_id` with a 400-million-row `dim_customers` table, and a 50,000-row `dim_currency` table. Queries filtering by `sale_date` and joining `fact_sales` to `dim_customers` show high `DS_BCAST_INNER` and `DS_DIST_BOTH` network redistribution steps in `SVL_QUERY_REPORT`. Which Redshift table design eliminates cross-node redistribution?",
+    "options": [
+      "Set `DISTSTYLE KEY` with `DISTKEY(customer_id)` on both `fact_sales` and `dim_customers`, `COMPOUND SORTKEY(sale_date)` on `fact_sales`, and `DISTSTYLE ALL` on `dim_currency`.",
+      "Set `DISTSTYLE ALL` on `fact_sales` and `DISTSTYLE EVEN` on `dim_customers`.",
+      "Set `DISTSTYLE EVEN` on all three tables and add `INTERLEAVED SORTKEY` on `currency_code`.",
+      "Convert `fact_sales` into a Redshift Spectrum external CSV table."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Matching `DISTKEY(customer_id)` on both large joined tables co-locates matching rows on the same compute slice, eliminating network shuffle (`DS_DIST_NONE`). Small dimensions (`dim_currency`) use `DISTSTYLE ALL` to replicate across all nodes, and `COMPOUND SORTKEY(sale_date)` prunes blocks for date-range filters."
+  },
+  {
+    "id": "cert-awsde-45",
+    "domain": "Data Store Management",
+    "question": "A SaaS analytics team runs transactional workloads in Amazon Aurora MySQL and wants near-real-time analytical replication into Amazon Redshift Serverless without maintaining AWS DMS tasks or Glue ETL scripts. Which two capabilities or prerequisites apply when configuring Aurora Zero-ETL integration with Amazon Redshift? (Choose two.)",
+    "options": [
+      "Enable Aurora Zero-ETL integration on the Aurora cluster and create a target database in Redshift from the integration.",
+      "Convert all Aurora tables to Amazon S3 Glacier Deep Archive first.",
+      "Configure Aurora DB cluster parameter `binlog_format = ROW` (plus required enhanced binlog parameters) so changes stream continuously to Redshift.",
+      "Disable encryption on both Aurora and Redshift.",
+      "Schedule an AWS Glue Crawler every 5 minutes to push inserts to Redshift."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Aurora Zero-ETL integration with Amazon Redshift continuously replicates transactional changes within seconds using row-based binary logging (`binlog_format = ROW`) into a target Redshift database created from the integration—no DMS or Glue pipelines needed."
+  },
+  {
+    "id": "cert-awsde-46",
+    "domain": "Data Store Management",
+    "question": "A healthcare archive in Amazon S3 holds 1.2 PB of medical imaging metadata. Queries run unpredictably on recent 90-day data and rarely on older records, except during audits where older records must still be accessible within milliseconds when requested. The team wants automatic cost savings without retrieval latency penalties or writing custom lifecycle age rules. Which S3 storage class fits best?",
+    "options": [
+      "S3 Intelligent-Tiering (without enabling the optional async Archive/Deep Archive tiers)",
+      "S3 Glacier Deep Archive",
+      "S3 Glacier Flexible Retrieval",
+      "S3 Standard-IA with 180-day minimum duration"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "S3 Intelligent-Tiering automatically moves objects between Frequent, Infrequent, and Archive Instant Access tiers based on access patterns with millisecond retrieval and zero retrieval fees. (Enabling optional Archive Access/Deep Archive tiers adds async restore latency, so leaving them off preserves millisecond access.)"
+  },
+  {
+    "id": "cert-awsde-47",
+    "domain": "Data Store Management",
+    "question": "An Amazon Redshift cluster hosts 2 TB of hot 90-day operational tables locally, while 40 TB of 7-year cold historical Parquet logs live in Amazon S3. Analysts must write a single SQL query joining recent local Redshift tables with the 40 TB S3 history without loading the 40 TB into Redshift local disks. What should the engineer configure?",
+    "options": [
+      "AWS DMS from S3 into Redshift nightly",
+      "Redshift Zero-ETL from S3 Glacier",
+      "Amazon ElastiCache for Redis cluster",
+      "Amazon Redshift Spectrum with an external schema mapped to the AWS Glue Data Catalog"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon Redshift Spectrum lets Redshift query exabytes of open-format files (Parquet, ORC, JSON, CSV) directly in S3 via external schemas/tables in the Glue Data Catalog and join them seamlessly with local Redshift tables."
+  },
+  {
+    "id": "cert-awsde-48",
+    "domain": "Data Store Management",
+    "question": "A data platform team creates a Redshift `COMPOUND SORTKEY (tenant_id, event_date, event_type)` on a 5 TB table. Queries filtering only on `event_type = 'PURCHASE'` perform full table scans, whereas queries filtering on `tenant_id` and `event_date` are sub-second. Why is `COMPOUND SORTKEY` slow on `event_type` alone, and what alternative sort key helps if single-column filters on all three columns occur equally often?",
+    "options": [
+      "`COMPOUND SORTKEY` disables Redshift zone maps; switching to `DISTSTYLE EVEN` fixes block pruning.",
+      "`COMPOUND SORTKEY` only accelerates queries matching a prefix of the sort key columns; switching to an `INTERLEAVED SORTKEY` gives equal weight to each column in the sort key.",
+      "`COMPOUND SORTKEY` compresses strings with LZO; switching to `RAW` encoding fixes it.",
+      "`INTERLEAVED SORTKEY` automatically replicates the table to S3."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Redshift `COMPOUND` sort keys sort lexicographically by the leading columns, so filtering on a trailing column (`event_type`) without leading columns (`tenant_id`) cannot prune zone maps effectively. `INTERLEAVED` sort keys assign equal weight to every listed column (though `VACUUM REINDEX` is heavier)."
+  },
+  {
+    "id": "cert-awsde-49",
+    "domain": "Data Store Management",
+    "question": "An Amazon DynamoDB table `session_events` stores 500 million short-lived user session items per week that must expire automatically 30 days after creation without consuming write capacity units (WCUs) or incurring deletion charges. Which DynamoDB feature should be enabled?",
+    "options": [
+      "DynamoDB Time to Live (TTL) configured on an Epoch timestamp attribute (in seconds)",
+      "DynamoDB Global Tables",
+      "DynamoDB Accelerator (DAX)",
+      "DynamoDB On-Demand Backup"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "DynamoDB TTL automatically deletes expired items in the background (usually within 48 hours of expiration) based on a Unix epoch timestamp attribute in seconds, consuming zero WCUs."
+  },
+  {
+    "id": "cert-awsde-50",
+    "domain": "Data Store Management",
+    "question": "A data engineer wants to capture every item deletion triggered by DynamoDB TTL and archive expired items into Amazon S3 for long-term compliance analytics without scanning the live DynamoDB table. Which architecture accomplishes this?",
+    "options": [
+      "Configure S3 Cross-Region Replication on the DynamoDB table ARN.",
+      "Enable DynamoDB Point-in-Time Recovery (PITR) and query recovery snapshots with Athena.",
+      "Enable DynamoDB Streams (`NEW_AND_OLD_IMAGES` or `OLD_IMAGE`) -> AWS Lambda (or EventBridge Pipes) filtering for `userIdentity` TTL deletions -> Amazon Data Firehose -> Amazon S3.",
+      "Schedule an AWS Glue job to run `Scan` across the DynamoDB table every hour."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "DynamoDB Streams emits `REMOVE` events for TTL-expired items (tagged with `userIdentity.principalId = dynamodb.amazonaws.com`). Lambda or EventBridge Pipes can filter those TTL deletions and stream them via Firehose into S3 with zero table read capacity impact."
+  },
+  {
+    "id": "cert-awsde-51",
+    "domain": "Data Store Management",
+    "question": "A gaming studio must export a 3 TB Amazon DynamoDB table to Amazon S3 once per week for Spark ML training—without consuming ANY DynamoDB Read Capacity Units (RCUs) or impacting live game latency. Which native feature should be used?",
+    "options": [
+      "Use the DynamoDB Export to Amazon S3 feature (powered by Point-in-Time Recovery / PITR) in DynamoDB JSON or Amazon Ion format.",
+      "Attach an AWS DMS task directly to the DynamoDB table.",
+      "Use DynamoDB `BatchGetItem` inside Step Functions Distributed Map.",
+      "Run a parallel `Scan` across 100 EMR executors."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "DynamoDB Export to S3 reads from continuous PITR backups rather than the live table, exporting terabytes directly to S3 with zero RCU consumption and zero performance impact on production traffic."
+  },
+  {
+    "id": "cert-awsde-52",
+    "domain": "Data Store Management",
+    "question": "An analytics team executes `COPY` commands into Amazon Redshift from S3 on a 16-slice `ra3.4xlarge` cluster. Currently, loading a single 80 GB gzipped CSV file takes 50 minutes. Which two best practices accelerate Redshift `COPY` throughput? (Choose two.)",
+    "options": [
+      "Run `COPY` with `MAXERROR 100000` on a single file.",
+      "Set `PARALLEL OFF` on `UNLOAD` before running `COPY`.",
+      "Split the 80 GB dataset into a multiple of the cluster's slice count (e.g., 32 or 64 compressed files of ~100–500 MB each) so all 16 slices load in parallel.",
+      "Convert the single CSV into a single 160 GB uncompressed XML file.",
+      "Use columnar Apache Parquet files or a manifest file referencing the split files in the same AWS Region as the Redshift cluster."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Redshift `COPY` parallelizes across compute slices based on the number of input files. Splitting data into multiples of the slice count (using Parquet or compressed CSVs in the same Region via prefix/manifest) saturates all slices concurrently."
+  },
+  {
+    "id": "cert-awsde-53",
+    "domain": "Data Store Management",
+    "question": "A company produces streaming Avro messages into Amazon MSK. Producer teams occasionally add optional fields to events, which breaks downstream Glue ETL and Flink consumers when incompatible schema changes (like renaming or dropping required fields) slip into production. Which AWS feature enforces schema compatibility rules at publish time?",
+    "options": [
+      "Amazon Redshift `COMPUPDATE OFF`.",
+      "Amazon S3 Block Public Access.",
+      "AWS Glue Schema Registry with `BACKWARD` or `FULL` compatibility mode integrated into Kafka/MSK serializers.",
+      "AWS Lake Formation LF-Tags."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Schema Registry centrally stores Avro, JSON Schema, and Protobuf schemas and enforces compatibility modes (`BACKWARD`, `FORWARD`, `FULL`, `TRANSITIVE`) directly in producer/consumer serializers for MSK, Kinesis, and Flink."
+  },
+  {
+    "id": "cert-awsde-54",
+    "domain": "Data Store Management",
+    "question": "An analyst runs interactive queries in Amazon Athena against a 15 TB Apache Iceberg table that receives micro-batch streaming inserts every minute. Over two weeks, query latency degrades from 3 seconds to 90 seconds because the table has accumulated 800,000 tiny 200 KB Parquet files and thousands of historical snapshots. Which two Iceberg maintenance commands in Athena restore fast query performance and reduce S3 storage? (Choose two.)",
+    "options": [
+      "`ANALYZE TABLE <table> COMPUTE STATISTICS` without compacting files.",
+      "`VACUUM <table>` to expire old Iceberg snapshots and remove unreferenced orphan data files.",
+      "`ALTER TABLE <table> SET TBLPROPERTIES ('classification'='csv')`.",
+      "`MSCK REPAIR TABLE <table>` to regenerate Hive directories.",
+      "`OPTIMIZE <table> REWRITE DATA USING BIN_PACK` to compact small Parquet files into target file sizes."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "In Amazon Athena for Apache Iceberg, `OPTIMIZE ... REWRITE DATA` performs bin-pack compaction of small files into larger optimal Parquet files, and `VACUUM` expires outdated snapshots (respecting retention properties) and deletes orphan files."
+  },
+  {
+    "id": "cert-awsde-55",
+    "domain": "Data Store Management",
+    "question": "A BI team queries a 500 GB Parquet table in Amazon S3 via Amazon Athena, selecting only 4 of 120 columns (`customer_id`, `order_date`, `region`, `total_usd`) with `WHERE region = 'EU'`. Why is Parquet dramatically faster and cheaper in Athena than gzipped JSON for this query? (Choose two.)",
+    "options": [
+      "Gzip JSON files cannot be stored in Amazon S3 Standard.",
+      "Parquet's columnar layout lets Athena read only the 4 requested columns instead of scanning all 120 columns.",
+      "Parquet automatically creates an Amazon Redshift Serverless cluster for each query.",
+      "Parquet stores row-group min/max statistics enabling predicate pushdown to skip row groups where `region = 'EU'` cannot match, and supports splittable compression.",
+      "Athena bills 10x more per GB for JSON than Parquet by pricing tier."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Athena bills $5 per TB scanned. Columnar Parquet reduces bytes scanned via column projection (reading only 4 of 120 columns) and row-group min/max predicate pushdown, plus it is splittable unlike monolithic gzip JSON."
+  },
+  {
+    "id": "cert-awsde-56",
+    "domain": "Data Store Management",
+    "question": "A data science team wants to query data stored across Amazon RDS PostgreSQL, Amazon DynamoDB, and Amazon OpenSearch Service in a single SQL query inside Amazon Athena without building ETL pipelines to copy everything into S3 first. Which Athena capability enables this?",
+    "options": [
+      "AWS Glue DataBrew profiles",
+      "Athena Federated Query using AWS-provided Lambda data source connectors",
+      "Athena Partition Projection",
+      "Redshift Concurrency Scaling"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Athena Federated Query executes SQL across relational, NoSQL, search, and on-premises data sources (RDS, DynamoDB, OpenSearch, Snowflake, etc.) using AWS Lambda-based data source connectors."
+  },
+  {
+    "id": "cert-awsde-57",
+    "domain": "Data Store Management",
+    "question": "An Amazon Redshift cluster hosts an `orders` table (100 GB) and a `line_items` table (800 GB), both queried heavily by an executive dashboard running the same 12-table aggregation every 5 minutes. Even with result caching, underlying micro-batch loads every 10 minutes invalidate the Redshift result cache, causing CPU spikes. Which Redshift object precomputes and incrementally refreshes the complex join/aggregation automatically?",
+    "options": [
+      "Redshift `TEMP` table",
+      "Redshift `UNLOAD` to CSV",
+      "Standard logical SQL `VIEW`",
+      "Redshift Materialized View configured with `AUTO REFRESH YES`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Redshift Materialized Views store precomputed query results and support incremental refresh (`AUTO REFRESH YES`) when base tables change, plus automatic query rewrite so BI dashboards avoid recomputing expensive multi-table joins."
+  },
+  {
+    "id": "cert-awsde-58",
+    "domain": "Data Store Management",
+    "question": "Two separate business units in the same AWS Region run independent Amazon Redshift Serverless workgroups (`sales-wg` and `finance-wg`). Finance needs live, read-only SQL access to curated `sales-wg` tables with transactional consistency—without duplicating terabytes of data via `UNLOAD`/`COPY` or paying for double storage. What should they use?",
+    "options": [
+      "Amazon S3 Cross-Region Replication",
+      "AWS DMS full load every 15 minutes",
+      "Amazon Data Firehose",
+      "Amazon Redshift Data Sharing (producer datashare consumed by `finance-wg`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon Redshift Data Sharing enables live, zero-copy, transactionally consistent sharing of tables, views, and schemas across Redshift RA3 clusters and Redshift Serverless workgroups within or across AWS accounts."
+  },
+  {
+    "id": "cert-awsde-59",
+    "domain": "Data Store Management",
+    "question": "A regulated fintech company must retain raw trading ledger Parquet files in Amazon S3 for 7 years such that NO user—not even the AWS account root user—can delete or overwrite objects before the 7-year retention date expires. Which S3 configuration enforces strict WORM immutability?",
+    "options": [
+      "S3 Object Lock in `COMPLIANCE` mode with a 7-year retention period",
+      "S3 Versioning alone with an IAM Deny policy",
+      "S3 Intelligent-Tiering Archive Access",
+      "S3 Bucket Policy blocking `s3:DeleteObject`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "S3 Object Lock in `COMPLIANCE` mode enforces Write-Once-Read-Many (WORM) protection where an object version cannot be overwritten or deleted by any user, including the AWS root account, until the retention period expires. (`GOVERNANCE` mode can be overridden with special permissions.)"
+  },
+  {
+    "id": "cert-awsde-60",
+    "domain": "Data Store Management",
+    "question": "A Redshift Serverless analytics environment has highly variable usage: heavy ad-hoc queries from 09:00–17:00 weekdays and zero activity nights and weekends. The FinOps lead is concerned about runaway costs from accidental cross-joins. Which two Redshift Serverless controls cap costs while preserving automatic scaling? (Choose two.)",
+    "options": [
+      "Set `DISTSTYLE ALL` on every fact table.",
+      "Convert Redshift Serverless to a cluster of 16 `dc2.8xlarge` nodes running 24/7.",
+      "Disable Redshift result caching.",
+      "Set an appropriate `Base capacity` (RPUs) sized for typical concurrency, knowing Redshift Serverless suspends compute billing when idle.",
+      "Configure `Max capacity` (max RPUs) and `Usage limits` (daily/weekly/monthly RPU-hour limits with alerts or query termination) on the Redshift Serverless workgroup."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Redshift Serverless charges RPUs per second only when queries run (with idle suspension). Setting `Base capacity` controls baseline cost/performance, while `Max capacity` and `Usage limits` cap scaling and total RPU-hour spend against runaway queries."
+  },
+  {
+    "id": "cert-awsde-61",
+    "domain": "Data Store Management",
+    "question": "A data engineer uses `aws redshift-data` / Redshift `UNLOAD` to export 2 TB of curated customer metrics to Amazon S3 for a downstream Spark ML pipeline. Which `UNLOAD` options produce fast, columnar, split-friendly output while avoiding an accidental single-file bottleneck?",
+    "options": [
+      "`FORMAT AS JSON` with `PARALLEL OFF`",
+      "`ALLOWOVERWRITE` with `PARALLEL OFF` on a 1-slice cluster",
+      "`FORMAT AS PARQUET` with `PARALLEL ON` (default) and `MAXFILESIZE 256 MB`",
+      "`FORMAT AS CSV` with `PARALLEL OFF` and `GZIP`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`UNLOAD ... FORMAT AS PARQUET` with `PARALLEL ON` exports files in parallel from every Redshift slice in columnar Parquet format, and `MAXFILESIZE` bounds individual file sizes (e.g., 128–512 MB) for optimal Spark consumption."
+  },
+  {
+    "id": "cert-awsde-62",
+    "domain": "Data Store Management",
+    "question": "An e-commerce company stores order documents in Amazon DynamoDB (`PK = ORDER#<id>`, `SK = ITEM#<line>`). Analysts need to run fast ad-hoc queries filtering by `merchant_id` and `order_date` range without scanning the whole table. Which DynamoDB schema change supports this access pattern efficiently?",
+    "options": [
+      "Switch the DynamoDB table to S3 Glacier Instant Retrieval.",
+      "Enable DynamoDB Streams and disable partition keys.",
+      "Create a Global Secondary Index (GSI) with `merchant_id` as the partition key and `order_date` as the sort key.",
+      "Add a Local Secondary Index (LSI) after table creation with `merchant_id` as the new partition key."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "A Global Secondary Index (GSI) can be created at any time and defines a completely different partition key (`merchant_id`) and sort key (`order_date`) than the base table. LSIs must be created at table creation and must share the base table's partition key."
+  },
+  {
+    "id": "cert-awsde-63",
+    "domain": "Data Store Management",
+    "question": "A team migrates from legacy `DC2` nodes to Amazon Redshift `RA3` nodes (`ra3.4xlarge`). Which three architectural benefits do `RA3` nodes provide over `DC2`? (Choose three.)",
+    "options": [
+      "Independent scaling of compute (node count) and Redshift Managed Storage (RMS) backed by Amazon S3.",
+      "High-speed local NVMe SSD caching of hot blocks with automatic tiering of cold data to S3.",
+      "Support for Redshift Data Sharing across RA3 clusters and Redshift Serverless workgroups.",
+      "Elimination of the Redshift Leader node.",
+      "Automatic conversion of all tables into DynamoDB Global Tables."
+    ],
+    "correctIndices": [
+      0,
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Redshift `RA3` nodes decouple compute from S3-backed Redshift Managed Storage (RMS), cache active working sets on local NVMe SSDs, and unlock zero-copy Redshift Data Sharing across clusters/workgroups."
+  },
+  {
+    "id": "cert-awsde-64",
+    "domain": "Data Store Management",
+    "question": "A data engineer implements an Apache Iceberg table in S3 using AWS Glue and notices that `UPDATE` and `DELETE` workloads produce many small position-delete files, slowing down subsequent `SELECT` queries in Athena. Which Iceberg table configuration trades slightly slower writes for faster read-time performance without needing to wait for compaction?",
+    "options": [
+      "Set `write.format.default` to `csv`.",
+      "Set `write.delete.mode` / `write.update.mode` / `write.merge.mode` to `copy-on-write` instead of `merge-on-read`.",
+      "Switch from Glue Data Catalog to an unpartitioned JSON manifest.",
+      "Disable Iceberg metadata JSON snapshots."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Iceberg supports `merge-on-read` (fast writes via delete files, slower reads until compacted) and `copy-on-write` (rewrites affected data files on update/delete so readers experience fast scans immediately with no delete-file reconciliation)."
+  },
+  {
+    "id": "cert-awsde-65",
+    "domain": "Data Store Management",
+    "question": "An Amazon S3 data lake stores 20 TB of raw sensor logs in `s3://sensor-raw/2026/`. Regulatory policy requires retaining raw files for 5 years, but files older than 30 days are accessed only once or twice a year during compliance audits where a 3–5 hour restore delay is acceptable. Which S3 Lifecycle transition minimizes storage cost?",
+    "options": [
+      "Transition objects to `S3 Standard` after 30 days.",
+      "Transition objects to `S3 Glacier Flexible Retrieval` (or `S3 Glacier Deep Archive` if 12-hour restore is acceptable) after 30 days.",
+      "Transition objects to `S3 Express One Zone` after 30 days.",
+      "Enable S3 Transfer Acceleration."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`S3 Glacier Flexible Retrieval` offers low-cost archival storage with Expedited (1–5 min) or Standard (3–5 hr) restores, while `Deep Archive` offers the lowest cost with 12-hr Standard / 48-hr Bulk restores—both far cheaper than S3 Standard or Express One Zone for rarely accessed compliance data."
+  },
+  {
+    "id": "cert-awsde-66",
+    "domain": "Data Store Management",
+    "question": "An Amazon Athena query uses `CTAS` (`CREATE TABLE AS SELECT`) to transform a 600 GB raw CSV dataset into a partitioned Parquet table in S3. The query fails with `HIVE_TOO_MANY_OPEN_PARTITIONS` because the `GROUP BY` / `partitioned_by` column creates 1,500 distinct partitions in a single CTAS statement. How should the engineer complete the transformation cleanly?",
+    "options": [
+      "Switch the output format from Parquet to Avro in the same single CTAS.",
+      "Remove all `WHERE` filters and increase `max_partitions` to 1,000,000 in Athena console.",
+      "Split the CTAS into multiple `INSERT INTO` batches (each writing <= 100 partitions) or use `bucketed_by` / an AWS Glue PySpark job to write partitioned Parquet.",
+      "Enable S3 Object Lock on the destination bucket."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Athena CTAS limits a single query to writing at most 100 partitions (`HIVE_TOO_MANY_OPEN_PARTITIONS`). You can write data incrementally via `INSERT INTO` batches (<100 partitions per query) or perform the initial bulk partitioned write with AWS Glue Spark."
+  },
+  {
+    "id": "cert-awsde-67",
+    "domain": "Data Store Management",
+    "question": "A financial data engineer configures a new Amazon Redshift table using `CREATE TABLE` with `ENCODE AUTO`. Later, analysts bulk-load 500 million rows using `COPY` with `COMPUPDATE OFF`. What happens to column compression encodings on the table, and why does it matter?",
+    "options": [
+      "Redshift automatically runs `ANALYZE COMPRESSION` during `COPY` even when `COMPUPDATE OFF` is set.",
+      "`COMPUPDATE OFF` deletes all `SORTKEY` definitions.",
+      "`COMPUPDATE OFF` prevents `COPY` from loading rows with `NULL` values.",
+      "Skipping `COMPUPDATE` leaves default/unoptimized encodings until Redshift Automatic Table Optimization (ATO) re-encodes columns asynchronously—or the engineer runs `COPY` with `COMPUPDATE PRESET` / `ON` on initial load."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When `COMPUPDATE OFF` is specified on initial `COPY` into an empty table, Redshift skips compression sampling at load time, potentially leaving suboptimal encodings until Automatic Table Optimization (ATO) or `ANALYZE COMPRESSION` runs."
+  },
+  {
+    "id": "cert-awsde-68",
+    "domain": "Data Store Management",
+    "question": "A data engineer wants to prevent `SELECT *` queries against a 10 TB S3 data lake from exhausting team Athena budgets, and must store query results in a dedicated KMS-encrypted S3 bucket per team. Which Athena feature enforces per-query data scan limits and separate output locations?",
+    "options": [
+      "AWS Lake Formation LF-Tags",
+      "AWS Glue Job Bookmarks",
+      "Amazon S3 Requester Pays",
+      "Amazon Athena Workgroups with `BytesScannedCutoffPerQuery` and enforced `WorkGroupConfiguration` result location/encryption"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Athena Workgroups isolate teams by enforcing query result S3 buckets, KMS encryption settings, per-query scan caps (`BytesScannedCutoffPerQuery`), and workgroup-wide CloudWatch data-usage limits."
+  },
+  {
+    "id": "cert-awsde-69",
+    "domain": "Data Store Management",
+    "question": "An ML feature store requires sub-5 millisecond point lookups by `user_id` at 40,000 requests/sec, while a separate Redshift warehouse needs analytical access to the feature table without impacting live lookups. Which two AWS capabilities satisfy both workloads? (Choose two.)",
+    "options": [
+      "Enable DynamoDB Zero-ETL integration with Amazon Redshift (or PITR Export to S3) to feed analytical warehouses with zero RCU impact.",
+      "Run 40,000 QPS user-facing point lookups directly against Amazon Athena over S3 Parquet.",
+      "Store features in S3 Glacier Instant Retrieval and query via Glue Crawler.",
+      "Store features in Amazon DynamoDB (optionally fronted by DynamoDB Accelerator / DAX for microsecond read caching).",
+      "Use Amazon Redshift `DISTSTYLE ALL` for 40,000 QPS transactional writes."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "DynamoDB delivers consistent single-digit millisecond latency at tens of thousands of QPS (and microsecond reads with DAX), while DynamoDB Zero-ETL with Redshift or PITR Export to S3 feeds analytical warehouses without consuming live RCUs."
+  },
+  {
+    "id": "cert-awsde-70",
+    "domain": "Data Store Management",
+    "question": "A media platform stores 100 billion tiny telemetry metadata records in Amazon S3 and runs Spark/PyTorch training jobs that sustain hundreds of thousands of `GET`/`LIST` requests per second with single-digit millisecond latency. Standard S3 throughput and per-request latency are slightly too high for the hot training cache. Which S3 storage class is built specifically for this?",
+    "options": [
+      "S3 One Zone-IA",
+      "S3 Standard-IA",
+      "S3 Express One Zone (Directory buckets)",
+      "S3 Glacier Instant Retrieval"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "S3 Express One Zone (using directory buckets co-located in a single AZ with compute) delivers single-digit millisecond latency and up to 10x faster request rates for latency-sensitive ML training, Spark shuffle, and analytics."
+  },
+  {
+    "id": "cert-awsde-71",
+    "domain": "Data Store Management",
+    "question": "A Redshift table `events` undergoes millions of daily `DELETE` and `INSERT` rows via CDC merge batches. Over time, queries slow down because deleted rows are only marked as ghost records and newly appended rows sit in an unsorted region. Which two Redshift maintenance mechanisms reclaim space and restore sort order? (Choose two.)",
+    "options": [
+      "Ensure Redshift Automatic Table Optimization / automated background `VACUUM` and `ANALYZE` are not blocked by long-running open transactions or explicit locks.",
+      "Switch the Redshift cluster from `RA3` to `DC2`.",
+      "Change all columns to `TEXT` data type.",
+      "Run `TRUNCATE TABLE` before every `SELECT`.",
+      "Run `VACUUM FULL` (or `VACUUM DELETE ONLY` / `SORT ONLY` as needed) to reclaim deleted space and merge unsorted rows into sorted order."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Redshift `VACUUM` reclaims disk space from deleted/updated rows and re-sorts unsorted regions; keeping transactions short allows Redshift's automated background `VACUUM` and `ANALYZE` to maintain optimal table health."
+  },
+  {
+    "id": "cert-awsde-72",
+    "domain": "Data Store Management",
+    "question": "A data engineering team wants to capture every schema version change in an Amazon S3 data lake and query historical table snapshots as of yesterday at 14:00 UTC using Spark SQL or Athena. What happens when they enable Apache Iceberg `hidden partitioning` on an `event_ts` timestamp column (`PARTITIONED BY (days(event_ts))`)?",
+    "options": [
+      "Iceberg encrypts partition folder names with AWS KMS so Athena cannot list them.",
+      "Iceberg automatically derives day partitions from `event_ts` under the hood, so queries filtering directly on `WHERE event_ts >= TIMESTAMP '2026-11-01 00:00:00'` automatically prune partitions without extra filter columns.",
+      "Hidden partitioning disables Iceberg time travel.",
+      "Analysts must manually add a redundant `event_date` string column and remember to filter on it in every query."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Iceberg hidden partitioning applies partition transforms (`year`, `month`, `day`, `hour`, `bucket`, `truncate`) directly to a timestamp or ID column. Users query the natural `event_ts` column and Iceberg automatically prunes partitions, avoiding mistakes with manual partition columns."
+  },
+  {
+    "id": "cert-awsde-73",
+    "domain": "Data Operations and Support",
+    "question": "A Kinesis Data Streams consumer runs on AWS Lambda to enrich clickstream records and load them into Redshift. During peak hours, CloudWatch shows the stream's `GetRecords.IteratorAgeMilliseconds` metric steadily climbing toward 18 hours, nearing the 24-hour retention limit. Which action directly prevents data loss while speeding up stream catch-up?",
+    "options": [
+      "Decrease the Lambda `ParallelizationFactor` from 10 to 1.",
+      "Increase the Kinesis stream's retention period above 24 hours immediately AND increase Lambda `ParallelizationFactor` (up to 10 concurrent batches per shard) or scale shards so consumers catch up before records expire.",
+      "Enable S3 Intelligent-Tiering on the destination Redshift cluster.",
+      "Switch the Kinesis stream from `PROVISIONED` to `ON_DEMAND` with 1 shard."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Climbing `IteratorAgeMilliseconds` means consumers are falling behind the stream tip; once age reaches the 24-hour default retention, unread records expire permanently. Extending retention buys recovery time while raising Lambda `ParallelizationFactor` (up to 10 concurrent invocations per shard) or splitting shards increases consumption parallelism."
+  },
+  {
+    "id": "cert-awsde-74",
+    "domain": "Data Operations and Support",
+    "question": "A data engineering team wants automated, declarative data quality enforcement inside an AWS Glue PySpark ETL job before curated records are written to the Gold S3 Iceberg layer. Specifically, `order_id` must be non-null and unique, `amount_usd` must be >= 0, and if >2% of rows fail, the job must quarantine bad rows to `s3://quarantine/orders/` and halt. Which native Glue capability implements this?",
+    "options": [
+      "Amazon Macie sensitive data discovery job.",
+      "Amazon Redshift `STL_LOAD_ERRORS` system view.",
+      "AWS Glue Data Quality using DQDL rules (`IsComplete \"order_id\"`, `IsUnique \"order_id\"`, `ColumnValues \"amount_usd\" >= 0`) via the `EvaluateDataQuality` transform inside the Glue ETL job.",
+      "AWS CloudTrail Insights."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Data Quality uses Data Quality Definition Language (DQDL) rules both on Data Catalog tables and inline inside Glue ETL jobs (`EvaluateDataQuality`), supporting row-level pass/fail routing to quarantine buckets and failing the job on threshold violations."
+  },
+  {
+    "id": "cert-awsde-75",
+    "domain": "Data Operations and Support",
+    "question": "An operations team needs immediate Slack/email alerts whenever any production AWS Glue ETL job transitions to `FAILED` or `TIMEOUT`, without modifying each Glue PySpark script to send SNS notifications. Which serverless event pattern achieves this?",
+    "options": [
+      "Create an Amazon EventBridge rule matching source `aws.glue` and `detail-type: \"Glue Job State Change\"` with `state: [\"FAILED\", \"TIMEOUT\"]`, targeting an Amazon SNS topic (or AWS Chatbot).",
+      "Enable S3 Event Notifications on the Glue temporary directory.",
+      "Configure an AWS Glue Crawler to scan CloudWatch Logs every 5 minutes.",
+      "Run a Step Functions `Wait` loop polling `GetJobRun` every 10 seconds for all jobs."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue emits `Glue Job State Change` events natively to Amazon EventBridge on `SUCCEEDED`, `FAILED`, `TIMEOUT`, and `STOPPED`. An EventBridge rule can filter those states and route alerts directly to SNS or AWS Chatbot without touching ETL scripts."
+  },
+  {
+    "id": "cert-awsde-76",
+    "domain": "Data Operations and Support",
+    "question": "A provisioned Amazon Redshift cluster supports two workloads: (1) thousands of sub-second executive dashboard lookups, and (2) heavy ad-hoc SQL queries by data scientists that sometimes accidentally omit `JOIN` conditions and run for 40 minutes, blocking dashboard queries in queues. Which two Redshift Workload Management (WLM) features keep dashboards fast and stop runaway queries? (Choose two.)",
+    "options": [
+      "Enable Short Query Acceleration (SQA) so brief BI lookups bypass heavy ETL/ad-hoc queues.",
+      "Replace all Redshift tables with uncompressed CSVs in S3.",
+      "Set `max_concurrency` to 1 across the entire cluster.",
+      "Disable WLM entirely and force all users onto the `superuser` queue.",
+      "Configure WLM Query Monitoring Rules (QMR) to abort queries exceeding a defined execution time, scan row count, or nested-loop join threshold, and enable Concurrency Scaling for burst read traffic."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Redshift SQA prioritizes short-running queries into a dedicated fast lane ahead of long queries. WLM Query Monitoring Rules (QMR) automatically log, hop, or abort runaway queries exceeding CPU/row/time thresholds, while Concurrency Scaling adds transient capacity during read spikes."
+  },
+  {
+    "id": "cert-awsde-77",
+    "domain": "Data Operations and Support",
+    "question": "A daily AWS Glue ETL job writes curated Parquet files into a partitioned S3 table (`year=YYYY/month=MM/day=DD/`) using `mode(\"append\")`. One day, an upstream file had corrupt timestamps, and an engineer re-runs the Glue job for `2026-11-15` after fixing the source—only to discover duplicate rows in `day=15/` for every record from the first run. How should the pipeline be redesigned for idempotent replays?",
+    "options": [
+      "Store outputs in an Apache Iceberg table and perform an idempotent `MERGE INTO` (or `DELETE` + `INSERT` within an ACID transaction), or configure Spark `partitionOverwriteMode=dynamic` / overwrite only the target `day=15/` partition prefix cleanly before writing.",
+      "Increase the Glue worker count from 5 to 20.",
+      "Switch from Parquet to JSON Lines.",
+      "Disable S3 Versioning on the target bucket."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Appending blindly on retry duplicates records. Idempotent backfills/replays either use ACID `MERGE INTO` / `INSERT OVERWRITE` on Apache Iceberg, or overwrite only the specific reprocessed partition (`partitionOverwriteMode=dynamic` or atomic partition swap) so rerunning a date produces identical output."
+  },
+  {
+    "id": "cert-awsde-78",
+    "domain": "Data Operations and Support",
+    "question": "An AWS Glue PySpark job fails intermittently at hour 3 with `ExecutorLostFailure` and `OutOfMemoryError` when processing a quarterly 10 TB batch, even though daily 500 GB runs succeed on `G.1X` workers (4 vCPU, 16 GB RAM). Which two Glue settings address executor memory pressure and allow safe horizontal scaling without changing business logic? (Choose two.)",
+    "options": [
+      "Enable Glue Auto Scaling (`--enable-auto-scaling true`) and increase `NumberOfWorkers` so Spark distributes partitions across more executors dynamically.",
+      "Upgrade the Glue worker type from `G.1X` (16 GB RAM) to `G.2X` (32 GB RAM) or `G.4X` (64 GB RAM) for memory-intensive shuffles.",
+      "Disable Glue Spark UI metrics.",
+      "Switch to a Glue Python Shell `0.0625` DPU job.",
+      "Set `spark.sql.shuffle.partitions` to `1`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`G.2X` / `G.4X` workers double/quadruple memory and disk per worker to prevent executor OOMs during wide shuffles, while Glue Auto Scaling dynamically adds workers up to `MaxWorkers` for larger quarterly volumes and scales down afterward."
+  },
+  {
+    "id": "cert-awsde-79",
+    "domain": "Data Operations and Support",
+    "question": "A pipeline loads daily batch files into Amazon Redshift via a multi-statement ETL script: (1) `DELETE` existing rows for `batch_date`, (2) `COPY` new staged rows from S3, and (3) `INSERT` summary aggregates. If step 2 fails due to a transient S3 error, BI users see missing data for `batch_date` until manual recovery. How should the engineer guarantee atomic all-or-nothing updates?",
+    "options": [
+      "Wrap the `DELETE`, `COPY`, and `INSERT` statements inside an explicit `BEGIN; ... COMMIT;` Redshift transaction block (with `ROLLBACK` on failure).",
+      "Execute each SQL statement via separate asynchronous Athena queries.",
+      "Switch the Redshift cluster to `DISTSTYLE EVEN`.",
+      "Enable `AUTO_COMMIT = ON` between every statement."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Redshift supports full ACID transactions (`BEGIN; ... COMMIT;`). Wrapping `DELETE` + `COPY` + summary `INSERT` in one transaction ensures BI readers see the previous consistent snapshot until commit, and any failure rolls back cleanly without partial deletes."
+  },
+  {
+    "id": "cert-awsde-80",
+    "domain": "Data Operations and Support",
+    "question": "An Amazon Athena query joining two multi-terabyte Parquet tables (`orders` and `shipments`) runs for 25 minutes and finally fails with `Query exhausted resources at this scale factor`. Checking the Athena query execution plan (`EXPLAIN ANALYZE`), the engineer sees `orders` (smaller table, 40 GB) on the LEFT of the join and `shipments` (larger table, 4 TB) on the RIGHT. Why did this cause memory exhaustion, and how do you fix it in Athena/Trino?",
+    "options": [
+      "Athena's distributed hash join builds the in-memory hash table from the RIGHT-side table (`shipments` 4 TB); swapping the join order so the larger `shipments` table is on the LEFT and smaller `orders` table is on the RIGHT keeps the hash table small.",
+      "Athena only supports `CROSS JOIN` on Parquet tables.",
+      "Increasing S3 Bucket Versioning retention solves Athena join memory.",
+      "Athena requires converting both tables to CSV before joining."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In Athena (Trino/Presto), distributed hash joins stream the LEFT (probe) table and load the RIGHT (build) table into memory across worker nodes. Putting the largest table on the left and the smaller table on the right minimizes worker memory usage."
+  },
+  {
+    "id": "cert-awsde-81",
+    "domain": "Data Operations and Support",
+    "question": "A data engineer debugs a failing Amazon Redshift `COPY` job from S3 that reports `Load into table 'events' failed. Check 'stl_load_errors' system table for details.` What information does `STL_LOAD_ERRORS` (or `SYS_LOAD_ERROR_DETAIL` in Serverless) provide to resolve the failure?",
+    "options": [
+      "S3 Glacier restore pricing estimates.",
+      "IAM user password hashes.",
+      "Exact S3 filename, line number, column name, raw line contents, and parsing error reason (such as invalid timestamp format or string truncation).",
+      "VPC NAT Gateway packet drops."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Redshift `STL_LOAD_ERRORS` (and `SYS_LOAD_ERROR_DETAIL` in Redshift Serverless) records row-level `COPY` failure diagnostics: S3 file key, line number, column name/length, raw failing field value, and error reason."
+  },
+  {
+    "id": "cert-awsde-82",
+    "domain": "Data Operations and Support",
+    "question": "An asynchronous AWS Lambda function triggered by Amazon EventBridge processes S3 metadata events and updates a DynamoDB catalog table. During a DynamoDB throttling spike, events are lost once retries exhaust. Which two configurations preserve failed events for debugging and replay? (Choose two.)",
+    "options": [
+      "Configure an Amazon SQS Dead-Letter Queue (DLQ) on the EventBridge rule target so delivery failures are retained.",
+      "Write failed events only to `/tmp` inside the Lambda container.",
+      "Configure a Lambda asynchronous invocation `OnFailure` destination (or Lambda DLQ) pointing to an SQS queue or SNS topic.",
+      "Increase the S3 bucket's KMS key alias length.",
+      "Disable Lambda retries (`MaximumRetryAttempts = 0`) with no destination."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Configuring an SQS DLQ on the EventBridge rule target AND a Lambda `OnFailure` destination guarantees that both rule-delivery failures and function-execution failures are preserved with error context for replay."
+  },
+  {
+    "id": "cert-awsde-83",
+    "domain": "Data Operations and Support",
+    "question": "A data engineering team notices their AWS Glue job costs doubled after switching from 10 fixed workers to 50 fixed workers for a job whose input size fluctuates wildly from 5 GB on Sundays to 1.5 TB on Mondays. Which Glue operational change optimizes cost without slowing down Mondays?",
+    "options": [
+      "Disable Glue Job Metrics and Spark UI.",
+      "Enable AWS Glue Auto Scaling (`--enable-auto-scaling true`) with `NumberOfWorkers` set to the upper bound (50), so Glue dynamically allocates only the workers needed per stage and releases idle workers immediately.",
+      "Run the job in a `G.025X` single-worker configuration for 1.5 TB.",
+      "Increase `NumberOfWorkers` to 100 fixed workers."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Auto Scaling monitors active Spark stage tasks and shuffle needs, scaling executors up to `NumberOfWorkers` on heavy Mondays and scaling down during small Sunday runs or idle read/write phases."
+  },
+  {
+    "id": "cert-awsde-84",
+    "domain": "Data Operations and Support",
+    "question": "A Redshift Serverless analytics team complains that Monday morning queries take 30–40 seconds even though the same queries ran in 2 seconds on Friday. What explains the Monday morning latency, and is there a data loss risk?",
+    "options": [
+      "S3 Intelligent-Tiering moved Redshift local tables to Deep Archive.",
+      "Redshift Serverless automatically scaled down compute during weekend inactivity (cold cache); Monday's first query warms compute and local SSD cache (no data loss, as data persists in Redshift Managed Storage).",
+      "The Glue Data Catalog expired all Redshift schemas after 48 hours.",
+      "Redshift Serverless deleted all tables over the weekend and had to restore from Glacier."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Redshift Serverless suspends compute capacity during idle periods so you aren't billed when idle, while all data stays durable in Redshift Managed Storage. The first query after idle wakeup incurs brief compute resume and SSD cache warm-up."
+  },
+  {
+    "id": "cert-awsde-85",
+    "domain": "Data Operations and Support",
+    "question": "An Amazon EMR cluster on EC2 runs Spark jobs over S3, and engineers need to investigate memory leaks, stage skew, and GC pauses AFTER the transient EMR cluster terminates. Which two practices preserve Spark debugging telemetry after cluster shutdown? (Choose two.)",
+    "options": [
+      "Store Spark event logs only on ephemeral NVMe instance store volumes.",
+      "Keep the 50-node EC2 cluster running idle forever just to view Spark UI.",
+      "Disable YARN log aggregation.",
+      "Configure EMR to persist Spark event logs (`spark.eventLog.dir`) to an Amazon S3 bucket and view them using the EMR persistent Spark History Server UI.",
+      "Enable EMR log archiving to Amazon S3 (`LogUri`) so YARN container stdout/stderr and step logs remain accessible post-termination."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Transient EMR clusters delete local disk logs upon termination. Configuring `LogUri` to S3 and Spark event logging (`spark.eventLog.dir` in S3) lets engineers inspect full stage timelines and container logs via the serverless/persistent Spark History Server in the EMR console."
+  },
+  {
+    "id": "cert-awsde-86",
+    "domain": "Data Operations and Support",
+    "question": "A data steward wants to monitor an AWS Glue Data Catalog table `curated.customer_orders` for freshness (new partition landed within 24 hours) and schema/statistical drift daily—without writing custom PySpark jobs. Which AWS Glue Data Quality workflow supports scheduled catalog-level checks and CloudWatch alerting?",
+    "options": [
+      "Create a Glue Data Quality ruleset directly on the Data Catalog table with `DataFreshness` and completeness rules, run it on a schedule, and publish pass/fail metrics to Amazon CloudWatch / EventBridge.",
+      "Run `VACUUM` on the Glue Data Catalog.",
+      "Enable S3 Server Access Logging.",
+      "Configure DynamoDB Streams on the Glue table."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Data Quality supports standalone scheduled evaluations directly on Glue Data Catalog tables (using DQDL rules including `DataFreshness`, `RowCount`, `Completeness`, etc.) and automatically emits CloudWatch metrics and EventBridge events on rule failures."
+  },
+  {
+    "id": "cert-awsde-87",
+    "domain": "Data Operations and Support",
+    "question": "A pipeline processes streaming credit-card transactions through Kinesis Data Streams -> Managed Service for Apache Flink -> S3. During a downstream S3 regional service disruption or permission outage, Flink restarts repeatedly. How does Managed Service for Apache Flink recover exact stream state once permissions are restored?",
+    "options": [
+      "Flink drops all stateful window aggregations and restarts from `LATEST`.",
+      "Flink restores operator state and Kinesis shard sequence offsets from its durable S3 snapshots (Savepoints / Checkpoints) and resumes processing from the last committed checkpoint.",
+      "The engineer must manually re-ingest every historical event from CloudTrail.",
+      "Flink writes checkpoints into the Kinesis Data Stream itself."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Managed Service for Apache Flink periodically checkpoints operator state and source shard offsets to Amazon S3, and supports manual/automatic Savepoints for upgrades, enabling fault-tolerant stateful recovery."
+  },
+  {
+    "id": "cert-awsde-88",
+    "domain": "Data Operations and Support",
+    "question": "An Amazon Redshift cluster experiences disk capacity alarms (`PercentageDiskSpaceUsed` > 85%) even though table row counts have barely grown over the last month. Investigation reveals heavy `UPDATE` and `DELETE` ETL jobs run hourly, plus a few queries writing multi-terabyte intermediate sort results to disk. Which two diagnostic views and remedies address disk bloat? (Choose two.)",
+    "options": [
+      "Inspect `SVL_QUERY_SUMMARY` / `STL_ALERT_EVENT_LOG` for `is_diskbased = t` steps (hash/sort spills) caused by missing `DISTKEY`/`SORTKEY` or insufficient WLM query memory.",
+      "Inspect `SVV_TABLE_INFO` (`unsorted`, `stats_off`, and `tbl_rows` vs `size`) to identify tables needing `VACUUM` to reclaim ghost/deleted blocks.",
+      "Enable S3 Object Lock on the Redshift cluster subnet.",
+      "Disable Redshift Automated Snapshots.",
+      "Convert all `VARCHAR(20)` columns to `VARCHAR(65535)`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Disk growth without net row growth in Redshift is commonly caused by un-vacuumed `UPDATE`/`DELETE` ghost rows (`SVV_TABLE_INFO`) or massive query spill-to-disk during bad joins/sorts (`SVL_QUERY_SUMMARY` `is_diskbased`)."
+  },
+  {
+    "id": "cert-awsde-89",
+    "domain": "Data Operations and Support",
+    "question": "A data engineering team wants to enforce CI/CD testing and version control on their AWS Glue ETL PySpark scripts and Step Functions definitions. Currently, developers edit scripts directly in the AWS Glue Studio console in production, causing unreviewed breaking changes. Which operational workflow fixes this?",
+    "options": [
+      "Manage Glue scripts, Step Functions ASL, and job definitions in Git (IaC via AWS CDK / CloudFormation / Terraform), run unit/integration tests in CI (e.g., local Glue Docker container + `pytest`), and deploy artifacts to S3 via automated CD pipelines.",
+      "Enable S3 Block Public Access on the scripts bucket.",
+      "Store Glue scripts inside Amazon DynamoDB items.",
+      "Grant all developers `AdministratorAccess` in the production AWS account."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Treating ETL code and orchestration as version-controlled IaC in Git, running automated `pytest`/Glue container tests in CI, and deploying immutable versioned scripts via CDK/Terraform/CloudFormation prevents ad-hoc console drift."
+  },
+  {
+    "id": "cert-awsde-90",
+    "domain": "Data Operations and Support",
+    "question": "A company runs an AWS DMS Full Load + CDC task from Aurora PostgreSQL to Amazon S3. A network blip pauses replication for 4 hours, and when connectivity resumes, the engineer needs to verify that zero rows were missed or corrupted between source and target tables. Which built-in DMS feature verifies row-by-row parity?",
+    "options": [
+      "Check Amazon CloudWatch `CPUUtilization` on the DMS instance.",
+      "Enable S3 Transfer Acceleration.",
+      "Enable DMS Data Validation (`EnableValidation: true`) on the replication task to compare source and target rows and review `awsdms_validation_failures_v1`.",
+      "Run an AWS Glue Crawler on both databases."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS DMS Data Validation compares primary-keyed rows between supported source and target endpoints asynchronously during or after load and logs mismatches in the control table `awsdms_validation_failures_v1`."
+  },
+  {
+    "id": "cert-awsde-91",
+    "domain": "Data Operations and Support",
+    "question": "An Amazon Athena query scans 800 GB of data every 10 minutes to refresh a QuickSight SPICE dataset, costing thousands of dollars monthly. QuickSight only shows the latest 7 days of orders, while the underlying S3 table holds 5 years of unpartitioned Parquet files. What operational change cuts Athena scan costs by >95% without losing historical data?",
+    "options": [
+      "Increase the Athena Workgroup `BytesScannedCutoffPerQuery` limit.",
+      "Switch the QuickSight dataset from SPICE to Direct Query hitting Athena on every user click.",
+      "Partition the S3 Parquet table by `order_date` (`year/month/day` or Iceberg day transform) and update the QuickSight/Athena SQL `WHERE` clause to filter only the trailing 7 days.",
+      "Convert the Parquet files into uncompressed JSON."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because Athena charges per TB scanned, partitioning by `order_date` and filtering to the last 7 days restricts Athena to reading ~0.4% of the 5-year table instead of full-scanning 800 GB every run."
+  },
+  {
+    "id": "cert-awsde-92",
+    "domain": "Data Operations and Support",
+    "question": "A data engineer debugs a serverless ingestion pipeline spanning API Gateway -> AWS Lambda -> SQS -> Lambda -> DynamoDB that exhibits 12-second p99 latency spikes and occasional throttled retries. Which two AWS observability features pinpoint the slow downstream call and correlate logs across invocations? (Choose two.)",
+    "options": [
+      "Enable AWS X-Ray active tracing on API Gateway and Lambda (with X-Ray SDK subsegments for SQS/DynamoDB) to inspect end-to-end trace waterfalls.",
+      "Use AWS Glue Crawler to parse SQS message bodies.",
+      "Disable CloudWatch Metrics for DynamoDB.",
+      "Emit structured JSON logs with correlation IDs to Amazon CloudWatch Logs and query p99 durations or error patterns using CloudWatch Logs Insights.",
+      "Enable S3 Object Lock Compliance mode on the source bucket."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "AWS X-Ray traces distributed requests across API Gateway, Lambda, SQS, and DynamoDB to isolate slow segments, while CloudWatch Logs Insights aggregates structured correlation logs to analyze p99 latency and throttling errors."
+  },
+  {
+    "id": "cert-awsde-93",
+    "domain": "Data Operations and Support",
+    "question": "An AWS Glue ETL job uses `GlueContext` and Spark SQL to write output to S3, and engineers need continuous near-real-time visibility into Spark driver/executor memory, CPU, and shuffle bytes while the job is running. Which two Glue job parameters should be enabled? (Choose two.)",
+    "options": [
+      "`--execution-class FLEX`.",
+      "`--enable-metrics true` (or CloudWatch continuous metrics) to emit executor/driver telemetry to CloudWatch.",
+      "`--job-bookmark-option job-bookmark-disable`.",
+      "`--enable-continuous-cloudwatch-log true` and `--enable-spark-ui true` (with `--spark-event-logs-path`) for live logs and Spark UI stage inspection.",
+      "`--enable-glue-datacatalog false`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Enabling `--enable-metrics`, `--enable-continuous-cloudwatch-log`, and `--enable-spark-ui` provides real-time CloudWatch driver/executor memory/CPU graphs, streaming logs, and Spark UI DAG diagnostics."
+  },
+  {
+    "id": "cert-awsde-94",
+    "domain": "Data Operations and Support",
+    "question": "A Redshift data warehouse uses a scheduled `EventBridge` + `Redshift Data API` workflow to run nightly ELT stored procedures. Occasionally, an upstream Glue job runs 40 minutes late, causing Redshift stored procedures to execute on incomplete staging tables. How should the team eliminate this race condition?",
+    "options": [
+      "Move the Redshift cluster to a different AWS Region.",
+      "Add a fixed `sleep 3600` inside the Redshift stored procedure.",
+      "Disable Redshift `ANALYZE`.",
+      "Orchestrate the Glue ETL job and the Redshift Data API steps sequentially inside a single AWS Step Functions state machine (or MWAA DAG) using `.sync` / sensor dependencies instead of independent wall-clock cron schedules."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Independent cron schedules create fragile race conditions when upstream steps slip. Dependency-driven orchestration in Step Functions or MWAA guarantees Redshift transformations start only after the upstream Glue job reports `SUCCEEDED`."
+  },
+  {
+    "id": "cert-awsde-95",
+    "domain": "Data Operations and Support",
+    "question": "An Amazon EMR cluster uses Managed Scaling (`EMR Managed Scaling`) for variable Spark workloads. What does EMR Managed Scaling automatically adjust during job execution?",
+    "options": [
+      "It rotates AWS KMS customer-managed keys every 5 minutes.",
+      "It rewrites Python UDFs into C++ automatically.",
+      "It dynamically scales Core and Task EC2 nodes up and down within configured min/max limits based on YARN pending memory/vCPU demand and HDFS utilization.",
+      "It migrates Redshift tables into DynamoDB."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "EMR Managed Scaling continuously samples YARN container/memory demand and HDFS capacity to automatically add or remove Core and Task nodes within user-defined bounds, optimizing cluster cost and SLA."
+  },
+  {
+    "id": "cert-awsde-96",
+    "domain": "Data Operations and Support",
+    "question": "An operations engineer notices that an Amazon Athena `SELECT` query with `ORDER BY event_time DESC LIMIT 100` over 2 TB of data runs slowly because a single worker node performs the final global sort. How can the query or pipeline be structured for fast top-N inspection?",
+    "options": [
+      "Convert all Parquet files to `.tar.gz` archives.",
+      "Remove `LIMIT 100` so Athena returns all 2 TB of sorted rows.",
+      "Disable Athena engine v3.",
+      "Add a selective partition `WHERE` filter (e.g., `WHERE dt >= '2026-11-28'`) before `ORDER BY ... LIMIT 100` so Athena prunes partitions and minimizes rows sent to the final sort stage."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In distributed SQL engines like Athena, `ORDER BY` without restrictive partition filters forces scanning and sorting huge row sets. Filtering on partition keys first drastically cuts both bytes scanned and sort bottleneck."
+  },
+  {
+    "id": "cert-awsde-97",
+    "domain": "Data Operations and Support",
+    "question": "A data platform team wants to track historical schema versions of incoming JSON events and detect unexpected column additions or type changes before downstream Redshift `COPY` jobs fail. Which two AWS services/features help detect and govern schema drift operationally? (Choose two.)",
+    "options": [
+      "AWS Glue Schema Registry to validate streaming message schemas against versioned compatibility rules.",
+      "AWS Shield Advanced.",
+      "Amazon Route 53 latency routing.",
+      "Amazon S3 Transfer Acceleration.",
+      "AWS Glue Crawler configured with `SchemaChangePolicy` (`LOG` / `UPDATE_IN_DATABASE`) plus EventBridge notifications on Glue Data Catalog table/schema changes, or Glue Data Quality `ColumnExists`/`ColumnDataType` rules."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Glue Schema Registry enforces schema contracts on streaming producers/consumers, while Glue Crawlers (`SchemaChangePolicy`) + EventBridge catalog alerts and Glue Data Quality schema rules detect schema drift on S3 datasets before breaking downstream warehouses."
+  },
+  {
+    "id": "cert-awsde-98",
+    "domain": "Data Operations and Support",
+    "question": "A team runs an AWS Glue DataBrew recipe job daily to clean 50 GB of CRM exports. After an upstream CRM update adds 10 new unexpected columns, the DataBrew job still succeeds, but downstream dashboards show nulls in a renamed column. How can the engineer fail the pipeline immediately whenever an expected column is missing or null rate spikes above 5%?",
+    "options": [
+      "Enable S3 Requester Pays on the CRM bucket.",
+      "Attach an AWS Glue Data Quality ruleset (or DataBrew Data Quality rules / Step Functions validation gate) checking `ColumnExists` and `Completeness >= 0.95` before triggering downstream loads.",
+      "Disable Glue Data Catalog versioning.",
+      "Increase DataBrew worker units without adding quality checks."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Validating schema presence (`ColumnExists`) and null thresholds (`Completeness >= 0.95`) with Glue Data Quality (or DataBrew rules) catches upstream renames/null spikes early and halts downstream propagation."
+  },
+  {
+    "id": "cert-awsde-99",
+    "domain": "Data Security and Governance",
+    "question": "A healthcare enterprise stores a single `patient_claims` table in an Amazon S3 data lake. Regional analysts in the EU must only read rows where `region = 'EU'` and must NEVER see the `ssn` or `dob` columns when querying via Amazon Athena or AWS Glue—without duplicating the dataset into separate regional S3 buckets. How should the engineer implement this?",
+    "options": [
+      "Create separate Redshift clusters for every EU analyst.",
+      "Use S3 Bucket Policies with `s3:GetObject` prefix conditions per SQL column.",
+      "Register the S3 location in AWS Lake Formation, revoke `IAMAllowedPrincipals`, and grant analysts Lake Formation permissions with a Data Cells Filter specifying `region = 'EU'` and column exclusion for `ssn` and `dob`.",
+      "Store `ssn` and `dob` inside S3 object tags."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Lake Formation provides centralized fine-grained row-level, column-level, and cell-level access control on S3 Data Catalog tables via Data Cells Filters, enforced natively by Athena, Glue, EMR, and Redshift Spectrum without copying files. (`IAMAllowedPrincipals` must be removed so IAM alone doesn't bypass Lake Formation.)"
+  },
+  {
+    "id": "cert-awsde-100",
+    "domain": "Data Security and Governance",
+    "question": "A central Data Platform team manages 1,500 tables across 30 databases in AWS Lake Formation and serves 40 business domains. Managing individual user-to-table grants has become unmanageable. Which Lake Formation governance model scales permissions using key-value taxonomy attributes such as `confidentiality=pii` and `domain=finance`?",
+    "options": [
+      "Disabling the AWS Glue Data Catalog.",
+      "Hardcoding IAM user access keys inside Glue PySpark scripts.",
+      "Writing 45,000 individual S3 Bucket Policy statements.",
+      "Lake Formation Tag-Based Access Control (LF-TBAC) using LF-Tags assigned to databases, tables, and columns, paired with LF-Tag expression grants to IAM roles."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Lake Formation Tag-Based Access Control (LF-TBAC) decouples permissions from named resources: admins tag databases/tables/columns with LF-Tags and grant roles access via LF-Tag expressions, automatically covering newly created tables carrying matching tags."
+  },
+  {
+    "id": "cert-awsde-101",
+    "domain": "Data Security and Governance",
+    "question": "A data engineering team wants to keep ALL traffic between their AWS Glue ETL jobs (running inside private VPC subnets), Amazon S3, and AWS Secrets Manager strictly on the AWS private network—never traversing the public internet or incurring NAT Gateway per-GB data processing charges for S3 transfers. Which two VPC endpoints should they deploy? (Choose two.)",
+    "options": [
+      "A NAT Gateway in every Availability Zone for S3 traffic.",
+      "An S3 Gateway VPC Endpoint attached to the private subnet route tables (zero hourly or per-GB charge).",
+      "An Amazon CloudFront distribution in front of the private VPC.",
+      "An AWS Secrets Manager Interface VPC Endpoint (AWS PrivateLink) in the private subnets (and an STS/Glue Interface endpoint as needed).",
+      "An Internet Gateway attached directly to the private subnets."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "An S3 Gateway Endpoint routes S3 traffic over the AWS backbone with zero hourly or GB fees, bypassing NAT Gateways. Secrets Manager requires an Interface VPC Endpoint (PrivateLink) for private DNS connectivity inside a private subnet."
+  },
+  {
+    "id": "cert-awsde-102",
+    "domain": "Data Security and Governance",
+    "question": "A security audit discovers that an Amazon Redshift cluster's `COPY` and `UNLOAD` traffic to/from Amazon S3 is routing over public AWS endpoints rather than staying within the cluster's private VPC route table (even though an S3 Gateway VPC Endpoint exists). Which Redshift cluster setting forces `COPY`/`UNLOAD` traffic through the VPC?",
+    "options": [
+      "Disable SSL (`require_ssl = false`) in the parameter group.",
+      "Change `DISTSTYLE` from `AUTO` to `EVEN`.",
+      "Enable Publicly Accessible mode on the Redshift cluster.",
+      "Enable Redshift Enhanced VPC Routing (`EnhancedVpcRouting = true`) on the cluster or Serverless workgroup."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "By default, Redshift `COPY`/`UNLOAD` uses public IP routes to S3 unless Enhanced VPC Routing is enabled, which forces all `COPY`/`UNLOAD` and Spectrum traffic through the VPC's S3 Gateway Endpoint and security groups."
+  },
+  {
+    "id": "cert-awsde-103",
+    "domain": "Data Security and Governance",
+    "question": "A financial data lake receives 50 million encrypted Parquet objects per month in Amazon S3 using SSE-KMS with a Customer Managed Key (CMK). After rollout, the AWS KMS bill spikes dramatically due to `kms:GenerateDataKey` and `kms:Decrypt` API calls during Spark reads and writes. Which S3 setting cuts KMS request costs by up to 99% while maintaining SSE-KMS encryption?",
+    "options": [
+      "Enable Amazon S3 Bucket Keys on the S3 bucket (or object prefix) so S3 caches a short-lived bucket-level data key instead of calling KMS per object.",
+      "Disable CloudTrail logging of KMS events.",
+      "Split the data across 500 separate KMS CMKs.",
+      "Switch from SSE-KMS to unencrypted plaintext storage."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "S3 Bucket Keys create a time-limited bucket-level key from KMS to derive per-object data keys locally inside S3, reducing KMS API calls (`GenerateDataKey` / `Decrypt`) and associated KMS costs by up to 99%."
+  },
+  {
+    "id": "cert-awsde-104",
+    "domain": "Data Security and Governance",
+    "question": "A security officer suspects that external vendors have accidentally uploaded unredacted Social Security Numbers, credit card numbers, and passport numbers into raw JSON landing buckets in Amazon S3. Which managed AWS service can automatically scan the S3 buckets using machine learning and custom regex identifiers and send findings to Security Hub and EventBridge?",
+    "options": [
+      "AWS GuardDuty DNS logs",
+      "Amazon Inspector",
+      "Amazon Macie",
+      "AWS Glue DataBrew"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon Macie uses ML and pattern matching (plus custom data identifiers) to discover and classify PII, PHI, and financial secrets across Amazon S3 buckets and publishes findings to EventBridge and Security Hub."
+  },
+  {
+    "id": "cert-awsde-105",
+    "domain": "Data Security and Governance",
+    "question": "A central Data Lake AWS account (`Account A`) owns a Glue Data Catalog database `enterprise_curated` registered in AWS Lake Formation. Data scientists in `Account B` need read-only access via Amazon Athena to specific columns in `Account A`'s tables without copying data into `Account B`. Which cross-account Lake Formation pattern enables this?",
+    "options": [
+      "In `Account A`, grant cross-account Lake Formation table/column permissions (or LF-Tag permissions) to `Account B`; in `Account B`, accept the AWS RAM resource share and create a Resource Link in `Account B`'s Glue Data Catalog pointing to the shared database/table.",
+      "Configure S3 Cross-Region Replication from `Account A` to `Account B`.",
+      "Create an IAM user in `Account A` and email the access key to `Account B` analysts.",
+      "Disable Lake Formation and make the S3 bucket public."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Lake Formation uses AWS Resource Access Manager (RAM) to share catalog databases/tables/LF-Tags cross-account. The consumer account accepts the RAM share and creates a Glue Catalog Resource Link so local Athena/Glue queries resolve the shared tables under Lake Formation governance."
+  },
+  {
+    "id": "cert-awsde-106",
+    "domain": "Data Security and Governance",
+    "question": "An AWS Glue ETL job connects to an Amazon RDS PostgreSQL database via a Glue JDBC Connection. Compliance mandates that database passwords rotate automatically every 30 days without hardcoding credentials in Glue job scripts or breaking scheduled Glue runs. How should the connection be configured?",
+    "options": [
+      "Disable password authentication on RDS PostgreSQL.",
+      "Save the password inside an S3 `.env` file readable by `AuthenticatedUsers`.",
+      "Store the password in plaintext inside Glue job default arguments (`--db_password`).",
+      "Store the PostgreSQL credentials in AWS Secrets Manager with automatic 30-day rotation enabled, and reference the Secret ARN in the AWS Glue Connection instead of a static password."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "AWS Glue Connections natively integrate with AWS Secrets Manager. Enabling 30-day Secrets Manager rotation updates RDS and the secret automatically, and Glue fetches the current credentials at runtime with zero script edits."
+  },
+  {
+    "id": "cert-awsde-107",
+    "domain": "Data Security and Governance",
+    "question": "A compliance auditor requires an immutable log of EVERY object-level `GetObject` and `PutObject` API call against a sensitive PII S3 data lake bucket, including which IAM role read which object key and from which source IP. Which AWS configuration captures object-level S3 access logs?",
+    "options": [
+      "Enable S3 Intelligent-Tiering.",
+      "Check Amazon Redshift `STL_QUERY`.",
+      "Enable CloudTrail Management Events only.",
+      "Enable AWS CloudTrail Data Events (`AWS::S3::Object`) for the sensitive S3 bucket and deliver logs to a dedicated, locked audit S3 bucket."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "CloudTrail Management Events only track control-plane actions (like `CreateBucket`). Capturing high-volume object-level `GetObject`/`PutObject`/`DeleteObject` calls with IAM principal and IP metadata requires CloudTrail Data Events for S3."
+  },
+  {
+    "id": "cert-awsde-108",
+    "domain": "Data Security and Governance",
+    "question": "A security team configures an S3 Bucket Policy for a regulated finance data lake to reject two risky behaviors: (1) unencrypted HTTP requests, and (2) `PutObject` uploads that do not specify `aws:kms` server-side encryption. Which two bucket policy `Condition` blocks enforce both rules? (Choose two.)",
+    "options": [
+      "`Deny` all `s3:*` actions when `\"Bool\": {\"aws:SecureTransport\": \"false\"}` to enforce TLS in transit.",
+      "`Allow` `Principal: \"*\"` when `aws:SecureTransport` is `false`.",
+      "`Allow` `s3:DeleteBucket` only over HTTP port 80.",
+      "`Deny` `s3:GetObject` when `s3:prefix` starts with `curated/`.",
+      "`Deny` `s3:PutObject` when `\"StringNotEquals\": {\"s3:x-amz-server-side-encryption\": \"aws:kms\"}` (or `Null` check) to require KMS encryption at rest."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Explicitly denying `aws:SecureTransport: false` blocks non-TLS HTTP requests, and denying `s3:PutObject` unless `s3:x-amz-server-side-encryption` equals `aws:kms` (paired with bucket default SSE-KMS) ensures every uploaded object uses KMS."
+  },
+  {
+    "id": "cert-awsde-109",
+    "domain": "Data Security and Governance",
+    "question": "A company migrates an existing S3/Athena environment to AWS Lake Formation for column-level governance. An administrator revokes `SELECT` on the `salary` column for the `junior_analyst` IAM role in Lake Formation, yet the `junior_analyst` can STILL read `salary` in Athena! What is the most common reason Lake Formation column restrictions appear ignored?",
+    "options": [
+      "The S3 bucket uses Parquet instead of CSV.",
+      "Lake Formation only restricts `DELETE` queries, not `SELECT` queries.",
+      "`IAMAllowedPrincipals` still holds `Super` / `ALL` permissions on the Glue database/table (and `Use only IAM access control` is still active on the catalog/database), allowing IAM S3 policies to bypass Lake Formation fine-grained checks.",
+      "Athena does not support AWS Lake Formation."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "By default, existing Glue Catalog resources grant `ALL` to `IAMAllowedPrincipals` so legacy IAM policies keep working. To enforce Lake Formation row/column security, you must revoke `IAMAllowedPrincipals` on the database/table and disable default `IAMAllowedPrincipals` grants for new tables."
+  },
+  {
+    "id": "cert-awsde-110",
+    "domain": "Data Security and Governance",
+    "question": "An AWS Glue ETL job reads SSE-KMS encrypted objects from `s3://raw-finance/` using a custom KMS Customer Managed Key (`cmk-finance`) and writes SSE-KMS encrypted Parquet files to `s3://curated-finance/` using a different CMK (`cmk-curated`). Even though the Glue IAM role has `s3:GetObject` and `s3:PutObject`, the job fails with `AccessDeniedException` on KMS. What permissions are missing?",
+    "options": [
+      "The KMS keys must be set to pending deletion.",
+      "The Glue IAM role needs `kms:Decrypt` on `cmk-finance` AND `kms:GenerateDataKey` / `kms:Encrypt` / `kms:Decrypt` on `cmk-curated` (permitted in both IAM policy and the respective KMS Key Policies).",
+      "The Glue IAM role needs `iam:CreateUser`.",
+      "S3 requires `s3:PutBucketWebsite` for KMS decryption."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Reading SSE-KMS objects requires `kms:Decrypt` on the source CMK, and writing SSE-KMS objects (including Glue multipart uploads) requires `kms:GenerateDataKey`, `kms:Encrypt`, and `kms:Decrypt` on the destination CMK—authorized by both the IAM role and each KMS Key Policy."
+  },
+  {
+    "id": "cert-awsde-111",
+    "domain": "Data Security and Governance",
+    "question": "An engineering team uses Amazon EMR on EC2 in a shared enterprise VPC where multiple analytics teams share clusters or launch clusters per team. How should the platform team ensure EMR jobs only access their own team's S3 prefixes rather than sharing one broad EC2 instance profile across all teams?",
+    "options": [
+      "Disable IAM authentication on EMRFS.",
+      "Store AWS credentials inside `/etc/hadoop/core-site.xml`.",
+      "Enable EMR Runtime Roles (for EMR steps/notebooks/EMR Studio) or Lake Formation integration with EMR so each job assumes a least-privilege IAM role scoped to that team's S3 prefix and Glue tables.",
+      "Attach `AdministratorAccess` to `EMR_EC2_DefaultRole`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "EMR Runtime Roles (and EMR integration with Lake Formation / IAM Identity Center) scope S3 and Glue permissions per job/step or user session rather than sharing a single over-privileged EC2 instance profile."
+  },
+  {
+    "id": "cert-awsde-112",
+    "domain": "Data Security and Governance",
+    "question": "A data architect enables encryption at rest on an existing unencrypted Amazon Redshift cluster containing 4 TB of production data using a new Customer Managed KMS Key. How does Redshift handle enabling KMS encryption on an existing unencrypted cluster?",
+    "options": [
+      "Redshift encrypts the cluster in-place asynchronously (for RA3/DC2 supported regions, or restores into a newly encrypted cluster from snapshot) and rotates keys transparently without requiring application SQL changes.",
+      "Redshift requires deleting all tables before enabling KMS.",
+      "Redshift automatically converts all tables to plaintext CSV files on S3 first.",
+      "KMS encryption disables Redshift `SORTKEY` pruning."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Redshift handles KMS encryption transition natively (encrypting blocks seamlessly or via snapshot-restore) and manages hierarchical key rotation (Master Key -> Cluster Key -> Database Key -> Data Encryption Keys) transparently to SQL clients."
+  },
+  {
+    "id": "cert-awsde-113",
+    "domain": "Data Security and Governance",
+    "question": "A data governance lead wants to verify that NO Amazon S3 bucket in an organization can ever be accidentally exposed to the public internet via an ACL or overly permissive bucket policy, even if a developer attempts to upload a public policy. Which two account-level controls enforce this? (Choose two.)",
+    "options": [
+      "Enable S3 Transfer Acceleration on every bucket.",
+      "Apply an AWS Organizations Service Control Policy (SCP) denying `s3:PutAccountPublicAccessBlock` modifications and `s3:PutBucketPublicAccessBlock` overrides by member accounts.",
+      "Enable DynamoDB TTL on all buckets.",
+      "Enable Amazon S3 Account-level Block Public Access (all 4 settings) across every AWS account.",
+      "Attach an AWS Glue Data Quality DQDL rule to each S3 bucket."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Account-level S3 Block Public Access overrides all bucket ACLs and policies to block public exposure, while an Organizations SCP prevents member account admins from weakening or disabling that guardrail."
+  },
+  {
+    "id": "cert-awsde-114",
+    "domain": "Data Security and Governance",
+    "question": "A regulated AWS Glue pipeline reads and writes sensitive customer data. Compliance requires encrypting THREE separate planes: (1) the S3 data lake files, (2) the Glue Data Catalog table metadata and JDBC connection passwords, and (3) Glue job CloudWatch logs, S3 spill/output writes, and job bookmarks. Which three configurations satisfy all three layers? (Choose three.)",
+    "options": [
+      "Switch the Glue Data Catalog to an unencrypted CSV file in `/tmp`.",
+      "Create and attach an AWS Glue Security Configuration specifying KMS encryption for S3 outputs, CloudWatch Logs, and job bookmarks.",
+      "Enable default SSE-KMS encryption on the S3 data lake buckets using a Customer Managed Key.",
+      "Enable metadata encryption and connection password encryption in AWS Glue Data Catalog Settings.",
+      "Enable S3 Transfer Acceleration on the scripts bucket."
+    ],
+    "correctIndices": [
+      1,
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "S3 default SSE-KMS protects data files at rest, Glue Data Catalog Settings encrypt catalog metadata and connection secrets, and a Glue Security Configuration encrypts runtime S3 writes, CloudWatch logs, and job bookmarks."
+  },
+  {
+    "id": "cert-awsde-115",
+    "domain": "Data Security and Governance",
+    "question": "An Amazon Kinesis Data Stream ingests healthcare patient telemetry. Security mandates encryption both in transit and at rest using a Customer Managed KMS key (`CMK-Health`), with strict separation so producers can encrypt records without being granted `kms:Decrypt`. Which KMS permission does the producer IAM role need on `CMK-Health`?",
+    "options": [
+      "`kms:CreateGrant` for `Principal: \"*\"`.",
+      "`kms:PutKeyPolicy`.",
+      "`kms:GenerateDataKey` (and `kms:DescribeKey` if needed), while consumer IAM roles receive `kms:Decrypt`.",
+      "`kms:ScheduleKeyDeletion`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Kinesis Server-Side Encryption uses KMS envelope encryption: producers writing to an encrypted stream need `kms:GenerateDataKey` (not `kms:Decrypt`), whereas consumers reading from the stream need `kms:Decrypt`."
+  },
+  {
+    "id": "cert-awsde-116",
+    "domain": "Data Security and Governance",
+    "question": "An analytics engineer creates an AWS Glue ETL job via Terraform and assigns an execution IAM role `glue-etl-role`. Terraform succeeds, yet creating/updating the Glue job fails with `AccessDeniedException: User is not authorized to perform: iam:PassRole on resource glue-etl-role`. Why does this happen?",
+    "options": [
+      "AWS Glue does not support IAM roles.",
+      "The S3 bucket has Versioning enabled.",
+      "`glue-etl-role` lacks `s3:PutObject` on the data lake.",
+      "The CI/CD deployment principal creating the Glue job lacks `iam:PassRole` permission for `glue-etl-role` (and `iam:PassedToService: glue.amazonaws.com` condition)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When any caller configures a service (Glue, EMR, DMS, Step Functions) to assume an IAM role, the caller's own IAM identity must hold `iam:PassRole` on that target role ARN—preventing privilege escalation."
+  },
+  {
+    "id": "cert-awsde-117",
+    "domain": "Data Security and Governance",
+    "question": "A finance team queries Amazon Redshift tables containing both sensitive `tax_id` values and general ledger metrics. Rather than maintaining duplicate masked tables in ETL, how can Redshift dynamically show masked `tax_id` values (`XXX-XX-1234`) to standard analysts while showing unmasked values to `auditor_role`?",
+    "options": [
+      "Store `tax_id` inside Redshift query comments.",
+      "Create two separate Redshift clusters and sync them via CSV.",
+      "Attach a Redshift Dynamic Data Masking (DDM) policy (`CREATE MASKING POLICY ... USING ...`) to the `tax_id` column and attach it selectively per Redshift role with priority.",
+      "Disable Redshift `SORTKEY` on `tax_id`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon Redshift Dynamic Data Masking (DDM) enforces column-level masking policies at query runtime based on the querying user/role, avoiding data duplication while protecting PII/sensitive columns."
+  },
+  {
+    "id": "cert-awsde-118",
+    "domain": "Data Security and Governance",
+    "question": "A data steward wants to track column-level data lineage across S3, AWS Glue jobs, Redshift, and BI assets and allow business analysts to search governed data assets with glossary terms and access-request workflows. Which AWS service provides this unified business data catalog and governance portal?",
+    "options": [
+      "AWS Transfer Family",
+      "Amazon DataZone",
+      "Amazon CloudWatch Logs Insights",
+      "AWS Glue Schema Registry"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Amazon DataZone is AWS's managed data management/governance portal enabling business glossaries, asset publishing/subscription workflows, lineage visualization, and automated Lake Formation/Redshift access fulfillment."
+  },
+  {
+    "id": "cert-awsde-119",
+    "domain": "Data Security and Governance",
+    "question": "A team uses AWS Lake Formation to govern an S3 data lake queried via Amazon Athena. An analyst needs permission to create temporary `CTAS` tables in a `sandbox` database while only reading approved columns of `prod.customers`. What happens if the Lake Formation admin forgets to register the `sandbox` S3 bucket location (`s3://lake-sandbox/`) in Lake Formation?",
+    "options": [
+      "Lake Formation cannot vend temporary S3 credentials for unregistered S3 locations, so queries or table creations referencing `s3://lake-sandbox/` fail unless registered in Lake Formation (or governed via IAM Data Location permissions).",
+      "Athena silently writes all tables to `us-east-1` public S3.",
+      "Lake Formation automatically registers every S3 bucket in the entire AWS Organization.",
+      "Glue Crawlers delete `s3://lake-sandbox/`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "For Lake Formation to govern an S3 path and vend scoped temporary credentials to Athena/Glue/EMR, the S3 location must be registered as a Data Lake Location in Lake Formation and principals must hold `DATA_LOCATION_ACCESS` where creating tables."
+  },
+  {
+    "id": "cert-awsde-120",
+    "domain": "Data Security and Governance",
+    "question": "A data pipeline reads encrypted financial records from an Amazon MSK cluster (`TLS` in-transit + KMS at-rest) using an AWS Glue Streaming job inside a private VPC. Which two security configurations ensure authenticated, encrypted connectivity between Glue and MSK without static passwords? (Choose two.)",
+    "options": [
+      "Enable IAM Access Control (`SASL/IAM`) on the Amazon MSK cluster and attach least-privilege `kafka-cluster:*` permissions to the Glue job's IAM role.",
+      "Disable ZooKeeper and broker KMS encryption.",
+      "Configure TLS encryption in transit between brokers and clients and place the Glue Connection in the same private VPC subnets/security groups allowed to reach MSK port `9098` (IAM auth).",
+      "Store MSK SASL/SCRAM passwords inside public Git commits.",
+      "Open MSK port `9092` plaintext to `0.0.0.0/0`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Amazon MSK IAM Access Control (`SASL/IAM` on port `9098` over TLS) authenticates and authorizes Glue/Flink/EC2 clients using IAM roles inside private VPC security groups with zero static credentials."
+  }
+]

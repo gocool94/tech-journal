@@ -1,0 +1,1656 @@
+[
+  {
+    "id": "cert-dsa-1",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A machine learning team initializes a Snowflake Feature Store using `FeatureStore(session, database='ML_DB', name='FS_PROD', default_warehouse='ML_WH', creation_mode=CreationMode.CREATE_IF_NOT_EXIST)`. What underlying Snowflake objects does Snowflake Feature Store use to store and automatically refresh managed time-series feature pipelines?",
+    "options": [
+      "Materialized Views with joins across 5 databases.",
+      "Temporary session tables dropped on logout.",
+      "Snowflake Dynamic Tables (with `TARGET_LAG` mapped from `refresh_freq`) for managed FeatureViews, plus Snowflake Tags/Views for Entities and FeatureView metadata.",
+      "External AWS S3 Parquet stages refreshed by Snowpipe."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Managed FeatureViews in Snowflake Feature Store (specified with `refresh_freq`) are backed by Snowflake Dynamic Tables, automatically keeping engineered features fresh inside Snowflake."
+  },
+  {
+    "id": "cert-dsa-2",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "In Snowflake Feature Store, an ML engineer defines `customer_entity = Entity(name='CUSTOMER', join_keys=['CUSTOMER_ID'], desc='Customer join key')` and registers it with `fs.register_entity(customer_entity)`. What is the role of an `Entity` object?",
+    "options": [
+      "It defines the logical primary join key(s) shared across related FeatureViews so `generate_training_set` and `retrieve_feature_values` can join features cleanly onto a spine DataFrame.",
+      "It encrypts the feature table using Tri-Secret Secure.",
+      "It specifies the GPU compute pool size for model training.",
+      "It deploys a REST endpoint in Snowpark Container Services."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "An `Entity` encapsulates the join key(s) (and metadata) linking one or more `FeatureView`s to spine datasets during training set generation and inference feature retrieval."
+  },
+  {
+    "id": "cert-dsa-3",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A fraud detection model predicts whether a credit card transaction at `txn_ts` is fraudulent using historical 30-day spend velocity features in a `FeatureView`. Which two arguments work together in `fs.generate_training_set(...)` to guarantee point-in-time correctness and prevent future data leakage? (Choose two.)",
+    "options": [
+      "`spine_timestamp_col='txn_ts'` passed to `fs.generate_training_set(...)`, triggering a point-in-time `ASOF JOIN` so each label receives only features computed at or before `txn_ts`.",
+      "`creation_mode='OVERWRITE'` to convert timestamps to `VARCHAR`.",
+      "`refresh_freq='1 minute'` to shuffle training rows randomly.",
+      "`timestamp_col` defined on the `FeatureView` indicating when each feature snapshot became valid.",
+      "`save_as='CACHE_ONLY'` to drop rows older than 30 days."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Point-in-time correctness in `FeatureStore.generate_training_set` relies on pairing the `FeatureView`'s `timestamp_col` with `spine_timestamp_col` so Snowflake performs an `ASOF JOIN` excluding future feature values."
+  },
+  {
+    "id": "cert-dsa-4",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An ML engineer creates a `FeatureView` from a Snowpark DataFrame `fv_df`, omitting `refresh_freq` (`refresh_freq=None`). How does Snowflake Feature Store materialize and update this FeatureView compared to specifying `refresh_freq='5 minutes'`?",
+    "options": [
+      "With `refresh_freq=None`, it is registered as an external/static FeatureView (backed by a Snowflake View without automatic Dynamic Table materialization), whereas setting `refresh_freq` creates a managed Dynamic Table that refreshes incrementally on schedule.",
+      "With `refresh_freq=None`, it refreshes continuously every 1 second.",
+      "`refresh_freq=None` forces training onto a GPU Compute Pool.",
+      "`refresh_freq=None` deletes the underlying source table."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Omitting `refresh_freq` registers a view-backed external FeatureView (evaluated on demand or externally managed), whereas specifying `refresh_freq` creates a Snowflake-managed Dynamic Table FeatureView."
+  },
+  {
+    "id": "cert-dsa-5",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "After registering `fv = fs.register_feature_view(feature_view=fv_draft, version='v1')`, an engineer wants to generate a point-in-time training dataset saved permanently as a Snowflake table `FRAUD_TRAIN_SET_V1` (rather than an ephemeral Snowpark DataFrame) for reproducibility across experiments. Which parameter on `fs.generate_training_set` persists the dataset?",
+    "options": [
+      "`persist_mode='CACHE'`",
+      "`output_format='PARQUET'`",
+      "`materialize_view=True`",
+      "`save_as='FRAUD_TRAIN_SET_V1'`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Passing `save_as='<table_name>'` to `fs.generate_training_set(...)` materializes the joined point-in-time training dataset as a Snowflake table (or Snowpark Dataset) for reproducible training runs."
+  },
+  {
+    "id": "cert-dsa-6",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "When preparing features for real-time or batch scoring in production using Snowflake Feature Store, which method retrieves the latest feature values for a given `spine_df` of entities without manually writing SQL joins?",
+    "options": [
+      "`fs.retrieve_feature_values(spine_df=..., features=[...])`",
+      "`fs.export_onnx(...)`",
+      "`fs.compile_dynamic_table(...)`",
+      "`fs.train_features(spine_df=...)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`fs.retrieve_feature_values(spine_df=..., features=...)` fetches the relevant features (including latest values or point-in-time if `spine_timestamp_col` is given) for inference scoring."
+  },
+  {
+    "id": "cert-dsa-7",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "Which two statements accurately describe FeatureView lifecycle operations in Snowflake Feature Store? (Choose two.)",
+    "options": [
+      "FeatureViews can only contain numeric columns and reject `VARCHAR` categorical features.",
+      "A registered FeatureView is versioned (e.g., `version='v1'`, `'v2'`), allowing side-by-side experimentation without breaking production models reading `'v1'`.",
+      "Deleting an `Entity` automatically drops all raw production source tables in the database.",
+      "Only `ACCOUNTADMIN` can call `fs.get_feature_view()`.",
+      "A managed FeatureView's background Dynamic Table refreshes can be paused via `fs.suspend_feature_view(fv)` and resumed via `fs.resume_feature_view(fv)` to save compute credits."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Feature Store versions FeatureViews (`name` + `version`) for safe iteration and exposes `suspend_feature_view` / `resume_feature_view` to control underlying Dynamic Table refresh costs."
+  },
+  {
+    "id": "cert-dsa-8",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A data scientist builds a preprocessing pipeline over a 500-million-row Snowflake table using `snowflake.ml.modeling.preprocessing.StandardScaler` and `OneHotEncoder` inside a `Pipeline`. Why does this outperform standard `scikit-learn` `StandardScaler` on the same table?",
+    "options": [
+      "`snowflake.ml.modeling` converts all features to images first.",
+      "`snowflake.ml.modeling` automatically drops 99% of rows before scaling.",
+      "`snowflake.ml.modeling` pushes `.fit()` aggregations (mean/stddev/distinct categories) and `.transform()` scaling directly down to Snowflake's distributed SQL/warehouse engine rather than pulling 500M rows into Python client memory.",
+      "`scikit-learn` cannot scale float columns."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpark ML's `snowflake.ml.modeling` transformers (`StandardScaler`, `OneHotEncoder`, `SimpleImputer`, `OrdinalEncoder`, etc.) execute distributed `.fit()` and `.transform()` operations directly inside Snowflake warehouses via Snowpark/SQL pushdown."
+  },
+  {
+    "id": "cert-dsa-9",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A data scientist wants to use a `Snowflake ML` preprocessing `Pipeline` (`SimpleImputer` + `OneHotEncoder`) during training and ensure the exact same fitted transformer state is applied during inference in SQL/Python without training-serving skew. What happens when the fitted `snowflake.ml.modeling.pipeline.Pipeline` is logged to the Snowflake Model Registry?",
+    "options": [
+      "The fitted `Pipeline` (preprocessing steps + estimator) is serialized and logged together as a single versioned model artifact so `.predict()` applies identical fitted transformations automatically.",
+      "Only the raw SQL strings are saved; transformers must be re-fit at inference time.",
+      "Snowflake drops the `OneHotEncoder` categories during `log_model`.",
+      "Preprocessing pipelines cannot be logged to Model Registry."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Logging a fitted Snowpark ML `Pipeline` (or scikit-learn `Pipeline`) to Snowflake Model Registry preserves the exact fitted imputer medians, scaler means/stds, and encoder vocabularies alongside the model estimator, eliminating training-serving skew."
+  },
+  {
+    "id": "cert-dsa-10",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An ML engineer has existing feature engineering scripts written in Pandas (`df.fillna()`, `df.merge()`, `df.rolling(7).mean()`) and needs to scale them to 200 million rows in Snowflake without rewriting everything in PySpark or raw SQL. Which Snowflake library translates Pandas operations to distributed Snowflake SQL?",
+    "options": [
+      "`scikit-learn.impute`",
+      "`snowflake.ml.feature_store` only",
+      "`Pandas on Snowflake` (`import modin.pandas as pd` with `snowflake.snowpark.modin.plugin`)",
+      "`torch.utils.data.DataLoader`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Pandas on Snowflake (powered by Modin + Snowpark) executes standard Pandas API calls lazily/distributedly on Snowflake virtual warehouses without requiring client-side memory."
+  },
+  {
+    "id": "cert-dsa-11",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A data scientist using `Pandas on Snowflake` calls `df.describe()` and `df.to_pandas()` on a 1-billion-row DataFrame inside a notebook. Which statement correctly distinguishes `modin.pandas` execution from `.to_pandas()`?",
+    "options": [
+      "`df.describe()` downloads all 1 billion rows to local disk first.",
+      "Both operations execute exclusively inside local notebook memory.",
+      "`.to_pandas()` automatically trains an XGBoost model.",
+      "`df.describe()` executes distributed SQL in Snowflake and returns a tiny summary table, whereas calling `.to_pandas()` on the 1-billion-row DataFrame attempts to materialize all 1 billion rows into local Python RAM (likely crashing with OOM)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "With Pandas on Snowflake, DataFrame operations like `.describe()` or `.groupby()` push down to Snowflake SQL; calling `.to_pandas()` pulls the full DataFrame out of Snowflake into single-process Python memory."
+  },
+  {
+    "id": "cert-dsa-12",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "In Snowflake Feature Store, an engineer needs a feature summarizing each merchant's rolling 7-day chargeback count (`SUM(is_chargeback) OVER (PARTITION BY merchant_id ORDER BY event_ts RANGE BETWEEN INTERVAL '7 DAYS' PRECEDING AND CURRENT ROW)`). What happens if the engineer uses a `WINDOW` function inside a managed `FeatureView` with `refresh_freq='1 hour'`?",
+    "options": [
+      "Window functions are completely prohibited inside `FeatureView` definitions.",
+      "FeatureViews automatically convert window functions into `GROUP BY CUBE`.",
+      "Window functions inside Dynamic Table-backed FeatureViews are supported, though certain non-incremental constructs (like specific window frame combinations or non-deterministic functions) may cause the backing Dynamic Table to use `FULL` refresh mode instead of `INCREMENTAL`.",
+      "Managed FeatureViews ignore `PARTITION BY`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because managed FeatureViews compile to Snowflake Dynamic Tables, SQL window functions are allowed; however, Dynamic Table incremental refresh rules govern whether a given window/join expression refreshes incrementally or falls back to `FULL` refresh."
+  },
+  {
+    "id": "cert-dsa-13",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An engineer wants to create a Snowpark `Dataset` (immutable, versioned snapshot of training data) from a Feature Store training set or Snowpark DataFrame so multiple team members can train models against identical frozen data. Which two benefits do Snowflake `Dataset`s (`snowflake.ml.dataset.Dataset`) provide? (Choose two.)",
+    "options": [
+      "Direct streaming integration into PyTorch and TensorFlow `DataLoader`s via `to_torch_dataset()` / `to_tf_dataset()` without downloading massive CSV files manually.",
+      "Converting unstructured PDFs into SQL stored procedures.",
+      "Bypassing all Snowflake RBAC grants on the underlying schema.",
+      "Automatic real-time HTTP REST serving without a model.",
+      "Immutable, versioned snapshots stored efficiently in Snowflake (Parquet/Snowflake-backed) with zero-copy lineage tracking."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake `Dataset`s (`snowflake.ml.dataset`) provide immutable, versioned data snapshots for reproducible ML training and expose high-throughput connectors (`to_torch_dataset`, `to_tf_dataset`, `read.to_pandas`) for distributed DL/ML frameworks."
+  },
+  {
+    "id": "cert-dsa-14",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A Feature Store `FeatureView` joins `dim_user` and `fct_orders`, and the team notices `FeatureView` refreshes fail whenever `dim_user` schema changes break column types, or they want to inspect refresh lag and mode. Where can an ML engineer inspect the refresh status and lag of a managed `FeatureView`?",
+    "options": [
+      "Query `INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY()` (or `fs.get_feature_view(...)` / Snowsight Monitoring -> Dynamic Tables) for the backing Dynamic Table.",
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY`.",
+      "Call `SYSTEM$PIPE_STATUS` on the Entity.",
+      "Inspect `INFORMATION_SCHEMA.PACKAGES`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Managed FeatureViews are backed by Snowflake Dynamic Tables, so their refresh history, incremental vs full refresh action, and lag diagnostics appear in `DYNAMIC_TABLE_REFRESH_HISTORY` and Snowsight's Dynamic Tables UI."
+  },
+  {
+    "id": "cert-dsa-15",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "When handling high-cardinality categorical features (e.g., `zip_code` with 40,000 distinct values) in a Snowpark ML pipeline prior to training an `XGBClassifier`, why might `TargetEncoder` or `OrdinalEncoder` be chosen over `OneHotEncoder`?",
+    "options": [
+      "`OneHotEncoder` cannot run on `VARCHAR` columns.",
+      "`OneHotEncoder` over 40,000 categories creates 40,000 sparse output columns (high dimensionality and memory bloat), whereas `OrdinalEncoder` or target encoding keeps compact column counts suited for tree-based models.",
+      "`OrdinalEncoder` removes all `NULL`s automatically.",
+      "`OneHotEncoder` only supports binary `0`/`1` inputs."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "One-hot encoding high-cardinality fields generates tens of thousands of wide columns, inflating memory and slowing tree splits; `OrdinalEncoder` (or target/frequency encoding) preserves compact representation for GBDTs."
+  },
+  {
+    "id": "cert-dsa-16",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An ML engineer runs `OneHotEncoder(input_cols=['COUNTRY'], output_cols=['COUNTRY_OHE'], handle_unknown='ignore')` in `snowflake.ml.modeling.preprocessing`. What happens during inference if a new row arrives with `COUNTRY = 'JP'`, which was never seen during `.fit()`?",
+    "options": [
+      "It drops the entire row from the inference output.",
+      "`handle_unknown='ignore'` encodes all unknown categories as an all-zeros one-hot vector rather than raising an error.",
+      "The pipeline throws a `ValueError` and aborts batch scoring.",
+      "It automatically triggers `.fit()` again on the production inference table."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `handle_unknown='ignore'` on `OneHotEncoder` (or `use_unknown_value` on `OrdinalEncoder`) prevents production batch scoring failures when unseen categories appear after training."
+  },
+  {
+    "id": "cert-dsa-17",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A data scientist needs to build embeddings (`VECTOR(FLOAT, 768)` or `1024`) for 2 million product descriptions stored in Snowflake so a downstream similarity ranking model can use them as features. Which Cortex function computes text embeddings natively in SQL/Snowpark without managing an external GPU cluster?",
+    "options": [
+      "`SNOWFLAKE.CORTEX.SUMMARIZE(description)`",
+      "`SNOWFLAKE.ML.FORECAST(description)`",
+      "`HLL_ACCUMULATE(description)`",
+      "`SNOWFLAKE.CORTEX.EMBED_TEXT_768('snowflake-arctic-embed-m-v1.5', description)` (or `EMBED_TEXT_1024` / `AI_EMBED`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Cortex embedding functions (`EMBED_TEXT_768`, `EMBED_TEXT_1024`, `AI_EMBED`) generate dense `VECTOR` embeddings directly inside SQL/Snowpark pipelines using Snowflake-managed models."
+  },
+  {
+    "id": "cert-dsa-18",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "Once product descriptions are converted into `VECTOR(FLOAT, 768)` columns in a feature table, which Snowflake SQL function measures angular similarity between a user query vector and product vectors for candidate generation?",
+    "options": [
+      "`CORR(vec_a, vec_b)`",
+      "`VECTOR_COSINE_SIMILARITY(vec_a, vec_b)` (alongside `VECTOR_L2_DISTANCE` and `VECTOR_INNER_PRODUCT`)",
+      "`ASOF JOIN`",
+      "`APPROX_PERCENTILE(vec_a, 0.5)`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake natively provides `VECTOR_COSINE_SIMILARITY`, `VECTOR_L2_DISTANCE`, `VECTOR_L1_DISTANCE`, and `VECTOR_INNER_PRODUCT` over `VECTOR` columns."
+  },
+  {
+    "id": "cert-dsa-19",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An ML team wants to split a 100-million-row imbalanced fraud dataset (0.2% fraud, 99.8% legitimate) into 80% train and 20% validation sets inside Snowflake without pulling rows to the client, ensuring both splits preserve the 0.2% positive class ratio. Which approach implements stratified splitting in Snowflake?",
+    "options": [
+      "Use `session.table('fraud_df').random_split([0.8, 0.2])` directly—it guarantees exact stratification automatically.",
+      "Order by `txn_id` and take `LIMIT 20000000`.",
+      "Perform stratified sampling per label class in Snowpark/SQL (e.g., `ROW_NUMBER() OVER (PARTITION BY is_fraud ORDER BY RANDOM())` or `sample_by('is_fraud', ...)` / fractional rank per class) so each class is split 80/20 independently.",
+      "Use `TABLESAMPLE SYSTEM (20)` to extract a stratified validation set."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`random_split` and `TABLESAMPLE` do not stratify class ratios automatically. Partitioning by the target label (`PARTITION BY label ORDER BY RANDOM()` or `sample_by`) ensures exact 80/20 class proportions in both splits."
+  },
+  {
+    "id": "cert-dsa-20",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A FeatureView `fv_user_stats` computes lifetime spend from `raw_txns`, and `raw_txns` receives 500,000 new rows per hour. Why might an engineer configure `initialize='ON_SCHEDULE'` vs `initialize='ON_CREATE'` when registering a heavy FeatureView during CI/CD deployment?",
+    "options": [
+      "`initialize='ON_SCHEDULE'` deletes historical rows older than 1 day.",
+      "`initialize='ON_CREATE'` runs only on GPU pools.",
+      "`initialize='ON_CREATE'` disables Dynamic Table refreshes permanently.",
+      "`initialize='ON_SCHEDULE'` avoids blocking the CI/CD deployment script for 30+ minutes while the initial backfill executes, deferring population to the first scheduled Dynamic Table refresh."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Because managed FeatureViews use Dynamic Tables, `initialize='ON_CREATE'` populates data synchronously during registration (which can slow CI/CD), whereas `initialize='ON_SCHEDULE'` registers immediately and runs the initial load asynchronously on schedule."
+  },
+  {
+    "id": "cert-dsa-21",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An ML engineer needs to compute pairwise correlations across 40 numeric feature columns stored in a 500M-row Snowpark DataFrame to remove redundant collinear features before training. Which Snowpark ML EDA utility computes distributed correlation matrices inside Snowflake without calling `.to_pandas()`?",
+    "options": [
+      "`snowflake.ml.modeling.metrics.correlation(df=...)`",
+      "`scipy.stats.pearsonr()`",
+      "`seaborn.heatmap(df.to_pandas().corr())`",
+      "`sklearn.decomposition.PCA().fit(df)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`snowflake.ml.modeling.metrics.correlation` computes the Pearson correlation matrix distributedly inside Snowflake SQL/warehouses and returns only the compact $N \\times N$ matrix to Python."
+  },
+  {
+    "id": "cert-dsa-22",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "When building a Feature Store across multiple teams, a central data platform team creates `FEATURE_STORE_ADMIN` (owns schemas/FeatureViews) and `ML_CONSUMER` (needs to read FeatureViews to train and score models). Which two privileges/actions must `ML_CONSUMER` have to read registered FeatureViews and generate training sets? (Choose two.)",
+    "options": [
+      "`CREATE COMPUTE POOL` on the account.",
+      "`OWNERSHIP` on all upstream raw bronze tables.",
+      "`USAGE` on the Feature Store database and schema, plus `SELECT` on the FeatureView tables/views (and `USAGE` on the Tag/Entity objects or built-in Feature Store consumer setup).",
+      "`ACCOUNTADMIN` role assignment.",
+      "`USAGE` on a virtual warehouse to materialize `generate_training_set` joins and write access to any target schema if `save_as` is used."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Feature Store consumers need `USAGE` on the FS database/schema, `SELECT` on the FeatureViews (plus `USAGE` on their warehouse and `CREATE TABLE` if persisting `save_as` outputs), without needing `ACCOUNTADMIN` or raw table ownership."
+  },
+  {
+    "id": "cert-dsa-23",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "In Snowflake Feature Store, a developer wants to join features from two different FeatureViews (`fv_customer_30d` and `fv_merchant_7d`) onto a single `spine_df` containing `(txn_id, customer_id, merchant_id, txn_ts)`. What happens during `fs.generate_training_set`?",
+    "options": [
+      "Snowflake performs a Cartesian `CROSS JOIN` between `fv_customer_30d` and `fv_merchant_7d`.",
+      "Snowflake drops `merchant_id` columns automatically.",
+      "Snowflake resolves each `FeatureView`'s registered `Entity` join keys independently and executes point-in-time `ASOF` joins (if `timestamp_col` is defined) to assemble one wide feature table.",
+      "Snowflake raises an error because `generate_training_set` accepts only one `Entity` per call."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`generate_training_set` accepts a list of `FeatureView`s bound to different `Entity` definitions (e.g., `CUSTOMER` and `MERCHANT`) and joins each onto the `spine_df` using its respective join keys and optional point-in-time timestamp."
+  },
+  {
+    "id": "cert-dsa-24",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A data scientist uses `snowflake.ml.modeling.impute.SimpleImputer(strategy='median', ...)` on a dataset with skewed income values. Why is `strategy='median'` often preferred over `strategy='mean'`, and how does Snowflake compute it at scale?",
+    "options": [
+      "Median is robust to extreme income outliers, and `snowflake.ml.modeling.impute.SimpleImputer` computes approximate/exact quantiles directly inside Snowflake SQL rather than pulling data to Python.",
+      "`SimpleImputer` only works with `strategy='constant'`.",
+      "Snowflake executes `SimpleImputer` inside a single-threaded local pandas loop.",
+      "`strategy='median'` drops all rows containing `NULL`s."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Median imputation avoids outlier distortion on skewed distributions, and `snowflake.ml.modeling.impute.SimpleImputer` runs distributed SQL aggregation inside Snowflake during `.fit()` and pushes down imputation during `.transform()`."
+  },
+  {
+    "id": "cert-dsa-25",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A FeatureView `fv_click_features` has a `timestamp_col='event_ts'` and contains multiple historical snapshots per `user_id`. An ML engineer passes `feature_granularity` or checks `join_keys` + `timestamp_col`—what happens if `fv_df` has duplicate `(user_id, event_ts)` rows at the exact same millisecond?",
+    "options": [
+      "Snowflake averages all duplicate rows automatically.",
+      "Point-in-time `ASOF JOIN` expects unique `(entity_keys, timestamp_col)` combinations for deterministic lookups; duplicate timestamps per entity can yield non-deterministic feature selection unless deduplicated upstream.",
+      "Duplicate timestamps raise a `PRIMARY KEY` constraint abort at `INSERT` time.",
+      "`FeatureStore` refuses to register any `timestamp_col`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Point-in-time `ASOF JOIN` matches one right-side row per spine row; if a `FeatureView` contains multiple rows with identical entity keys and `timestamp_col`, tie selection is non-deterministic unless deduplicated/aggregated per timestamp."
+  },
+  {
+    "id": "cert-dsa-26",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "An ML team uses Snowflake Feature Store for both online low-latency fraud scoring and offline batch training. Which two Snowflake patterns support low-latency feature lookups at inference time? (Choose two.)",
+    "options": [
+      "Setting `DATA_RETENTION_TIME_IN_DAYS = 90` on the spine DataFrame.",
+      "Syncing or serving latest entity feature snapshots via Snowflake Hybrid Tables (Unistore) / Online Feature Serving or Interactive Tables for millisecond point lookups.",
+      "Calling `fs.retrieve_feature_values` (or SQL queries over clustered/SOS-indexed feature tables) for batch/micro-batch scoring pipelines.",
+      "Scanning unclustered 50 TB raw JSON logs on every single prediction.",
+      "Running `COPY INTO @stage` on every single HTTP API request."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake supports batch/micro-batch feature retrieval via `fs.retrieve_feature_values` (backed by Dynamic Table FeatureViews, clustering/SOS) and millisecond OLTP point lookups via Hybrid Tables / Snowflake Online Feature Store serving."
+  },
+  {
+    "id": "cert-dsa-27",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "A data scientist prepares geospatial pickup/dropoff features (`pickup_point`, `dropoff_point` as `GEOGRAPHY` columns) in Snowflake to predict ride duration. Which native Snowflake geospatial function calculates straight-line distance in meters between two `GEOGRAPHY` points for feature engineering?",
+    "options": [
+      "`ST_DISTANCE(pickup_point, dropoff_point)`",
+      "`ASOF_DISTANCE(pickup_point, dropoff_point)`",
+      "`DATEDIFF('METER', pickup_point, dropoff_point)`",
+      "`VECTOR_L2_DISTANCE(pickup_point, dropoff_point)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`ST_DISTANCE` computes the geodesic distance in meters on the WGS84 spheroid between two Snowflake `GEOGRAPHY` points natively in SQL/Snowpark."
+  },
+  {
+    "id": "cert-dsa-28",
+    "domain": "Data Preparation & Feature Store Engineering",
+    "question": "During feature preparation, an engineer notices that `df.cache_result()` in Snowpark Python improves runtime across multiple downstream exploratory transformations, while `df.explain()` helps verify pushdown. When does `df.cache_result()` automatically get cleaned up?",
+    "options": [
+      "It stays in Cloud Services Result Cache for 24 hours and incurs permanent storage fees forever.",
+      "It persists permanently for 90 days in Fail-safe.",
+      "It is deleted after the very first `.count()` call.",
+      "It creates a session-scoped temporary table that is automatically dropped when the Snowpark `Session` closes."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`DataFrame.cache_result()` materializes intermediate Snowpark DataFrame results into a `TEMPORARY` table scoped to the active Snowpark session, automatically dropped when the session ends."
+  },
+  {
+    "id": "cert-dsa-29",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "An ML team is choosing between **Snowflake Notebooks on Warehouse Runtime** vs **Snowflake Notebooks on Container Runtime** (SPCS) to train a PyTorch multimodal transformer on 80 GB of images and tabular features using custom HuggingFace `pip` libraries and NVIDIA GPUs. Which runtime is required, and why?",
+    "options": [
+      "Warehouse Runtime, because standard virtual warehouses contain NVIDIA A10G/H100 GPUs.",
+      "Warehouse Runtime, because Container Runtime cannot query Snowflake tables.",
+      "Container Runtime (running on a Snowpark Container Services CPU/GPU Compute Pool), because it provides native GPU support, pre-installed PyTorch/ML frameworks, custom `pip` installs via External Access Integration, and distributed multi-node/multi-GPU training.",
+      "Neither; Snowflake Notebooks only run SQL cells."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Notebooks on Container Runtime execute on SPCS CPU or NVIDIA GPU compute pools, enabling PyTorch/TensorFlow GPU acceleration, custom `pip` packages, and large-scale distributed training—unlike Warehouse Runtime, which uses CPU-only virtual warehouses and Anaconda channel packages."
+  },
+  {
+    "id": "cert-dsa-30",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist trains a single-node `scikit-learn` `RandomForestClassifier` inside a Snowflake Stored Procedure / Warehouse Notebook on a 25 GB Pandas DataFrame and hits out-of-memory (`MemoryError`) on a `Medium` Standard warehouse. Which two actions directly address this memory constraint? (Choose two.)",
+    "options": [
+      "Increase `MAX_CLUSTER_COUNT` from 1 to 8 on the `Medium` Standard warehouse.",
+      "Use a `SNOWPARK-OPTIMIZED` warehouse (`WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'`, e.g., `RESOURCE_CONSTRAINT = MEMORY_16X`) sized `Medium` or larger to get 16x RAM per compute node.",
+      "Enable Query Acceleration Service on the `Medium` Standard warehouse.",
+      "Move feature aggregation and preprocessing steps (`StandardScaler`, `OneHotEncoder`) into `snowflake.ml.modeling` / Snowpark SQL pushdown before fitting so less data enters single-node Python memory.",
+      "Set `SCALING_POLICY = 'ECONOMY'`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowpark-Optimized warehouses (`MEMORY_16X`) give 16x RAM per node for memory-heavy Python training, while pushing preprocessing into `snowflake.ml.modeling` reduces single-node Python memory pressure. Multi-cluster scaling only adds concurrency, not RAM per node."
+  },
+  {
+    "id": "cert-dsa-31",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "Which two compute architectures are supported when creating a `SNOWPARK-OPTIMIZED` virtual warehouse in Snowflake? (Choose two.)",
+    "options": [
+      "Note that a single-node Snowpark Python Stored Procedure or UDF runs on one worker node (for single-node libraries like `scikit-learn`), so scaling UP warehouse size (or using `MEMORY_16X` / `MEMORY_64X`) increases memory available to that Python process.",
+      "Selecting `WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'` with `RESOURCE_CONSTRAINT` options such as `MEMORY_1X`, `MEMORY_1X_x86`, `MEMORY_16X`, or `MEMORY_64X` depending on cloud region and workload memory footprint.",
+      "Setting `MIN_CLUSTER_COUNT = 10` to pool RAM across 10 clusters into one Python process.",
+      "Running Docker containers directly inside `WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'`.",
+      "Attaching `GPU_NV_L` NVIDIA GPUs directly to `WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Snowpark-Optimized warehouses support `RESOURCE_CONSTRAINT` tiers (`MEMORY_1X`, `MEMORY_16X`, `MEMORY_64X`, etc.) to scale single-node RAM for Python UDFs/stored procedures; GPUs and Docker containers require SPCS Compute Pools instead."
+  },
+  {
+    "id": "cert-dsa-32",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "In Snowflake Notebooks on Container Runtime, an ML engineer wants to train an `XGBoost` or `LightGBM` model over a 100 GB Snowflake table that exceeds single-node RAM, without writing manual PySpark scripts. Which Snowflake distributed ML capability enables multi-node/multi-GPU distributed training directly in Container Runtime?",
+    "options": [
+      "Vectorized Scalar UDFs with `max_batch_size = 1`.",
+      "Snowflake ML Distributed Modeling (`snowflake.ml.modeling.distributors.xgboost.XGBEstimator` / `PyTorchDistributor` / `LightGBMEstimator` paired with `DataConnector` / `ShardedDataConnector`).",
+      "`SNOWFLAKE.ML.FORECAST`.",
+      "Snowsight Worksheet Charts."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Container Runtime includes `snowflake.ml.modeling.distributors` (`PyTorchDistributor`, `XGBEstimator`, `LightGBMEstimator`) and `DataConnector` to shard Snowflake tables/Datasets seamlessly across multi-node CPU/GPU Ray clusters."
+  },
+  {
+    "id": "cert-dsa-33",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "When using `snowflake.ml.modeling.xgboost.XGBClassifier` on a **Warehouse Runtime** (without Container Runtime), how does Snowpark ML train and execute `GridSearchCV`?",
+    "options": [
+      "It runs only on the user's laptop CPU.",
+      "It translates XGBoost trees into pure SQL `CASE` statements during `.fit()`.",
+      "It executes training inside a Snowflake-generated Python Stored Procedure on the virtual warehouse (using a Snowpark-Optimized warehouse for large memory), and for `GridSearchCV`/`RandomizedSearchCV` parallelizes hyperparameter folds across warehouse worker nodes.",
+      "It automatically provisions an AWS SageMaker endpoint."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "On Warehouse Runtime, `snowflake.ml.modeling` estimators push `.fit()` into Snowflake warehouse Stored Procedures/UDFs and parallelize cross-validation/hyperparameter search folds across warehouse worker nodes."
+  },
+  {
+    "id": "cert-dsa-34",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist runs a Snowflake Notebook on Warehouse Runtime and wants to install a custom niche PyPI package `my-custom-nlp==0.4.2` that is NOT in the Snowflake Anaconda channel. What happens if they run `!pip install my-custom-nlp` in Warehouse Runtime, and what are the two valid ways to use custom Python packages in Snowflake? (Choose two.)",
+    "options": [
+      "Warehouse Runtime restricts packages to the Snowflake Anaconda channel (or staged `.zip`/`.whl` imports via `session.add_import`), so `pip install` from PyPI does not work directly in Warehouse Runtime.",
+      "Run `ALTER WAREHOUSE SET ALLOW_PYPI = TRUE;`.",
+      "Switch the Notebook to **Container Runtime** (with an External Access Integration to PyPI / artifact registry) where `pip install` works natively, OR stage pure-Python wheels/zips in a Snowflake stage and register them via `session.add_import`.",
+      "Use `CREATE PIPE ... PIP_INSTALL = TRUE`.",
+      "Save the wheel file inside a `VARIANT` column."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Warehouse Runtime enforces the curated Snowflake Anaconda channel (plus staged `IMPORTS`), whereas Container Runtime allows `pip install` inside isolated containers when configured with an External Access Integration for PyPI."
+  },
+  {
+    "id": "cert-dsa-35",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "An ML team schedules a Snowflake Notebook to run daily at 02:00 UTC as part of an automated retraining pipeline. Which two statements describe scheduling and executing Snowflake Notebooks headlessly? (Choose two.)",
+    "options": [
+      "Snowflake Notebooks can be scheduled directly from Snowsight's Schedule UI (which creates a managed Snowflake Task under the hood) and synced with a Git Repository.",
+      "Snowflake Notebooks require a user to keep a browser tab open for the Task to execute.",
+      "Only `ACCOUNTADMIN` can run `EXECUTE NOTEBOOK`.",
+      "A Snowflake Notebook can be executed headlessly via `EXECUTE NOTEBOOK <notebook_name>();` inside a Snowflake Task DAG.",
+      "Scheduled Notebooks cannot write outputs to Model Registry or Snowflake tables."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`EXECUTE NOTEBOOK <name>()` runs a Snowflake Notebook non-interactively (including inside Snowflake Task DAGs or Snowsight schedules), enabling automated retraining and evaluation pipelines."
+  },
+  {
+    "id": "cert-dsa-36",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "An engineer uses Snowflake's built-in `SNOWFLAKE.ML.CLASSIFICATION` SQL ML Function to build a quick multi-class customer churn baseline (`LOW`, `MEDIUM`, `HIGH`). Which capability is built into `SNOWFLAKE.ML.CLASSIFICATION` automatically?",
+    "options": [
+      "Automated feature preprocessing (handling numeric, categorical, and missing values), gradient-boosted tree training, and class probability outputs via `!PREDICT` plus built-in evaluation metrics (`SHOW_EVALUATION_METRICS`, `SHOW_FEATURE_IMPORTANCE`).",
+      "Zero-shot image segmentation on JPEG files.",
+      "Automatic deployment to an external AWS Lambda URL.",
+      "Distributed 8-GPU LLM pre-training from scratch."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ML.CLASSIFICATION` provides SQL-native AutoML binary/multi-class classification with automated feature encoding, confusion matrix/evaluation metrics (`!SHOW_EVALUATION_METRICS`), threshold metrics, and feature importance."
+  },
+  {
+    "id": "cert-dsa-37",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist invokes `SNOWFLAKE.ML.FORECAST` on a multi-store sales dataset containing 5,000 stores (`SERIES_COLNAME => 'store_id'`). Why might training fail or produce poor forecasts if 12 of the stores only opened yesterday (having only 1–2 historical rows)?",
+    "options": [
+      "`SERIES_COLNAME` must be an `ARRAY` column.",
+      "`FORECAST` ignores `SERIES_COLNAME` whenever rows are under 100.",
+      "Stores with fewer observations than required for lag/differencing/rolling features cannot fit reliable time-series parameters; filtering or handling cold-start series separately (or using `CONFIG_OBJECT => {'on_error': 'SKIP'}`) prevents the entire multi-series job from failing.",
+      "`SNOWFLAKE.ML.FORECAST` only supports at most 10 series."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Multi-series forecasting requires sufficient historical observations per series to compute time-series lags and seasonality; handling cold-start series or setting `on_error` prevents sparse series from breaking the overall training job."
+  },
+  {
+    "id": "cert-dsa-38",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "In a Snowflake Notebook on Container Runtime, an engineer loads a 60 GB training dataset into PyTorch using `DataConnector.from_dataset(dataset)` (`to_torch_dataset()`). Why is `DataConnector` / `ShardedDataConnector` preferred over running `session.table(...).to_pandas()`?",
+    "options": [
+      "`DataConnector` streams and shards Parquet/Dataset batches efficiently directly from Snowflake storage into PyTorch/TensorFlow workers without exhausting driver RAM.",
+      "`to_pandas()` streams directly to NVIDIA GPU VRAM automatically.",
+      "`to_pandas()` is prohibited in Container Runtime.",
+      "`DataConnector` converts PyTorch models into SQL views."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`DataConnector` (and `ShardedDataConnector` for multi-worker distributed training) streams batches in parallel from Snowflake Datasets directly into PyTorch/TensorFlow without buffering the entire 60 GB dataset in driver RAM."
+  },
+  {
+    "id": "cert-dsa-39",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist runs hyperparameter tuning in a Container Runtime Notebook on an `GPU_NV_M` compute pool and wants to track 40 trial runs' hyperparameters (`lr`, `max_depth`, `subsample`) and validation metrics (`auc`, `log_loss`) natively inside Snowflake without hosting an external MLflow server. Which Snowflake MLOps feature provides native experiment tracking?",
+    "options": [
+      "Snowflake Experiment Tracking (`snowflake.ml.experiment.ExperimentTracking` with `start_run()`, `log_params()`, `log_metrics()`, and Snowsight Experiments UI).",
+      "`CREATE GIT REPOSITORY` commit messages.",
+      "`QUERY_ATTRIBUTION_HISTORY`.",
+      "`SNOWFLAKE.CORE.NULL_COUNT` Data Metric Function."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Experiment Tracking (`snowflake.ml.experiment.ExperimentTracking`) logs parameters, metrics, and model artifacts natively inside Snowflake schemas and surfaces run comparisons directly in Snowsight."
+  },
+  {
+    "id": "cert-dsa-40",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "When configuring a Snowflake Notebook on Container Runtime, which two Snowflake parameters/objects determine the compute hardware and billing rate? (Choose two.)",
+    "options": [
+      "A Snowflake `QUERY_WAREHOUSE` (Virtual Warehouse) attached to execute SQL queries and Snowpark SQL pushdowns initiated from inside the notebook.",
+      "A `STORAGE INTEGRATION` pointing to Google Drive.",
+      "The attached SPCS `COMPUTE POOL` (`INSTANCE_FAMILY` such as `CPU_X64_M`, `GPU_NV_S`, or `GPU_NV_M`, plus `MIN_NODES` / `MAX_NODES` and `AUTO_SUSPEND_SECS`).",
+      "A `NOTIFICATION INTEGRATION` of type `EMAIL`.",
+      "Setting `WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'` on the `COMPUTE POOL`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "A Container Runtime Notebook runs its Python/Jupyter kernel on an SPCS `COMPUTE POOL` (billed per node-hour by `INSTANCE_FAMILY`) while still using an attached Virtual Warehouse (`QUERY_WAREHOUSE`) for SQL cell and Snowpark SQL execution."
+  },
+  {
+    "id": "cert-dsa-41",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist trains a `LightGBM` binary classifier inside Snowflake on a highly imbalanced dataset (99% negative, 1% positive). Which two practices accurately evaluate and handle class imbalance in `snowflake.ml.modeling`? (Choose two.)",
+    "options": [
+      "Use threshold-independent / minority-focused metrics like `roc_auc_score`, `precision_recall_curve` (PR-AUC), or `f1_score` via `snowflake.ml.modeling.metrics` rather than raw accuracy.",
+      "Set `AUTO_SUSPEND = 0` to balance class weights.",
+      "Use `OneHotEncoder` on the binary target column `y`.",
+      "Pass `scale_pos_weight` (or `class_weight='balanced'`) to weight minority-class errors during training.",
+      "Evaluate purely on accuracy, since predicting all zeros yields 99% accuracy."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Raw accuracy is misleading on 99:1 imbalanced data. PR-AUC / ROC-AUC / F1 from `snowflake.ml.modeling.metrics` combined with `scale_pos_weight` or `class_weight='balanced'` properly optimizes and evaluates minority-class performance."
+  },
+  {
+    "id": "cert-dsa-42",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "An engineer wants to fine-tune `llama3.1-8b` on 50,000 domain-specific customer support `(prompt, completion)` pairs stored in a Snowflake table without provisioning GPU clusters or writing PyTorch LoRA loops. Which Snowflake Cortex capability performs managed serverless LoRA fine-tuning?",
+    "options": [
+      "`CREATE COMPUTE POOL` + `COPY INTO`.",
+      "`SNOWFLAKE.ML.CLASSIFICATION`.",
+      "`SNOWFLAKE.CORTEX.FINETUNE('CREATE', ...)` specifying the base model, training table, and optional validation table.",
+      "`SNOWFLAKE.CORTEX.SENTIMENT`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.CORTEX.FINETUNE('CREATE', '<output_model_name>', '<base_model>', '<training_query>', '<validation_query>')` performs managed parameter-efficient (LoRA) fine-tuning inside Snowflake and registers the resulting model for `CORTEX.COMPLETE`."
+  },
+  {
+    "id": "cert-dsa-43",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "After launching a Cortex Fine-Tuning job (`SELECT SNOWFLAKE.CORTEX.FINETUNE('CREATE', 'support_llama_ft', 'llama3.1-8b', 'SELECT prompt, completion FROM ft_train');`), how does the engineer monitor training progress and later invoke the fine-tuned model for inference?",
+    "options": [
+      "Invoke `support_llama_ft!FORECAST()`.",
+      "Fine-tuned models can only be called from `SNOWFLAKE.CORTEX.TRANSLATE`.",
+      "Export the LoRA weights via `GET @~` and host them on AWS EC2.",
+      "Call `SNOWFLAKE.CORTEX.FINETUNE('SHOW')` / `DESCRIBE(<job_id>)` to monitor status and training loss, then pass `'support_llama_ft'` as the model name to `SNOWFLAKE.CORTEX.COMPLETE('support_llama_ft', ...)`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.CORTEX.FINETUNE('SHOW')` and `('DESCRIBE', job_id)` track fine-tuning job status and loss metrics; once `SUCCESS`, the registered model name is called directly in `SNOWFLAKE.CORTEX.COMPLETE`."
+  },
+  {
+    "id": "cert-dsa-44",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "What column format does `SNOWFLAKE.CORTEX.FINETUNE` expect from the training SQL query passed to `'CREATE'`?",
+    "options": [
+      "A binary `STAGE_FILE` pointer to `.safetensors`.",
+      "A single `VARIANT` JSONL column containing HuggingFace raw tensors.",
+      "Columns named `X` and `y` as `FLOAT` arrays.",
+      "Columns named `prompt` and `completion` (both string/`VARCHAR` expressions) representing input instructions and target responses."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.CORTEX.FINETUNE` expects the training and optional validation SQL queries to project `prompt` and `completion` string columns."
+  },
+  {
+    "id": "cert-dsa-45",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist runs a Warehouse Runtime Notebook and imports `xgboost`, `lightgbm`, and `shap` via the Snowsight Packages picker. Why does Snowflake resolve these packages cleanly without outbound internet access?",
+    "options": [
+      "Anaconda packages are stored inside `INFORMATION_SCHEMA.TABLES`.",
+      "Snowflake downloads packages from public GitHub automatically without network rules.",
+      "Warehouse Runtime runs on the user's local browser Python WASM engine.",
+      "Snowflake maintains an internal curated Snowflake Anaconda repository pre-hosted inside Snowflake's infrastructure."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake hosts a curated, security-scanned Anaconda channel inside its platform, allowing Warehouse Runtime Notebooks, UDFs, and Stored Procedures to install supported ML libraries securely without public internet egress."
+  },
+  {
+    "id": "cert-dsa-46",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "In a Container Runtime Notebook running a multi-GPU PyTorch training script (`PyTorchDistributor`), the data scientist wants to persist intermediate model checkpoints across kernel restarts or node preemption. Where should checkpoints be saved?",
+    "options": [
+      "In Cloud Services Result Cache.",
+      "Inside `SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY`.",
+      "To a Snowflake Stage (e.g., `@ml_artifacts_stage/checkpoints/` via Snowpark `session.file.put` or mounted stage volume) or Snowflake Experiment Tracking / Model Registry.",
+      "In `/tmp/checkpoints` inside the ephemeral container root filesystem."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Container root filesystems (`/tmp`) are ephemeral when a container restarts or Compute Pool suspends; durable checkpoints belong on Snowflake Stages (or mounted stage volumes / Experiment Tracking)."
+  },
+  {
+    "id": "cert-dsa-47",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "An ML engineer configures an SPCS Compute Pool `GPU_TRAIN_POOL` with `INSTANCE_FAMILY = GPU_NV_S`, `MIN_NODES = 0` (or `1`), `MAX_NODES = 4`, and `AUTO_SUSPEND_SECS = 600`. What happens when the notebook or training job finishes and remains idle for 10 minutes?",
+    "options": [
+      "The Compute Pool nodes stay running indefinitely at full GPU hourly cost.",
+      "Snowflake automatically suspends the idle Compute Pool after `AUTO_SUSPEND_SECS = 600`, stopping GPU node billing until the next job or notebook starts.",
+      "The Compute Pool downgrades itself to an `X-Small` Standard warehouse.",
+      "Snowflake drops the Compute Pool object permanently."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`AUTO_SUSPEND_SECS` on an SPCS `COMPUTE POOL` automatically shuts down idle compute pool nodes after the specified inactivity window, preventing runaway GPU billing."
+  },
+  {
+    "id": "cert-dsa-48",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist builds a Snowflake Notebook containing SQL cells (`sql_cell_1`) and Python cells. How can a Python cell directly consume the result of a preceding SQL cell named `clean_features_sql` without re-running the SQL manually?",
+    "options": [
+      "Access the SQL cell's Snowpark DataFrame directly via `clean_features_sql.to_df()` (or `get_active_session().sql(...)` / Snowflake cell variable reference).",
+      "Snowflake Notebooks cannot share data between SQL and Python cells.",
+      "Re-type the entire SQL inside `session.sql(...)`.",
+      "Export `clean_features_sql` to CSV and upload it via `st.file_uploader`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake Notebooks, named SQL cells expose a cell object in Python so subsequent Python cells can call `<cell_name>.to_df()` (or `.to_pandas()`) directly to pass Snowpark DataFrames seamlessly."
+  },
+  {
+    "id": "cert-dsa-49",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A training pipeline uses `snowflake.ml.modeling.model_selection.GridSearchCV` with 5-fold cross-validation across 20 hyperparameter combinations (100 fits total) on a `Medium` Snowpark-Optimized warehouse (4 nodes). Why can `GridSearchCV` finish dramatically faster than a local laptop loop?",
+    "options": [
+      "`GridSearchCV` runs inside Cloud Services metadata cache.",
+      "`GridSearchCV` only fits on 10 rows per fold.",
+      "Snowpark ML distributes the 100 cross-validation model fits concurrently across the warehouse's worker nodes and cores.",
+      "Snowflake automatically skips 90 of the 100 hyperparameter combinations."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`snowflake.ml.modeling.model_selection.GridSearchCV` and `RandomizedSearchCV` parallelize independent hyperparameter + CV fold evaluations across all worker nodes and CPU cores in the Snowflake virtual warehouse."
+  },
+  {
+    "id": "cert-dsa-50",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "Which two statements accurately compare Snowflake's built-in ML Functions (`FORECAST`, `ANOMALY_DETECTION`, `CLASSIFICATION`, `TOP_INSIGHTS`) with custom Snowpark ML / PyTorch models logged to the Model Registry? (Choose two.)",
+    "options": [
+      "Custom Snowpark ML models cannot be invoked from SQL.",
+      "Built-in ML Functions require writing custom Dockerfiles and managing Kubernetes ingress manually.",
+      "Built-in ML Functions only run on Container Runtime GPU pools.",
+      "Custom Snowpark ML / PyTorch / HuggingFace models give full control over custom architectures, loss functions, third-party Python libraries, and GPU/SPCS serving via Model Registry.",
+      "Built-in ML Functions are SQL-first, zero-code/low-code managed algorithms invoked via `CREATE SNOWFLAKE.ML.<TYPE>` and `!PREDICT` / `!FORECAST`."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake ML Functions provide turnkey SQL AutoML for common tabular/time-series tasks, while Snowpark ML + Model Registry + SPCS handle arbitrary custom Python/DL architectures, bespoke feature pipelines, and GPU serving."
+  },
+  {
+    "id": "cert-dsa-51",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist runs a Warehouse Runtime Notebook and observes that `session.sql('SELECT ...').to_pandas()` takes 14 minutes to transfer 30 million rows into notebook memory before training `xgboost`. How can they eliminate this data-transfer bottleneck without switching away from Snowflake?",
+    "options": [
+      "Increase `MAX_CLUSTER_COUNT` on the virtual warehouse from 1 to 5.",
+      "Set `USE_CACHED_RESULT = FALSE` on the notebook session.",
+      "Export the table to a local laptop CSV file first.",
+      "Train inside Snowflake using `snowflake.ml.modeling.xgboost.XGBClassifier` (pushdown training inside the warehouse) or use Container Runtime with `DataConnector` streaming."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Pulling 30M rows over Arrow/network via `.to_pandas()` into a single Python process is slow and memory-bound; `snowflake.ml.modeling` executes training inside Snowflake warehouses, and Container Runtime `DataConnector` streams directly from storage."
+  },
+  {
+    "id": "cert-dsa-52",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "A data scientist creates a `SNOWFLAKE.ML.CLASSIFICATION` model and inspects feature importance to verify which inputs drive churn predictions. Which method on the trained SQL classification model returns feature importance rankings?",
+    "options": [
+      "`CALL churn_model!SHOW_FEATURE_IMPORTANCE()`",
+      "`CALL churn_model!FORECAST()`",
+      "`DESCRIBE MODEL churn_model`",
+      "`SELECT SYSTEM$CLUSTERING_INFORMATION('churn_model')`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ML.CLASSIFICATION` exposes built-in inspection methods including `!SHOW_FEATURE_IMPORTANCE()`, `!SHOW_EVALUATION_METRICS()`, `!SHOW_GLOBAL_EVALUATION_METRICS()`, and `!SHOW_CONFUSION_MATRIX()`."
+  },
+  {
+    "id": "cert-dsa-53",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "When fine-tuning an LLM with `SNOWFLAKE.CORTEX.FINETUNE`, what happens if the validation dataset provided in the optional validation query has high loss compared to training loss across epochs?",
+    "options": [
+      "Snowflake automatically deletes the training table.",
+      "`CORTEX.FINETUNE` refuses to save any checkpoint if validation loss > 0.1.",
+      "The model is overfitting to the training examples; inspect training/validation loss curves via `FINETUNE('DESCRIBE', job_id)` and increase dataset diversity, adjust epochs (`max_epochs`), or regularize the training corpus.",
+      "Snowflake switches the job to `SNOWPARK-OPTIMIZED` warehouse compute."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Diverging training vs validation loss indicates overfitting; `SNOWFLAKE.CORTEX.FINETUNE('DESCRIBE', job_id)` reports job metrics and parameters (`max_epochs` in options) so engineers can tune corpus quality and epochs."
+  },
+  {
+    "id": "cert-dsa-54",
+    "domain": "Model Training, Notebooks & Compute Runtimes",
+    "question": "Which two statements accurately characterize how Snowpark-Optimized warehouses scale memory vs compute for ML training? (Choose two.)",
+    "options": [
+      "Snowpark-Optimized warehouses cannot execute SQL queries.",
+      "They are specifically designed for memory-intensive single-node Python workloads like large `scikit-learn` / `XGBoost` training, feature caching, or UDTFs that otherwise spill or OOM.",
+      "Snowpark-Optimized warehouses include built-in NVIDIA H100 GPUs.",
+      "Adding multi-cluster scale-out (`MAX_CLUSTER_COUNT = 10`) merges RAM across all 10 clusters into one shared Python process.",
+      "Snowpark-Optimized warehouses offer significantly higher memory-to-CPU ratios (such as `MEMORY_16X` or `MEMORY_64X`) than Standard warehouses of the same T-shirt size."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowpark-Optimized warehouses scale node RAM (`MEMORY_16X`, `MEMORY_64X`, etc.) for memory-heavy Python/Snowpark workloads while still executing standard SQL; multi-cluster scaling only adds parallel cluster concurrency, and GPUs require SPCS Compute Pools."
+  },
+  {
+    "id": "cert-dsa-55",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML engineer registers a trained `scikit-learn` churn model in Snowflake Model Registry using `Registry(session, ...).log_model(...)`. Which two statements accurately describe `log_model` requirements and capabilities? (Choose two.)",
+    "options": [
+      "`log_model` only accepts `SNOWFLAKE.ML.FORECAST` objects.",
+      "`log_model` supports persisting evaluation `metrics` (e.g., `{'auc': 0.91}`), dependency lists (`conda_dependencies` / `pip_requirements`), and a named `version_name`.",
+      "`log_model` requires exporting the model to a public AWS S3 bucket first.",
+      "Once logged, a model version cannot be assigned a `default` version or `ALIAS`.",
+      "Either `sample_input_data` (Snowpark/Pandas DataFrame) or an explicit `signatures` (`ModelSignature`) mapping must be supplied so Snowflake infers or validates input/output schemas."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`Registry.log_model(...)` requires `sample_input_data` or explicit `signatures` for schema typing and records versioned model artifacts, dependencies, and evaluation metrics inside Snowflake."
+  },
+  {
+    "id": "cert-dsa-56",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "When calling `reg.log_model(model, model_name='FRAUD_XGB', version_name='v2', ...)` without passing `sample_input_data` or `signatures`, what happens?",
+    "options": [
+      "Registration fails because Snowflake Model Registry requires either `sample_input_data` (Snowpark/Pandas DataFrame) or an explicit `signatures` mapping (`ModelSignature`) to validate inference input/output schemas.",
+      "Snowflake automatically scans the entire `ACCOUNT_USAGE` schema to guess columns.",
+      "The model is logged as a Snowpipe stream instead.",
+      "Snowflake defaults every input column to `STRING`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Every model logged to Snowflake Model Registry requires a strongly typed signature—either inferred automatically from `sample_input_data` or supplied explicitly via `signatures={'predict': ModelSignature(...)}`."
+  },
+  {
+    "id": "cert-dsa-57",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A model `CHURN_MODEL` in the Model Registry has versions `'v1'`, `'v2'`, and `'v3'`. Currently `'v1'` is the default version serving production SQL queries. After validating `'v3'` in staging, how does an MLOps engineer promote `'v3'` to serve production SQL calls seamlessly without changing downstream SQL queries?",
+    "options": [
+      "Delete `'v1'` and `'v2'`, then rename `'v3'` to `'v1'`.",
+      "Recreate the entire database with `CLONE`.",
+      "Run `COPY INTO CHURN_MODEL`.",
+      "Set `'v3'` as the default version (`m = reg.get_model('CHURN_MODEL'); m.default = 'v3'` or `ALTER MODEL CHURN_MODEL SET DEFAULT_VERSION = v3`) or update a version `ALIAS` (e.g., `PRODUCTION`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Model Registry supports mutable `DEFAULT_VERSION` and version `ALIAS`es (`PRODUCTION`, `STAGING`), letting downstream SQL (`CHURN_MODEL!PREDICT(...)` or `MODEL ... VERSION PRODUCTION`) switch to `'v3'` atomically with zero pipeline code edits."
+  },
+  {
+    "id": "cert-dsa-58",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An analytics engineer wants to run batch inference directly in SQL using a model `CREDIT_RISK_MODEL` registered in Snowflake Model Registry (`v2`) over a 10-million-row Snowpark/SQL table `new_applicants`. Which SQL syntax invokes the registered model's `predict` method?",
+    "options": [
+      "`SELECT PREDICT(CREDIT_RISK_MODEL, *) FROM new_applicants;`",
+      "`WITH mv AS MODEL CREDIT_RISK_MODEL VERSION v2 SELECT *, mv!predict(income, debt_ratio, credit_score) AS pred FROM new_applicants;` (or `MODEL(CREDIT_RISK_MODEL, v2)!predict(...)`)",
+      "`COPY INTO new_applicants FROM @CREDIT_RISK_MODEL;`",
+      "`SELECT CALL CREDIT_RISK_MODEL('v2', *) FROM new_applicants;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Registered models in Snowflake Model Registry are native schema-level SQL objects invocable via `WITH mv AS MODEL <name> VERSION <ver> SELECT mv!predict(...)` (or `MODEL(<name>, <ver>)!predict(...)` / `<name>!predict(...)` for default version)."
+  },
+  {
+    "id": "cert-dsa-59",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "When logging a model via `reg.log_model(...)`, what does setting `target_platforms=['WAREHOUSE', 'SNOWPARK_CONTAINER_SERVICES']` configure?",
+    "options": [
+      "It builds and validates model packaging compatibility for both Virtual Warehouse batch inference (`mv.run` / SQL `!predict`) and SPCS container deployment (`mv.create_service`).",
+      "It disables all conda/pip dependency tracking.",
+      "It exports the model weights as a public GitHub release.",
+      "It forces the model to run only on AWS Lambda."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`target_platforms` declares whether the logged model artifact is built for Virtual Warehouse execution (`WAREHOUSE`), Snowpark Container Services (`SNOWPARK_CONTAINER_SERVICES`), or both."
+  },
+  {
+    "id": "cert-dsa-60",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML engineer needs to deploy a registered PyTorch NLP model (`SENTIMENT_BERT`) as a low-latency real-time REST API endpoint running on NVIDIA GPUs inside Snowflake. Which Model Registry method deploys the model directly to an SPCS Compute Pool?",
+    "options": [
+      "`mv.create_service(service_name='sentiment_svc', service_compute_pool='GPU_POOL', ingress_enabled=True, gpu_requests='1')`",
+      "`mv.run_warehouse_rest()`",
+      "`ALTER MODEL SENTIMENT_BERT ENABLE REST_API = TRUE;`",
+      "`reg.create_pipe()`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Model Registry's `ModelVersion.create_service(...)` automatically packages the model into an SPCS container image and deploys a managed inference service onto the specified `service_compute_pool` (supporting GPU requests and HTTPS `ingress_enabled=True`)."
+  },
+  {
+    "id": "cert-dsa-61",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "Which two statements accurately describe how `mv.create_service(...)` works for SPCS inference endpoints? (Choose two.)",
+    "options": [
+      "`mv.create_service` requires an external AWS EKS cluster outside Snowflake.",
+      "Snowflake automatically builds the Docker container image from the logged model's `conda_dependencies`/`pip_requirements` and pushes it to an internal/specified Snowflake Image Repository—no manual Dockerfile authoring is required.",
+      "Once the SPCS service is running, it can be invoked both via HTTPS REST ingress (using OAuth/PAT/key-pair auth) and directly inside Snowflake SQL via `SERVICE FUNCTION` / `mv.run(..., service_name='sentiment_svc')`.",
+      "SPCS inference services cannot scale past 1 replica (`max_instances = 1`).",
+      "SPCS model services automatically expose an unauthenticated public internet endpoint with zero auth required."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Model Registry's `create_service` automates container image generation and registry push, supports auto-scaling (`min_instances`/`max_instances`), and exposes both authenticated HTTPS endpoints (`ingress_enabled=True`) and SQL invocation (`service_name`)."
+  },
+  {
+    "id": "cert-dsa-62",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A data scientist logs a custom Python model class (`class CustomEnsemble(custom_model.CustomModel)`) that contains both `.predict()` and `.predict_proba()` methods, plus custom post-processing logic. Which base class in `snowflake.ml.model.custom_model` allows packaging arbitrary multi-step Python inference logic into Model Registry?",
+    "options": [
+      "`snowflake.snowpark.udtf.UDTFRegistration`",
+      "`snowflake.ml.model.custom_model.CustomModel` decorated with `@custom_model.inference_api` on each exposed method (`predict`, `predict_proba`)",
+      "`snowflake.ml.modeling.Pipeline` only",
+      "`snowflake.ml.feature_store.Entity`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Subclassing `custom_model.CustomModel` and decorating inference methods with `@custom_model.inference_api` lets engineers log arbitrary Python inference pipelines, ensembles, or multi-method models into Snowflake Model Registry."
+  },
+  {
+    "id": "cert-dsa-63",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML team logs a `scikit-learn` model trained in a local laptop environment running `scikit-learn==1.4.2`, which is slightly newer than the version pinned in Snowflake's default Warehouse Anaconda channel. What option in `reg.log_model` helps resolve minor version mismatches when packaging dependencies?",
+    "options": [
+      "`ignore_errors=True`",
+      "`force_warehouse=True`",
+      "`target_platforms=['LOCAL_ONLY']`",
+      "`options={'relax_version': True}` (which relaxes strict patch/minor pin constraints to compatible versions available in Snowflake's Anaconda channel, or `pip_requirements` for SPCS)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Passing `options={'relax_version': True}` in `log_model` relaxes exact `==` patch pins to compatible versions available in Snowflake's Anaconda repository (whereas SPCS targets can install exact `pip_requirements`)."
+  },
+  {
+    "id": "cert-dsa-64",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An engineer deploys a custom FastAPI + vLLM container in Snowpark Container Services (SPCS) to serve Llama-3-8B and wants SQL analysts to invoke it directly via `SELECT ask_llm(prompt) FROM tickets;`. Which two steps connect the running container endpoint to SQL? (Choose two.)",
+    "options": [
+      "Create a Snowflake `SERVICE FUNCTION` (`CREATE FUNCTION ask_llm(prompt VARCHAR) RETURNS VARCHAR SERVICE = llm_svc ENDPOINT = inference_ep AS '/predict'`) bridging SQL calls to the SPCS service endpoint.",
+      "Attach an External Table to the `IMAGE REPOSITORY`.",
+      "Declare a named HTTP endpoint (e.g., `inference_ep` on port `8000`) inside the SPCS service specification YAML.",
+      "Create a Snowpipe with `AUTO_INGEST = TRUE` pointing at the container port.",
+      "Convert the FastAPI server into a `TRANSIENT` table."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Exposing an SPCS container to SQL requires declaring a named `endpoints` entry in the SPCS service spec and binding a `CREATE FUNCTION ... SERVICE = ... ENDPOINT = ...` (`SERVICE FUNCTION`) to that endpoint."
+  },
+  {
+    "id": "cert-dsa-65",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "When an SPCS `CREATE SERVICE` deployment fails to become `READY` after 5 minutes, which two commands help an MLOps engineer diagnose container startup failures, image pull errors, or Python tracebacks? (Choose two.)",
+    "options": [
+      "`SELECT SYSTEM$GET_SERVICE_LOGS('my_db.my_schema.my_svc', '0', 'model-container');` (or configuring an Event Table for container logs)",
+      "`SELECT SYSTEM$PIPE_STATUS('my_svc');`",
+      "`SHOW STREAMS LIKE 'my_svc';`",
+      "`SELECT SYSTEM$CLUSTERING_INFORMATION('my_svc');`",
+      "`SELECT SYSTEM$GET_SERVICE_STATUS('my_db.my_schema.my_svc');`"
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`SYSTEM$GET_SERVICE_STATUS` reports container lifecycle states (`PENDING`, `READY`, `FAILED`, image pull errors), and `SYSTEM$GET_SERVICE_LOGS` fetches stdout/stderr logs from a specific service instance and container."
+  },
+  {
+    "id": "cert-dsa-66",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A batch scoring pipeline runs a registered `XGBoost` model over 500 million rows using a Snowflake Virtual Warehouse (`mv.run(df)`). Under the hood, how does Snowflake Model Registry execute `mv.run(df)` across warehouse nodes?",
+    "options": [
+      "It downloads all 500M rows to the Python client and runs `.predict()` locally.",
+      "It converts every tree branch into a single `IF/ELSE` SQL `VIEW`.",
+      "It spins up an external Kubernetes cluster outside Snowflake.",
+      "It executes the model inside a vectorized Python UDF / UDTF pushed down across all worker nodes and CPU cores of the active Virtual Warehouse."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Warehouse-mode inference via `ModelVersion.run(snowpark_df)` or SQL `!predict(...)` compiles into a vectorized Python UDF/UDTF that distributes Arrow-batched scoring across all warehouse compute nodes."
+  },
+  {
+    "id": "cert-dsa-67",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML engineer deploys a custom PyTorch model as a standalone Vectorized Python UDF (`@vectorized(input=pd.DataFrame)`) stored on a stage `@model_stage/model.pt`. When scoring 10 million rows, the model reloads `model.pt` from stage 10,000 times—causing huge latency. How should the engineer ensure `model.pt` is loaded ONLY ONCE per Python worker process?",
+    "options": [
+      "Use `AUTOCOMMIT = FALSE`.",
+      "Load `model.pt` at module top-level (or via a cached singleton / `@functools.lru_cache` helper outside the UDF function body) so each Python worker initializes the model once and reuses it across all incoming Arrow batches.",
+      "Disable `max_batch_size` completely.",
+      "Pass `model.pt` as a string argument to every row."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake Python UDFs, module-level code or `@functools.lru_cache` singletons initialize once per worker interpreter process, reusing the loaded model weights across thousands of vectorized batches."
+  },
+  {
+    "id": "cert-dsa-68",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A team wants to serve a HuggingFace `bge-large` embedding model or `Llama-3-8B` model in SPCS with custom Docker images. Which Snowflake object stores the custom Docker images securely inside Snowflake's account boundary?",
+    "options": [
+      "A Snowflake `IMAGE REPOSITORY` (`CREATE IMAGE REPOSITORY ml_repo`) accessed via `snow spcs image-registry token` / Docker push",
+      "A `GIT REPOSITORY` object",
+      "An internal CSV stage (`@~`)",
+      "A Snowflake `EXTERNAL VOLUME`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS services pull OCI/Docker images from a Snowflake `IMAGE REPOSITORY` (an OCIv2-compliant registry managed within a Snowflake database/schema)."
+  },
+  {
+    "id": "cert-dsa-69",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An SPCS inference service `fraud_scoring_svc` handles 200 requests per second during daytime business hours and 5 requests per second overnight. How does Snowflake handle horizontal scaling and cost optimization for `fraud_scoring_svc`?",
+    "options": [
+      "Switch the Compute Pool to `SCALING_POLICY = 'ECONOMY'`.",
+      "SPCS services always stay fixed at `1` container instance permanently.",
+      "Configure `MIN_INSTANCES` and `MAX_INSTANCES` on `CREATE SERVICE` (or `mv.create_service`) so SPCS auto-scales service replicas based on CPU/GPU utilization, while `AUTO_SUSPEND_SECS` on the Compute Pool suspends idle nodes when no services are running.",
+      "SPCS services automatically scale down to 0 replicas inside `CREATE SERVICE` without suspending."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS services support horizontal replica auto-scaling via `MIN_INSTANCES` and `MAX_INSTANCES` (plus `MIN_NODES`/`MAX_NODES` and `AUTO_SUSPEND_SECS` on the underlying `COMPUTE POOL`), and services can be explicitly suspended (`ALTER SERVICE ... SUSPEND`) when not needed."
+  },
+  {
+    "id": "cert-dsa-70",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "Which two statements accurately describe invoking a `ModelVersion` deployed as an SPCS service vs Warehouse execution using Python `mv.run(...)`? (Choose two.)",
+    "options": [
+      "`mv.run(df)` always requires an active GPU Compute Pool even for tiny `LinearRegression` models.",
+      "SPCS services cannot accept Snowpark DataFrames via `mv.run()`.",
+      "Omitting `service_name` executes `mv.run(df)` on the session's active Virtual Warehouse.",
+      "`mv.run()` automatically retrains the model on `df` before scoring.",
+      "Passing `service_name='my_spcs_svc'` to `mv.run(df, service_name='my_spcs_svc')` routes inference through the running SPCS GPU/CPU service instead of a Warehouse Python UDF."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`ModelVersion.run(df)` defaults to Virtual Warehouse execution and supports optional `service_name='<spcs_service>'` to route batch/Snowpark DataFrame scoring onto a deployed SPCS service."
+  },
+  {
+    "id": "cert-dsa-71",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A data scientist logs an LLM/multimodal model or large 15 GB PyTorch checkpoint to Snowflake Model Registry. Why might `mv.run(df)` on a standard Warehouse fail with a memory or timeout error, and what are the two recommended deployment paths? (Choose two.)",
+    "options": [
+      "If staying on Virtual Warehouses for CPU batch inference, run on a **Snowpark-Optimized Warehouse** (`MEMORY_16X` / `MEMORY_64X`) so worker processes have sufficient memory to hold the model artifact.",
+      "Switch the warehouse `SCALING_POLICY` to `ECONOMY`.",
+      "Enable `AUTO_CLUSTERING = TRUE` on the model version.",
+      "Deploy the model onto an **SPCS Compute Pool** (`mv.create_service` with `CPU_X64_L` or `GPU_NV_S`/`M`) where containers have large dedicated RAM/VRAM and persistent model memory.",
+      "Set `DATA_RETENTION_TIME_IN_DAYS = 90` on the Model Registry."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Large 15 GB deep learning models exceed standard Virtual Warehouse Python sandbox memory; deploying to an SPCS service (with GPU or large CPU nodes) or running batch inference on a Snowpark-Optimized warehouse provides the necessary memory/GPU footprint."
+  },
+  {
+    "id": "cert-dsa-72",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An MLOps engineer wants to share a trained pricing model stored in Snowflake Model Registry across two Snowflake accounts (a Production Data Science account and a Consumer Business Unit account in the same region) without exporting `.pkl` files. Can Model Registry models be shared via Snowflake Data Sharing?",
+    "options": [
+      "Yes—Snowflake Model Registry `MODEL` objects can be included in Snowflake Shares / Listings (or replicated via Replication/Failover Groups), allowing consumer accounts to invoke `MODEL!PREDICT(...)` directly inside their own account.",
+      "Models can only be shared via GitHub public repositories.",
+      "Only `SNOWFLAKE.ML.FORECAST` models can be shared.",
+      "No, ML models must be exported as ONNX files over SFTP."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Model objects in the Model Registry are native schema objects that can be shared via Direct Shares / Listings (and replicated), enabling cross-account governed inference without exposing raw training data or exporting weights manually."
+  },
+  {
+    "id": "cert-dsa-73",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An engineer deploys an SPCS service `llm_rag_svc` with an internal endpoint and a public HTTPS ingress endpoint (`public: true` in the YAML service spec). How do external applications authenticate to the SPCS public HTTPS ingress endpoint?",
+    "options": [
+      "HTTP Basic Auth with plaintext Snowflake passwords.",
+      "Snowflake OAuth tokens, Key-Pair JWT token exchange, or Programmatic Access Tokens (PATs) scoped to an authorized Snowflake user/role with `USAGE` on the service/endpoint.",
+      "Unauthenticated anonymous HTTP `GET` requests.",
+      "AWS IAM SigV4 signatures only."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS HTTPS ingress endpoints enforce Snowflake authentication (Snowflake OAuth, key-pair JWT exchange, or PATs) and authorize calls against Snowflake RBAC service/endpoint roles."
+  },
+  {
+    "id": "cert-dsa-74",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "In an SPCS YAML specification for a real-time inference service, an engineer mounts a Snowflake internal stage `@model_weights_stage` at `/models` inside the container (`volumes` + `volumeMounts`). What advantage does stage mounting provide over baking 30 GB of model weights directly into the Docker image?",
+    "options": [
+      "Docker images do not support files larger than 1 MB.",
+      "Separating 30 GB weights onto a Snowflake stage keeps the Docker image lightweight and fast to build/pull, and allows updating weights independently without rebuilding the container image.",
+      "Stage mounts execute inference inside Cloud Services RAM.",
+      "Stage mounting encrypts weights with Tri-Secret Secure only if `AUTO_REFRESH = TRUE`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Mounting a Snowflake Stage as a volume in SPCS avoids bloating OCI images with multi-gigabyte model weights, speeding CI/CD builds and decoupling code containers from model weight updates."
+  },
+  {
+    "id": "cert-dsa-75",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "When calling `reg.log_model(..., comment='...', metrics={'f1': 0.88})` and later wanting to update or append an additional post-deployment metric (`'prod_auc': 0.89`) onto an existing logged `ModelVersion` `mv` without re-logging the entire model artifact, which method updates metadata on `mv`?",
+    "options": [
+      "`fs.update_feature_view()`",
+      "`ALTER TABLE ml_models INSERT ...`",
+      "`mv.set_metric(metric_name='prod_auc', value=0.89)` (and `mv.show_metrics()` to inspect)",
+      "`mv.retrain()`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`ModelVersion.set_metric(...)` (and `delete_metric`) attaches or updates evaluation metrics on an existing registered model version cleanly without creating a duplicate version."
+  },
+  {
+    "id": "cert-dsa-76",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML engineer wants to log a `transformers` HuggingFace text-generation pipeline directly into Snowflake Model Registry (`snowflake.ml.model.models.huggingface_pipeline.HuggingFacePipelineModel`) for deployment on an SPCS GPU service. Which two advantages does wrapping it in `HuggingFacePipelineModel` provide? (Choose two.)",
+    "options": [
+      "Supports GPU-accelerated inference out of the box when deployed to an SPCS GPU Compute Pool via `create_service`.",
+      "Eliminates the need for any `COMPUTE POOL` when using GPUs.",
+      "Runs `Llama-3-70B` inside an `X-Small` Standard CPU SQL warehouse in 5 milliseconds.",
+      "Automatically fine-tunes weights on every `SELECT` call.",
+      "Standardizes the Model Registry input/output signature and serialization for HuggingFace `transformers` pipelines without writing boilerplate `CustomModel` wrappers."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake's `HuggingFacePipelineModel` wrapper integrates HuggingFace `transformers` pipelines directly with Model Registry signature management and GPU-backed SPCS container deployment."
+  },
+  {
+    "id": "cert-dsa-77",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A registered regression model `LTV_MODEL` predicts customer lifetime value, and an analyst wants to invoke it inside a Dynamic Table `dt_customer_scored` that refreshes incrementally every 15 minutes (`TARGET_LAG = '15 minutes'`). What happens when a Dynamic Table calls `LTV_MODEL!PREDICT(...)`?",
+    "options": [
+      "Dynamic Tables forbid calling any Model Registry function.",
+      "Dynamic Tables can invoke registered Model Registry SQL methods (`!PREDICT`) just like UDFs; because warehouse-mode model inference runs via vectorized Python UDFs, Snowflake evaluates whether incremental refresh is supported or runs full refresh accordingly.",
+      "Model Registry models automatically execute inside Cloud Services without a warehouse.",
+      "The Dynamic Table must switch to `TEMPORARY` mode."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Registered models are invocable via SQL inside Dynamic Tables and Tasks; depending on the underlying UDF volatility/constructs, the Dynamic Table scores newly arriving/changed records on its `TARGET_LAG` schedule."
+  },
+  {
+    "id": "cert-dsa-78",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML engineer needs to remove an obsolete experiment version `'v0_draft'` from `CHURN_MODEL` in the Model Registry without deleting `'v1'` or `'v2'`. Which API or SQL command removes just that version?",
+    "options": [
+      "`reg.delete_model('CHURN_MODEL')`",
+      "`m = reg.get_model('CHURN_MODEL'); m.delete_version('v0_draft')` (or `ALTER MODEL CHURN_MODEL DROP VERSION v0_draft`)",
+      "`DELETE FROM INFORMATION_SCHEMA.MODELS WHERE VERSION = 'v0_draft'`",
+      "`DROP MODEL CHURN_MODEL;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`Model.delete_version('<version>')` or SQL `ALTER MODEL <name> DROP VERSION <version>` removes a single obsolete version while keeping all other versions intact (`delete_model` / `DROP MODEL` drops the entire model)."
+  },
+  {
+    "id": "cert-dsa-79",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "When running `CORTEX.FINETUNE` vs deploying an open-weights LLM via SPCS `vLLM` service, which scenario strongly favors deploying via SPCS over `CORTEX.COMPLETE` / `CORTEX.FINETUNE`?",
+    "options": [
+      "Zero-ops serverless SQL sentiment classification on 10,000 rows.",
+      "Running `SNOWFLAKE.ML.FORECAST` on daily revenue.",
+      "Hosting a custom proprietary HuggingFace architecture, custom quantized GGUF/AWQ weights, or bespoke multi-modal Python preprocessing/postprocessing microservices on dedicated predictable GPU capacity.",
+      "Translating short product titles with built-in models."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Cortex provides serverless managed inference and LoRA fine-tuning for supported foundation models, whereas SPCS gives full container/runtime control for arbitrary architectures, custom quantizations, and dedicated GPU services."
+  },
+  {
+    "id": "cert-dsa-80",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "A real-time fraud scoring SPCS service requires reading an external credit-bureau risk API during feature enrichment inside its Python container. How should network access be granted to the SPCS service safely?",
+    "options": [
+      "Enable `INGRESS = PUBLIC` on the Compute Pool.",
+      "Store the credit-bureau API key in plaintext inside `Dockerfile`.",
+      "Create an egress `NETWORK RULE` (`HOST_PORT`) for the credit-bureau domain, bind it to an `EXTERNAL ACCESS INTEGRATION` (with any API key `SECRET`), and pass `EXTERNAL_ACCESS_INTEGRATIONS = (...)` in `CREATE SERVICE`.",
+      "Grant `ACCOUNTADMIN` to the service."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Just like Snowpark UDFs, SPCS containers block outbound internet access by default and require an egress `NETWORK RULE` + `EXTERNAL ACCESS INTEGRATION` (and optional `SECRET`s) explicitly attached to `CREATE SERVICE`."
+  },
+  {
+    "id": "cert-dsa-81",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "An ML engineer creates a multi-output `CustomModel` whose `predict` method returns both `predicted_class` and `probability_score`. In `ModelSignature`, what defines the expected inputs and outputs of a model method?",
+    "options": [
+      "`FeatureSpec(dtype=DataType.*, name=..., shape=...)` lists inside `ModelSignature(inputs=[...], outputs=[...])`.",
+      "A Python `requirements.txt` file.",
+      "Only SQL `CREATE TABLE` DDL.",
+      "An `.onnx` protobuf header only."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`ModelSignature` uses `FeatureSpec` (or `FeatureGroupSpec`) declarations specifying exact column names, `DataType`s, and optional tensor shapes for both `inputs` and `outputs`."
+  },
+  {
+    "id": "cert-dsa-82",
+    "domain": "Model Registry, Inference & SPCS Deployment",
+    "question": "Which two statements are true about Snowflake Model Registry explainability (`explain` method) and lineage? (Choose two.)",
+    "options": [
+      "Models logged with `enable_explainability=True` (for supported tabular frameworks like `scikit-learn`, `XGBoost`, `LightGBM`) expose an `!EXPLAIN(...)` SQL/Python method that computes SHAP feature attributions alongside predictions.",
+      "Model Registry deletes all lineage metadata after 24 hours.",
+      "SHAP attributions in Model Registry only work on image classification CNNs.",
+      "When a model is trained on a Feature Store `Dataset` or Snowpark `DataFrame` / FeatureViews, Snowflake Model Registry tracks end-to-end model lineage linking training data, FeatureViews, and model versions.",
+      "Explainability requires exporting the model to an external AWS SageMaker Clarify endpoint."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Model Registry supports native SHAP-based explainability (`!EXPLAIN` via `enable_explainability=True`) for supported tabular models and maintains governance lineage connecting FeatureViews, Datasets, and ModelVersions."
+  },
+  {
+    "id": "cert-dsa-83",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "Six months after deploying `CHURN_MODEL v1` into production, conversion rates shift and the ML team wants automated detection of both **data/feature drift** and **prediction/performance degradation** inside Snowflake without building custom cron scripts. Which native Snowflake MLOps object automates model monitoring?",
+    "options": [
+      "Dynamic Data Masking Policy",
+      "Snowflake Resource Monitor (`CREATE RESOURCE MONITOR`)",
+      "Search Optimization Service (`ADD SEARCH OPTIMIZATION`)",
+      "Snowflake Model Monitor (`CREATE MODEL MONITOR ... WITH MODEL = ... VERSION = ... SOURCE = ... BASELINE = ...`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake ML Observability uses `CREATE MODEL MONITOR` to track feature drift, prediction drift, and model performance metrics (accuracy, F1, RMSE, etc.) by comparing production `SOURCE` inference logs against a `BASELINE` dataset on a schedule."
+  },
+  {
+    "id": "cert-dsa-84",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "When configuring `CREATE MODEL MONITOR churn_monitor WITH ...`, which two statements accurately describe the `BASELINE` and `SOURCE` parameters? (Choose two.)",
+    "options": [
+      "`BASELINE` points to the static reference snapshot (such as training or validation feature/prediction distributions) used as the drift benchmark.",
+      "`BASELINE` and `SOURCE` must always point to the exact same table.",
+      "`SOURCE` points to the ongoing production table or view containing `TIMESTAMP_COLUMN`, input features, predictions, and optional delayed ground-truth actuals.",
+      "`BASELINE` stores RBAC privileges while `SOURCE` stores container Dockerfiles.",
+      "`SOURCE` can only be a `TEMPORARY` table."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`BASELINE` provides the reference distribution (typically training/validation data), whereas `SOURCE` supplies ongoing production inference records (`TIMESTAMP_COLUMN`, features, predicted values, and optional actual labels)."
+  },
+  {
+    "id": "cert-dsa-85",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A Snowflake Model Monitor computes **Population Stability Index (PSI)** on a continuous feature `monthly_spend` between `BASELINE` and last week's `SOURCE` window and reports `PSI = 0.32`. What does `PSI = 0.32` typically indicate in ML Observability?",
+    "options": [
+      "Zero drift (`PSI = 0` means identical distributions).",
+      "The warehouse ran out of SSD cache.",
+      "100% model accuracy on ground truth.",
+      "Significant distribution shift (`PSI >= 0.2` or `0.25` is the standard threshold signaling major feature drift requiring investigation or model retraining)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In ML monitoring, PSI `< 0.1` indicates negligible change, `0.1–0.2` moderate shift, and `>= 0.25` (or `> 0.2`) signals significant population/feature drift that often degrades model accuracy and warrants retraining."
+  },
+  {
+    "id": "cert-dsa-86",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "In `CREATE MODEL MONITOR`, besides PSI, which two statistical drift metrics or performance checks does Snowflake Model Monitoring support out of the box? (Choose two.)",
+    "options": [
+      "Micro-partition clustering depth (`SYSTEM$CLUSTERING_INFORMATION`).",
+      "Snowpipe SQS queue latency.",
+      "Performance metrics (Accuracy, Precision, Recall, F1, ROC-AUC for classification; RMSE, MAE, MAPE for regression) whenever `ACTUAL_*` columns are populated in `SOURCE`.",
+      "Automatic Hyperparameter Grid Search during SQL `SELECT`.",
+      "Distribution drift metrics such as Jensen-Shannon Divergence, Wasserstein Distance, and Kolmogorov-Smirnov (KS) / L-infinity distance across numeric and categorical features."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Model Monitors compute multiple statistical drift measures (PSI, Wasserstein, Jensen-Shannon, KS) and supervise performance metrics when ground-truth actuals are joined into `SOURCE`, queryable via `MODEL_MONITOR_DRIFT_METRIC` / `PERFORMANCE_METRIC` table functions and Snowsight."
+  },
+  {
+    "id": "cert-dsa-87",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "Ground-truth fraud chargeback labels (`actual_is_fraud`) arrive 14 days after a transaction is scored. When setting up `CREATE MODEL MONITOR`, how should an MLOps engineer handle delayed ground truth?",
+    "options": [
+      "Set `ACTUAL_CLASS_COLUMNS` to `NULL` permanently.",
+      "Base `SOURCE` on a View or Dynamic Table joining production inference logs (`prediction_ts`, features, `predicted_label`) with the chargeback table (`actual_is_fraud`), allowing the Model Monitor to track feature/prediction drift immediately while computing accuracy/F1 once actuals backfill.",
+      "Wait 14 days before scoring any transactions.",
+      "Delete all inference logs older than 1 day."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Using a View or Dynamic Table for `SOURCE` that left-joins scored inference records with delayed ground-truth outcomes enables immediate feature/prediction drift monitoring and delayed performance metric calculation over past `AGGREGATION_WINDOW`s."
+  },
+  {
+    "id": "cert-dsa-88",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "An MLOps engineer wants to automate an email alert or retraining pipeline whenever a Model Monitor's `PSI` exceeds `0.25` or classification `F1` drops below `0.78`. How can this automated trigger be built natively in Snowflake?",
+    "options": [
+      "Enable `AUTO_RETRAIN = TRUE` on the Virtual Warehouse.",
+      "Create a `PROJECTION POLICY` on the Model Monitor.",
+      "Attach a Snowpipe to the Model Registry.",
+      "Create a Snowflake `ALERT` (or Task) querying `TABLE(MODEL_MONITOR_DRIFT_METRIC(...))` / `MODEL_MONITOR_PERFORMANCE_METRIC(...)`, triggering `SYSTEM$SEND_EMAIL(...)` or `EXECUTE NOTEBOOK` / retraining Task DAG when thresholds breach."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Model Monitor SQL table functions (`MODEL_MONITOR_DRIFT_METRIC`, `MODEL_MONITOR_PERFORMANCE_METRIC`) integrate seamlessly with Snowflake `ALERT`s and `TASK`s to fire Slack/email notifications or trigger automated retraining Notebooks/DAGs."
+  },
+  {
+    "id": "cert-dsa-89",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A healthcare ML team trains models on sensitive patient records protected by Row Access Policies and Dynamic Data Masking. When a data scientist logs a model to Snowflake Model Registry and grants `USAGE` on the model to a downstream analyst role, how does Snowflake protect sensitive training data and inference outputs?",
+    "options": [
+      "Row Access Policies are disabled whenever `SELECT` calls a model.",
+      "Only `ACCOUNTADMIN` can query tables with Row Access Policies.",
+      "RBAC governs `CREATE MODEL` and `USAGE` on the registered model independently of underlying training tables, while any inference query (`SELECT mv!predict(...) FROM patients`) still enforces Row Access and Masking Policies on `patients` for the caller.",
+      "Model Registry automatically shares raw training tables with every model consumer."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Model Registry respects Snowflake RBAC (`USAGE` on `MODEL` does not grant access to raw training tables), and inference queries against protected tables continue enforcing Row Access, Masking, and Projection policies on the input rows."
+  },
+  {
+    "id": "cert-dsa-90",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A regulated bank enforces that ML models must be trained in an isolated `ML_DEV` schema using masked PII (`email`, `ssn` masked or excluded), promoted via CI/CD to `ML_PROD`, and audited for every training dataset and feature read. Which `ACCOUNT_USAGE` view provides the column-level lineage audit showing which datasets/tables a training job accessed?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.METERING_HISTORY`",
+      "`INFORMATION_SCHEMA.PACKAGES`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` (inspecting `DIRECT_OBJECTS_ACCESSED`, `BASE_OBJECTS_ACCESSED`, and `OBJECTS_MODIFIED`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` records complete column- and object-level read/write lineage (`BASE_OBJECTS_ACCESSED` -> `OBJECTS_MODIFIED`), supporting regulatory ML auditability."
+  },
+  {
+    "id": "cert-dsa-91",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "An MLOps team stores Snowflake Notebooks, Feature Store definitions, and training Python modules in GitHub and syncs them into Snowflake using `CREATE GIT REPOSITORY`. Which two steps deploy and run updated ML code automatically when a PR merges to `main`? (Choose two.)",
+    "options": [
+      "Manually download ZIP files from GitHub and upload them via Snowsight worksheet UI.",
+      "Run `ALTER GIT REPOSITORY ml_repo FETCH;` in CI/CD (e.g., via `snow git fetch` or GitHub Actions) to pull the latest commits into Snowflake.",
+      "Execute deployment scripts via `EXECUTE IMMEDIATE FROM @ml_repo/branches/main/deploy_pipeline.sql;` or trigger `EXECUTE NOTEBOOK` / `snow notebook deploy` from the fetched Git branch.",
+      "Run `COPY INTO @ml_repo` from `QUERY_HISTORY`.",
+      "Store GitHub passwords in plaintext comments inside SQL views."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Native Git integration (`ALTER GIT REPOSITORY ... FETCH` + `EXECUTE IMMEDIATE FROM` / `snow` CLI) enables automated GitOps deployment of Notebooks, Feature Store DDL, Model Registry jobs, and Task DAGs."
+  },
+  {
+    "id": "cert-dsa-92",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A team uses **Snowflake Experiment Tracking** (`ExperimentTracking`) across multiple training notebooks. What happens to logged parameters, metrics, and artifacts when comparing 15 runs inside Snowsight?",
+    "options": [
+      "Only the latest 1 run is retained.",
+      "Experiment Tracking requires an external MongoDB database.",
+      "Experiment runs are deleted as soon as the notebook kernel restarts.",
+      "Experiment runs are stored durably in a Snowflake `EXPERIMENT` schema object, enabling side-by-side comparison of hyperparameters, validation metrics, and promotion of the best run to Model Registry."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Experiment Tracking persists runs as governed schema objects in Snowflake, letting teams compare metrics/hyperparameters across runs in Snowsight or Python and register winning models into Model Registry."
+  },
+  {
+    "id": "cert-dsa-93",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A FinOps lead notices monthly ML credits spiked unexpectedly after data scientists launched several `GPU_NV_M` Compute Pools and left Notebooks running overnight. Which two governance controls prevent runaway GPU and ML warehouse spend? (Choose two.)",
+    "options": [
+      "Disable `SYSTEM$GET_SERVICE_STATUS`.",
+      "Set `MIN_NODES = 4` on all GPU Compute Pools.",
+      "Attach Snowflake `BUDGET`s (which monitor Compute Pools, serverless Dynamic Tables/FeatureViews, and warehouses together) and `RESOURCE MONITOR`s for virtual warehouses.",
+      "Set `AUTO_SUSPEND = 0` on Snowpark-Optimized warehouses.",
+      "Configure `AUTO_SUSPEND_SECS` (e.g., `300`–`600` seconds) on every SPCS `COMPUTE POOL` and short `AUTO_SUSPEND` on ML virtual warehouses."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Configuring `AUTO_SUSPEND_SECS` on Compute Pools (and `AUTO_SUSPEND` on warehouses) stops idle billing, while Snowflake `BUDGET`s track and alert across Compute Pools, warehouses, and serverless FeatureViews/Dynamic Tables."
+  },
+  {
+    "id": "cert-dsa-94",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "When an SPCS inference container logs custom JSON telemetry (`latency_ms`, `token_count`, `model_version`) to `stdout` / OpenTelemetry, where are those logs and traces persisted in Snowflake for centralized observability?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.STAGES`",
+      "The account's configured `EVENT TABLE` (controlled via `LOG_LEVEL` / `TRACE_LEVEL` / `METRIC_LEVEL` on the SPCS service or account)",
+      "`SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS`",
+      "`INFORMATION_SCHEMA.PIPE_USAGE_HISTORY`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS services stream structured container logs, metrics, and OpenTelemetry traces directly into the Snowflake `EVENT TABLE` alongside Snowpark UDF/Procedure telemetry."
+  },
+  {
+    "id": "cert-dsa-95",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "An ML platform admin wants to ensure that `ROLE_DATA_SCIENTIST` can register new models in `ML_PROD.MODELS`, but ONLY `ROLE_MLOPS_RELEASE` can assign or move the `'PRODUCTION'` alias on `ModelVersion`s or deploy SPCS services. How is this separation of duties enforced in Snowflake?",
+    "options": [
+      "By sharing a single `SYSADMIN` login across everyone.",
+      "Snowflake Model Registry does not support schema-level RBAC.",
+      "By using a `PROJECTION POLICY` on the Model Registry.",
+      "By granting `CREATE MODEL` in `DEV`/`STAGING` schemas to `ROLE_DATA_SCIENTIST`, while restricting `OWNERSHIP` / `ALTER` privileges on `ML_PROD.MODELS` models and `CREATE SERVICE` / `USAGE` on production `COMPUTE POOL`s to `ROLE_MLOPS_RELEASE`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Because Models, Compute Pools, and Services are governed by standard Snowflake RBAC, separating `DEV`/`STAGING` schemas from `PROD` model ownership, alias modification (`ALTER MODEL`), and `COMPUTE POOL` `USAGE` enforces clean MLOps promotion gates."
+  },
+  {
+    "id": "cert-dsa-96",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "During automated CI/CD validation of a newly trained model `'v4'` before promoting `'v4'` to `'PRODUCTION'`, an MLOps script checks shadow predictions against `'v3'` on yesterday's holdout table and compares metrics programmatically. Which two Model Registry methods support shadow evaluation and metric comparison in Python? (Choose two.)",
+    "options": [
+      "`v4.run(holdout_df)` and `v3.run(holdout_df)` side-by-side on the same Snowpark DataFrame, followed by `snowflake.ml.modeling.metrics` evaluation.",
+      "`DROP MODEL v3` before evaluating `v4`.",
+      "`v4.show_metrics()` / `reg.get_model('...').show_versions()` to inspect logged validation metrics and metadata before reassigning `m.default = 'v4'`.",
+      "`fs.suspend_feature_view(v4)` to compare model weights.",
+      "`SYSTEM$PIPE_STATUS('v4')`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Model Registry enables side-by-side shadow scoring via `mv.run(holdout_df)` on multiple `ModelVersion`s and programmatic metric inspection via `show_metrics()` / `show_versions()` prior to promotion."
+  },
+  {
+    "id": "cert-dsa-97",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A data science team uses Snowflake Cortex LLM functions inside an MLOps pipeline and needs to prevent prompt injection, PII leakage, or harmful toxic completions when serving user-submitted text. Which Cortex guardrail feature filters unsafe LLM inputs and outputs?",
+    "options": [
+      "`SNOWFLAKE.CORE.DUPLICATE_COUNT`",
+      "Cortex Guard (`'guardrails': True` option inside `SNOWFLAKE.CORTEX.COMPLETE`)",
+      "`DATA_RETENTION_TIME_IN_DAYS = 0`",
+      "`SEARCH OPTIMIZATION`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Enabling `guardrails: True` in `SNOWFLAKE.CORTEX.COMPLETE` activates Cortex Guard, filtering unsafe, violent, hateful, or harmful prompts and completions automatically inside Snowflake."
+  },
+  {
+    "id": "cert-dsa-98",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "An ML engineer attaches a Data Metric Function (`SNOWFLAKE.CORE.NULL_COUNT` and a custom range-check DMF) to an inference feature table feeding a production Model Monitor. Why is pairing DMFs on input feature tables with a Model Monitor valuable?",
+    "options": [
+      "DMFs retrain the XGBoost model automatically every hour.",
+      "DMFs catch upstream pipeline schema/ETL bugs immediately (e.g., sudden NULL spikes or broken upstream joins causing 0s) before or alongside Model Monitor statistical drift alerts, isolating data-pipeline faults from genuine concept drift.",
+      "DMFs automatically scale GPU Compute Pools.",
+      "DMFs replace `ModelSignature` validation."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Data Metric Functions verify data integrity/freshness/null invariants on upstream feature tables (`TRIGGER_ON_CHANGES` or scheduled), helping MLOps teams distinguish ETL data-quality breakages from genuine real-world feature/concept drift."
+  },
+  {
+    "id": "cert-dsa-99",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "A Snowflake account replicates databases and ML artifacts to a secondary region for disaster recovery using a `FAILOVER GROUP`. What happens to Model Registry `MODEL` objects and Feature Store Dynamic Tables if they reside inside a replicated database?",
+    "options": [
+      "All model weights are converted to CSV strings during replication.",
+      "Schema-level `MODEL` objects and Dynamic Tables inside the replicated database are replicated to the secondary account according to the Failover Group schedule (while SPCS compute pools/services are re-created/managed per region).",
+      "Failover Groups only replicate `TEMPORARY` tables.",
+      "Model objects cannot exist in replicated databases."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Because Model Registry models and Feature Store Dynamic Tables/Views live as schema objects inside Snowflake databases, Failover Groups replicate database metadata, FeatureViews, and registered model artifacts across regions."
+  },
+  {
+    "id": "cert-dsa-100",
+    "domain": "Model Monitoring, Governance & MLOps CI/CD",
+    "question": "Which two `SNOWFLAKE.ACCOUNT_USAGE` views allow an MLOps FinOps engineer to audit compute costs specifically across SPCS Compute Pools and Cortex AI / LLM functions? (Choose two.)",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY` for LLM token counts.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY` for SPCS Compute Pool credits.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.CORTEX_FUNCTIONS_USAGE_HISTORY` (and `CORTEX_FINE_TUNING_USAGE_HISTORY`) for Cortex LLM / Fine-Tuning token and credit consumption.",
+      "`INFORMATION_SCHEMA.TABLE_CONSTRAINTS` for GPU hours.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.SNOWPARK_CONTAINER_SERVICES_HISTORY` (and `METERING_HISTORY` filtered by `SERVICE_TYPE = 'SNOWPARK_CONTAINER_SERVICES'`) for Compute Pool GPU/CPU credit usage."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`SNOWPARK_CONTAINER_SERVICES_HISTORY` / `METERING_HISTORY` tracks SPCS Compute Pool consumption, while `CORTEX_FUNCTIONS_USAGE_HISTORY` and `CORTEX_FINE_TUNING_USAGE_HISTORY` provide granular token and credit telemetry for Cortex AI workloads."
+  }
+]

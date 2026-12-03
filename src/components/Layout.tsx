@@ -28,6 +28,7 @@ const nav = [
   { to: '/my-learning', label: 'My Learning' },
   { to: '/practice', label: 'Practice' },
   { to: '/quiz', label: 'Quiz' },
+  { to: '/certifications', label: 'Certifications' },
   { to: '/blogs', label: 'Blogs' },
   { to: '/trainings', label: 'Trainings' },
 ];

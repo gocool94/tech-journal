@@ -1,0 +1,1662 @@
+[
+  {
+    "id": "cert-ges-1",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A data engineering team wants to extract standardized invoice fields (vendor_name, invoice_date, total_amount, and line_items) from raw email text using SNOWFLAKE.CORTEX.COMPLETE so downstream SQL MERGE pipelines never fail on markdown fences or conversational preamble. Which parameter configuration enforces a strict JSON schema on the model output?",
+    "options": [
+      "Pass a JSON Schema object in the response_format option with type set to 'json' and a schema block defining properties and required fields.",
+      "Pass structured_output => TRUE as the fourth positional SQL argument to SNOWFLAKE.CORTEX.COMPLETE.",
+      "Wrap SNOWFLAKE.CORTEX.COMPLETE inside PARSE_JSON() with output_mode => 'STRICT'.",
+      "Set temperature to 0.0 and append 'Respond only in JSON' to the system prompt, which guarantees valid JSON syntax."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Cortex COMPLETE (and AI_COMPLETE) supports the response_format option ({'type': 'json', 'schema': {...}}) to enforce constrained decoding against a JSON Schema, eliminating markdown wrappers and missing required keys. Setting temperature to 0 or prompting alone does not guarantee schema compliance."
+  },
+  {
+    "id": "cert-ges-2",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An insurance team stores thousands of vehicle damage photographs in an internal Snowflake stage @claims_images_stg and wants to generate structured damage assessments directly in SQL using a vision-capable model. Which function call pattern is valid in Snowflake Cortex?",
+    "options": [
+      "Pass the image bytes cast to BASE64_ENCODE into SNOWFLAKE.CORTEX.EMBED_TEXT_1024.",
+      "Create an external UDF that streams PNG files into SNOWFLAKE.CORTEX.SUMMARIZE.",
+      "Use AI_COMPLETE with a prompt referencing TO_FILE('@claims_images_stg', relative_path) on a stage with server-side encryption.",
+      "Call SNOWFLAKE.CORTEX.PARSE_DOCUMENT with MODE => 'VISION_LLM' on the stage URL."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Multimodal inference with AI_COMPLETE (and COMPLETE) accepts stage file references constructed via TO_FILE('@stage', 'path') or FILE objects from DIRECTORY() tables, provided the stage uses SNOWFLAKE_SSE encryption (or an external stage). PARSE_DOCUMENT handles document OCR/layout extraction, not general image reasoning."
+  },
+  {
+    "id": "cert-ges-3",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A developer runs SNOWFLAKE.CORTEX.COMPLETE('llama3.1-70b', 'Summarize these 300 customer reviews') across 50,000 rows and observes occasional nondeterministic wording differences across runs, as well as truncated outputs on long product descriptions. Which two options in the COMPLETE options object directly control randomness and maximum generated output length? (Choose two.)",
+    "options": [
+      "context_window_limit",
+      "seed_determinism",
+      "top_k_chunks",
+      "temperature",
+      "max_tokens"
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "In Cortex COMPLETE, temperature (and top_p) controls sampling randomness—setting temperature to 0 makes outputs as deterministic as possible—while max_tokens caps the maximum number of tokens the model can generate in its response."
+  },
+  {
+    "id": "cert-ges-4",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A search team builds a product catalog embedding pipeline using SNOWFLAKE.CORTEX.EMBED_TEXT_1024('snowflake-arctic-embed-l-v2.0', description) and stores the output in a table column. Which column data type must be declared to store these embeddings natively for vector similarity queries?",
+    "options": [
+      "VECTOR(DOUBLE, 768)",
+      "VARIANT",
+      "ARRAY(FLOAT)",
+      "VECTOR(FLOAT, 1024)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "EMBED_TEXT_1024 returns a 1024-dimensional float vector of type VECTOR(FLOAT, 1024). The column dimension must exactly match the embedding model's output dimension (1024 for EMBED_TEXT_1024, 768 for EMBED_TEXT_768)."
+  },
+  {
+    "id": "cert-ges-5",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A legal operations team needs to extract text and preserve multi-column tables and section headings as Markdown from complex 40-page PDF vendor contracts stored in @contracts_stg. Which function and mode should they use?",
+    "options": [
+      "SNOWFLAKE.CORTEX.EXTRACT_ANSWER(@contracts_stg, relative_path)",
+      "SNOWFLAKE.CORTEX.PARSE_DOCUMENT(@contracts_stg, relative_path, {'mode': 'OCR'})",
+      "SNOWFLAKE.CORTEX.SUMMARIZE(BUILD_STAGE_FILE_URL(@contracts_stg, relative_path))",
+      "SNOWFLAKE.CORTEX.PARSE_DOCUMENT(@contracts_stg, relative_path, {'mode': 'LAYOUT'})"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "PARSE_DOCUMENT supports two modes: 'OCR' for plain text extraction from text/image-heavy documents, and 'LAYOUT' for preserving document structure such as headings, paragraphs, and tables formatted in Markdown."
+  },
+  {
+    "id": "cert-ges-6",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An accounts payable team processes scanned invoices with varying layouts (invoices from 200 different vendors) and wants to build a reusable, fine-tuned extraction model in Snowsight where business analysts define target field questions in natural language, review confidence scores, and run automated batch extraction via SQL. Which Snowflake feature fits this requirement?",
+    "options": [
+      "SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER",
+      "Document AI using a trained model build and the <model_build>!PREDICT method",
+      "Cortex Analyst with a YAML semantic model",
+      "SNOWFLAKE.CORTEX.CLASSIFY_TEXT"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Document AI lets teams create a model build in Snowsight, define natural-language questions for fields/tables, annotate and fine-tune on sample documents, review confidence scores, and automate extraction in pipelines using <model_build_name>!PREDICT(GET_PRESIGNED_URL(...))."
+  },
+  {
+    "id": "cert-ges-7",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A support analytics pipeline runs AI_COMPLETE across 10,000 support tickets to detect sentiment, translate Spanish tickets to English, and route each ticket into one of five predefined categories. Which three specialized Cortex task functions can replace general-purpose COMPLETE calls for lower cost and simpler syntax? (Choose three.)",
+    "options": [
+      "SNOWFLAKE.CORTEX.SENTIMENT",
+      "SNOWFLAKE.CORTEX.PARSE_DOCUMENT",
+      "SNOWFLAKE.CORTEX.CLASSIFY_TEXT",
+      "SNOWFLAKE.CORTEX.SPLIT_TEXT_MARKDOWN_HEADER",
+      "SNOWFLAKE.CORTEX.EMBED_TEXT_768",
+      "SNOWFLAKE.CORTEX.TRANSLATE"
+    ],
+    "correctIndices": [
+      0,
+      2,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake provides purpose-built Cortex functions for common NLP tasks: SENTIMENT (returns a score from -1 to 1), TRANSLATE (translates between supported languages), and CLASSIFY_TEXT / AI_CLASSIFY (categorizes text into caller-defined labels). These are simpler and typically more cost-effective than prompting general LLMs."
+  },
+  {
+    "id": "cert-ges-8",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A retail analytics team runs SNOWFLAKE.CORTEX.ENTITY_SENTIMENT on product reviews containing mentions of 'battery life', 'screen', and 'shipping'. What does ENTITY_SENTIMENT return for each input review?",
+    "options": [
+      "A Boolean flag indicating whether the review contains profanity.",
+      "A VECTOR(FLOAT, 768) embedding representing the review's emotional tone.",
+      "A single scalar FLOAT between -1.0 and 1.0 representing overall review polarity.",
+      "A JSON object listing each requested aspect/entity and its corresponding sentiment label (positive, negative, neutral, mixed, or unknown)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Unlike SENTIMENT, which returns a single scalar float for the whole text, ENTITY_SENTIMENT accepts a list of target entities/aspects and returns a structured JSON object containing per-entity sentiment categories (and overall sentiment)."
+  },
+  {
+    "id": "cert-ges-9",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An ML engineer needs to adapt a base open-weights model on 25,000 proprietary medical coding examples so that it reliably outputs internal ICD-style codes without few-shot examples in every prompt. How is Cortex Fine-Tuning initiated and consumed in Snowflake?",
+    "options": [
+      "Configure fine_tune => TRUE inside CREATE CORTEX SEARCH SERVICE.",
+      "Call SNOWFLAKE.CORTEX.FINETUNE('CREATE', ...) referencing a training query with prompt and completion columns, then pass the resulting custom model name to COMPLETE.",
+      "Run ALTER MODEL SET WEIGHTS inside a Snowpark Python UDF.",
+      "Upload a GGUF file to a stage and mount it with CREATE EXTERNAL MODEL."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Fine-Tuning uses SNOWFLAKE.CORTEX.FINETUNE('CREATE', '<output_model_name>', '<base_model>', '<training_sql>', ...) where the training SQL produces prompt and completion columns. Once the async job completes, the resulting model object is invoked directly via SNOWFLAKE.CORTEX.COMPLETE."
+  },
+  {
+    "id": "cert-ges-10",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A query runs SNOWFLAKE.CORTEX.COMPLETE('mistral-large2', [{'role': 'system', 'content': 'You are a terse SQL helper.'}, {'role': 'user', 'content': prompt_col}], {'temperature': 0.1}) and fails on 12 rows out of 100,000 because prompt_col exceeds the model's context window. Which two practices prevent a single oversized row from aborting the entire batch SQL statement? (Choose two.)",
+    "options": [
+      "Pre-check token length with SNOWFLAKE.CORTEX.COUNT_TOKENS and truncate or chunk oversized prompts before calling COMPLETE.",
+      "Replace the message array with a single string, which disables context window limits.",
+      "Switch from an X-Small warehouse to a 4X-Large warehouse so the LLM context window scales automatically.",
+      "Set STATEMENT_TIMEOUT_IN_SECONDS = 0 on the warehouse.",
+      "Use TRY_COMPLETE (or AI_COMPLETE with show_details / error-handling wrappers) so oversized rows return NULL/errors rather than failing the query."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Warehouse size does not increase an LLM's token context window. To avoid batch failures on oversized inputs, check token length beforehand using SNOWFLAKE.CORTEX.COUNT_TOKENS (and truncate/chunk) or use TRY_COMPLETE / structured error-handling wrappers so bad rows return NULL/errors instead of failing the query."
+  },
+  {
+    "id": "cert-ges-11",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A compliance team wants to verify the exact token count of prompts against a specific Cortex model before submitting a multi-million-row batch job, so they can split rows that exceed 8,000 tokens. Which function calculates model-specific token counts in SQL?",
+    "options": [
+      "SYSTEM$ESTIMATE_LLM_TOKENS(model_name, prompt_text)",
+      "SNOWFLAKE.CORTEX.COUNT_TOKENS(model_name, prompt_text)",
+      "LENGTH(prompt_text) / 4",
+      "SNOWFLAKE.CORTEX.TOKENIZE_ARRAY(prompt_text)"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "SNOWFLAKE.CORTEX.COUNT_TOKENS computes the exact number of tokens for a given Cortex model or Cortex function and input text using that model's tokenizer."
+  },
+  {
+    "id": "cert-ges-12",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A data engineer wants to compare two prompts on the same multimodal dataset of product packaging photos stored in @pkg_stage. Which two prerequisites are required when passing files via TO_FILE to AI_COMPLETE? (Choose two.)",
+    "options": [
+      "The stage must use Snowflake server-side encryption (ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')) or be a supported external stage.",
+      "Every file must be smaller than 1 KB.",
+      "The files must first be converted into VECTOR(FLOAT, 1024) columns.",
+      "The calling role must have READ privilege on the stage.",
+      "A GPU compute pool must be attached to the user's current session."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Multimodal AI_COMPLETE with TO_FILE requires READ access on the stage and server-side encryption (SNOWFLAKE_SSE) for internal stages (client-side encrypted internal stages cannot be read by Cortex managed inference). No GPU compute pool is needed for Cortex serverless inference."
+  },
+  {
+    "id": "cert-ges-13",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "When calling SNOWFLAKE.CORTEX.COMPLETE with the structured JSON response_format option, a developer receives an error stating that the provided JSON schema is invalid. Which two schema mistakes commonly cause Cortex structured output validation errors? (Choose two.)",
+    "options": [
+      "Using a role other than ACCOUNTADMIN.",
+      "Setting additionalProperties to true or omitting additionalProperties: false on strict object schemas where required.",
+      "Passing a single-turn user message instead of a three-turn conversation.",
+      "Including unsupported JSON Schema keywords or failing to define properties for an object type.",
+      "Using 'string' and 'number' as property types."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex structured output enforces a well-defined subset of JSON Schema: object nodes must declare properties and generally require additionalProperties: false (and required fields), and unsupported schema keywords cause validation errors. Custom roles with CORTEX_USER work normally."
+  },
+  {
+    "id": "cert-ges-14",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A financial analyst needs to extract a concise answer to 'What is the total early termination penalty?' from individual 2,000-word contract paragraphs stored in a table column. Which Cortex function is specifically designed for extractive question answering over short passages?",
+    "options": [
+      "SNOWFLAKE.CORTEX.EXTRACT_ANSWER(from_text, question)",
+      "SNOWFLAKE.CORTEX.SUMMARIZE(question)",
+      "SNOWFLAKE.CORTEX.TRANSLATE(from_text, 'en', 'sql')",
+      "SNOWFLAKE.CORTEX.EMBED_TEXT_768('e5-base-v2', question)"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "SNOWFLAKE.CORTEX.EXTRACT_ANSWER takes source text and a question string and extracts the answer span (along with a confidence score) directly from the provided passage."
+  },
+  {
+    "id": "cert-ges-15",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A media company stores audio/text transcripts and wants to categorize each article into multiple applicable topics (e.g., an article can be both 'Finance' and 'Technology') using AI_CLASSIFY. How does AI_CLASSIFY support multi-label classification with high accuracy?",
+    "options": [
+      "Create a separate Cortex Search Service for each category.",
+      "Pass a list of categories (optionally with label descriptions) and set output_mode / task options such as multi_label: true so multiple matching labels can be returned.",
+      "Pass a VECTOR(FLOAT, 768) of each category name as the first argument.",
+      "It only supports single-label classification; multi-label requires running SENTIMENT twice."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "AI_CLASSIFY supports both single-label and multi-label classification via configuration options (multi_label / task_description) and allows adding category descriptions so the model disambiguates overlapping classes accurately."
+  },
+  {
+    "id": "cert-ges-16",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An engineering team is evaluating SNOWFLAKE.CORTEX.COMPLETE with a conversation history array ([{'role': 'system', ...}, {'role': 'user', ...}, {'role': 'assistant', ...}, {'role': 'user', ...}]). What happens to the return value when an options object (such as {'temperature': 0.2}) is passed to COMPLETE?",
+    "options": [
+      "COMPLETE writes the output to an internal stage file and returns the stage path.",
+      "COMPLETE returns a JSON/OBJECT structure containing choices, created, model, and usage (prompt_tokens, completion_tokens, total_tokens) metadata.",
+      "COMPLETE returns a BOOLEAN indicating whether the prompt passed guardrails.",
+      "COMPLETE always returns a plain VARCHAR string regardless of whether options are passed."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In the 2-argument signature COMPLETE(model, prompt_string), COMPLETE returns a VARCHAR string. When passed a message array and/or the 3-argument signature with an options object, COMPLETE returns a JSON/OBJECT payload containing choices[0]:messages and token usage metadata (whereas AI_COMPLETE defaults to string unless show_details is enabled)."
+  },
+  {
+    "id": "cert-ges-17",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A Document AI pipeline is configured with a Stream on a Directory Table (@invoices_dir_stg) and a scheduled Task that calls invoice_model!PREDICT(GET_PRESIGNED_URL(@invoices_dir_stg, relative_path), 1) whenever new PDFs arrive. What does the second argument (1) in !PREDICT represent?",
+    "options": [
+      "The version number of the published Document AI model build to execute.",
+      "The number of virtual warehouses to spin up for OCR.",
+      "The minimum confidence threshold required to return a row.",
+      "The maximum number of pages to scan per PDF."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In Document AI, <model_build_name>!PREDICT(file_url, <version_number>) accepts the published model build version integer so production pipelines remain pinned to a validated version even while analysts iterate on newer draft builds."
+  },
+  {
+    "id": "cert-ges-18",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A developer builds a Document AI extraction table and notices that an extracted field occasionally returns multiple candidate values or a low score in the JSON output of !PREDICT. Which key in the Document AI prediction JSON indicates how certain the model is about each extracted answer?",
+    "options": [
+      "__documentMetadata.ocrScore and per-field score",
+      "vector_cosine_distance",
+      "guardrails.filtered",
+      "token_usage.completion_tokens"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Document AI !PREDICT returns a VARIANT JSON object with __documentMetadata (including ocrScore) and an array for each defined question containing value and score (0 to 1), enabling SQL workflows to route low-score extractions to human review."
+  },
+  {
+    "id": "cert-ges-19",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An analytics engineer wants to filter rows inside a SQL WHERE clause using natural language criteria (e.g., identifying customer feedback that mentions a billing overcharge) without writing complex regex or parsing JSON outputs. Which Snowflake Cortex AISQL function is built directly for boolean row filtering?",
+    "options": [
+      "AI_EMBED",
+      "PARSE_DOCUMENT",
+      "TRANSLATE",
+      "AI_FILTER"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "AI_FILTER evaluates a natural-language predicate (optionally combining text and TO_FILE images) per row and returns a native BOOLEAN value suitable for SQL WHERE or JOIN predicates."
+  },
+  {
+    "id": "cert-ges-20",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A product manager wants to generate a single executive summary per product category across 5,000 customer reviews grouped by category_id, even when the concatenated reviews for a category exceed a single LLM's context window. Which AISQL function handles multi-row text aggregation beyond a single prompt limit?",
+    "options": [
+      "SNOWFLAKE.CORTEX.EXTRACT_ANSWER(review_text, 'Summarize all')",
+      "LISTAGG(review_text) passed directly to SENTIMENT()",
+      "VECTOR_COSINE_SIMILARITY(review_text)",
+      "AI_AGG(review_text, 'Summarize the top customer complaints and praises')"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "AI_AGG is an aggregate AISQL function that summarizes or aggregates text across many rows in a GROUP BY without failing on LISTAGG's string-size or single-prompt context-window limits."
+  },
+  {
+    "id": "cert-ges-21",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "When choosing between SNOWFLAKE.CORTEX.EMBED_TEXT_768 with 'snowflake-arctic-embed-m-v1.5' and SNOWFLAKE.CORTEX.EMBED_TEXT_1024 with 'snowflake-arctic-embed-l-v2.0', which two statements accurately describe the trade-offs? (Choose two.)",
+    "options": [
+      "EMBED_TEXT_1024 produces 1024-dimensional vectors that require more storage and distance-computation memory per row than 768-dimensional vectors.",
+      "snowflake-arctic-embed-l-v2.0 offers stronger multilingual retrieval quality than older English-only 768-d models.",
+      "EMBED_TEXT_1024 automatically creates a Cortex Search Service on the target table.",
+      "Vectors generated by EMBED_TEXT_768 and EMBED_TEXT_1024 can be directly compared using VECTOR_COSINE_SIMILARITY without dimension alignment.",
+      "EMBED_TEXT_768 supports images via TO_FILE while EMBED_TEXT_1024 only supports text."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "1024-dimensional vectors consume ~33% more storage/compute than 768-d vectors, and arctic-embed-l-v2.0 provides improved multilingual retrieval performance. Vectors of different dimensions or different embedding models are in incompatible spaces and cannot be compared directly."
+  },
+  {
+    "id": "cert-ges-22",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A data science team runs SNOWFLAKE.CORTEX.FINETUNE('CREATE', 'my_db.my_schema.support_bot_ft', 'llama3.1-8b', 'SELECT prompt, completion FROM train_data') and wants to ensure the fine-tuned model does not overfit before deploying. How can they provide a validation dataset during fine-tuning?",
+    "options": [
+      "Set VALIDATION_SPLIT = 0.2 inside the warehouse definition.",
+      "Pass a fifth argument containing a SQL query that selects prompt and completion columns for validation.",
+      "Run FINETUNE('EVALUATE') after deployment to generate synthetic validation rows.",
+      "Concatenate validation rows into the system prompt at inference time."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "SNOWFLAKE.CORTEX.FINETUNE('CREATE', output_model, base_model, training_data_query, validation_data_query, options) accepts an optional validation data SQL query (with prompt and completion columns) to compute validation loss during training."
+  },
+  {
+    "id": "cert-ges-23",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An application team needs a Cortex LLM that can handle a 100,000-token financial filing in a single prompt with strong reasoning and structured JSON output, and they want to minimize latency on short classification tasks elsewhere. Which approach follows Snowflake best practices?",
+    "options": [
+      "Use llama3.1-405b for every single SQL row including 5-word sentiment checks.",
+      "Use a high-capacity frontier model (e.g., claude-3-5-sonnet or mistral-large2) for the long-context reasoning workload, and a smaller fast model (e.g., llama3.1-8b or AI_CLASSIFY) for short classification.",
+      "Use snowflake-arctic for 100,000-token filings because all Cortex models share an identical 128K context window.",
+      "Store the 100,000-token filing in a clustering key so any 8K-context model can read it."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Different Cortex models have distinct context window limits, capabilities, latencies, and per-token credit costs. Best practice is routing complex/long-context tasks to capable frontier models while using lightweight models or task-specific functions for high-volume simple tasks."
+  },
+  {
+    "id": "cert-ges-24",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A developer uses SNOWFLAKE.CORTEX.SPLIT_TEXT_MARKDOWN_HEADER on Markdown technical manuals before generating embeddings. Why might they choose SPLIT_TEXT_MARKDOWN_HEADER over SPLIT_TEXT_RECURSIVE_CHARACTER?",
+    "options": [
+      "SPLIT_TEXT_RECURSIVE_CHARACTER only works on JSON files, not plain text.",
+      "SPLIT_TEXT_MARKDOWN_HEADER splits documents along Markdown heading hierarchies (#, ##, ###) and preserves section header metadata with each chunk.",
+      "SPLIT_TEXT_MARKDOWN_HEADER converts Markdown directly into VECTOR(FLOAT, 1024) without calling an embedding function.",
+      "SPLIT_TEXT_MARKDOWN_HEADER automatically executes OCR on embedded PNG screenshots."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "SPLIT_TEXT_MARKDOWN_HEADER respects Markdown header structure so chunks stay semantically aligned to sections and retain header context, whereas SPLIT_TEXT_RECURSIVE_CHARACTER splits generic text recursively using separator lists and character chunk sizes/overlaps."
+  },
+  {
+    "id": "cert-ges-25",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A Snowpark Python stored procedure builds a dynamic prompt and invokes cortex.Complete(...) from the snowflake-ml-python (snowflake.cortex) package, specifying a model not hosted in the account's region while CORTEX_ENABLED_CROSS_REGION is DISABLED. Which two outcomes occur? (Choose two.)",
+    "options": [
+      "No serverless Cortex inference tokens are billed for the rejected call.",
+      "The stored procedure queues until the model is deployed to that region.",
+      "Snowflake automatically provisions an SPCS GPU compute pool to download the weights from Hugging Face.",
+      "The call fails with an error stating that the model is unavailable in the current region.",
+      "Snowflake silently substitutes llama3.1-8b without warning."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "If a requested model is not hosted in the account's region and CORTEX_ENABLED_CROSS_REGION is DISABLED, Snowflake raises an availability error without executing inference or billing LLM tokens."
+  },
+  {
+    "id": "cert-ges-26",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "An engineer inspects the output of SNOWFLAKE.CORTEX.PARSE_DOCUMENT(@docs_stg, 'policy.pdf', {'mode': 'LAYOUT'}) in SQL. What data type and structure does PARSE_DOCUMENT return?",
+    "options": [
+      "A TABLE function result set with one row per word.",
+      "A plain VARCHAR string containing raw HTML.",
+      "An ARRAY of VECTOR(FLOAT, 768) embeddings, one per page.",
+      "An OBJECT / VARIANT containing a 'content' field (extracted text/Markdown) and a 'metadata' field (such as pageCount)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "PARSE_DOCUMENT returns an OBJECT (JSON structure) with keys such as 'content' (the extracted text or Markdown layout) and 'metadata' (e.g., page count), which can be accessed via :content::STRING and passed to chunking functions."
+  },
+  {
+    "id": "cert-ges-27",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A pipeline runs PARSE_DOCUMENT with page_split => TRUE in the options object on multi-page PDFs. What effect does setting page_split to true have on the returned JSON?",
+    "options": [
+      "It splits the PDF into separate physical files on the internal stage.",
+      "It limits extraction strictly to the first page of the PDF.",
+      "It disables OCR on scanned images.",
+      "It returns a 'pages' array inside the JSON output where each element contains the index and content of an individual page."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Enabling page_split: true in PARSE_DOCUMENT returns per-page content elements in a 'pages' array (each with index and content), making it straightforward to flatten pages via LATERAL FLATTEN and retain page numbers for RAG citations."
+  },
+  {
+    "id": "cert-ges-28",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A team wants to run Snowflake Cortex AISQL functions (such as AI_COMPLETE, AI_CLASSIFY, and AI_TRANSLATE) directly on structured columns and stage files. Which two statements correctly distinguish AI_COMPLETE from legacy SNOWFLAKE.CORTEX.COMPLETE? (Choose two.)",
+    "options": [
+      "AI_COMPLETE returns the generated string directly by default (and includes metadata when show_details => TRUE is set), whereas 3-arg COMPLETE returns a JSON object by default.",
+      "AI_COMPLETE ignores CORTEX_MODELS_ALLOWLIST.",
+      "AI_COMPLETE cannot be called from SQL SELECT statements, only from Python.",
+      "AI_COMPLETE requires an active SPCS compute pool while COMPLETE runs serverlessly.",
+      "AI_COMPLETE natively accepts TO_FILE stage references for multimodal image and document prompts."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "AI_COMPLETE is part of the newer AISQL function family with multimodal TO_FILE support and cleaner defaults (returning plain text by default, with optional model_parameters, response_format, and show_details). Both run serverlessly and honor CORTEX_MODELS_ALLOWLIST."
+  },
+  {
+    "id": "cert-ges-29",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A developer uses SNOWFLAKE.CORTEX.TRANSLATE(review_body, '', 'en') across a global e-commerce dataset containing reviews in French, Japanese, German, and English. What does passing an empty string '' as the source_language argument instruct Snowflake to do?",
+    "options": [
+      "Return the original string unchanged without consuming credits.",
+      "Throw a SQL compilation error because source_language cannot be empty.",
+      "Treat every row as Latin-1 ASCII and skip non-ASCII rows.",
+      "Automatically detect the source language of each input string before translating to English."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Passing an empty string '' as the source_language parameter to SNOWFLAKE.CORTEX.TRANSLATE enables automatic source language detection per row."
+  },
+  {
+    "id": "cert-ges-30",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "Which two statements accurately describe SNOWFLAKE.CORTEX.SUMMARIZE? (Choose two.)",
+    "options": [
+      "It is subject to input token limits; very long documents exceeding its context limit should be chunked or summarized hierarchically.",
+      "It outputs a VECTOR(FLOAT, 768) representation of the summary.",
+      "It automatically translates non-English input into German.",
+      "It accepts a TO_FILE image object and describes the visual scene.",
+      "It accepts a single VARCHAR text input and returns a concise summary without requiring model selection or prompt engineering."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "SNOWFLAKE.CORTEX.SUMMARIZE is a managed task-specific function taking a single text argument (no model name or prompt needed), and like other LLM-backed functions it has an input token limit requiring chunking/map-reduce for very large documents."
+  },
+  {
+    "id": "cert-ges-31",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A healthcare analytics team wants to extract structured lab values (test_name, numeric_value, unit) from scanned PDF lab reports using AI_EXTRACT. Which input types and output behavior characterize AI_EXTRACT?",
+    "options": [
+      "It accepts either text or TO_FILE stage documents plus a responseFormat schema/question list and returns a JSON object with extracted values.",
+      "It trains a persistent Document AI build object that must be manually annotated for 50 documents first.",
+      "It writes extracted CSV files directly back to an S3 bucket.",
+      "It only queries relational Snowflake tables and translates English into SQL."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "AI_EXTRACT is an AISQL function that extracts structured fields or table rows from unstructured text or TO_FILE documents (PDFs, images, DOCX) given a responseFormat dictionary of questions or JSON schema, returning structured JSON without prior training."
+  },
+  {
+    "id": "cert-ges-32",
+    "domain": "Snowflake Cortex LLM & Multimodal Functions",
+    "question": "A data engineer processes 200,000 customer comments in SQL using SNOWFLAKE.CORTEX.COMPLETE('llama3.1-8b', ...) and notices that the query takes 18 minutes on an X-Small virtual warehouse. Should the engineer scale up the virtual warehouse from X-Small to 2X-Large to speed up LLM token generation?",
+    "options": [
+      "Yes, scaling to 2X-Large doubles the LLM's tokens-per-second per request.",
+      "No, because Cortex COMPLETE only executes on X-Small warehouses.",
+      "No, because Cortex LLM inference runs on Snowflake-managed serverless GPU compute; a Medium or smaller warehouse is usually sufficient unless complex local SQL joins/aggregations are the bottleneck.",
+      "Yes, because Cortex COMPLETE runs the LLM weights directly inside the virtual warehouse nodes."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex LLM functions execute on Snowflake-managed serverless GPU infrastructure rather than on the user's virtual warehouse. Snowflake recommends using a Medium or smaller warehouse for the orchestrating query, as sizing up to 2X-Large wastes warehouse credits without accelerating serverless LLM inference."
+  },
+  {
+    "id": "cert-ges-33",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An engineering team builds a RAG knowledge base over 2 million product support articles using CREATE CORTEX SEARCH SERVICE. What is the key retrieval advantage of Cortex Search compared to manually storing embeddings in a table and running VECTOR_COSINE_SIMILARITY?",
+    "options": [
+      "Cortex Search eliminates the need for any source table in Snowflake.",
+      "Cortex Search combines dense vector semantic similarity with sparse keyword (BM25) search and a semantic reranker out of the box, while automatically managing indexing and incremental refreshes.",
+      "Cortex Search reduces vector dimensions to 16 bits and requires no warehouse for indexing.",
+      "Cortex Search translates natural language directly into SQL GROUP BY queries on numeric fact tables."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Search is a managed hybrid search engine combining vector search, keyword search, and semantic reranking, with automatic incremental indexing controlled by TARGET_LAG—avoiding manual embedding pipelines and pure-vector blind spots on exact part numbers or acronyms."
+  },
+  {
+    "id": "cert-ges-34",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A developer executes CREATE CORTEX SEARCH SERVICE kb_search ON chunk_text ATTRIBUTES region, doc_type WAREHOUSE = search_wh TARGET_LAG = '1 hour' EMBEDDING_MODEL = 'snowflake-arctic-embed-l-v2.0' AS (SELECT chunk_text, region, doc_type, doc_title FROM kb_chunks); and receives an error about change tracking. What prerequisite is missing on the source table kb_chunks?",
+    "options": [
+      "CREATE STREAM kb_stream ON TABLE kb_chunks;",
+      "ALTER TABLE kb_chunks CLUSTER BY (chunk_text);",
+      "ALTER TABLE kb_chunks SET CHANGE_TRACKING = TRUE;",
+      "ALTER TABLE kb_chunks ENABLE ROW ACCESS POLICY;"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Search Services refresh incrementally using Snowflake change tracking on the underlying base objects. CHANGE_TRACKING = TRUE must be enabled on the source table(s) (or created by a role with OWNERSHIP/sufficient privileges)."
+  },
+  {
+    "id": "cert-ges-35",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "In the CREATE CORTEX SEARCH SERVICE syntax, what is the functional difference between columns listed in ATTRIBUTES versus columns included only in the AS (SELECT ...) projection?",
+    "options": [
+      "Columns in ATTRIBUTES are indexed for metadata filtering in search queries (e.g., @eq, @contains), whereas non-attribute projected columns can be returned in results but cannot be used in filter predicates.",
+      "Columns in ATTRIBUTES are encrypted with a consumer-managed key while projected columns are plaintext.",
+      "Columns in ATTRIBUTES are converted into embeddings and concatenated into the search text.",
+      "Non-attribute columns in the SELECT list are hidden from search query outputs."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The ON column is the text column indexed for hybrid search; ATTRIBUTES specifies columns on which Cortex Search builds filter indexes for fast metadata filtering (@eq, @gte, etc.); additional columns in the SELECT list are stored as payload columns returned with matching results."
+  },
+  {
+    "id": "cert-ges-36",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A RAG application queries a Cortex Search Service for HR policy chunks where department equals 'Engineering' AND effective_year is greater than or equal to 2024. Which filter structure is valid in a Cortex Search query payload?",
+    "options": [
+      "{'@match': {'department': 'Engineering', 'effective_year': '>=2024'}}",
+      "{'WHERE': \"department = 'Engineering' AND effective_year >= 2024\"}",
+      "{'@and': [{'@eq': {'department': 'Engineering'}}, {'@gte': {'effective_year': 2024}}]}",
+      "{'filter_sql': 'department == Engineering && effective_year >= 2024'}"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Search filter syntax uses JSON operator objects such as @eq, @contains, @gte, @lte, @and, @or, and @not over columns declared in ATTRIBUTES."
+  },
+  {
+    "id": "cert-ges-37",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An operations team creates a Cortex Search Service with TARGET_LAG = '10 seconds' over a slowly changing policy corpus updated once per day, and notices unexpectedly high compute charges. How should they optimize refresh costs without degrading query freshness?",
+    "options": [
+      "Set INITIALIZE = ON_CREATE and drop the warehouse immediately after creation.",
+      "Change EMBEDDING_MODEL every hour.",
+      "Remove all columns from the SELECT clause except the primary key.",
+      "Increase TARGET_LAG to match the actual update SLA (e.g., '1 day' or '1 hour') so the refresh warehouse runs only when needed."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "TARGET_LAG governs how frequently the Cortex Search Service checks/refreshes from source table changes using the specified WAREHOUSE. Setting an overly aggressive TARGET_LAG (seconds/minutes) on daily-updated data causes unnecessary warehouse spin-ups; aligning TARGET_LAG to the source update cadence minimizes refresh costs."
+  },
+  {
+    "id": "cert-ges-38",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A developer stores precomputed document embeddings in a table `docs(id INT, embedding VECTOR(FLOAT, 768))` and writes a SQL query to find the top 5 most similar documents to a query vector `q_vec`. Which two SQL expressions correctly compute similarity or distance for ranking? (Choose two.)",
+    "options": [
+      "ORDER BY embedding <-> :q_vec DESC LIMIT 5",
+      "ORDER BY VECTOR_COSINE_SIMILARITY(embedding, :q_vec) ASC LIMIT 5",
+      "ORDER BY VECTOR_COSINE_SIMILARITY(embedding, :q_vec) DESC LIMIT 5",
+      "ORDER BY VECTOR_L2_DISTANCE(embedding, :q_vec) ASC LIMIT 5",
+      "GROUP BY embedding LIMIT 5"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Higher VECTOR_COSINE_SIMILARITY (closer to 1.0) means more similar vectors, so rank DESC. Lower VECTOR_L2_DISTANCE (closer to 0.0) means closer Euclidean distance, so rank ASC. VECTOR columns cannot be used in GROUP BY."
+  },
+  {
+    "id": "cert-ges-39",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A data engineer tries to run `ALTER TABLE doc_vectors CLUSTER BY (embedding)` on a table where `embedding` has data type VECTOR(FLOAT, 1024), and Snowflake rejects the command. Which two limitations apply to Snowflake's native VECTOR data type? (Choose two.)",
+    "options": [
+      "VECTOR columns cannot be stored inside standard permanent Snowflake tables.",
+      "VECTOR columns cannot be used in clustering keys, primary keys, or unique constraints.",
+      "VECTOR columns cannot appear directly in GROUP BY, ORDER BY (without a scalar function), or DISTINCT clauses.",
+      "VECTOR columns only support 8-bit integers, not floats.",
+      "VECTOR columns cannot be passed to VECTOR_INNER_PRODUCT."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake VECTOR columns are supported in permanent/transient tables, but cannot be used as clustering keys, primary/unique keys, or directly in GROUP BY, DISTINCT, or ORDER BY without projecting a scalar distance/similarity expression."
+  },
+  {
+    "id": "cert-ges-40",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A BI team wants business executives to ask ad-hoc analytical questions in plain English (such as 'What was our net margin by region last quarter?') over governed Snowflake fact and dimension tables, with near-100% SQL precision and zero hallucinated numbers. Which Cortex capability is specifically built for this use case?",
+    "options": [
+      "SNOWFLAKE.CORTEX.EXTRACT_ANSWER over table schemas",
+      "Document AI trained on screenshots of dashboards",
+      "Cortex Search over exported CSV dumps of the fact table",
+      "Cortex Analyst backed by a YAML semantic model (or semantic view)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Analyst is Snowflake's managed natural-language-to-SQL service powered by a semantic model (YAML or Semantic View) that maps business terms, metrics, joins, and verified queries to governed structured tables, executing SQL directly in Snowflake so results are deterministic."
+  },
+  {
+    "id": "cert-ges-41",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An analytics engineer authors a semantic_model.yaml file for Cortex Analyst. Which three top-level or table-level sections belong in a valid Cortex Analyst semantic model? (Choose three.)",
+    "options": [
+      "compute_pools (specifying GPU node counts)",
+      "verified_queries (curated natural-language question and SQL pairs)",
+      "relationships (defining join keys and relationship types across logical tables)",
+      "docker_images (SPCS container tags)",
+      "tables (with dimensions, time_dimensions, facts/measures, and metrics)",
+      "network_policies (IP allowlists for users)"
+    ],
+    "correctIndices": [
+      1,
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "A Cortex Analyst YAML semantic model defines logical tables (mapping base_table to dimensions, time_dimensions, facts, and metrics), relationships between tables, optional verified_queries (VQR), and custom_instructions."
+  },
+  {
+    "id": "cert-ges-42",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "Users ask Cortex Analyst 'Show revenue for Acme Global Widget Pro', where 'Acme Global Widget Pro' is one of 500,000 high-cardinality product names stored in DIM_PRODUCT.PRODUCT_NAME, and sample_values in the YAML only lists 5 products. How should the engineer enable Cortex Analyst to resolve exact high-cardinality literal filter values reliably?",
+    "options": [
+      "Set temperature = 1.0 in the Cortex Analyst REST request.",
+      "Store the entire DIM_PRODUCT table inside custom_instructions.",
+      "Paste all 500,000 product names into the YAML sample_values array.",
+      "Attach a Cortex Search Service to the PRODUCT_NAME dimension in the semantic model using cortex_search_service."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When a dimension has high cardinality (thousands/millions of distinct strings), pasting all values into YAML sample_values exceeds limits. Linking a Cortex Search Service to that dimension via cortex_search_service lets Cortex Analyst search actual column literals at query time to generate accurate WHERE clauses."
+  },
+  {
+    "id": "cert-ges-43",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "In a Cortex Analyst YAML semantic model, what is the purpose of Verified Queries (VQR / verified_queries)?",
+    "options": [
+      "They provide trusted question-to-SQL examples that guide SQL generation for complex business logic and can be surfaced as suggested onboarding questions.",
+      "They fine-tune the underlying foundation model weights overnight.",
+      "They bypass Snowflake RBAC and execute as ACCOUNTADMIN.",
+      "They cache query result sets permanently so Snowflake never executes SQL again."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Verified Queries in the Semantic Model Repository store vetted natural-language questions paired with SQL. Cortex Analyst retrieves matching verified queries as authoritative guidance for complex calculations/joins and can mark them with use_as_onboarding_question: true."
+  },
+  {
+    "id": "cert-ges-44",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A developer builds an enterprise assistant that needs to answer hybrid questions like 'What were our Q4 refunds in EMEA, and what does our EMEA refund policy PDF say about restocking fees?' in a single workflow. Which Cortex feature orchestrates both structured SQL queries and unstructured document retrieval?",
+    "options": [
+      "Cortex Fine-Tuning on the Q4 financial ledger",
+      "SNOWFLAKE.CORTEX.TRANSLATE chained with SENTIMENT",
+      "A single Cortex Search Service indexing both raw binary Parquet files and PDFs",
+      "Cortex Agents, configured with a Cortex Analyst tool for structured data and a Cortex Search tool for unstructured policy documents"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Agents orchestrate planning, tool invocation, and response synthesis across multiple tools—combining Cortex Analyst (structured analytics via semantic models) and Cortex Search (unstructured RAG)—to answer hybrid questions seamlessly."
+  },
+  {
+    "id": "cert-ges-45",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An engineer notices that Cortex Search queries from their Python microservice return relevant chunks, but the developer wants to test the service quickly directly inside a Snowsight SQL worksheet before writing application code. Which SQL function previews Cortex Search results?",
+    "options": [
+      "SNOWFLAKE.CORTEX.SEARCH_PREVIEW('<service_name>', '<json_query_spec>')",
+      "SELECT * FROM TABLE(CORTEX_SEARCH('<service_name>', 'query'))",
+      "CALL SYSTEM$PREVIEW_RAG('<service_name>')",
+      "DESCRIBE CORTEX SEARCH SERVICE <service_name> QUERY '...'"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "SNOWFLAKE.CORTEX.SEARCH_PREVIEW takes the service name and a JSON specification string (query, columns, filter, limit) to test and inspect Cortex Search results directly in SQL (intended for interactive testing rather than high-throughput production serving, which uses the REST/Python API)."
+  },
+  {
+    "id": "cert-ges-46",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A RAG engineer chunks 10,000 technical PDFs using SPLIT_TEXT_RECURSIVE_CHARACTER with a chunk size of 1,500 characters and an overlap of 200 characters. Why is non-zero overlap important in chunking?",
+    "options": [
+      "Overlap compresses vector dimensions from 1024 down to 768.",
+      "Overlap ensures sentences or concepts split across chunk boundaries retain context in adjacent chunks, reducing retrieval misses.",
+      "Overlap automatically removes PII from documents.",
+      "Overlap is required by Snowflake to avoid SQL syntax errors in CREATE CORTEX SEARCH SERVICE."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Chunk overlap prevents relevant clauses, entities, or answers that span a boundary from losing their surrounding context, improving recall during RAG retrieval."
+  },
+  {
+    "id": "cert-ges-47",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "When calling the Cortex Analyst REST API (`/api/v2/cortex/analyst/message`), a user asks an underspecified question ('How are sales doing?'). What can Cortex Analyst return instead of—or alongside—a SQL query?",
+    "options": [
+      "An automatic ALTER TABLE statement adding missing columns.",
+      "An array of clarification suggestions or interpretation messages explaining ambiguity so the client UI can prompt the user to refine.",
+      "A binary Parquet file of the entire sales table.",
+      "An HTTP 500 Internal Server Error whenever a question has fewer than 10 words."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When a question is ambiguous or lacks an exact semantic match, Cortex Analyst returns natural-language messages and suggested follow-up questions/clarifications (suggestions) in the response payload."
+  },
+  {
+    "id": "cert-ges-48",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An architect is designing a Cortex Analyst semantic model over a star schema containing FACT_ORDERS and DIM_CUSTOMERS. In the YAML definition, how should `facts` (or `measures`) vs `dimensions` vs `metrics` be modeled?",
+    "options": [
+      "Columns used for grouping/filtering (like customer_segment) go in dimensions; row-level numeric values (like order_amount) go in facts; aggregated business KPIs (like SUM(order_amount)) go in metrics.",
+      "Numeric values go in time_dimensions and aggregated KPIs go in relationships.",
+      "Dimensions must only contain primary keys and never descriptive strings.",
+      "All columns must be placed under verified_queries."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Analyst semantic models separate categorical/grouping attributes (dimensions), temporal attributes (time_dimensions), row-level numeric expressions (facts), and aggregated formulas (metrics, e.g. SUM/COUNT/ratios)."
+  },
+  {
+    "id": "cert-ges-49",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A RAG system retrieves top-5 chunks from Cortex Search and passes them to AI_COMPLETE to answer user questions. However, users complain that answers occasionally cite outdated policy numbers because the prompt includes chunks from both 2022 and 2025 PDFs. Which two steps best resolve this issue? (Choose two.)",
+    "options": [
+      "Include policy_year (or effective_status) in the Cortex Search Service ATTRIBUTES clause and apply an @eq or @gte filter at query time.",
+      "Increase temperature to 0.9 so the model chooses newer numbers creatively.",
+      "Change VECTOR_COSINE_SIMILARITY to VECTOR_L2_DISTANCE.",
+      "Disable hybrid keyword search and remove all ATTRIBUTES columns.",
+      "Include document metadata (title, year, version) inside each retrieved chunk payload and instruct the LLM to cite sources and prioritize the latest effective date."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Declaring effective_year/status in ATTRIBUTES enables hard metadata pre-filtering during search (e.g., status = 'ACTIVE'), and passing source metadata in the prompt lets the LLM distinguish and cite authoritative versions."
+  },
+  {
+    "id": "cert-ges-50",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A team runs `CREATE CORTEX SEARCH SERVICE ... INITIALIZE = ON_SCHEDULE` instead of the default `ON_CREATE`. What behavior does `INITIALIZE = ON_SCHEDULE` produce?",
+    "options": [
+      "The service runs exclusively on a client-side browser.",
+      "The service never builds an index and only queries raw tables with LIKE '%...%'.",
+      "The CREATE statement returns quickly without blocking on initial index population; the index is built at the next scheduled TARGET_LAG refresh.",
+      "The service deletes the underlying table after indexing."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "INITIALIZE = ON_CREATE (default) builds the initial Cortex Search index synchronously during CREATE. INITIALIZE = ON_SCHEDULE defers the initial population to the first background TARGET_LAG refresh cycle, allowing DDL scripts to complete immediately."
+  },
+  {
+    "id": "cert-ges-51",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A Cortex Analyst semantic model maps to two base tables: SALES_ORDERS and CUSTOMERS. Business users frequently ask 'Total revenue by customer tier' and Cortex Analyst occasionally generates an incorrect join key. Which YAML section explicitly defines join keys and cardinality between logical tables?",
+    "options": [
+      "cortex_search_service",
+      "verified_queries",
+      "relationships (specifying left_table, right_table, relationship_columns, join_type, and relationship_type)",
+      "custom_instructions"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The relationships block in a Cortex Analyst semantic model declares explicit join columns, join_type (e.g., left_outer, inner), and relationship_type (many_to_one, one_to_one) between logical tables so SQL generation always uses the intended join path."
+  },
+  {
+    "id": "cert-ges-52",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A developer stores a Cortex Analyst semantic model as a native Snowflake Semantic View (`CREATE SEMANTIC VIEW ...`) instead of a YAML file on an internal stage. What are two benefits of using Semantic Views / Snowsight Semantic Model Generator? (Choose two.)",
+    "options": [
+      "Semantic Views are first-class schema-level Snowflake objects governed directly by Snowflake RBAC privileges (SELECT/REFERENCES) rather than stage file READ permissions.",
+      "They automatically train custom LoRA weights on the underlying fact tables.",
+      "They eliminate the need for any virtual warehouse when executing generated SQL.",
+      "They convert all structured numeric columns into unstructured PDF files.",
+      "They allow BI tools, Cortex Analyst, and Cortex Agents to share a single governed semantic definition stored in Snowflake metadata."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Semantic Views store semantic definitions (tables, dimensions, facts, metrics, relationships) as governed schema objects managed via native Snowflake RBAC and accessible across Cortex Analyst and BI workflows."
+  },
+  {
+    "id": "cert-ges-53",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A search architect wants to customize which embedding model a Cortex Search Service uses because their corpus contains German, Japanese, and English technical manuals. Which parameter in CREATE CORTEX SEARCH SERVICE selects a multilingual embedding model such as 'snowflake-arctic-embed-l-v2.0'?",
+    "options": [
+      "LANGUAGE_MODEL = 'translate-all'",
+      "EMBEDDING_MODEL = 'snowflake-arctic-embed-l-v2.0'",
+      "VECTOR_MODEL = '...'",
+      "TOKENIZER = 'multilingual'"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "CREATE CORTEX SEARCH SERVICE accepts EMBEDDING_MODEL = '<model_name>' (e.g., 'snowflake-arctic-embed-l-v2.0' or 'voyage-multilingual-2') to specify the embedding model used during indexing and querying."
+  },
+  {
+    "id": "cert-ges-54",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "When using Cortex Search in a RAG pipeline over tables containing short exact product SKUs (e.g., 'XJ-9042-REV3') alongside conceptual troubleshooting descriptions, why does hybrid search outperform pure dense vector search?",
+    "options": [
+      "Hybrid search expands every SKU into a 4,096-token LLM prompt during indexing.",
+      "Vector embeddings capture semantic meaning while BM25 keyword matching excels at exact alphanumeric tokens like SKUs, error codes, and proper nouns.",
+      "Hybrid search skips vector similarity whenever a number appears in the prompt.",
+      "Dense vector search cannot operate on VARCHAR columns."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Pure semantic embeddings can blur exact identifiers like SKUs, acronyms, or error codes. Hybrid search combines dense vector similarity with sparse keyword scoring and semantic reranking to preserve exact lexical matches alongside conceptual relevance."
+  },
+  {
+    "id": "cert-ges-55",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A data engineer wants to support multi-turn follow-up questions in Cortex Analyst (e.g., 'Show top 10 customers by ARR' followed by 'Break that down by industry'). How does the Cortex Analyst REST API support multi-turn context?",
+    "options": [
+      "Multi-turn conversations require switching to SNOWFLAKE.CORTEX.SENTIMENT.",
+      "Cortex Analyst automatically reads browser localStorage cookies.",
+      "The developer must recreate the semantic_model.yaml file after every question.",
+      "The client passes the prior conversation turns (user and analyst messages) in the messages array of each /api/v2/cortex/analyst/message request."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The Cortex Analyst REST API is stateless per request; multi-turn conversations work by appending previous user and analyst message objects into the messages array sent to /api/v2/cortex/analyst/message."
+  },
+  {
+    "id": "cert-ges-56",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An engineer defines a Cortex Search Service over a SQL query that joins `kb_articles` and `kb_categories` (`SELECT a.chunk, a.article_id, c.category_name FROM kb_articles a JOIN kb_categories c ...`). If `kb_articles` has CHANGE_TRACKING = TRUE enabled, what is required for `kb_categories`?",
+    "options": [
+      "Nothing; only the first table in the FROM clause needs change tracking.",
+      "The join must be replaced with a Python UDF.",
+      "CHANGE_TRACKING = TRUE must be enabled on all base tables referenced in the Cortex Search Service defining query.",
+      "kb_categories must be converted into an external Iceberg table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Every underlying base table (or view's underlying tables) referenced in a Cortex Search Service defining query must have CHANGE_TRACKING = TRUE enabled so incremental refreshes can track modifications across all joined sources."
+  },
+  {
+    "id": "cert-ges-57",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A team uses `VECTOR_INNER_PRODUCT` instead of `VECTOR_COSINE_SIMILARITY` on normalized unit-length embeddings stored in `VECTOR(FLOAT, 768)`. Which statement about Snowflake vector distance functions is accurate?",
+    "options": [
+      "VECTOR_COSINE_SIMILARITY only works on VECTOR(INT, 768) columns.",
+      "VECTOR_L2_DISTANCE returns higher values for identical vectors than for orthogonal vectors.",
+      "For unit-normalized (L2 norm = 1) vectors, VECTOR_INNER_PRODUCT produces the same ranking as VECTOR_COSINE_SIMILARITY with less arithmetic overhead.",
+      "VECTOR_INNER_PRODUCT returns values strictly between 0 and 100."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When embeddings are L2-normalized to unit length (as most modern embedding models output), dot/inner product equals cosine similarity without dividing by vector norms. Identical vectors have L2 distance 0 and cosine similarity 1."
+  },
+  {
+    "id": "cert-ges-58",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "In a Cortex Agents workflow, an enterprise assistant has access to a Cortex Analyst tool (`sales_analyst`), a Cortex Search tool (`support_docs`), and a custom SQL/Python tool (`send_slack_alert`). Which two capabilities does the Cortex Agent runtime handle automatically during a user request? (Choose two.)",
+    "options": [
+      "Automatically rewriting source table schemas in Snowsight without DBA approval.",
+      "Synthesizing retrieved structured SQL results and unstructured search passages into a final grounded response with citations.",
+      "Hosting custom PyTorch GPU training loops inside Cortex Search.",
+      "Bypassing Snowflake RBAC so every user inherits ACCOUNTADMIN privileges.",
+      "Decomposing complex user questions into tool-execution steps and selecting which tool(s) to invoke."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex Agents act as an orchestration layer: they plan multi-step tool calls (routing structured queries to Cortex Analyst, unstructured lookups to Cortex Search, or calling custom tools), execute them under the caller's permissions, and synthesize a unified cited answer."
+  },
+  {
+    "id": "cert-ges-59",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A financial analyst wants Cortex Analyst to always exclude test accounts (`is_test_account = FALSE`) and apply fiscal calendar conventions (fiscal year starts February 1) across every generated SQL query, without users having to specify those rules in their questions. Which two sections in the semantic model YAML enforce these global conventions? (Choose two.)",
+    "options": [
+      "Define reusable named `filters` on the logical table (e.g., `exclude_test_accounts`).",
+      "Place SQL WHERE clauses inside the Cortex Search ATTRIBUTES list.",
+      "Specify fiscal calendar and SQL generation guidelines under `custom_instructions` (`module_custom_instructions.sql_generation`).",
+      "Hardcode them inside the Python Streamlit button label.",
+      "Configure them in ACCOUNTADMIN.PASSWORD_POLICY."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Semantic models support named `filters` (and `custom_instructions` for sql_generation / question_categorization) to enforce business rules, fiscal calendars, and default exclusions consistently in Cortex Analyst."
+  },
+  {
+    "id": "cert-ges-60",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "An engineer updates a Cortex Search Service's `TARGET_LAG` from `'1 hour'` to `'5 minutes'` using `ALTER CORTEX SEARCH SERVICE`. What happens if the service's warehouse is currently suspended?",
+    "options": [
+      "Cortex Search switches to the consumer's personal default warehouse.",
+      "The service enters a SUSPENDED state permanently.",
+      "The refresh silently skips until a human manually runs ALTER WAREHOUSE RESUME.",
+      "Snowflake automatically resumes the assigned warehouse when an incremental refresh is needed and suspends it according to warehouse AUTO_SUSPEND settings."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Like Dynamic Tables, Cortex Search Services use the configured WAREHOUSE on refresh schedules, automatically resuming it if suspended when source changes need indexing (and letting AUTO_SUSPEND reclaim it afterward)."
+  },
+  {
+    "id": "cert-ges-61",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A Cortex Analyst YAML file includes a `synonyms` list (e.g., `['revenue', 'bookings', 'sales', 'ARR']`) on a metric and `description` fields on dimensions. How does enriching synonyms and descriptions improve Cortex Analyst accuracy?",
+    "options": [
+      "It disambiguates business terminology so natural-language phrases map reliably to the exact intended column or metric.",
+      "It increases the virtual warehouse thread count per synonym.",
+      "It creates physical database views for every synonym in the schema.",
+      "It enables Cortex Analyst to query external REST APIs outside Snowflake."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Clear descriptions and synonyms in the semantic model give Cortex Analyst the domain vocabulary needed to map colloquial user phrasing ('bookings', 'ARR') to the right governed columns and metric formulas."
+  },
+  {
+    "id": "cert-ges-62",
+    "domain": "Cortex Search, RAG & Cortex Analyst",
+    "question": "A developer builds a custom RAG pipeline using `EMBED_TEXT_1024` and `VECTOR_COSINE_SIMILARITY` on a 50-million-row document table, and query latency exceeds 12 seconds because every query performs a full vector scan across micro-partitions. Which two approaches reduce retrieval latency at scale? (Choose two.)",
+    "options": [
+      "Migrate the retrieval layer to a managed Cortex Search Service, which maintains optimized vector/keyword indexes for sub-second serving.",
+      "Add the VECTOR(FLOAT, 1024) column directly to the table's CLUSTER BY key.",
+      "Disable result caching across the account.",
+      "Pre-filter candidate rows on clustered metadata columns (such as tenant_id or doc_date) before computing VECTOR_COSINE_SIMILARITY.",
+      "Switch from VECTOR(FLOAT, 1024) to VARCHAR strings containing comma-separated floats."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex Search uses dedicated low-latency hybrid indexes optimized for large corpora. For custom SQL vector tables, clustering on scalar metadata columns (tenant_id, date) allows partition pruning before vector distance calculation—whereas VECTOR columns themselves cannot be clustering keys."
+  },
+  {
+    "id": "cert-ges-63",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A Snowflake administrator wants to restrict access to Cortex LLM functions (COMPLETE, SUMMARIZE, TRANSLATE, EMBED_TEXT) so that only the `AI_DEVELOPER` and `ANALYST_PROD` roles can invoke them, preventing general ad-hoc users from incurring unexpected LLM token costs. What should the administrator do?",
+    "options": [
+      "Revoke the SNOWFLAKE.CORTEX_USER database role from PUBLIC, then grant SNOWFLAKE.CORTEX_USER only to AI_DEVELOPER and ANALYST_PROD.",
+      "Create a Row Access Policy on INFORMATION_SCHEMA.FUNCTIONS.",
+      "Set CORTEX_ENABLED_CROSS_REGION = 'DISABLED' for the PUBLIC role.",
+      "Drop the SNOWFLAKE.CORTEX schema."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "By default, SNOWFLAKE.CORTEX_USER is granted to PUBLIC so every user can call Cortex LLM functions. To enforce least-privilege RBAC, ACCOUNTADMIN should REVOKE DATABASE ROLE SNOWFLAKE.CORTEX_USER FROM ROLE PUBLIC and grant it selectively to authorized roles."
+  },
+  {
+    "id": "cert-ges-64",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A financial services CISO asks whether prompts, proprietary financial tables, or fine-tuning datasets sent through Snowflake Cortex LLM functions could be retained by third-party foundation model providers or used to train future base models. What is Snowflake's data governance guarantee for Cortex AI?",
+    "options": [
+      "Fine-tuning datasets become part of Snowflake's public shared model weights.",
+      "Prompts are retained by external LLM providers for 30 days for abuse monitoring unless an extra fee is paid.",
+      "Customer data, prompts, completions, and fine-tuned models remain inside Snowflake's governance boundary, are never used to train models for other customers, and have zero data retention by model providers.",
+      "Only Cortex Search obeys zero retention; COMPLETE sends prompts to public API endpoints with standard consumer terms."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Cortex runs models within Snowflake's security and trust boundary (or via private zero-retention agreements where cross-region/hosted inference applies): customer prompts, outputs, and fine-tuned models are never logged for provider training or shared across customers."
+  },
+  {
+    "id": "cert-ges-65",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A healthcare company operates in `AWS_EU_CENTRAL_1` (Frankfurt) and must ensure that no prompt or completion ever leaves the EU region, even if a developer requests a model only available in US regions. Which account-level parameter enforces this restriction?",
+    "options": [
+      "ALTER ACCOUNT SET REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION = TRUE;",
+      "ALTER WAREHOUSE SET REGION_LOCK = 'EU';",
+      "ALTER ACCOUNT SET CORTEX_ENABLED_CROSS_REGION = 'DISABLED'; (or restrict to 'AWS_EU')",
+      "ALTER ACCOUNT SET CORTEX_GUARD = 'STRICT_EU';"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "CORTEX_ENABLED_CROSS_REGION controls whether Cortex requests may be routed to another region when a model is unavailable locally. Setting it to 'DISABLED' (or scoping strictly to 'AWS_EU') ensures inference never crosses outside the permitted regional boundary."
+  },
+  {
+    "id": "cert-ges-66",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A security team wants to approve only three vetted models (`llama3.1-70b`, `mistral-large2`, and `snowflake-arctic`) for use across the enterprise Snowflake account, blocking experimental or unapproved models even if they appear in Cortex. Which account parameter enforces a model allowlist?",
+    "options": [
+      "SNOWFLAKE_CORTEX_BLOCKLIST = 'ALL'",
+      "ALLOWED_LLM_MODELS = ['llama3.1-70b']",
+      "ENABLE_MODEL_WHITELIST = TRUE",
+      "CORTEX_MODELS_ALLOWLIST = 'llama3.1-70b,mistral-large2,snowflake-arctic'"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The account parameter CORTEX_MODELS_ALLOWLIST accepts 'ALL', 'NONE', or a comma-separated list of permitted Cortex model names, blocking calls to any unlisted model."
+  },
+  {
+    "id": "cert-ges-67",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A consumer-facing chatbot powered by `SNOWFLAKE.CORTEX.COMPLETE` must automatically detect and block unsafe, violent, hateful, or self-harm content in both user inputs and LLM outputs. How is Cortex Guard enabled on a `COMPLETE` call?",
+    "options": [
+      "Wrap the query inside `CREATE GUARDRAIL POLICY`.",
+      "Grant `SNOWFLAKE.CORTEX_GUARD_ADMIN` to `PUBLIC`.",
+      "Pass `safety_mode => 'STRICT'` to `EMBED_TEXT_768`.",
+      "Set `'guardrails': true` in the options object passed to COMPLETE / AI_COMPLETE."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Guard is activated per inference call by setting `'guardrails': true` in the COMPLETE / AI_COMPLETE options object. When unsafe content is flagged, Cortex Guard filters the response instead of returning harmful text."
+  },
+  {
+    "id": "cert-ges-68",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "When `'guardrails': true` is enabled on `SNOWFLAKE.CORTEX.COMPLETE` and a prompt or generated response triggers Cortex Guard's safety classifier, what does the function return?",
+    "options": [
+      "A standard safe fallback message ('Response filtered by Cortex Guard') along with a flagged guardrails indicator rather than the unsafe completion.",
+      "The raw unsafe completion accompanied by a warning in QUERY_HISTORY.",
+      "An unhandled SQL division-by-zero exception.",
+      "A base64-encoded copy of the user's prompt."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "When Cortex Guard flags harmful content, it suppresses the unsafe completion and returns the standardized filtered placeholder message ('Response filtered by Cortex Guard'), keeping downstream applications safe."
+  },
+  {
+    "id": "cert-ges-69",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A company has Row Access Policies and Dynamic Data Masking (masking SSNs and salary columns) applied to `HR.EMPLOYEES`. A junior analyst whose role sees masked SSNs asks Cortex Analyst 'List employees and their SSNs in Engineering'. What does Cortex Analyst return?",
+    "options": [
+      "Cortex Analyst disables all masking policies inside semantic_model.yaml.",
+      "Cortex Analyst copies all unmasked columns into the YAML file at creation time.",
+      "The query executes under the caller's role privileges, so Row Access Policies and Dynamic Data Masking are enforced and the analyst sees only authorized rows with masked SSNs.",
+      "Cortex Analyst runs generated SQL as ACCOUNTADMIN and exposes unmasked SSNs."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Analyst never stores table data in the semantic model and executes generated SQL using the calling user's active role and privileges, preserving all Snowflake Row Access Policies, Dynamic Data Masking, and table/column RBAC."
+  },
+  {
+    "id": "cert-ges-70",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A platform engineer wants to grant a business intelligence role `BI_USER` access to query Cortex Analyst without granting full `CORTEX_USER` access to call raw `COMPLETE` prompts on arbitrary data. Which database role provides scoped access to Cortex Analyst?",
+    "options": [
+      "SNOWFLAKE.SECURITY_VIEWER",
+      "SNOWFLAKE.DOCUMENT_INTELLIGENCE_CREATOR",
+      "SNOWFLAKE.ML_ADMIN",
+      "SNOWFLAKE.CORTEX_ANALYST_USER"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "SNOWFLAKE.CORTEX_ANALYST_USER is a dedicated database role specifically for invoking Cortex Analyst (separate from SNOWFLAKE.CORTEX_USER), enabling finer-grained governance."
+  },
+  {
+    "id": "cert-ges-71",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A user tries to query a Cortex Search Service `FINANCE_DOCS_SEARCH` from a Python app and receives an insufficient privileges error, even though the user has `SNOWFLAKE.CORTEX_USER`. Which two additional privileges are needed for a role to query a Cortex Search Service? (Choose two.)",
+    "options": [
+      "USAGE on the database and schema containing the Cortex Search Service.",
+      "CREATE WAREHOUSE on the account.",
+      "MANAGE GRANTS on the account.",
+      "OWNERSHIP on the source table used to build the search service.",
+      "USAGE on the Cortex Search Service itself."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Querying a Cortex Search Service requires USAGE on its parent database and schema plus USAGE on the Cortex Search Service object. End users querying the service do NOT need direct SELECT or OWNERSHIP on the underlying source table unless caller's-rights enforcement is explicitly desired via separate mechanisms."
+  },
+  {
+    "id": "cert-ges-72",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A multi-tenant SaaS company stores support documents for 500 enterprise customers in a single `KB_CHUNKS` table with a `TENANT_ID` column, served by one Cortex Search Service. How should the engineering team prevent Tenant A's RAG queries from retrieving Tenant B's chunks?",
+    "options": [
+      "Include TENANT_ID in ATTRIBUTES on the Cortex Search Service and inject an authenticated server-side filter `{'@eq': {'tenant_id': current_tenant_id}}` into every search request.",
+      "Grant SELECT on KB_CHUNKS only to Tenant A.",
+      "Instruct the LLM in the system prompt: 'Never mention other tenants.'",
+      "Set temperature = 0.0 so the vector index isolates tenants automatically."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Prompt instructions alone cannot prevent cross-tenant retrieval (and fail against prompt injection). Adding TENANT_ID to ATTRIBUTES and enforcing a deterministic server-side `@eq` filter before retrieval guarantees tenant isolation in a shared Cortex Search Service (or alternatively using separate services/databases per tenant)."
+  },
+  {
+    "id": "cert-ges-73",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A company stores `semantic_model.yaml` in `@ANALYTICS_DB.MODELS.SEMANTIC_STAGE`. Which privilege does a role calling Cortex Analyst need on `@SEMANTIC_STAGE` (in addition to `SNOWFLAKE.CORTEX_ANALYST_USER` and `SELECT` on the underlying tables)?",
+    "options": [
+      "IMPORTED PRIVILEGES on the SNOWFLAKE database.",
+      "WRITE and OWNERSHIP privileges on the stage.",
+      "READ privilege on the internal stage (plus USAGE on its database and schema).",
+      "CREATE STAGE privilege on the schema."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "To reference a stage-hosted YAML semantic model in Cortex Analyst, the caller's role needs READ on the stage (and USAGE on its database/schema), `CORTEX_ANALYST_USER` (or `CORTEX_USER`), and SELECT on the tables queried by the generated SQL."
+  },
+  {
+    "id": "cert-ges-74",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "Which two statements accurately describe Snowflake Document AI privileges and governance? (Choose two.)",
+    "options": [
+      "Document AI requires uploading documents to an external unencrypted HTTP bucket outside Snowflake.",
+      "Every user with PUBLIC role can automatically publish and overwrite production Document AI builds.",
+      "Model builds are schema-level objects whose USAGE/EXECUTE privileges can be granted to pipeline roles running !PREDICT.",
+      "SNOWFLAKE.DOCUMENT_INTELLIGENCE_CREATOR database role is required to create and train Document AI model builds.",
+      "Document AI bypasses stage READ permissions."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Creating Document AI model builds requires the SNOWFLAKE.DOCUMENT_INTELLIGENCE_CREATOR database role (along with stage READ and warehouse USAGE), and once built, USAGE on the model build object can be granted selectively to production ETL roles."
+  },
+  {
+    "id": "cert-ges-75",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "An internal RAG chatbot indexes emails and support transcripts that occasionally contain credit card numbers and Social Security numbers. Which two practices help protect sensitive PII before and during RAG retrieval? (Choose two.)",
+    "options": [
+      "Detect and redact/mask PII during ingestion (using Snowflake Horizon sensitive data classification, Dynamic Data Masking, or redaction UDFs) before writing to the indexed chunk table.",
+      "Store the chunks in a TRANSIENT table instead of a PERMANENT table.",
+      "Enforce RBAC and metadata attribute filtering on the Cortex Search Service so restricted document tiers are only queried by authorized roles.",
+      "Index the raw PII into Cortex Search and rely on Cortex Guard to redact credit card numbers at answer time.",
+      "Set `guardrails: true` inside CREATE CORTEX SEARCH SERVICE."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex Guard filters harmful/toxic categories (hate, violence, self-harm), not arbitrary PII redaction, and CREATE CORTEX SEARCH SERVICE does not accept a guardrails parameter. PII should be classified and masked/redacted upstream before indexing into RAG chunks."
+  },
+  {
+    "id": "cert-ges-76",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A security architect reviews a Streamlit in Snowflake (SiS) GenAI app that runs with Owner's Rights by default. The app queries a shared Cortex Search Service containing sensitive HR documents and passes chunks to `COMPLETE`. Why must the developer be cautious with Owner's Rights?",
+    "options": [
+      "Because an Owner's Rights app executes queries using the app owner's role privileges rather than the viewing user's role, potentially exposing HR documents to unauthorized viewers unless the app enforces user-level filtering or runs as Caller's Rights.",
+      "Because Owner's Rights prevents the app from calling any Cortex function.",
+      "Because Owner's Rights automatically grants ACCOUNTADMIN to every viewer.",
+      "Because Owner's Rights disables TLS encryption between Snowsight and the warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Streamlit in Snowflake apps historically execute with the owner's role privileges (Owner's Rights) unless configured with Caller's Rights or explicit `CURRENT_USER()` / session-based access checks. If an owner has broader table/service access than viewers, the app could unintentionally expose restricted data."
+  },
+  {
+    "id": "cert-ges-77",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "An application sends untrusted user-uploaded PDFs through `PARSE_DOCUMENT` and passes the extracted text directly into a `COMPLETE` prompt alongside instructions to call downstream tools. Which vulnerability is this pipeline exposed to, and how should it be mitigated?",
+    "options": [
+      "Cross-region inference leak; mitigate by increasing TARGET_LAG.",
+      "Indirect prompt injection (malicious instructions hidden inside the PDF text); mitigate by isolating untrusted document text in delimited data blocks, validating structured outputs against strict schemas, and enforcing least-privilege RBAC on downstream tools.",
+      "SQL injection inside VECTOR_COSINE_SIMILARITY; mitigate by setting temperature to 1.0.",
+      "Token overflow in EMBED_TEXT_768; mitigate by disabling CHANGE_TRACKING."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Untrusted external documents can contain hidden adversarial instructions (indirect prompt injection). Defense-in-depth combines strict prompt delimiting, JSON schema validation, human-in-the-loop approval for sensitive actions, and least-privilege Snowflake RBAC."
+  },
+  {
+    "id": "cert-ges-78",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A compliance officer asks how Snowflake enables cross-region inference (`CORTEX_ENABLED_CROSS_REGION`) securely when an account in `AWS_AP_SOUTHEAST_1` calls a newer Anthropic or Meta model hosted only in `AWS_US`.",
+    "options": [
+      "Snowflake routes prompts over the public internet using unencrypted HTTP.",
+      "Cross-region inference disables CORTEX_MODELS_ALLOWLIST.",
+      "Requests and responses are encrypted in transit over Snowflake's managed network boundary, processed ephemerally with zero data retention, and never written to persistent storage in the remote region.",
+      "Snowflake permanently replicates all customer tables to an S3 bucket in the remote US region."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cross-region inference transmits prompts/outputs encrypted in transit within Snowflake's managed infrastructure with zero data retention at rest in the inference region—underlying customer tables never leave the home account region."
+  },
+  {
+    "id": "cert-ges-79",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A developer builds a Cortex Agent and wants to ensure only authorized analysts can invoke it. Which database role grants permission to use Cortex Agents?",
+    "options": [
+      "SNOWFLAKE.DATA_METRIC_USER",
+      "SNOWFLAKE.CORTEX_AGENT_USER (or SNOWFLAKE.CORTEX_USER)",
+      "SNOWFLAKE.USAGE_VIEWER",
+      "SNOWFLAKE.RESOURCE_MONITOR_ADMIN"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake provides SNOWFLAKE.CORTEX_AGENT_USER (alongside SNOWFLAKE.CORTEX_USER) to grant scoped RBAC access to Cortex Agents without over-privileging users."
+  },
+  {
+    "id": "cert-ges-80",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "Which two statements are true regarding Snowflake RBAC and Cortex Fine-Tuning custom models? (Choose two.)",
+    "options": [
+      "A fine-tuned model is created as a schema-level Snowflake MODEL object owned by the creating role.",
+      "Any user in any Snowflake account can query a fine-tuned model by guessing its name.",
+      "Fine-tuned model weights are automatically published to all Snowflake Marketplace consumers.",
+      "Access to invoke a fine-tuned model in COMPLETE can be controlled via standard GRANT USAGE ON MODEL ... TO ROLE statements.",
+      "Fine-tuned models bypass SNOWFLAKE.CORTEX_USER checks."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex fine-tuned models are private, customer-owned schema objects in the Snowflake Model Registry, governed by standard Snowflake ownership and GRANT USAGE ON MODEL privileges."
+  },
+  {
+    "id": "cert-ges-81",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "An enterprise wants to restrict all Cortex AI traffic to a specific cloud ecosystem (`AWS_US`) rather than allowing routing to Azure or EU regions. What value should be set for `CORTEX_ENABLED_CROSS_REGION`?",
+    "options": [
+      "'GLOBAL_OPEN'",
+      "'PUBLIC_INTERNET'",
+      "'AWS_US'",
+      "'ANY_REGION'"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "CORTEX_ENABLED_CROSS_REGION accepts 'DISABLED', 'ANY_REGION', or specific cloud/geography lists such as 'AWS_US' or 'AWS_EU' so organizations can constrain cross-region routing to approved jurisdictions and cloud providers."
+  },
+  {
+    "id": "cert-ges-82",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A chatbot answers employee IT questions using RAG over internal Confluence pages. Users complain that the LLM occasionally invents VPN configuration steps that do not exist in the retrieved Confluence chunks. Which two techniques reduce hallucinations in the RAG prompt and pipeline? (Choose two.)",
+    "options": [
+      "Increase temperature to 1.2 so the model explores more creative VPN commands.",
+      "Disable Cortex Search keyword matching.",
+      "Set temperature to 0.0 (or low temperature) and instruct the model in the system prompt to answer strictly from the provided context or say 'I do not know'.",
+      "Remove retrieved chunks from the prompt and rely solely on the base model's pretraining.",
+      "Require the model to return inline source document IDs/citations and verify groundedness with Snowflake AI Observability."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Low temperature, strict grounding instructions with explicit abstention ('say I do not know when context lacks the answer'), mandatory source citations, and automated groundedness evaluation directly curb RAG hallucinations."
+  },
+  {
+    "id": "cert-ges-83",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "What happens if an account administrator sets `ALTER ACCOUNT SET CORTEX_MODELS_ALLOWLIST = 'NONE';`?",
+    "options": [
+      "All models become free of credit charges.",
+      "Existing Cortex Search Services are immediately dropped.",
+      "All calls to Cortex LLM inference functions requiring a model name are blocked across the account until the parameter is updated.",
+      "Only `llama3.1-405b` remains enabled as a fallback."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Setting CORTEX_MODELS_ALLOWLIST = 'NONE' disallows all listed LLM models across the account, effectively blocking model-based Cortex inference until specific models or 'ALL' are permitted."
+  },
+  {
+    "id": "cert-ges-84",
+    "domain": "AI Governance, Security & Guardrails",
+    "question": "A regulated bank uses Snowflake Cortex Search over customer complaint records. An auditor checks whether Snowflake automatically applies Dynamic Data Masking policies on the source table when a user queries the Cortex Search Service. What is the critical architectural nuance the bank must understand?",
+    "options": [
+      "Cortex Search automatically runs Dynamic Data Masking per caller on every indexed token inside the vector store.",
+      "A Cortex Search Service materializes its index under the service owner's privileges; therefore, rows and columns included in the search index should already be filtered/masked or split by access tier rather than assuming caller-time masking applies to pre-indexed search text.",
+      "Cortex Search always runs queries as the caller's role and re-indexes the entire table on every search call.",
+      "Cortex Search refuses to index any table in an Enterprise Edition account."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Because Cortex Search pre-builds its index from the defining SELECT query (executed with owner privileges during refresh), sensitive columns shouldn't be exposed unfiltered in the indexed payload for broader roles; use ATTRIBUTES filtering, separate services per access tier, or upstream masking."
+  },
+  {
+    "id": "cert-ges-85",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A FinOps engineer needs to audit daily token consumption and credit spend broken down by Cortex function name and model (e.g., COMPLETE with `claude-3-5-sonnet` vs `SENTIMENT`) over the past 30 days. Which `SNOWFLAKE.ACCOUNT_USAGE` view provides this breakdown?",
+    "options": [
+      "SNOWFLAKE.ACCOUNT_USAGE.AUTOMATIC_CLUSTERING_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_FUNCTIONS_USAGE_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_LOAD_HISTORY"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_FUNCTIONS_USAGE_HISTORY tracks hourly/daily credits and token usage aggregated by function_name and model_name (and CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY breaks it down per query_id)."
+  },
+  {
+    "id": "cert-ges-86",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "An engineering manager wants to identify which specific SQL query ID and Snowflake user generated a sudden $4,000 spike in Cortex LLM token charges yesterday. Which ACCOUNT_USAGE view maps Cortex token and credit consumption to individual `query_id` values?",
+    "options": [
+      "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY (joined with QUERY_HISTORY on query_id)",
+      "SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.STAGE_STORAGE_USAGE_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_SEARCH_DAILY_USAGE_HISTORY"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY records token counts and credits per QUERY_ID, allowing FinOps teams to join with QUERY_HISTORY to pinpoint the exact user, role, warehouse, and SQL text responsible for a cost spike."
+  },
+  {
+    "id": "cert-ges-87",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A team deploys a RAG application using Snowflake AI Observability (powered by TruLens) to evaluate changes between two chunking strategies and two LLM prompts. What are the three core metrics of the 'RAG Triad' evaluated in AI Observability? (Choose three.)",
+    "options": [
+      "Micro-Partition Compression Ratio",
+      "Context Relevance (are retrieved chunks relevant to the user query?)",
+      "Warehouse Auto-Suspend Latency",
+      "Docker Image Layer Count",
+      "Answer Relevance (does the final answer directly address the user's question?)",
+      "Groundedness (is the generated answer supported by the retrieved context without hallucination?)"
+    ],
+    "correctIndices": [
+      1,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "The RAG Triad in Snowflake AI Observability (TruLens) consists of Context Relevance, Groundedness, and Answer Relevance—measuring retrieval quality, faithfulness to context, and final helpfulness systematically."
+  },
+  {
+    "id": "cert-ges-88",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "In Snowflake AI Observability, where are evaluation traces, LLM spans, and metric scores persisted so teams can compare runs side by side in Snowsight?",
+    "options": [
+      "In a Snowflake Event Table (such as the account's active Event Table / AI Observability events) via OpenTelemetry-compatible tracing.",
+      "Inside the YAML semantic_model.yaml file.",
+      "Inside the browser's IndexedDB cache only.",
+      "In an unencrypted local CSV file on the developer's laptop."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake AI Observability logs application traces, retrieved contexts, completions, and TruLens evaluation scores into Snowflake Event Tables, enabling Snowsight to display run comparisons and drill-down traces."
+  },
+  {
+    "id": "cert-ges-89",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A GenAI team runs `CORTEX.COMPLETE('llama3.1-405b', ...)` on 1 million daily product titles just to tag each title as 'Electronics', 'Apparel', or 'Home', costing far more than budgeted. Which two optimizations drastically cut Cortex token costs without sacrificing accuracy? (Choose two.)",
+    "options": [
+      "Double the system prompt length with detailed company history.",
+      "Enable guardrails: true and cross-region inference to reduce token pricing.",
+      "Switch from a flagship 405B model to a compact model (e.g., llama3.1-8b) or use the task-specific CLASSIFY_TEXT / AI_CLASSIFY function.",
+      "Deduplicate identical product titles before calling Cortex and cache/persist classifications in a target table via incremental Streams/Tasks instead of recomputing all 1M rows daily.",
+      "Increase the virtual warehouse from Small to 4X-Large."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Using task-specific functions or smaller models dramatically lowers per-token credit rates, and incremental processing + deduplication avoids paying repeatedly for unchanged strings. Warehouse size does not reduce Cortex token charges."
+  },
+  {
+    "id": "cert-ges-90",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A data scientist wants to host a specialized open-weights biomedical LLM from Hugging Face that is not available as a managed Cortex model, while keeping all data and GPU inference inside Snowflake's security perimeter. Which architecture supports this?",
+    "options": [
+      "Package vLLM (or Hugging Face TGI) in a Docker container, push it to a Snowflake Image Registry, and deploy it as a Snowpark Container Services (SPCS) service on a GPU compute pool (or log via Snowflake Model Registry).",
+      "Upload the 40 GB safetensors weights into a Python UDF on an X-Small warehouse.",
+      "Pass the Hugging Face URL as the model name in SNOWFLAKE.CORTEX.COMPLETE.",
+      "Embed the model weights inside a Cortex Analyst YAML file."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpark Container Services (SPCS) provides managed GPU compute pools (such as GPU_NV_S / GPU_NV_M / GPU_NV_L) and Snowflake Model Registry integration for hosting custom open-weights LLMs with vLLM/TGI entirely inside Snowflake."
+  },
+  {
+    "id": "cert-ges-91",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "When comparing managed Cortex LLM functions (`COMPLETE` / `AI_COMPLETE`) against self-hosting an open-weights model with vLLM on Snowpark Container Services (SPCS), what is the primary billing difference?",
+    "options": [
+      "Cortex LLM functions bill per input/output token (serverless pay-per-use), whereas SPCS models bill continuously per hour/second based on provisioned GPU compute pool uptime (until suspended).",
+      "SPCS bills only when a model is logged, with zero runtime charges for GPU compute pools.",
+      "Cortex LLM functions are free while SPCS bills per token.",
+      "Both bill strictly by virtual warehouse size."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Managed Cortex functions use serverless per-token pricing (ideal for bursty or moderate workloads with zero idle cost), whereas SPCS bills for the provisioned GPU compute pool nodes while active (cost-effective for sustained high-throughput workloads or custom weights)."
+  },
+  {
+    "id": "cert-ges-92",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A developer builds a conversational Streamlit in Snowflake (SiS) app that calls Cortex Search and Cortex `COMPLETE`. Which two Streamlit patterns ensure responsive multi-turn chat UX inside Snowsight? (Choose two.)",
+    "options": [
+      "Store conversation turns in `st.session_state.messages` so chat history persists across Streamlit script reruns.",
+      "Create a new Snowflake table for every single keystroke the user types.",
+      "Disable `st.session_state` and store chat history in SQL comments.",
+      "Use `st.chat_message` and `st.chat_input` components to render user/assistant bubbles and capture new prompts.",
+      "Run `FINETUNE('CREATE', ...)` on every user message."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Because Streamlit reruns the Python script top-to-bottom on every widget interaction, persisting conversation history in `st.session_state` and rendering turns with `st.chat_message` / `st.chat_input` is standard best practice."
+  },
+  {
+    "id": "cert-ges-93",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A FinOps team monitors ongoing costs of Cortex Search Services and Cortex Analyst across multiple departments. Which two `ACCOUNT_USAGE` views track usage specifically for Cortex Search and Cortex Analyst? (Choose two.)",
+    "options": [
+      "SNOWFLAKE.ACCOUNT_USAGE.TASK_VERSIONS",
+      "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_SEARCH_DAILY_USAGE_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.SNOWPIPE_STREAMING_CLIENT_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.REPLICATION_USAGE_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_ANALYST_USAGE_HISTORY"
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "CORTEX_SEARCH_DAILY_USAGE_HISTORY reports daily credits for Cortex Search serving and indexing (consumption_type), and CORTEX_ANALYST_USAGE_HISTORY reports message counts and credits for Cortex Analyst."
+  },
+  {
+    "id": "cert-ges-94",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "An organization runs Document AI pipelines nightly on 50,000 scanned PDFs and wants to audit Document AI credit consumption separately from Cortex Search and `COMPLETE`. Which ACCOUNT_USAGE view should they query?",
+    "options": [
+      "SNOWFLAKE.ACCOUNT_USAGE.DATABASE_STORAGE_USAGE_HISTORY",
+      "SNOWFLAKE.ACCOUNT_USAGE.READER_ACCOUNT_USAGE",
+      "SNOWFLAKE.ACCOUNT_USAGE.CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY (or DOCUMENT_AI_USAGE_HISTORY)",
+      "SNOWFLAKE.ACCOUNT_USAGE.SEARCH_OPTIMIZATION_HISTORY"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Document AI and PARSE_DOCUMENT credit consumption is surfaced in SNOWFLAKE.ACCOUNT_USAGE.CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY (and DOCUMENT_AI_USAGE_HISTORY for Document AI builds)."
+  },
+  {
+    "id": "cert-ges-95",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "When reviewing `CORTEX_SEARCH_DAILY_USAGE_HISTORY`, an architect sees two distinct cost drivers for a Cortex Search Service. What are the components billed for a Cortex Search Service?",
+    "options": [
+      "Only client-side browser JavaScript execution.",
+      "Only S3 storage fees for raw PDFs, with zero serving charges.",
+      "Serving compute (charged per GB of indexed data / serving hours) plus warehouse compute and embedding tokens used during incremental index refreshes.",
+      "A flat fee per distinct SQL user regardless of index size."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Search incurs serving charges proportional to indexed data volume (GB-months/daily serving credits in CORTEX_SEARCH_DAILY_USAGE_HISTORY), plus virtual warehouse compute and embedding token credits for initial indexing and TARGET_LAG incremental refreshes."
+  },
+  {
+    "id": "cert-ges-96",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "An ML platform engineer deploys a custom Hugging Face embedding or LLM service onto an SPCS compute pool using `snowflake-ml-python`'s Snowflake Model Registry (`reg.log_model(..., target_platforms=['SNOWPARK_CONTAINER_SERVICES'])`). How can SQL analysts invoke that deployed SPCS service directly inside SQL queries?",
+    "options": [
+      "SPCS models cannot be invoked from SQL; they only accept SSH connections.",
+      "By calling `SNOWFLAKE.CORTEX.TRANSLATE` with the compute pool name.",
+      "By writing weights into a Snowsight worksheet comment.",
+      "Using the service function generated by `mv.create_service(...)`, invoked in SQL as `service_name!predict(...)` (or the exposed endpoint function)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Deploying a model from the Snowflake Model Registry to SPCS exposes a SQL service function (e.g., `my_service!predict(...)`) that virtual warehouses call via batch SQL alongside HTTP endpoints."
+  },
+  {
+    "id": "cert-ges-97",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A RAG application retrieves 25 chunks of 1,500 tokens each and stuffs all 37,500 tokens into `COMPLETE('claude-3-5-sonnet', ...)` on every user turn, resulting in high latency and high input-token bills. Which two techniques best optimize both latency and cost while preserving answer quality? (Choose two.)",
+    "options": [
+      "Set max_tokens = 100000 in the options object.",
+      "Rely on Cortex Search's built-in semantic reranker and pass only the top 5–8 highest-scoring chunks (e.g., ~4,000–6,000 tokens) to the generator LLM.",
+      "Disable Cortex Search and pass the entire document table via LISTAGG.",
+      "Use smaller, focused chunk sizes (e.g., 300–600 tokens) and metadata pre-filtering so irrelevant sections are excluded before generation.",
+      "Switch from `claude-3-5-sonnet` to `llama3.1-405b` and pass 50 chunks instead of 25."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Passing excessive low-relevance context bloats input token costs, increases time-to-first-token latency, and degrades accuracy ('lost in the middle'). Tighter chunks, metadata filtering, and keeping top-K reranked results lean optimize cost, speed, and precision."
+  },
+  {
+    "id": "cert-ges-98",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A team uses `SNOWFLAKE.CORTEX.COMPLETE` inside a Streamlit in Snowflake app and wants to stream tokens progressively to the UI (`st.write_stream`) so users see the answer appear in real time instead of waiting 8 seconds for the full completion. How can streaming be implemented?",
+    "options": [
+      "Create a Snowflake Stream object on the `QUERY_HISTORY` view.",
+      "Invoke the Cortex REST API (`/api/v2/cortex/inference:complete` with `stream: true`) or the `snowflake.cortex.Complete(..., stream=True)` Python API and pass the generator to `st.write_stream`.",
+      "Set `STREAMING = TRUE` on the Snowflake virtual warehouse.",
+      "Use `SNOWFLAKE.CORTEX.EMBED_TEXT_768` with `stream => true`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Both the Cortex Inference REST API (`stream: true` returning Server-Sent Events) and the Python `snowflake.cortex.Complete(..., stream=True)` helper yield incremental token chunks compatible with `st.write_stream` for responsive chat UX."
+  },
+  {
+    "id": "cert-ges-99",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "An AI engineering team sets up automated offline regression testing before promoting a new prompt template for their Cortex Agent. Using Snowflake AI Observability, they notice that Answer Relevance stayed at 0.92, Context Relevance stayed at 0.89, but Groundedness dropped from 0.91 to 0.61. What does this diagnostic pattern indicate?",
+    "options": [
+      "Cortex Search failed to return any relevant chunks from the index.",
+      "Retrieval is finding good chunks and the answers look plausible, but the prompt/LLM is extrapolating or fabricating claims not strictly supported by the retrieved context.",
+      "The user questions were written in an unsupported language.",
+      "The SPCS GPU compute pool ran out of disk space."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "High Context Relevance + low Groundedness isolates the regression to the generation step: retrieval works well, but the new prompt or model is hallucinating details beyond what the retrieved chunks actually state."
+  },
+  {
+    "id": "cert-ges-100",
+    "domain": "GenAI Apps, Evaluation & Cost Controls",
+    "question": "A Snowflake administrator wants to cap runaway costs on an SPCS compute pool hosting a custom LLM microservice during a weekend hackathon, while still letting Cortex managed queries run under normal account budgets. Which SPCS compute pool setting prevents idle GPU billing after hours?",
+    "options": [
+      "Configure `AUTO_SUSPEND_SECS` on the Compute Pool (e.g., `ALTER COMPUTE POOL gpu_pool SET AUTO_SUSPEND_SECS = 600;`) and scale `MIN_NODES`/`MAX_NODES` appropriately.",
+      "Set `TARGET_LAG = '10 hours'` on the Compute Pool.",
+      "Set `CORTEX_MODELS_ALLOWLIST = 'NONE'` every Friday at 5 PM.",
+      "Attach a `DATA_RETENTION_TIME_IN_DAYS = 0` policy to the Compute Pool."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS compute pools support `AUTO_SUSPEND_SECS` and `AUTO_RESUME` (along with `MIN_NODES` / `MAX_NODES` scaling) so idle GPU nodes suspend automatically when services are inactive, stopping GPU compute charges."
+  }
+]

@@ -1,0 +1,1996 @@
+[
+  {
+    "id": "cert-dp600-1",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer needs to ingest raw JSON clickstream files, run Python NLP enrichment using `spaCy` and PySpark, and expose curated Gold tables for Power BI reporting via Direct Lake. Which Fabric data store should serve as the primary persistence layer?",
+    "options": [
+      "Fabric Data Warehouse",
+      "Fabric Lakehouse",
+      "Power BI Import Semantic Model only",
+      "Azure Analysis Services"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "A Fabric Lakehouse supports both an unstructured `Files` area (for raw JSON/Parquet/CSV) and managed Delta `Tables` via Spark/PySpark, while automatically exposing a read-only SQL Analytics Endpoint and Direct Lake support for Power BI."
+  },
+  {
+    "id": "cert-dp600-2",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A BI team accustomed to enterprise T-SQL stored procedures needs multi-table ACID transactions (`BEGIN TRAN ... COMMIT`), full T-SQL DML (`INSERT`, `UPDATE`, `DELETE`, `MERGE`), and DDL (`CREATE TABLE`, `ALTER TABLE`) across Gold dimensional tables. Which Fabric item meets these requirements?",
+    "options": [
+      "Fabric Lakehouse SQL Analytics Endpoint",
+      "Dataflow Gen2 staging cache",
+      "OneLake Shortcut to ADLS Gen2",
+      "Fabric Data Warehouse"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "A Fabric Data Warehouse provides full transactional T-SQL (both DDL and DML across multiple tables plus stored procedures). By contrast, a Lakehouse's SQL Analytics Endpoint is read-only for table data and does not support T-SQL `INSERT`/`UPDATE`/`DELETE`."
+  },
+  {
+    "id": "cert-dp600-3",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics team wants to query 4 TB of historical Parquet/Delta order logs already sitting in an Azure Data Lake Storage Gen2 account from a Fabric Lakehouse without duplicating storage or building copy pipelines. What should they create?",
+    "options": [
+      "An external OneLake Shortcut pointing to the ADLS Gen2 container",
+      "An internal OneLake Shortcut to a Fabric Warehouse",
+      "A Dataflow Gen2 scheduled hourly full extract",
+      "A Copy Activity pipeline overwriting the Lakehouse daily"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "An external OneLake Shortcut links directly to ADLS Gen2 (or S3/GCS) in place, surfacing external data inside the Lakehouse `Tables` or `Files` section without copying bytes or paying for duplicate storage."
+  },
+  {
+    "id": "cert-dp600-4",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer creates a OneLake Shortcut in Workspace B pointing to a Delta table in a Lakehouse inside Workspace A. A report consumer in Workspace B has Viewer access in Workspace B, but receives an access denied error when querying the shortcut. What explains this behavior for internal OneLake shortcuts?",
+    "options": [
+      "Internal OneLake shortcuts only work within the same workspace.",
+      "Shortcuts require an On-Premises Data Gateway.",
+      "Internal OneLake shortcuts use **user-identity pass-through**, so the caller must also have read permissions on the target item in Workspace A (unless OneLake security / delegated permissions are explicitly satisfied).",
+      "Workspace Viewers cannot query Delta tables."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Internal OneLake shortcuts authenticate using the calling user's identity (pass-through) rather than the shortcut creator's credentials, meaning consumers require access to the underlying target data in Workspace A unless governed via OneLake data access roles."
+  },
+  {
+    "id": "cert-dp600-5",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A company stores telemetry Parquet files in Amazon S3 (`us-east-1`), while its Fabric capacity is hosted in `West Europe`. Analysts run repeated exploratory queries against those S3 shortcuts and incur high AWS cross-cloud egress fees. Which two actions reduce cross-cloud egress or improve shortcut read performance? (Choose two.)",
+    "options": [
+      "Convert all S3 Parquet files into XML.",
+      "Enable **OneLake Shortcut Caching** in the Fabric capacity/workspace settings so recently read external files are cached locally in OneLake.",
+      "Switch the shortcut target from S3 to a Power BI Dataflow Gen1.",
+      "Disable V-Order on the Fabric capacity.",
+      "Pre-aggregate or materialize frequently queried hot tables into native OneLake Delta tables via a scheduled pipeline/notebook instead of querying raw S3 repeatedly."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "OneLake Shortcut Caching caches recently accessed S3/GCS files locally in OneLake (reducing repeated egress), while materializing heavily queried hot tables into native OneLake Delta tables avoids repeated cross-region scans altogether."
+  },
+  {
+    "id": "cert-dp600-6",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An enterprise operates an operational Azure SQL Database and wants near-real-time analytics copies of 30 tables inside OneLake without managing CDC pipelines, Spark jobs, or triggers. Which Fabric capability provides continuous zero-ETL replication into OneLake Delta tables?",
+    "options": [
+      "OneLake File Explorer desktop sync",
+      "Manual `OPENROWSET` over linked servers",
+      "Database Mirroring in Microsoft Fabric",
+      "Dataflow Gen2 with Power Query Online"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Mirroring continuously replicates operational databases (Azure SQL DB, Snowflake, Cosmos DB, Azure SQL MI) into OneLake in Delta Parquet format with near-real-time latency and zero ETL pipeline maintenance."
+  },
+  {
+    "id": "cert-dp600-7",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A citizen developer builds a Dataflow Gen2 connecting to an Azure SQL Database to filter rows from 2024 onward, remove two columns, and merge with a small lookup table. Why should the developer verify that **Query Folding** indicators remain green in Power Query?",
+    "options": [
+      "Query folding disables Delta Lake transaction logs.",
+      "Query folding pushes transformations down to the source SQL engine so only filtered/aggregated results move over the network rather than pulling the entire raw table into Fabric Dataflow compute.",
+      "Query folding automatically converts M code into PySpark notebooks.",
+      "Query folding is required to save any table to OneLake."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When Power Query folds steps into native T-SQL at the source database, filtering and joins run remotely on the database server, drastically cutting network transfer, memory usage, and Fabric CU consumption."
+  },
+  {
+    "id": "cert-dp600-8",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which two statements accurately compare **Dataflows Gen2** and **Copy Activity in Data Pipelines** for ingesting data into Fabric? (Choose two.)",
+    "options": [
+      "Dataflows Gen2 provides a visual Power Query (M) transformation experience ideal for self-service cleansing, column shaping, and moderate data volumes.",
+      "Dataflows Gen2 can only output to Excel workbooks, not Lakehouses or Warehouses.",
+      "Copy Activity supports fewer than 5 data sources and cannot load Parquet files.",
+      "Dataflows Gen2 uses Spark GPU clusters exclusively.",
+      "Copy Activity excels at high-throughput, low-overhead bulk movement of large tables or raw files (hundreds of GBs to TBs) without complex row-by-row UI transformations."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Copy Activity is engineered for scalable high-speed ELT ingestion across many sources, whereas Dataflows Gen2 delivers visual Power Query transformations for analyst-friendly ETL and moderate volumes."
+  },
+  {
+    "id": "cert-dp600-9",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer loads a 50 GB daily fact table into a Lakehouse using a Fabric Notebook (`PySpark`) that will be consumed by a Direct Lake semantic model. Why is **V-Order** optimization recommended when writing Gold Delta tables?",
+    "options": [
+      "V-Order converts Delta tables into CSV files for universal compatibility.",
+      "V-Order replaces the need for star schema relationships.",
+      "V-Order enforces primary key uniqueness across distributed partitions automatically.",
+      "V-Order applies specialized sorting, row-group distribution, dictionary encoding, and Parquet compression tailored for VertiPaq/Direct Lake—yielding dramatically faster Power BI cold-cache reads and lower memory footprint."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "V-Order is a write-time Parquet optimization in Fabric that aligns column sorting and encoding with Microsoft's VertiPaq engine, accelerating Direct Lake column loading, SQL Warehouse queries, and Spark reads while reducing file sizes."
+  },
+  {
+    "id": "cert-dp600-10",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A streaming-adjacent Lakehouse pipeline writes small micro-batches into the `silver_events` Delta table every 5 minutes, accumulating 40,000 tiny 200 KB Parquet files over two weeks and slowing down both Spark and SQL Analytics Endpoint queries. Which two Delta maintenance operations resolve the small-file problem and reclaim obsolete storage? (Choose two.)",
+    "options": [
+      "Run `OPTIMIZE silver_events` (bin-compaction) to coalesce tiny Parquet files into larger optimally sized files (e.g., 128 MB–1 GB).",
+      "Run `TRUNCATE TABLE silver_events` daily without backing up data.",
+      "Set `VACUUM RETAIN 0 HOURS` continuously during active streaming writes without disabling safety checks.",
+      "Run `VACUUM silver_events RETAIN 168 HOURS` after compaction to delete unreferenced Parquet files older than the retention window.",
+      "Convert the Delta table into external JSON lines."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`OPTIMIZE` compacts thousands of small files into fewer large files to restore fast metadata/scan performance, while `VACUUM` safely removes superseded data files past the retention window (default 7 days / 168 hours) to save OneLake storage."
+  },
+  {
+    "id": "cert-dp600-11",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An engineer enables **Resource Profile** `readHeavyForPBI` (or configures `spark.sql.parquet.vorder.enabled = true`) in a Fabric Spark workspace. What does `readHeavyForPBI` tune in the Spark session?",
+    "options": [
+      "It forces all Spark jobs to execute inside Power BI Desktop.",
+      "It converts all Spark DataFrames into Power Query M scripts.",
+      "It turns off Delta transaction logging to speed up writes.",
+      "It enables V-Order optimization and sets Delta/Parquet write defaults tailored to maximize Direct Lake and Power BI read performance."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Spark's `readHeavyForPBI` resource profile configures session properties—including enabling V-Order and optimized file sizing—specifically for downstream Direct Lake / Power BI consumption."
+  },
+  {
+    "id": "cert-dp600-12",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analyst runs a Dataflow Gen2 that appends 10,000 rows to a Fabric Warehouse destination table. On the next scheduled run, the analyst forgets to switch the update method and discovers duplicate rows. Which Dataflow Gen2 destination update method keeps only the latest snapshot on each run?",
+    "options": [
+      "Replace",
+      "Append",
+      "DirectQuery Pass-through",
+      "Upsert Merge without keys"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Dataflow Gen2 destinations support `Append` (adds rows every refresh) and `Replace` (overwrites the target table contents with the current Dataflow output). Full snapshot loads require `Replace`."
+  },
+  {
+    "id": "cert-dp600-13",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "In a Fabric Data Warehouse, an engineer needs to bulk-load 200 GB of Parquet files staged in an ADLS Gen2 container into `stg.SalesRaw` with maximum T-SQL throughput. Which two practices are recommended for high-speed T-SQL ingestion into Fabric Warehouse? (Choose two.)",
+    "options": [
+      "Run row-by-row `INSERT INTO ... VALUES` loops from a client Python script.",
+      "Execute `COPY INTO stg.SalesRaw FROM 'https://...' WITH (FILE_TYPE = 'PARQUET')` to parallelize ingestion across distributed SQL nodes.",
+      "Disable Delta transaction logs before loading.",
+      "Import the Parquet files into Excel and paste into SSMS.",
+      "Use a Data Factory **Copy Activity** configured with Staging/Parquet into the Warehouse when orchestrating multi-source enterprise pipelines."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`COPY INTO` is the native high-throughput T-SQL bulk loader for Parquet/CSV in Fabric Warehouse, and Data Factory Copy Activity orchestrates scalable parallel Warehouse loads in pipelines."
+  },
+  {
+    "id": "cert-dp600-14",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "You load a Lakehouse Delta table `gold.customers` using PySpark, and an hour later a stakeholder adds a new column via a notebook (`option('mergeSchema', 'true')`). When querying the Lakehouse **SQL Analytics Endpoint**, the new column does not immediately appear. What action forces the SQL Analytics Endpoint metadata to sync immediately?",
+    "options": [
+      "Run `VACUUM RETAIN 0 HOURS`.",
+      "Trigger a manual metadata refresh in the Lakehouse SQL Analytics Endpoint UI (or call the SQL endpoint refresh REST API).",
+      "Delete and recreate the Lakehouse workspace.",
+      "Switch the semantic model from Direct Lake to DirectQuery."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The SQL Analytics Endpoint maintains an asynchronous metadata sync with OneLake Delta logs; triggering a manual refresh in the SQL endpoint explorer (or via REST API) updates table schemas immediately."
+  },
+  {
+    "id": "cert-dp600-15",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer designs a Medallion Architecture across three Lakehouses (`lh_bronze`, `lh_silver`, `lh_gold`). Which three responsibilities belong in the **Silver** layer? (Choose three.)",
+    "options": [
+      "Standardizing data types, timestamps, and column naming conventions.",
+      "Building report-specific Power BI visual bookmarks and themes.",
+      "Storing unaltered raw JSON/CSV source dumps exactly as received.",
+      "Storing end-user personal OneDrive scratch files.",
+      "Deduplicating records and applying cleansing / null-handling rules.",
+      "Joining or conforming entities into clean enterprise domain tables."
+    ],
+    "correctIndices": [
+      0,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "In Medallion architecture, Bronze holds raw unmodified source data, Silver handles cleansing, deduplication, type enforcement, and conformed entity modeling, and Gold serves business-ready star schemas and aggregates."
+  },
+  {
+    "id": "cert-dp600-16",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A customer dimension (`dim_customer`) must preserve historical snapshots whenever a customer's `region` or `loyalty_tier` changes, so past sales orders continue to report under the tier active at the time of purchase. Which Slowly Changing Dimension pattern implements this?",
+    "options": [
+      "Drop `dim_customer` and join on customer email text in DAX.",
+      "SCD Type 1 (overwrite `loyalty_tier` in place).",
+      "SCD Type 2 (insert a new dimension row with a new surrogate key, `effective_start_date`, `effective_end_date`, and `is_current` flag, expiring the prior row).",
+      "SCD Type 0 (reject all updates forever)."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "SCD Type 2 maintains full historical attribute versions by expiring the old record (`effective_end_date`, `is_current = 0`) and inserting a new versioned row with a unique surrogate key linked to new fact records."
+  },
+  {
+    "id": "cert-dp600-17",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Pipeline orchestrates nightly ingestion: it runs a Copy Activity, then two independent Notebook transformations in parallel, and finally triggers a Semantic Model refresh only if BOTH notebooks succeed. Which pipeline dependency connector enforces 'run only if both succeed'?",
+    "options": [
+      "Use **On Skip** arrows.",
+      "Use **On Completion** arrows so it runs even if a notebook fails.",
+      "Connect both Notebook activities to the Semantic Model Refresh activity with **On Success** dependency arrows.",
+      "Place all three activities inside a `ForEach` loop with `isSequential = true`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Data Pipeline activity dependencies operate as logical AND across incoming paths: linking both parallel Notebooks to the downstream activity via `On Success` guarantees the refresh only fires when both succeed."
+  },
+  {
+    "id": "cert-dp600-18",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "In a Fabric Warehouse, an analytics engineer needs to combine `wh_sales.dbo.FactOrders` with `lh_ref.dbo.DimProducts` located in a different Lakehouse within the same workspace without copying data. Which two mechanisms allow cross-item querying in Fabric? (Choose two.)",
+    "options": [
+      "Convert both items to Power BI Import `.pbix` files.",
+      "Create a OneLake Shortcut inside the Lakehouse or use a T-SQL `CREATE VIEW` referencing the cross-item three-part name.",
+      "Configure SQL Server Express Linked Servers over port 1433.",
+      "Write a T-SQL query using three-part naming (`lh_ref.dbo.DimProducts`) directly inside the Fabric Warehouse query editor.",
+      "Export `DimProducts` to CSV and reload via `COPY INTO` before every `SELECT`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Warehouses and Lakehouse SQL Analytics Endpoints in the same workspace support zero-copy cross-database queries via three-part names (`item.schema.table`), which can also be encapsulated in T-SQL views (or exposed via OneLake shortcuts)."
+  },
+  {
+    "id": "cert-dp600-19",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Power Query developer in Dataflow Gen2 profiles a 5-million-row source table and wants to inspect column min/max, null counts, and distinct counts across the full dataset rather than just the top 1,000 preview rows. What should the developer change in the Power Query editor?",
+    "options": [
+      "Remove all `Table.TransformColumnTypes` steps.",
+      "Set `V-Order = false`.",
+      "Change the bottom-right profiling status bar option from **Column profiling based on top 1000 rows** to **Column profiling based on entire data set**.",
+      "Switch storage mode from Import to DirectQuery."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "By default, Power Query calculates Column Quality, Column Distribution, and Column Profile only on the first 1,000 preview rows; switching to `entire data set` evaluates profiling statistics over the full source."
+  },
+  {
+    "id": "cert-dp600-20",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analyst builds a Dataflow Gen2 that filters a SQL Server table, then creates a custom column using `Text.Proper([CustomerName])`, and finally filters `OrderDate >= #date(2024,1,1)`. Filtering `OrderDate` after `Text.Proper` breaks Query Folding for the date filter. How should the steps be reordered?",
+    "options": [
+      "Move the `OrderDate >= 2024-01-01` filter step **before** the non-folding `Text.Proper` step so the source database executes the date filter via Query Folding.",
+      "Replace `OrderDate` with a text string.",
+      "Add a `Table.Buffer()` call before the date filter.",
+      "Disable Staging on the Dataflow."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Once a non-foldable M transformation runs, subsequent steps typically evaluate in the Power Query engine rather than folding to SQL. Pushing foldable row filters and column removals to the top preserves Query Folding."
+  },
+  {
+    "id": "cert-dp600-21",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Notebook processes nested JSON webhook payloads stored in `Files/raw/events/` where array elements (`items[]`) must be exploded into individual rows and written to a Delta table. Which PySpark functions accomplish this cleanest?",
+    "options": [
+      "Power Query `Table.Transpose()`.",
+      "`spark.read.json(...)` followed by `F.explode(F.col('items'))` and flattening nested struct fields with `col.*`.",
+      "`pandas.read_csv()` inside a single-threaded loop.",
+      "T-SQL `COPY INTO` with `FILE_TYPE = 'CSV'`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "PySpark natively parses nested JSON schemas and provides `explode()` / `explode_outer()` plus struct dot-expansion (`item.*`) to flatten arrays of structs cleanly across distributed executors."
+  },
+  {
+    "id": "cert-dp600-22",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which two statements accurately describe **Default Semantic Models** vs **Custom Semantic Models** in a Fabric Lakehouse or Warehouse? (Choose two.)",
+    "options": [
+      "Microsoft recommends creating a **custom Direct Lake semantic model** (rather than relying on the auto-generated default semantic model) for production BI because custom models support full Git integration, Deployment Pipelines, Calculation Groups, and clean model versioning.",
+      "Default semantic models automatically generate SCD Type 2 tables.",
+      "Custom Direct Lake semantic models give explicit control over which Gold tables, columns, and star-schema relationships are exposed without auto-syncing raw staging tables.",
+      "Custom semantic models cannot use Direct Lake storage mode.",
+      "Default semantic models allow running PySpark notebooks directly inside DAX expressions."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "For production analytics engineering (and DP-600 best practices), creating explicit custom Direct Lake semantic models provides full control over schema scope, relationships, Git/ALM workflows, and Tabular features without auto-sync clutter."
+  },
+  {
+    "id": "cert-dp600-23",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An engineer uses PySpark `DeltaTable.forName(spark, 'silver_orders').alias('t').merge(updates.alias('s'), 't.order_id = s.order_id')` to apply daily upserts. Suddenly the job fails with `UnsupportedOperationException: Cannot perform Merge as multiple source rows matched and attempted to modify the same target row`. What caused this?",
+    "options": [
+      "Delta Lake does not support `MERGE` on Lakehouse tables.",
+      "V-Order is enabled on the workspace.",
+      "The `updates` DataFrame contains duplicate `order_id` values, creating an ambiguous 1-to-many match against the target Delta row.",
+      "The target table has more than 10 columns."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Delta `MERGE` requires each target row to match at most one source row when updating/deleting. Deduplicating the source `updates` DataFrame (e.g., via `row_number()` window ordered by latest `updated_at`) before `MERGE` resolves the error."
+  },
+  {
+    "id": "cert-dp600-24",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse team maintains a 500-million-row `FactTransactions` table. Analysts frequently filter by `TransactionDate` and `StoreID`. Unlike Lakehouse Delta tables where you explicitly run `OPTIMIZE ... ZORDER BY`, how does Fabric Data Warehouse manage table compaction and clustering?",
+    "options": [
+      "Fabric Data Warehouse performs **automated background compaction, V-Order optimization, and statistics management** transparently without requiring manual `OPTIMIZE` or `VACUUM` commands.",
+      "You must attach a Spark cluster to run `VACUUM` on Warehouse tables.",
+      "Fabric Data Warehouse requires DBA maintenance plans running `DBCC SHRINKFILE` nightly.",
+      "You must drop and reload the entire table after every `INSERT`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse automatically handles Parquet file compaction, V-Order sorting, data skipping metadata, and table statistics behind the scenes, freeing SQL engineers from manual `OPTIMIZE`/`VACUUM` jobs."
+  },
+  {
+    "id": "cert-dp600-25",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "During ingestion into a Bronze Lakehouse, a source CSV file arrives with two extra columns added by the vendor (`discount_code` and `campaign_id`), causing your PySpark write to fail with a schema mismatch error. Which two approaches handle schema evolution safely without losing existing data? (Choose two.)",
+    "options": [
+      "Use `MERGE INTO ... WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *` with `autoMerge` enabled for incremental upserts.",
+      "Disable Delta transaction logs (`_delta_log`).",
+      "Set `.option('header', 'false')` on CSV reads.",
+      "Use `.mode('overwrite').option('overwriteSchema', 'true')` on just the daily delta file, wiping all historical rows.",
+      "Set `.option('mergeSchema', 'true')` on the Delta `append` write (or `spark.databricks.delta.schema.autoMerge.enabled = true`)."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Enabling `mergeSchema` on Delta appends or `autoMerge` with Delta `MERGE` evolves the table schema cleanly to incorporate new columns while preserving all historical data."
+  },
+  {
+    "id": "cert-dp600-26",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A retail analytics team needs to aggregate 2 billion daily POS line items (`FactSalesLine`) into a daily store-product summary table (`Gold_DailyStoreProductSales`) before loading Direct Lake. Why does pre-aggregating to the grain required by executive dashboards improve downstream analytics?",
+    "options": [
+      "It drastically shrinks row count, Parquet scan volume, and VertiPaq memory footprint, keeping Direct Lake within capacity memory guardrails while accelerating visuals.",
+      "It removes the need for a Date dimension.",
+      "It allows many-to-many relationships to act as 1-to-1.",
+      "It forces all visuals to use DirectQuery fallback."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Modeling Gold fact tables at the lowest *necessary* analytical grain (or providing aggregate tables) keeps row counts and memory requirements compact, avoiding Direct Lake column/row limits and speeding up DAX queries."
+  },
+  {
+    "id": "cert-dp600-27",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An engineer wants to load an on-premises SQL Server database located behind a corporate firewall into a Fabric Lakehouse using a Fabric Data Pipeline and Dataflow Gen2. Which component enables secure outbound connectivity without opening inbound firewall ports?",
+    "options": [
+      "On-premises data gateway (Standard mode) installed inside the corporate network.",
+      "OneLake File Explorer.",
+      "Fabric Capacity Metrics App.",
+      "XMLA Read/Write endpoint."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "An On-premises data gateway (Standard mode) brokers encrypted outbound connections over Azure Service Bus from the corporate network to Fabric Pipelines and Dataflows Gen2 without exposing inbound firewall ports."
+  },
+  {
+    "id": "cert-dp600-28",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "When reading a Lakehouse table in a Fabric Notebook via Spark SQL, an analyst wants to audit what the `gold_inventory` table looked like yesterday before a faulty batch job ran, and then restore it. Which two Delta Lake features support this? (Choose two.)",
+    "options": [
+      "Delta Time Travel (`SELECT * FROM gold_inventory VERSION AS OF <n>` or `TIMESTAMP AS OF '...'`).",
+      "Disabling `_delta_log`.",
+      "Power Query `Table.Undo()`.",
+      "`RESTORE TABLE gold_inventory TO VERSION AS OF <n>`.",
+      "`VACUUM gold_inventory RETAIN 0 HOURS`."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Delta Lake's `_delta_log` retains historical table snapshots (as long as files haven't been removed by `VACUUM`), allowing both querying prior states (`VERSION AS OF` / `TIMESTAMP AS OF`) and rolling back cleanly with `RESTORE TABLE`."
+  },
+  {
+    "id": "cert-dp600-29",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse developer writes a T-SQL query to inspect historical state from 3 hours ago after an accidental `UPDATE` without a `WHERE` clause. Which T-SQL clause does Fabric Data Warehouse support for point-in-time querying?",
+    "options": [
+      "`WITH (NOLOCK, TIMETRAVEL)`",
+      "`OPTION (FOR TIMESTAMP AS OF '2026-12-02T14:00:00.000')`",
+      "`FLASHBACK QUERY TO SCN`",
+      "`VERSION AS OF -1` inside `FROM`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse supports T-SQL Time Travel using the query hint `OPTION (FOR TIMESTAMP AS OF '<UTC_timestamp>')` within the Warehouse retention window (up to 30 days)."
+  },
+  {
+    "id": "cert-dp600-30",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer creates a Lakehouse `DimProduct` table without an integer surrogate key, using a 64-character composite string `ProductSKU_Region_Vendor` as the join key to a 300-million-row `FactSales` table. What performance issue will this cause in the semantic model?",
+    "options": [
+      "Power BI automatically hashes all strings into `DATETIME`.",
+      "Direct Lake forbids string columns entirely.",
+      "Long high-cardinality string join keys inflate VertiPaq dictionary memory and slow down relationship bitmask joins compared to compact integer (`INT`/`BIGINT`) surrogate keys.",
+      "Star schemas require GUIDs on every relationship."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "VertiPaq compresses integer surrogate keys far more efficiently than long composite strings and resolves integer-based relationship joins significantly faster."
+  },
+  {
+    "id": "cert-dp600-31",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which Fabric ingestion/transformation pattern lets you create reusable parameterized Spark logic called from a Data Pipeline's **Notebook** activity (`baseParameters`) to ingest 50 different source tables dynamically inside a `ForEach` loop?",
+    "options": [
+      "Use `Dataflow Gen2` inside Spark `RDD.map()`.",
+      "Duplicate the notebook 50 times and hardcode each table name.",
+      "Create 50 separate Fabric capacities.",
+      "Define a **parameters cell** in the Fabric Notebook (e.g., `table_name = ''`) and pass dynamic values from the pipeline `ForEach` (`@item().table_name`) into the Notebook activity's Base Parameters."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Metadata-driven Fabric pipelines iterate over a control table via `Lookup` + `ForEach` and pass each table's config into a single parameterized Notebook activity's base parameters."
+  },
+  {
+    "id": "cert-dp600-32",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse table has a `CustomerEmail` column and an analyst wants to return the **exact** count of distinct customers efficiently on 500M rows, vs an **approximate** count within ~2% error for high-speed dashboard KPIs. Which T-SQL function provides fast HyperLogLog approximate distinct counts in Fabric Warehouse?",
+    "options": [
+      "`TOP 100 DISTINCT`",
+      "`COUNT_FAST(CustomerEmail)`",
+      "`APPROX_COUNT_DISTINCT(CustomerEmail)`",
+      "`ESTIMATE_UNIQUE(CustomerEmail)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`APPROX_COUNT_DISTINCT()` uses HyperLogLog in Fabric Data Warehouse to compute near-exact distinct counts with a tiny fraction of the memory and execution time of exact `COUNT(DISTINCT ...)` on massive datasets."
+  },
+  {
+    "id": "cert-dp600-33",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "In a Fabric Lakehouse, an engineer wants to expose a curated filtered view of `silver_orders` (`WHERE status = 'COMPLETED'`) via the SQL Analytics Endpoint and then load that view into a **Direct Lake** semantic model. What happens when Power BI queries that SQL view in Direct Lake mode?",
+    "options": [
+      "Direct Lake automatically materializes the SQL view as a V-Order Delta table every second.",
+      "The view silently returns empty rows.",
+      "Power BI automatically converts the view into Import mode.",
+      "Because SQL views in the SQL Analytics Endpoint / Warehouse are T-SQL logical layers rather than physical Delta tables, Direct Lake **falls back to DirectQuery** whenever a table backed by a SQL view is queried."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Direct Lake can only read physical Delta Parquet tables directly from OneLake. Querying a SQL view on a Lakehouse SQL Analytics Endpoint or Data Warehouse triggers DirectQuery fallback (or fails if `DirectLakeOnly` is set). Materialize Gold tables as physical Delta tables instead."
+  },
+  {
+    "id": "cert-dp600-34",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which two Fabric tools allow low-code / no-code data preparation directly inside the Fabric portal without writing PySpark or T-SQL? (Choose two.)",
+    "options": [
+      "Dataflows Gen2 (Power Query Online)",
+      "Azure Resource Manager Bicep templates",
+      "Data Wrangler (visual interactive data cleaning in Notebooks that generates pandas/PySpark code)",
+      "Tabular Editor 3 TMDL CLI",
+      "DAX Studio Server Timings"
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Dataflows Gen2 provides visual Power Query M transformations, and Data Wrangler inside Fabric Notebooks provides a spreadsheet-like exploratory UI that auto-generates clean Python/PySpark data-cleaning code."
+  },
+  {
+    "id": "cert-dp600-35",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An engineer stores 10,000 raw PDF invoices inside the Lakehouse `Files/invoices/` folder and wants to copy only new or modified CSV/Parquet files arriving in a landing folder incrementally using a Data Pipeline **Copy Activity** without re-copying historical files. Which Copy Activity pattern supports incremental ingestion?",
+    "options": [
+      "Use `VACUUM` on the source SQL Server.",
+      "Switch from Copy Activity to Power BI Desktop.",
+      "Maintain a watermark table (`last_modified_utc` or `max_id`) using `Lookup` -> `Copy Activity` (filtering source files/rows > watermark) -> `Stored Procedure`/`Script`/`Notebook` updating the watermark.",
+      "Set `Copy Behavior = Flatten Hierarchy` without filtering."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "High-watermark incremental loading (via `Lookup` on a control table + filtered source query or `modifiedDatetimeStart` on file connectors + updating the watermark upon success) avoids expensive full reloads."
+  },
+  {
+    "id": "cert-dp600-36",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "In a Lakehouse Spark notebook, an engineer writes a 12-GB Delta table partitioned by `customer_id` (500,000 unique values), producing half a million tiny 20 KB files and slow queries. Which two fixes resolve this over-partitioning anti-pattern? (Choose two.)",
+    "options": [
+      "Convert the Delta table into 500,000 separate CSV folders.",
+      "Remove the `customer_id` directory partition on small-to-medium tables (or partition only by a coarse low-cardinality key such as `Year`/`Month` yielding >=1 GB per partition).",
+      "Enable **Liquid Clustering** (`CLUSTER BY (customer_id)`) or run `OPTIMIZE ... ZORDER BY (customer_id)` so high-cardinality filters benefit from data skipping without exploding file counts.",
+      "Set `spark.sql.shuffle.partitions = 500000`.",
+      "Partition by `timestamp_ms` instead."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Directory partitioning should never target high-cardinality keys. Leaving medium tables unpartitioned (or coarsely partitioned) and applying Liquid Clustering or `ZORDER` preserves large compacted files while speeding up selective `customer_id` predicates."
+  },
+  {
+    "id": "cert-dp600-37",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse team wants to ensure a `DimDate` table is populated efficiently and stays in sync across all Gold schemas. Why should `DimDate` always be generated as a contiguous table covering complete calendar/fiscal years with zero missing dates?",
+    "options": [
+      "Power BI rejects any semantic model without a `DimDate` table larger than 1 million rows.",
+      "DAX time-intelligence functions (`DATESYTD`, `SAMEPERIODLASTYEAR`, `DATEADD`, `TOTALYTD`) require a contiguous date column with no gaps covering all dates present in the fact table.",
+      "SQL Analytics Endpoints cannot filter on `DATE` columns unless `DimDate` is a view.",
+      "Direct Lake requires `DimDate` to use `VARCHAR(MAX)`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Standard DAX time-intelligence functions internally shift contiguous date ranges; gaps in the Date table (e.g., skipping weekends or holidays when only fact dates are loaded) cause inaccurate or blank time-intelligence calculations."
+  },
+  {
+    "id": "cert-dp600-38",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "When building a Dataflow Gen2, you enable **Staging** vs disabling Staging on intermediate queries. When should you **disable staging** (`Enable staging = off`) on an intermediate helper query that feeds another Dataflow query?",
+    "options": [
+      "When the intermediate query performs fast foldable merges/filters whose results are immediately consumed in-memory or folded by a downstream query, avoiding unnecessary writes to the staging Lakehouse.",
+      "Disabling staging turns Dataflow Gen2 into a KQL Eventstream.",
+      "To enable V-Order compression on the staging Lakehouse.",
+      "Whenever you want the helper query to load permanently into the final destination Warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "By default, Dataflows Gen2 stages intermediate queries into an internal staging Lakehouse, which adds write/read overhead for simple queries that could stay folded or in-memory. Disabling staging on lightweight helper queries improves refresh speed and cuts CU cost."
+  },
+  {
+    "id": "cert-dp600-39",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer creates a Fact table `FactEmployeeSkills` where an employee can hold multiple skills (`Many-to-Many` between `DimEmployee` and `DimSkill`). What is the recommended dimensional modeling pattern to resolve this cleanly in the Gold layer?",
+    "options": [
+      "Introduce a **bridge table** (`BridgeEmployeeSkill`) containing `(EmployeeKey, SkillKey)` with `1:*` relationships from `DimEmployee` and `DimSkill`, rather than relying on direct `*:*` relationships.",
+      "Delete `DimSkill`.",
+      "Duplicate the employee's salary row once per skill inside `FactPayroll` without adjusting weights.",
+      "Concatenate all skills into a comma-separated string column inside `DimEmployee`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A normalized bridge table resolves many-to-many entity associations cleanly into `1:*` relationships, keeping dimension tables unique and preventing accidental double-counting of unrelated fact measures."
+  },
+  {
+    "id": "cert-dp600-40",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Spark notebook in Fabric executes slow joins across two 100 GB Delta tables because the default Spark shuffle and Parquet engine executes in JVM bytecode. Which built-in Fabric Spark feature accelerates Spark SQL and DataFrame operations up to 2–4x with zero code changes?",
+    "options": [
+      "Set `spark.sql.shuffle.partitions = 1`.",
+      "Convert DataFrames to Python Pandas UDFs using `applyInPandas`.",
+      "Disable Adaptive Query Execution (AQE).",
+      "Enable the **Native Execution Engine** (Velox-based vectorized C++ execution) in the Fabric Environment / Spark properties."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Spark's Native Execution Engine runs vectorized C++ execution (based on Apache Gluten / Velox) for Parquet reads, joins, filters, and aggregations transparently without modifying PySpark/SQL code."
+  },
+  {
+    "id": "cert-dp600-41",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which three T-SQL capabilities are supported in a **Fabric Data Warehouse** that are NOT supported in a **Lakehouse SQL Analytics Endpoint**? (Choose three.)",
+    "options": [
+      "T-SQL DML statements (`INSERT`, `UPDATE`, `DELETE`, `MERGE`) modifying table data",
+      "Creating physical persisted tables (`CREATE TABLE`, `CTAS`, `COPY INTO`)",
+      "Querying Delta tables via `SELECT`",
+      "Creating T-SQL Views (`CREATE VIEW`)",
+      "Multi-table ACID transactions (`BEGIN TRANSACTION` / `COMMIT`)",
+      "Joining across items in the same workspace using three-part names"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Both Fabric Data Warehouse and Lakehouse SQL Analytics Endpoints support `SELECT`, `CREATE VIEW`, and three-part cross-item reads, but only the Data Warehouse supports physical `CREATE TABLE`, `COPY INTO`, DML (`INSERT`/`UPDATE`/`DELETE`/`MERGE`), and multi-table transactions."
+  },
+  {
+    "id": "cert-dp600-42",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse team creates a Gold view `vw_ActiveCustomers` and notices slow join queries because the optimizer lacks accurate row-count and histogram estimates on a newly bulk-loaded `FactOrders` table. What does Fabric Data Warehouse provide for query optimization statistics?",
+    "options": [
+      "Fabric Data Warehouse does not use cost-based query optimization.",
+      "You must convert the Warehouse to an Import model first.",
+      "You must run `ANALYZE TABLE ... COMPUTE STATISTICS` in PySpark because T-SQL cannot gather statistics.",
+      "Fabric Data Warehouse automatically generates and updates column statistics (`AUTO_CREATE_STATISTICS` / `AUTO_UPDATE_STATISTICS`), and engineers can manually run `UPDATE STATISTICS` / `CREATE STATISTICS` after massive loads if needed."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse uses a cost-based distributed SQL optimizer with automatic statistics generation and also supports explicit T-SQL `CREATE STATISTICS` / `UPDATE STATISTICS` for fine-tuned execution plans."
+  },
+  {
+    "id": "cert-dp600-43",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An engineer ingests CSV files into a Lakehouse where columns frequently contain dirty values like `'N/A'` or `'-'` inside a numeric `UnitPrice` column. Using `spark.read.csv(..., inferSchema=True)` silently types `UnitPrice` as `STRING`. What is the best-practice schema handling pattern?",
+    "options": [
+      "Replace all non-numeric characters with `0` blindly in Bronze.",
+      "Provide an explicit `StructType` schema (or read raw strings in Bronze and cast safely in Silver using `F.try_cast` / `expr('try_cast(UnitPrice as decimal(18,2))')`, routing malformed rows to a quarantine table).",
+      "Leave `UnitPrice` as `STRING` in the Gold semantic model so DAX `SUM()` ignores errors.",
+      "Set `mode('DROPMALFORMED')` without logging how many rows were silently lost."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Preserving raw strings in Bronze and applying `try_cast` + validation/quarantine rules in Silver prevents silent data loss, catches vendor schema regressions, and keeps Gold numeric columns strongly typed."
+  },
+  {
+    "id": "cert-dp600-44",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A team wants to copy data from 120 REST API endpoints sequentially or in bounded batches inside a Fabric Data Pipeline, passing each endpoint URL from a metadata JSON array. Which control-flow activity iterates over the array in Data Factory Pipelines?",
+    "options": [
+      "`Wait` activity",
+      "`Get Metadata` activity alone",
+      "`ForEach` activity (configured with `batchCount` for controlled parallelism)",
+      "`Switch` activity"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The `ForEach` pipeline activity iterates over an array (typically supplied by `Lookup` or a parameter) and supports controlled parallel execution (`batchCount`, up to 50 concurrent iterations)."
+  },
+  {
+    "id": "cert-dp600-45",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "You want to enforce consistent Python package versions (`polars==1.9.0`, `great-expectations`) and custom Spark configuration properties (`spark.sql.parquet.vorder.enabled=true`) across all Notebooks in a Fabric workspace without installing libraries via `%pip install` on every run. What Fabric item manages this?",
+    "options": [
+      "A **Fabric Environment** item attached as the workspace default (or per notebook).",
+      "A Deployment Pipeline Parameter Rule.",
+      "A Semantic Model Calculation Group.",
+      "A Dataflow Gen2 template."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A Fabric Environment packages custom PyPI/conda/wheel libraries, Spark compute configurations, and resource profiles into a published immutable runtime reused across workspace notebooks and Spark Job Definitions—avoiding slow `%pip install` startup times."
+  },
+  {
+    "id": "cert-dp600-46",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An engineer reads a Lakehouse table in PySpark (`df = spark.read.table('gold.sales')`) and executes `df.count()` followed by `df.write.saveAsTable(...)` using default Fabric **Starter Pools**. Why do Fabric Starter Pools start in ~5–10 seconds compared to legacy 3–5 minute Spark cluster startups?",
+    "options": [
+      "Starter Pools run on single-core SQLite instances.",
+      "Starter Pools execute PySpark jobs directly inside the user's browser.",
+      "Starter Pools maintain pre-warmed, live Spark compute nodes managed by Fabric, eliminating VM provisioning and OS boot time for ad-hoc and scheduled runs.",
+      "Starter Pools skip reading Delta logs."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Spark Starter Pools are always-warm shared pools allocated in seconds (typically 5–10s) unless custom pools with specialized node families or custom network isolation settings require cold provisioning."
+  },
+  {
+    "id": "cert-dp600-47",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse developer needs to transform an existing `staging.Orders` table into `gold.FactOrders` while assigning deterministic integer surrogate keys (`OrderKey`) using T-SQL. Which T-SQL window function or clause generates unique sequential integers cleanly during CTAS/INSERT?",
+    "options": [
+      "`RANK() OVER (ORDER BY 1)`.",
+      "`NEWID()` cast to `BIT`.",
+      "`IDENTITY(1,1)` auto-increment columns—unsupported for general deterministic CTAS surrogate generation across all Fabric Warehouse scenarios compared to `ROW_NUMBER()`.",
+      "`ROW_NUMBER() OVER (ORDER BY OrderID)` (offset by `MAX(OrderKey)` on incremental loads) or `HASHBYTES` / surrogate mapping against natural keys."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In distributed SQL engines like Fabric Warehouse, `ROW_NUMBER() OVER (ORDER BY NaturalKey)` (plus max existing key offset on incremental appends) deterministically generates compact `BIGINT` surrogate keys without bottlenecking distributed writes."
+  },
+  {
+    "id": "cert-dp600-48",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which two scenarios favor choosing a **Fabric Notebook (PySpark)** over **Dataflows Gen2** for data preparation? (Choose two.)",
+    "options": [
+      "Processing multi-terabyte Delta tables with complex `MERGE INTO` upserts, windowing, and V-Order compaction.",
+      "Building a quick 5-step Excel column trim by a non-coding business analyst.",
+      "Parsing deeply nested semi-structured JSON/Avro files or unstructured text/images using Python libraries.",
+      "Creating a Power BI visual bookmark.",
+      "Connecting to a local Excel workbook on a user's desktop without OneDrive."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Notebooks with PySpark excel at massive scale (TB+), complex semi-structured JSON/Avro parsing, programmatic Delta `MERGE`/compaction, and custom Python ecosystems, whereas Dataflows Gen2 shines for low-code analyst ETL."
+  },
+  {
+    "id": "cert-dp600-49",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A semantic model uses Direct Lake over a Fabric Lakehouse table `gold.fact_sales`. Every night, a Spark notebook runs `df.write.mode('overwrite').saveAsTable('gold.fact_sales')`, dropping and recreating the table files. Occasionally, a user viewing a report during the 45-second overwrite sees transient errors or stale schema. What write pattern avoids partial-read disruptions?",
+    "options": [
+      "Disable Delta ACID transactions.",
+      "Use atomic Delta `MERGE` or `replaceWhere` (or stage into `fact_sales_next` and swap/atomic overwrite inside a single Delta transaction commit) rather than deleting files externally before writing.",
+      "Ask users not to open Power BI before noon.",
+      "Switch the table to CSV format."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Lake commits `overwrite` or `MERGE` atomically in `_delta_log`, so readers see either the prior complete snapshot or the new complete snapshot—never half-written files—provided you don't manually delete underlying directory files first or overwrite with incompatible schema changes."
+  },
+  {
+    "id": "cert-dp600-50",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analyst needs to inspect data lineage from a source Azure SQL Database through a Dataflow Gen2, a Lakehouse, a Warehouse, a Semantic Model, and 4 Power BI reports before modifying a column name. Which built-in Fabric workspace view visualizes these end-to-end dependencies?",
+    "options": [
+      "Spark Executor Logs tab.",
+      "DAX Query View.",
+      "Workspace **Lineage view** (plus **Impact analysis** on individual items).",
+      "OneLake File Explorer properties dialog."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric's Workspace Lineage view maps upstream-to-downstream relationships across pipelines, dataflows, lakehouses, warehouses, semantic models, and reports, and Impact Analysis warns how many downstream reports/workspaces will be affected."
+  },
+  {
+    "id": "cert-dp600-51",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A Fabric Data Warehouse team notices `VARCHAR(8000)` was used for every string column during an initial migration, even for 2-character country codes (`US`, `CA`, `DE`). Why should string column lengths be tightened to realistic widths (`CHAR(2)` / `VARCHAR(10)`) in Fabric Data Warehouse?",
+    "options": [
+      "Direct Lake cannot load `VARCHAR` columns wider than 100 characters.",
+      "Fabric Warehouse charges 10x more CU per character declared in `VARCHAR`.",
+      "Accurate column metadata lengths allow the distributed SQL query optimizer to estimate memory grants more accurately and avoid excessive intermediate sort/hash spills.",
+      "`VARCHAR(8000)` disables T-SQL `JOIN` syntax."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "SQL query optimizers estimate row sizes and allocate memory grants for hash joins and sorts based on declared column widths; oversized `VARCHAR(8000)` definitions lead to inflated memory reservations or tempdb spills."
+  },
+  {
+    "id": "cert-dp600-52",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "An analytics engineer connects to a Fabric Lakehouse SQL Analytics Endpoint using SSMS and tries to run `CREATE TABLE dbo.Test (id INT)`. The command fails. Why?",
+    "options": [
+      "SSMS cannot connect to any Fabric TDS endpoint.",
+      "The Lakehouse SQL Analytics Endpoint is read-only for table data and physical table DDL; `CREATE TABLE` must be executed in a Fabric Notebook (Spark) or inside a **Fabric Data Warehouse**.",
+      "Only Workspace Viewers can run `CREATE TABLE`.",
+      "T-SQL `INT` is unsupported in Fabric."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The Lakehouse SQL Analytics Endpoint only supports read-only queries (`SELECT`) and logical SQL objects (`CREATE VIEW`, `CREATE FUNCTION`, `CREATE PROCEDURE` for read queries); physical tables are created via Spark or in a Fabric Data Warehouse."
+  },
+  {
+    "id": "cert-dp600-53",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "A retail Lakehouse stores a `DimStore` table whose schema is strictly 200 rows, while `FactSales` has 800 million rows. In a PySpark transformation joining `FactSales` with `DimStore`, Spark triggers a massive 800M-row shuffle join. Which join optimization eliminates shuffling `FactSales`?",
+    "options": [
+      "Repartition `DimStore` into 2,000 partitions.",
+      "Disable Adaptive Query Execution.",
+      "Use `F.broadcast(dim_store)` (or ensure `spark.sql.autoBroadcastJoinThreshold` covers `DimStore`) so Spark broadcasts the tiny 200-row table to every executor for a local map-side join.",
+      "Convert `FactSales` into a Pandas DataFrame on the driver."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Broadcast hash join sends a copy of the tiny dimension table to all Spark executors, joining against the huge fact table locally without shuffling 800 million fact rows across the network."
+  },
+  {
+    "id": "cert-dp600-54",
+    "domain": "Prepare & Transform Data in Fabric",
+    "question": "Which two statements are true about **OneLake** in Microsoft Fabric? (Choose two.)",
+    "options": [
+      "All Fabric compute engines (Spark, T-SQL Warehouse, Direct Lake, KQL/Shortcuts) natively store or interoperate using open **Delta Parquet** tables in OneLake.",
+      "Every Fabric tenant has a single unified logical OneLake namespace spanning all workspaces and items without provisioning separate storage accounts.",
+      "Every Lakehouse requires purchasing and managing an independent ADLS Gen2 storage account manually.",
+      "Data stored in a Fabric Warehouse cannot be read from OneLake.",
+      "OneLake only stores Power BI `.pbix` files and cannot hold unstructured images or PDFs."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "OneLake is Fabric's single SaaS data lake per tenant—eliminating storage account silos—and uses open Delta Lake / Parquet as its unified tabular format across Fabric engines."
+  },
+  {
+    "id": "cert-dp600-55",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A Fabric Lakehouse Gold layer holds 150 million rows in `FactSales`. Management wants sub-second interactive Power BI dashboard performance without running scheduled Power BI Import refreshes, while keeping OneLake as the single copy of data. Which semantic model storage mode is built for this?",
+    "options": [
+      "DirectQuery",
+      "Direct Lake",
+      "Live Connection to SQL Server 2016",
+      "Import"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Direct Lake loads Delta Parquet columns from OneLake directly into VertiPaq memory on demand—delivering near-Import DAX query speed without scheduled dataset data duplication or DirectQuery SQL round-trips."
+  },
+  {
+    "id": "cert-dp600-56",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A Direct Lake semantic model is connected to a Fabric Data Warehouse. After a developer adds a T-SQL **view** (`dbo.vw_FilteredSales`) to the model and configures **SQL Row-Level Security (`CREATE SECURITY POLICY`)** on the Warehouse, report visuals suddenly become 10x slower. Performance Analyzer reveals SQL queries hitting the Warehouse for every slicer click. Why?",
+    "options": [
+      "Direct Lake automatically **falls back to DirectQuery** whenever queries touch SQL views or Warehouse/SQL Endpoint RLS policies.",
+      "Direct Lake converts itself permanently into Import mode after 5 minutes.",
+      "VertiPaq cannot filter dates.",
+      "The Capacity Metrics App throttled the semantic model to CSV."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Because SQL views and SQL-layer RLS are evaluated inside the T-SQL engine rather than raw Delta Parquet files, Direct Lake falls back to DirectQuery on those queries unless replaced by physical Delta tables and Semantic Model DAX RLS."
+  },
+  {
+    "id": "cert-dp600-57",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An analytics engineer wants to guarantee a production Direct Lake semantic model **never** silently degrades to DirectQuery fallback—preferring an explicit error during testing if a capacity guardrail or unsupported view/RLS triggers fallback. Which model property enforces this?",
+    "options": [
+      "Enable `Auto date/time` in Power BI Desktop.",
+      "Set `DirectLakeBehavior` to `ImportFallback`.",
+      "Set `DirectLakeBehavior` to **`DirectLakeOnly`** (instead of `Automatic`) using Tabular Editor / TMDL / XMLA.",
+      "Disable `Keep direct updates` on the semantic model."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Changing `DirectLakeBehavior` from `Automatic` (which falls back to DirectQuery) to `DirectLakeOnly` forces queries to either execute purely in Direct Lake memory or raise an error, surfacing fallback regressions immediately."
+  },
+  {
+    "id": "cert-dp600-58",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "In a Direct Lake semantic model, a Spark job updates `FactSales` in OneLake at 2:00 AM, while `DimProduct` updates at 2:15 AM. To ensure report users never see `FactSales` rows from 2:00 AM referencing products not yet committed in `DimProduct`, which two steps control **Direct Lake framing** cleanly? (Choose two.)",
+    "options": [
+      "Enable bidirectional cross-filtering on all relationships.",
+      "Switch the semantic model to DirectQuery permanently.",
+      "Run `VACUUM` on `DimProduct` at 2:01 AM.",
+      "Trigger a semantic model refresh (**framing** via the Data Pipeline Semantic Model Refresh activity or REST API) only after both Gold tables finish committing.",
+      "Disable **Keep your Direct Lake data up to date** in the semantic model settings."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Automatic framing immediately picks up new Delta commits per table. Disabling automatic updates and calling refresh (framing) at the end of the ETL pipeline synchronizes all tables atomically to consistent Delta versions."
+  },
+  {
+    "id": "cert-dp600-59",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "Which three conditions can trigger **DirectQuery fallback** (or failure in `DirectLakeOnly` mode) on a Direct Lake semantic model running on an F64 capacity? (Choose three.)",
+    "options": [
+      "Using V-Order on the underlying Gold Delta tables.",
+      "Querying a T-SQL view in the Lakehouse SQL Analytics Endpoint or Fabric Data Warehouse.",
+      "Enforcing Row-Level Security (RLS) at the Warehouse/SQL Analytics Endpoint layer instead of inside the semantic model.",
+      "Defining a single-direction `1:*` star schema relationship between `DimDate` and `FactSales`.",
+      "Exceeding the Fabric SKU's Direct Lake guardrails (e.g., max Parquet files per table, max rowgroups, or max memory per model).",
+      "Creating DAX measures using `CALCULATE`, `SUM`, and `DIVIDE`."
+    ],
+    "correctIndices": [
+      1,
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Standard star-schema `1:*` relationships, V-Order, and DAX measures work natively in Direct Lake; SQL views, SQL-layer RLS, and exceeding SKU Direct Lake memory/file guardrails force fallback to DirectQuery."
+  },
+  {
+    "id": "cert-dp600-60",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A Power BI semantic model has a `FactSales` table with both `OrderDateKey` and `ShipDateKey` columns pointing to a single `DimDate[DateKey]` column. The relationship on `OrderDateKey` is active, and the relationship on `ShipDateKey` is inactive (dashed line). How do you write a DAX measure calculating `Sales by Ship Date`?",
+    "options": [
+      "`CALCULATE([Total Sales], USERELATIONSHIP(FactSales[ShipDateKey], DimDate[DateKey]))`",
+      "`RELATED(DimDate[DateKey])`",
+      "`SUMX(FactSales, FactSales[ShipDateKey])`",
+      "`CALCULATE([Total Sales], CROSSFILTER(FactSales[ShipDateKey], DimDate[DateKey], BOTH))`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A role-playing dimension uses one active relationship and one or more inactive relationships; `USERELATIONSHIP()` temporarily activates the specified inactive relationship for the duration of the `CALCULATE` evaluation."
+  },
+  {
+    "id": "cert-dp600-61",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An analyst writes `[Avg Order Value] = [Total Sales] / [Order Count]`, and visuals show `Infinity` or `NaN` when `[Order Count]` is `0` or blank. Which DAX function handles zero denominators cleanly and returns `BLANK()` (or an optional alternate result) without `IF` branching overhead?",
+    "options": [
+      "`QUOTIENT([Total Sales], [Order Count])`",
+      "`CALCULATE([Total Sales] / [Order Count])`",
+      "`SAFE_DIV([Total Sales], [Order Count])`",
+      "`DIVIDE([Total Sales], [Order Count])`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`DIVIDE(numerator, denominator [, alternateResult])` performs safe division in DAX, returning `BLANK()` (or the specified fallback) when the denominator is zero or blank."
+  },
+  {
+    "id": "cert-dp600-62",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A semantic model already contains 35 base measures (`Sales`, `Cost`, `Margin`, `Orders`, `Units`, etc.). Business users now ask for `YTD`, `QTD`, `MTD`, `PY`, `YoY`, and `YoY %` variants for **all 35 measures**. Which two Tabular practices implement this cleanly without creating 210+ duplicate measures? (Choose two.)",
+    "options": [
+      "Create a **Time Intelligence Calculation Group** containing Calculation Items (`Current`, `YTD`, `QTD`, `MTD`, `PY`, `YoY`, `YoY %`) referencing `SELECTEDMEASURE()`.",
+      "Enable Auto date/time in Power BI Desktop.",
+      "Author the Calculation Group in Tabular Editor or Power BI Desktop Model Explorer (or via TMDL) and configure Dynamic Format Strings on percentage items like `YoY %`.",
+      "Switch the model from Direct Lake to DirectQuery.",
+      "Create 210 calculated columns on `FactSales`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Calculation Groups apply reusable DAX transformation templates (`SELECTEDMEASURE()`) across any base measure in a visual, eliminating measure explosion while supporting dynamic format strings for percentage items."
+  },
+  {
+    "id": "cert-dp600-63",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "In a Calculation Group, an item named `YoY %` computes `(Current - PY) / PY` and must display as `0.0%`, whereas the `YTD` item must preserve whatever currency or integer format string the underlying `SELECTEDMEASURE()` uses. How do you configure `YoY %`?",
+    "options": [
+      "Set a **Dynamic Format String** expression on the `YoY %` calculation item returning `\"0.0%\"` while leaving `YTD`'s format string blank (or `SELECTEDMEASUREFORMATSTRING()`).",
+      "Create a separate string table.",
+      "Format the calculation item inside `FORMAT(..., \"0.0%\")`, turning all numbers into text strings.",
+      "Change `FactSales[Amount]` data type to Text."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Using the Calculation Item's Format String Expression (`\"0.0%\"` for `YoY %` and inheriting `SELECTEDMEASUREFORMATSTRING()` for others) preserves numeric data types for charts and sorting while rendering proper units."
+  },
+  {
+    "id": "cert-dp600-64",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A semantic model has TWO Calculation Groups: `Time Intelligence` (`YTD`, `PY`) and `Currency Conversion` (`USD`, `EUR`). To guarantee `Time Intelligence` calculates `YTD` **before** `Currency Conversion` multiplies by the exchange rate (or vice versa), which property on Calculation Groups controls evaluation order?",
+    "options": [
+      "`Ordinal` on the Calculation Items.",
+      "`Sort By Column`.",
+      "Alphabetical order of the Calculation Group names.",
+      "**Precedence** (higher Precedence Calculation Group evaluates on the outer/first layer around lower-precedence items)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`Precedence` determines the evaluation nesting order when multiple Calculation Groups interact on the same visual (`Ordinal` only sets display sort order of items inside a single group)."
+  },
+  {
+    "id": "cert-dp600-65",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A DAX measure calculates `% of All Regions Sales = DIVIDE([Total Sales], CALCULATE([Total Sales], ALL(DimGeography)))`. A user filters a slicer to `Country = 'Canada'`, expecting the denominator to still show the global total across all countries. Instead, if they had used `ALL(DimGeography[Region])`, what would have happened?",
+    "options": [
+      "`ALL` cannot be used inside `CALCULATE`.",
+      "`ALL(DimGeography[Region])` clears filters from the entire model including `DimDate`.",
+      "`ALL` triggers DirectQuery fallback.",
+      "`ALL(DimGeography[Region])` removes filters **only** on the `Region` column, so the `Country = 'Canada'` slicer filter remains active—making the denominator Canada's total rather than the global total."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`ALL(Table)` / `REMOVEFILTERS(Table)` clears filters from every column of `Table`, whereas `ALL(Table[Column])` clears filters only on that specific column while preserving slicers on sibling columns like `Country`."
+  },
+  {
+    "id": "cert-dp600-66",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An analyst compares `SUMX(FactSales, FactSales[Qty] * FactSales[UnitPrice])` on a 100M-row table against precomputing `LineTotal` in the Lakehouse Gold table and writing `SUM(FactSales[LineTotal])`. Why is precomputing `LineTotal` in Gold and using `SUM(FactSales[LineTotal])` faster in VertiPaq?",
+    "options": [
+      "`SUM` ignores filter context while `SUMX` respects it.",
+      "`SUMX` cannot operate on Direct Lake tables.",
+      "`SUM` disables VertiPaq dictionary compression.",
+      "`SUM(FactSales[LineTotal])` scans a single compressed column in the Storage Engine without row-by-row Formula Engine callback or reading two separate columns simultaneously."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Precomputing simple row-level arithmetic (`Qty * UnitPrice`) in the ETL Gold layer lets DAX run pure single-column `SUM()` inside VertiPaq's vectorized Storage Engine instead of scanning and multiplying two columns per row (and avoids Formula Engine overhead on complex expressions)."
+  },
+  {
+    "id": "cert-dp600-67",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A Power BI developer writes a DAX measure containing an expensive `CALCULATE(...)` subexpression referenced three times inside an `IF` and `DIVIDE` statement. How should the developer rewrite the measure so the subexpression evaluates only once per filter context?",
+    "options": [
+      "Wrap the entire measure inside three nested `SUMX()` calls.",
+      "Replace `DIVIDE()` with `/`.",
+      "Create three hidden calculated columns.",
+      "Store the intermediate result in a `VAR` before `RETURN` and reference the variable name across the expression."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "DAX variables (`VAR ... RETURN`) are evaluated once in the current filter context and cached for reuse within the measure—improving both readability and query execution speed (remembering that variables hold fixed scalar/table values and are unaffected by later `CALCULATE` filter modifiers)."
+  },
+  {
+    "id": "cert-dp600-68",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A developer places `CALCULATE([Total Sales], DimDate[Year] = 2025)` inside a measure, and separately sees a developer write `CALCULATE([Total Sales], KEEPFILTERS(DimDate[Year] = 2025))` on a table visual broken down by `DimDate[Year]`. What is the difference in output?",
+    "options": [
+      "Without `KEEPFILTERS`, `CALCULATE` throws a syntax error.",
+      "Without `KEEPFILTERS`, `DimDate[Year] = 2025` overwrites the visual's row filter so **every** year row displays 2025's sales; with `KEEPFILTERS`, it intersects the filters so only the `2025` row shows 2025 sales and other years return `BLANK()`.",
+      "`KEEPFILTERS` deletes the `DimDate` relationship.",
+      "`KEEPFILTERS` switches the model to DirectQuery."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "By default, `CALCULATE` filter arguments replace existing filter context on the same column; `KEEPFILTERS` preserves existing filters and performs a set intersection instead."
+  },
+  {
+    "id": "cert-dp600-69",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "Which three VertiPaq / semantic model optimization practices dramatically reduce memory consumption and improve Direct Lake or Import query performance? (Choose three.)",
+    "options": [
+      "Add 20 string-concatenated calculated columns to `FactSales`.",
+      "Split high-precision `DATETIME` columns into separate `Date` and `Time` columns (or round timestamps to the hour/minute needed).",
+      "Store monetary amounts as `TEXT` strings.",
+      "Remove unused high-cardinality columns (such as raw transaction GUIDs, audit timestamps, or free-text notes) from Gold tables before modeling.",
+      "Disable **Auto date/time** in Power BI Desktop so hidden per-column date hierarchy tables aren't generated.",
+      "Enable bidirectional cross-filtering (`Both`) on all relationships by default."
+    ],
+    "correctIndices": [
+      1,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "VertiPaq memory scales primarily with column cardinality (number of distinct values). Dropping unused GUIDs/timestamps, splitting Date/Time, and disabling Auto date/time keep dictionary sizes tiny and prevent Direct Lake memory guardrail breaches."
+  },
+  {
+    "id": "cert-dp600-70",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "Report consumers ask for a single bar chart visual where they can dynamically switch the axis between `Region`, `Category`, and `Brand`, OR switch the metric between `Revenue`, `Profit`, and `Units Sold` using slicers—without creating 9 bookmarks. Which two statements describe how **Field Parameters** accomplish this? (Choose two.)",
+    "options": [
+      "Field Parameters only work in DirectQuery mode.",
+      "Field Parameters duplicate the underlying fact table once per option.",
+      "Placing the Field Parameter column into a slicer lets users toggle chart axes or measures interactively on a single visual.",
+      "Field Parameters generate a hidden parameter table using DAX `NAMEOF()` references to model columns or measures.",
+      "Field Parameters require disabling all star-schema relationships."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Field Parameters create a lightweight metadata table backed by `NAMEOF()` references to existing columns or measures, allowing users to switch visual axes or metrics dynamically via slicers."
+  },
+  {
+    "id": "cert-dp600-71",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An Import-mode semantic model takes 55 minutes to refresh a 10-year `FactOrders` table every night, even though only the last 7 days of orders ever change. Which feature reduces daily refresh time to under 2 minutes?",
+    "options": [
+      "Disable Query Folding on `RangeStart`/`RangeEnd`.",
+      "Switch the model from Import to DirectQuery without aggregations.",
+      "Turn on Auto date/time.",
+      "Configure **Incremental Refresh** using `RangeStart` and `RangeEnd` Power Query parameters (archiving 10 years, refreshing only the last 7 days, optionally with `Detect data changes`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Incremental Refresh partitions historical data by date using foldable `RangeStart`/`RangeEnd` filters, freezing old historical partitions and refreshing only the recent rolling window."
+  },
+  {
+    "id": "cert-dp600-72",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A modeler sets a relationship between `DimCustomer` and `FactSales` to **Both** (bidirectional cross-filtering) so a slicer on `DimProduct` filters `DimCustomer` to show only customers who bought that product. When adding a second fact table `FactReturns` also linked to `DimCustomer` and `DimProduct`, Power BI rejects activating the second relationship due to ambiguity. What is the best-practice fix?",
+    "options": [
+      "Change all relationships to Many-to-Many (`*:*`).",
+      "Use `USERELATIONSHIP` on every visual.",
+      "Keep all dimension-to-fact relationships **Single-direction (`1:*`)** and use `CROSSFILTER(..., BOTH)` only inside a specific DAX measure (or filter the slicer using a measure check like `INT(NOT ISEMPTY(FactSales))`).",
+      "Delete `FactReturns` and merge returns into `DimProduct`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Bidirectional relationships introduce filter ambiguity in multi-fact star schemas and hurt query performance. Keeping `1:*` single-direction relationships and applying `CROSSFILTER` or visual-level measure filters (`[Sales] > 0`) avoids ambiguity cleanly."
+  },
+  {
+    "id": "cert-dp600-73",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "You are analyzing a slow report page in Power BI Desktop using **Performance Analyzer**. A matrix visual spends 4,200 ms on `DAX query`, 150 ms on `Visual display`, and 300 ms on `Other`. You copy the query into **DAX Query View** / **DAX Studio Server Timings**. What does a high percentage of **Formula Engine (FE)** time (>70%) with dozens of Storage Engine (SE) scans usually indicate?",
+    "options": [
+      "The network cable between Fabric and the user's monitor is throttled.",
+      "Complex single-threaded DAX logic (such as nested `FILTER()`, row-by-row iterators, or `IF`/`SWITCH` inside `SUMX`) causing excessive Storage Engine round-trips (`chattiness`) rather than vectorized SE scans.",
+      "V-Order is enabled on OneLake.",
+      "The visual uses too many colors."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "VertiPaq's Storage Engine is multi-threaded and fast, whereas the Formula Engine is single-threaded. Heavy FE time and many SE queries signal poorly structured DAX (e.g., filtering entire tables instead of columns, callback data IDs, or heavy iterators)."
+  },
+  {
+    "id": "cert-dp600-74",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "Which two statements accurately compare **Direct Lake** vs **Import** vs **DirectQuery** storage modes in Microsoft Fabric? (Choose two.)",
+    "options": [
+      "DirectQuery issues live T-SQL queries per visual interaction with zero data cached in VertiPaq, making it suited only when strict real-time sub-minute source reflection or massive beyond-memory tables prevent caching.",
+      "Direct Lake cannot execute DAX measures using `CALCULATE`.",
+      "Import mode delivers the fastest possible DAX performance and supports Power Query M transformations and calculated tables, at the cost of scheduled refreshes and duplicating OneLake storage inside the semantic model.",
+      "Import mode automatically falls back to DirectQuery on SQL views.",
+      "DirectQuery loads all Delta Parquet columns directly into VertiPaq RAM."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Import caches a full VertiPaq snapshot inside the model; DirectQuery sends live SQL on demand with zero VertiPaq cache; Direct Lake loads OneLake Delta columns directly into VertiPaq memory on demand without Import duplication."
+  },
+  {
+    "id": "cert-dp600-75",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A semantic model uses **Composite Mode** with a 5-billion-row `FactTelemetry` table in DirectQuery and small `DimDevice` / `DimDate` dimensions. Which storage mode should be assigned to `DimDevice` and `DimDate` so slicers render instantaneously from cache while still supporting DirectQuery joins when querying `FactTelemetry`?",
+    "options": [
+      "**Dual** storage mode",
+      "DirectQuery only",
+      "Direct Lake only",
+      "Disconnected table mode"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Setting shared dimension tables to **Dual** mode allows Power BI to act as Import (cached in VertiPaq) for slicers and cached aggregations, and as DirectQuery when joining with the DirectQuery fact table in a single SQL query."
+  },
+  {
+    "id": "cert-dp600-76",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An analyst creates a **Calculated Table** in DAX inside a Direct Lake semantic model using `TopCustomers = TOPN(100, VALUES(DimCustomer[CustomerName]), [Total Sales])`. What happens in a Direct Lake semantic model when you add DAX calculated columns or calculated tables referencing Direct Lake tables?",
+    "options": [
+      "DAX calculated columns run faster than V-Order Parquet columns.",
+      "Direct Lake models support DAX measures, but **calculated columns and calculated tables** referencing Direct Lake tables are either disallowed in pure Direct Lake (depending on model mode—e.g., Direct Lake on OneLake vs SQL endpoint) or trigger limitations/fallback; materializing derived columns/tables upstream in Lakehouse/Warehouse Delta tables is best practice.",
+      "Calculated tables convert the entire workspace to Trial capacity.",
+      "Calculated tables automatically write new Delta tables back into OneLake."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In Direct Lake semantic models, physical column/table transformations belong upstream in Spark/T-SQL Delta tables (where V-Order applies) rather than DAX calculated columns/tables, which are unsupported or force DirectQuery fallback."
+  },
+  {
+    "id": "cert-dp600-77",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "When reviewing a DAX measure: `High Value Orders := CALCULATE([Order Count], FILTER(FactOrders, FactOrders[Amount] > 1000))`, why does DAX Studio / Tabular Editor Best Practice Analyzer flag `FILTER(FactOrders, ...)` as an anti-pattern?",
+    "options": [
+      "`FILTER(FactOrders, ...)` deletes rows from the Delta table.",
+      "Passing the entire fact table `FactOrders` to `FILTER()` forces row-by-row table iteration and can block VertiPaq column pruning; writing `CALCULATE([Order Count], FactOrders[Amount] > 1000)` (or `FILTER(VALUES(FactOrders[Amount]), ...)`) lets the engine filter the single column directly.",
+      "`FILTER()` cannot evaluate numbers greater than 1000.",
+      "`CALCULATE` ignores `FILTER()` arguments."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Never filter an entire table when filtering a single column works: simple boolean predicates inside `CALCULATE` automatically expand to `FILTER(ALL(FactOrders[Amount]), FactOrders[Amount] > 1000)`, scanning only one column instead of materializing all columns of the fact table."
+  },
+  {
+    "id": "cert-dp600-78",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A modeler wants to implement **Month-over-Month (MoM)** sales comparison in DAX on a model with a properly marked `DimDate` table. Which two DAX expressions accurately retrieve the prior month's sales under current filter context? (Choose two.)",
+    "options": [
+      "`CALCULATE([Total Sales], PARALLELPERIOD(DimDate[Date], -1, MONTH))` (when evaluating full calendar months)",
+      "`TOTALMTD([Total Sales], DimDate[Date])`",
+      "`CALCULATE([Total Sales], DimDate[Month] - 1)`",
+      "`ALL(DimDate[Date])`",
+      "`CALCULATE([Total Sales], DATEADD(DimDate[Date], -1, MONTH))`"
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`DATEADD(DimDate[Date], -1, MONTH)` shifts the exact selected date range back one month (even for partial-month-to-date comparisons), while `PARALLELPERIOD(DimDate[Date], -1, MONTH)` shifts to the entire prior calendar month."
+  },
+  {
+    "id": "cert-dp600-79",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A developer has a `DimDate` table with a `MonthName` column (`January`, `February`, ..., `December`). On bar charts, months sort alphabetically (`April`, `August`, `December`...). How should the modeler fix this in the semantic model?",
+    "options": [
+      "Disable relationships on `DimDate`.",
+      "Change `MonthName` data type to Whole Number.",
+      "Select `MonthName` in Model view and set **Sort by column** to `MonthNumber` (1–12).",
+      "Prefix every month name with numbers (`01-January`) even though stakeholders forbid prefixes."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Configuring `Sort by column` (`MonthName` sorted by `MonthNumber`, ensuring a strict 1-to-1 mapping between values of both columns) sorts labels chronologically without altering displayed text."
+  },
+  {
+    "id": "cert-dp600-80",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "In a Power BI semantic model, an analyst marks `DimDate` using **Mark as date table** and selects `DimDate[Date]` (`DATE` type). Why is marking the Date table required if the relationship to `FactSales` uses an integer surrogate key `DateKey` (e.g., `20261203`)?",
+    "options": [
+      "Direct Lake refuses to load integer keys without Mark as date table.",
+      "Mark as date table creates an automatic SQL Warehouse view.",
+      "Marking as date table converts integer keys into strings automatically.",
+      "When relationships use an integer surrogate key instead of a `DATE` column, Power BI's built-in DAX time-intelligence functions (`DATESYTD`, `SAMEPERIODLASTYEAR`) do not automatically inject `ALL(DimDate)` unless the table is explicitly marked as the Date table."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When a relationship joins on an integer `DateKey` rather than a `DATE` column, DAX time intelligence won't implicitly remove outer filters on `DimDate` unless `DimDate` is marked as a Date table (or `REMOVEFILTERS(DimDate)` is added manually)."
+  },
+  {
+    "id": "cert-dp600-81",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "Which two scenarios illustrate valid uses of **Context Transition** in DAX? (Choose two.)",
+    "options": [
+      "Using `SUM(FactSales[Amount])` directly inside a `DimProduct` calculated column *without* `CALCULATE`, which returns only the product's sales.",
+      "Calling a measure `[Total Sales]` inside a `SUMX(DimCustomer, ...)` iterator, which implicitly wraps `[Total Sales]` in `CALCULATE` and transforms the current customer row into a filter context.",
+      "Using `VAR` to overwrite a slicer selection.",
+      "Setting `DirectLakeBehavior = DirectLakeOnly`.",
+      "Using `CALCULATE(SUM(FactSales[Amount]))` inside a calculated column on `DimProduct` so each product row sums only its own sales."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Measures always carry an implicit `CALCULATE` wrapper, and explicit `CALCULATE()` inside a row context performs context transition—turning current row column values into active filter context. Calling bare `SUM()` in a calculated column without `CALCULATE` ignores row context and returns the grand total."
+  },
+  {
+    "id": "cert-dp600-82",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A modeler builds a semantic model in Power BI Desktop and wants to run **Best Practice Analyzer (BPA)** rules (checking for floating-point currency columns, bidirectional relationships, missing descriptions, and unformatted measures) automatically in CI or desktop tooling. Which external tool / format supports BPA natively?",
+    "options": [
+      "Azure Storage Explorer.",
+      "**Tabular Editor** (connected via XMLA endpoint or opening `.pbip`/TMDL files, plus `te-cli` in CI).",
+      "Fabric Dataflow Gen2 query editor.",
+      "OneLake File Explorer."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Tabular Editor includes the Best Practice Analyzer (BPA) engine that audits semantic model metadata over XMLA or local `.pbip`/TMDL projects and can run headlessly in CI/CD pipelines."
+  },
+  {
+    "id": "cert-dp600-83",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An analytics engineer connects to a published Fabric semantic model using **DAX Query View** in the Fabric web portal (or Power BI Desktop) to test new measures before committing them. Which DAX statement tests a measure cleanly in a query window without modifying the model permanently?",
+    "options": [
+      "`SELECT [Test Margin %] FROM FactSales`",
+      "`DEFINE MEASURE FactSales[Test Margin %] = DIVIDE([Margin], [Total Sales]) EVALUATE SUMMARIZECOLUMNS(DimDate[Year], \"MarginPct\", [Test Margin %])`",
+      "`ALTER SEMANTIC MODEL ADD MEASURE ...`",
+      "`CREATE MEASURE FactSales[Test Margin %] AS ...`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "DAX queries use `DEFINE MEASURE ... EVALUATE ...` (`SUMMARIZECOLUMNS`) to prototype and benchmark local query-scoped measures cleanly before adding them to the model."
+  },
+  {
+    "id": "cert-dp600-84",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A semantic model uses `SUMMARIZE(FactSales, DimProduct[Category], \"Total\", [Total Sales])` inside a DAX table expression. Why do DAX experts strongly warn against defining inline calculated measure columns inside `SUMMARIZE()` and recommend `ADDCOLUMNS(SUMMARIZE(...), ...)` or `SUMMARIZECOLUMNS(...)` instead?",
+    "options": [
+      "Computing extension columns inside `SUMMARIZE()` evaluates in an unusual combined row+filter context that can produce unexpected numbers and poor performance; `SUMMARIZECOLUMNS()` or `ADDCOLUMNS(VALUES/SUMMARIZE(...))` is faster and predictable.",
+      "`SUMMARIZE()` deletes duplicate rows from OneLake.",
+      "`ADDCOLUMNS` forces DirectQuery mode.",
+      "`SUMMARIZE()` can only group by 1 column."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Adding calculated expressions directly as arguments inside `SUMMARIZE()` causes subtle context-transition bugs and performance penalties; using `SUMMARIZECOLUMNS()` (for queries) or `ADDCOLUMNS(SUMMARIZE(...))` avoids the pitfall."
+  },
+  {
+    "id": "cert-dp600-85",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A Direct Lake semantic model sits on an F64 capacity and reads a `FactEvents` Delta table that has 3,500 tiny Parquet files and 1.2 billion rows. Because the table exceeds the F64 Direct Lake max Parquet files guardrail, queries silently fall back to DirectQuery. Which two actions resolve the issue so Direct Lake stays active? (Choose two.)",
+    "options": [
+      "Increase `chunk_overlap` in the Lakehouse.",
+      "Enable Auto date/time on 15 date columns.",
+      "Aggregate or partition/filter historical cold data out of the Gold `FactEvents` table (or scale up the Fabric SKU) so row/column memory fits within F64 Direct Lake guardrails.",
+      "Run `OPTIMIZE` (and `VACUUM` after retention) on `FactEvents` in the Lakehouse to consolidate the 3,500 tiny files into fewer large V-Order Parquet files.",
+      "Convert `FactEvents` into a SQL view."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Each Fabric SKU has Direct Lake guardrails on max Parquet files, rowgroups, and model memory. Compacting small files with `OPTIMIZE` and keeping Gold tables lean/aggregated (or scaling SKU) restores pure Direct Lake execution."
+  },
+  {
+    "id": "cert-dp600-86",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "A retail model has `FactBudget` at **Month × Category** grain and `FactActuals` at **Day × SKU** grain. Why should you NEVER create a direct many-to-many relationship between `FactBudget` and `FactActuals`?",
+    "options": [
+      "Conformed dimensions require `FactBudget` to be DirectQuery.",
+      "Power BI only allows one fact table per workspace.",
+      "Fact-to-fact joins inflate cardinality and distort aggregations; instead, connect BOTH `FactBudget` and `FactActuals` to shared conformed dimensions (`DimDate` at Month/Date and `DimProduct` at Category/SKU) in a multi-fact star schema.",
+      "DAX measures cannot reference two tables in the same `DIVIDE()`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In Kimball star schema modeling, separate fact tables at different grains connect through conformed dimensions (`DimDate`, `DimProduct`)—with DAX handling grain mismatches cleanly (e.g., showing Budget only at Month/Category level or allocating)."
+  },
+  {
+    "id": "cert-dp600-87",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "You want a DAX measure `Budget Variance` to return `BLANK()` whenever a user drills down below Month to the `Day` level (where `FactBudget` does not exist) so misleading daily numbers aren't shown. Which DAX function checks whether a column is actively filtered at or below a given grain?",
+    "options": [
+      "`ISINSCOPE(DimDate[Date])` (or `NOT ISFILTERED(DimDate[Date])`)",
+      "`HASONEVALUE(FactActuals[Amount])`",
+      "`ISBLANK(DimDate)`",
+      "`SELECTEDMEASUREFORMATSTRING()`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`ISINSCOPE(DimDate[Date])` returns `TRUE` when `Date` is an active grouping level in the current visual hierarchy (matrix/chart), allowing measures to hide invalid sub-grain budget comparisons."
+  },
+  {
+    "id": "cert-dp600-88",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "In a Power BI semantic model, an engineer creates a **Many-to-One (`*:1`)** relationship from `FactSales` to `DimProduct`, and discovers some `ProductKey` values in `FactSales` do not exist in `DimProduct` (referential integrity violation). What visual symptom occurs in Power BI?",
+    "options": [
+      "`FactSales` automatically switches to DirectQuery.",
+      "Power BI displays a **(Blank)** row in `DimProduct` slicers/tables aggregating all orphaned `FactSales` rows.",
+      "Power BI silently deletes all orphaned rows from OneLake.",
+      "The entire semantic model refuses to open."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "VertiPaq preserves fact totals when referential integrity is violated by grouping unmatched fact keys under a synthetic `(Blank)` member on the dimension side—which should be resolved upstream via an `Unknown` (`-1`) surrogate member during ETL."
+  },
+  {
+    "id": "cert-dp600-89",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "Which two benefits explain why Microsoft recommends storing semantic models in **TMDL (Tabular Model Definition Language)** folder format inside `.pbip` (Power BI Project) rather than legacy single-file binary `.pbix`? (Choose two.)",
+    "options": [
+      "TMDL automatically encrypts OneLake Parquet files.",
+      "Multiple developers can edit different tables/measures concurrently and merge changes cleanly in Git without binary merge conflicts.",
+      "TMDL automatically runs PySpark notebooks inside Power BI Desktop.",
+      "Every table, column, measure, relationship, and RLS role is serialized as clean, human-readable YAML-like text files (`tables/FactSales.tmdl`), enabling meaningful Git diffs and pull request code reviews.",
+      "TMDL eliminates the need for a Fabric capacity."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "TMDL splits the semantic model metadata into readable, structured text files inside a `.pbip` project, unlocking true Git version control, PR diff inspection, and concurrent multi-developer collaboration."
+  },
+  {
+    "id": "cert-dp600-90",
+    "domain": "Implement & Manage Semantic Models",
+    "question": "An engineer adds a **Perspective** inside a large enterprise semantic model containing 40 tables. What is the purpose of a Perspective in Tabular models?",
+    "options": [
+      "It provides a simplified, domain-focused view of a subset of tables/measures for self-service authoring tools (like Analyze in Excel or report builders) **without** acting as a security boundary.",
+      "It converts Import tables into DirectQuery.",
+      "It enforces Column-Level Security so unauthorized users cannot query hidden tables via DAX.",
+      "It compresses Direct Lake Parquet files by 50%."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Perspectives only simplify UI clutter by showing a curated subset of tables/columns/measures; they are NOT a security mechanism (use OLS/RLS to restrict data access)."
+  },
+  {
+    "id": "cert-dp600-91",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Fabric workspace holds Gold Lakehouse tables, a custom Direct Lake semantic model, and Executive Power BI reports. Business stakeholders should be able to **view** the reports and interact with slicers, **without** seeing or editing underlying notebooks, Lakehouse files, or workspace settings. Which approach enforces least privilege?",
+    "options": [
+      "Assign all business stakeholders the workspace **Admin** role.",
+      "Assign all business stakeholders the workspace **Contributor** role.",
+      "Share the Power BI Report (or publish a **Power BI App**) granting only Read/Build permissions as needed, rather than adding stakeholders to Admin/Member/Contributor workspace roles (and use **Viewer** role only if workspace-wide read of reports is intended).",
+      "Grant `ReadAll` on OneLake to `Everyone`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Publishing a Power BI App (or sharing individual reports) separates report consumers from workspace engineering assets; Contributors/Members/Admins can view/modify notebooks and Lakehouses, whereas App consumers/Viewers cannot edit workspace items."
+  },
+  {
+    "id": "cert-dp600-92",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A regional manager logs into a Power BI report backed by a semantic model and must only see rows in `DimSalesTerritory` matching their corporate email address stored in `DimManager[Email]`. Which DAX filter expression implements **Dynamic Row-Level Security (RLS)** on the semantic model?",
+    "options": [
+      "Define a role filter on `DimManager` (with relationship filtering `DimSalesTerritory` -> `FactSales`): `[Email] = USERPRINCIPALNAME()`.",
+      "Use a Field Parameter on `Email`.",
+      "Define a role filter using `USERNAME()` set equal to `'Admin'`.",
+      "Create a slicer on the report page and hide the slicer pane."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`USERPRINCIPALNAME()` returns the signed-in user's UPN/email in the Power BI / Fabric service, allowing a single dynamic RLS role rule (`[Email] = USERPRINCIPALNAME()`) to filter dimension and fact tables securely for thousands of users."
+  },
+  {
+    "id": "cert-dp600-93",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An HR semantic model includes a `DimEmployee` table containing `EmployeeName`, `Department`, and a confidential `BaseSalary` column. Non-HR analysts should see `EmployeeName` and `Department`, while `BaseSalary`—and any measure referencing `BaseSalary`—must be completely invisible and inaccessible to them, even via Analyze in Excel. Which two actions implement this requirement? (Choose two.)",
+    "options": [
+      "Configure **Object-Level Security (OLS)** denying `Read` permission on `DimEmployee[BaseSalary]` for the Non-HR role (via Tabular Editor or TMDL).",
+      "Apply Dynamic Data Masking inside Power BI Desktop.",
+      "Toggle `IsHidden = True` on `BaseSalary` in Power BI Desktop Report View.",
+      "Use Row-Level Security (RLS) filtering `[BaseSalary] > 0`.",
+      "Assign Non-HR analysts only **Viewer** / **Read+Build** access (never Workspace Contributor/Member/Admin, which bypass semantic model security roles)."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "OLS completely hides the `BaseSalary` column and any dependent measures from schema discovery and DAX/Excel queries for the restricted role, and avoiding Workspace Contributor/Member/Admin ensures OLS is not bypassed."
+  },
+  {
+    "id": "cert-dp600-94",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A user belongs to a workspace **Member** role and also belongs to a semantic model **RLS role** restricting them to `Region = 'West'`. When the user opens a report in that workspace, they still see **all regions** (`East`, `West`, `EMEA`). Why?",
+    "options": [
+      "Workspace **Admin, Member, and Contributor** roles have edit/write permissions on workspace items and **bypass semantic model RLS**; RLS is enforced only for workspace **Viewers** (or users granted Read/Build via App/item sharing without edit roles).",
+      "RLS requires XMLA Read/Write to be turned off.",
+      "`USERPRINCIPALNAME()` is broken for Members.",
+      "RLS only applies to Import models, never Direct Lake."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In Fabric / Power BI, semantic model RLS restricts users who only have Read/Viewer access. Users assigned Workspace Admin, Member, or Contributor roles have elevated item edit rights and therefore bypass RLS."
+  },
+  {
+    "id": "cert-dp600-95",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Direct Lake semantic model enforces Dynamic RLS inside the **semantic model**, and its connection uses a **Fixed Identity** to read OneLake. Why must a Fabric workspace Admin grant **Viewer** (or Power BI App) access *without* granting direct `ReadAll` OneLake access to end users?",
+    "options": [
+      "If users have direct OneLake `ReadAll` / Contributor access on the Lakehouse, they can bypass the semantic model and read unfiltered Parquet files directly; using Fixed Identity on the Direct Lake model + Read/App access enforces semantic model RLS cleanly.",
+      "OneLake deletes Parquet files if Viewers read via semantic models.",
+      "Fixed Identity forces all queries into DirectQuery fallback.",
+      "Viewers cannot load visuals unless they have Workspace Admin."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Semantic model RLS protects queries running through the semantic model. Separating direct Lakehouse access (restricted to engineers/Fixed Identity service principal) from semantic model/App consumption ensures consumers cannot bypass RLS via OneLake shortcuts or notebooks."
+  },
+  {
+    "id": "cert-dp600-96",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "In a Fabric Data Warehouse, an administrator configures **Dynamic Data Masking (DDM)** on `DimCustomer.CreditCardLast4` and `DimCustomer.Email` for non-privileged SQL analysts. What happens when an unauthorized analyst runs `SELECT Email FROM dbo.DimCustomer`?",
+    "options": [
+      "The underlying Parquet files in OneLake are overwritten with `XXXX`.",
+      "The query fails with an OLS permission exception.",
+      "The Warehouse returns masked values (e.g., `aXXX@XXXX.com`) dynamically at query time without modifying the underlying stored Delta data, while authorized users with `UNMASK` see real emails.",
+      "All rows are filtered out completely as if RLS were applied."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Data Masking obfuscates sensitive column values in T-SQL query results for users lacking `UNMASK` permission while leaving underlying OneLake data intact."
+  },
+  {
+    "id": "cert-dp600-97",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Fabric administrator enables **XMLA Endpoint = Read Write** on a Fabric capacity. Which three administrative or developer workflows does Read/Write XMLA unlock for semantic models? (Choose three.)",
+    "options": [
+      "Bypassing Fabric Capacity CU billing completely.",
+      "Connecting external tools like **Tabular Editor**, **SSMS**, or **ALM Toolkit** to edit measures, Calculation Groups, and OLS directly on published models.",
+      "Editing Dataflow Gen2 Power Query M steps.",
+      "Running PySpark DataFrame transformations directly over OneLake JSON files.",
+      "Programmatically refreshing or creating individual partitions (e.g., via TMSL / `Invoke-ASCmd` or Python `semantic-link`) without refreshing the entire model.",
+      "Deploying semantic model metadata changes via external CI/CD tools."
+    ],
+    "correctIndices": [
+      1,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "XMLA Read/Write exposes the Analysis Services tabular protocol on published semantic models—enabling Tabular Editor, SSMS, ALM Toolkit, TMSL partition refreshes, Calculation Group/OLS authoring, and CI/CD deployment."
+  },
+  {
+    "id": "cert-dp600-98",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An analytics team enables **Fabric Git Integration** on their `Analytics-Dev` workspace connected to an Azure DevOps repository. Two engineers need to build separate semantic model features concurrently without overwriting each other's Lakehouse or Report changes in `Analytics-Dev`. Which two practices support clean concurrent collaboration? (Choose two.)",
+    "options": [
+      "Each engineer uses Fabric's **Branch out to new workspace** feature to create an isolated personal feature workspace synced to their Git branch.",
+      "Copy the Production workspace manually before every edit.",
+      "Both engineers edit items directly inside the shared `Analytics-Dev` workspace simultaneously and export `.pbix` files to email.",
+      "Store semantic models in **TMDL / PBIP** format and merge feature branches back into `main` via Pull Requests before updating `Analytics-Dev` from Git.",
+      "Disable Git integration during active development."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Branching out to isolated feature workspaces prevents live workspace collisions, while TMDL/PBIP enables clean line-by-line Git diffs and Pull Request merges into `main`."
+  },
+  {
+    "id": "cert-dp600-99",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A team uses **Fabric Deployment Pipelines** (`Dev` -> `Test` -> `Prod`) containing a Lakehouse, a Semantic Model, and a Report. After deploying from `Dev` to `Test`, the `Test` Semantic Model still points to the `Dev` Lakehouse instead of the `Test` Lakehouse. How do you automate environment-specific binding across stages?",
+    "options": [
+      "Delete the `Test` Lakehouse.",
+      "Hardcode the `Prod` workspace GUID inside `Dev`.",
+      "Manually open the `Prod` semantic model in Power BI Desktop and edit the connection string after every deployment.",
+      "Configure **Deployment Rules** (Data source rules / Parameter rules) on the `Test` and `Prod` stages in the Deployment Pipeline so the semantic model and pipelines automatically rebind to each stage's Lakehouse/Warehouse."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Deployment Rules (Data source rules and Parameter rules) in Fabric Deployment Pipelines automatically rewrite item connections, SQL endpoints, and parameters when items promote from `Dev` -> `Test` -> `Prod`."
+  },
+  {
+    "id": "cert-dp600-100",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "When deploying a **Direct Lake** semantic model across `Dev` -> `Test` -> `Prod` in a Fabric Deployment Pipeline, which step is required on the target stage's Direct Lake semantic model if it connects via the SQL Analytics Endpoint or OneLake URL?",
+    "options": [
+      "Delete all DAX measures before deploying.",
+      "Configure a **Data Source Rule** on the semantic model in the `Test`/`Prod` pipeline stage pointing to the `Test`/`Prod` Lakehouse or Warehouse (and trigger an initial framing/refresh so metadata binds to the target Delta tables).",
+      "Convert the Direct Lake model to Import mode before every deployment.",
+      "Enable Auto date/time in `Prod` only."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Data Source Rules rebind Direct Lake semantic models to the target stage's Lakehouse/Warehouse, after which a framing/refresh operation initializes column pointers against the target stage's Delta tables."
+  },
+  {
+    "id": "cert-dp600-101",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An administrator applies a Microsoft Purview sensitivity label (**Confidential — Finance**) to a Gold Fabric Lakehouse. When an analyst builds a downstream Semantic Model and Power BI Report from that Lakehouse and exports a matrix to Excel, what happens to the label?",
+    "options": [
+      "Through **Downstream Inheritance**, the sensitivity label automatically propagates from the Lakehouse -> Semantic Model -> Power BI Report -> exported Excel/PDF files (applying encryption/access controls if configured).",
+      "The label is stripped as soon as data enters a semantic model.",
+      "Downstream inheritance converts the report into a Lakehouse view.",
+      "Sensitivity labels apply only to SharePoint documents, not Fabric items."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Microsoft Purview sensitivity labels support downstream inheritance in Fabric/Power BI, automatically flowing from data items to semantic models, reports, dashboards, and exported Office/PDF artifacts."
+  },
+  {
+    "id": "cert-dp600-102",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An enterprise data governance team wants business users in the OneLake Data Hub to easily distinguish official, audited Gold semantic models from experimental analyst models. Which two **Endorsement** badges exist in Fabric, and who can assign the highest level?",
+    "options": [
+      "**Verified** and **Gold-Stamped** (assigned automatically by Spark).",
+      "**Published** and **Archived** (assigned by Workspace Viewers).",
+      "**Draft** and **Encrypted** (assigned by DAX Studio).",
+      "**Promoted** (any user with write permissions on an item can promote it) and **Certified** (only authorized reviewers designated by the Fabric tenant admin can certify an item)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric provides two endorsement tiers: `Promoted` (available to item owners/contributors) and `Certified` (restricted to an admin-approved group of governance reviewers after quality/compliance review)."
+  },
+  {
+    "id": "cert-dp600-103",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An F64 Fabric capacity experiences heavy background Spark ETL jobs at 8:00 AM, briefly pushing Capacity Unit (CU) utilization to 180% for 15 minutes. Report users open Power BI dashboards at 8:05 AM and notice zero slowdowns or throttling. Which two Fabric capacity mechanisms explain why 180% utilization did not immediately block users? (Choose two.)",
+    "options": [
+      "**DirectQuery bypass**: Power BI routes queries to free public compute.",
+      "**Auto-deletion**: Fabric automatically drops 50% of background jobs whenever CU hits 100%.",
+      "**Smoothing**: Background job CU usage (like Spark ETL and scheduled semantic model refreshes) is spread evenly over a 24-hour window (and interactive operations over ~5 minutes), absorbing short spikes.",
+      "**XMLA compression**: XMLA disables CU metering.",
+      "**Bursting**: Fabric allows workloads to temporarily consume more CUs than the SKU baseline to finish jobs faster."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric **Bursting** lets operations borrow extra compute temporarily, while **Smoothing** amortizes background CU consumption across 24 hours (and interactive operations across short windows), preventing brief spikes from throttling users."
+  },
+  {
+    "id": "cert-dp600-104",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "After days of heavy unoptimized Dataflows and complex DAX reports, a Fabric capacity accumulates sustained overage (Carryforward > 100%) in the **Fabric Capacity Metrics App**. Report users start experiencing 20-second visual delays (**Interactive Delay**), and later receive errors (**Interactive Rejection**). What triggers Interactive Delay vs Interactive Rejection?",
+    "options": [
+      "Throttling only happens during weekend maintenance.",
+      "Interactive Delay only affects Dataflow Gen2 background jobs.",
+      "Interactive Delay kicks in when smoothed capacity load exceeds 100% for **10 minutes** (adding artificial delay up to 20s); Interactive Rejection triggers if overage exceeds **60 minutes** (rejecting new interactive queries until carryforward burns down).",
+      "Interactive Rejection happens instantaneously at 101% for 1 second."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In Fabric's capacity throttling model: >100% for 10 min triggers Interactive Delay; >100% for 60 min triggers Interactive Rejection; >100% for 24 hours triggers Background Rejection (unless Autoscale/capacity pause/scale-up clears carryforward)."
+  },
+  {
+    "id": "cert-dp600-105",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Fabric administrator opens the **Microsoft Fabric Capacity Metrics App** to find which specific item or user query is driving 75% of Interactive CU consumption. Which page/drill-through in the Capacity Metrics App reveals item-level and operation-level CU breakdown?",
+    "options": [
+      "Select a peak 30-second timepoint on the **Compute** utilization chart and click **Explore** to open the **Timepoint Detail** page showing exact Interactive and Background operations by Item, Workspace, and Operation ID.",
+      "Open the OneLake File Explorer context menu.",
+      "Inspect the `.pbix` zip archive.",
+      "Query `sys.dm_exec_sessions` inside Power BI Desktop."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The Capacity Metrics App's Timepoint Detail drill-through breaks down smoothed CU seconds, duration, users, and operation IDs per Workspace and Item (Semantic Model, Notebook, Dataflow, Warehouse) at any selected 30-second interval."
+  },
+  {
+    "id": "cert-dp600-106",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An analytics engineer wants to automate semantic model updates, run Best Practice checks, and inspect Direct Lake framing programmatically inside a Fabric Notebook using Python. Which pre-installed Microsoft library in Fabric Spark provides Python APIs for semantic models (`read_table`, `evaluate_dax`, `refresh_dataset`, `run_bpa`)?",
+    "options": [
+      "`boto3`",
+      "`scikit-learn`",
+      "`pyspark.ml.linalg`",
+      "**Semantic Link (`sempy`)** (and `semantic-link-labs`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Semantic Link (`sempy`) bridges Fabric Spark/Notebooks with Power BI Semantic Models—enabling Python execution of DAX queries, BPA checks, dependency inspection, relationship validation, and semantic model refreshes."
+  },
+  {
+    "id": "cert-dp600-107",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Power BI semantic model takes 12 GB in memory on an F64 capacity (25 GB max model memory limit), and an upcoming refresh needs to hold both the old and new shadow copies briefly during full Import processing (`12 GB × 2 = 24 GB`). What happens if the model grows to 14 GB and exceeds the capacity memory ceiling during refresh?",
+    "options": [
+      "Power BI deletes old visuals to free RAM.",
+      "Full Import refresh fails with an out-of-memory error; enabling **Incremental Refresh** (refreshing only recent partitions), optimizing high-cardinality columns, switching to **Direct Lake**, or upgrading the capacity SKU resolves it.",
+      "Fabric automatically swaps memory to the user's browser RAM.",
+      "V-Order disables itself."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Full Import refresh doubles peak memory during processing (shadow copy). Incremental Refresh limits processing to small active partitions, VertiPaq tuning shrinks footprint, and Direct Lake loads only queried columns on demand."
+  },
+  {
+    "id": "cert-dp600-108",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Fabric Workspace **Admin** wants to allow a data engineering service principal to read and write tables in a single Lakehouse (`lh_finance`) via APIs without granting that service principal Admin or Contributor access to every other item in the workspace. Which sharing option achieves this?",
+    "options": [
+      "Publish a Power BI App.",
+      "Grant the service principal Workspace **Admin**.",
+      "Turn off Entra ID authentication on the tenant.",
+      "Use item-level **Share** on `lh_finance` (granting `ReadData` / `ReadAll` or specific OneLake data access role permissions) without adding the service principal to workspace-level Contributor/Admin roles."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Item-level sharing and OneLake Data Access Roles scope permissions strictly to a specific Lakehouse/Warehouse (or specific folders/tables inside it) rather than granting blanket access to all items in the workspace."
+  },
+  {
+    "id": "cert-dp600-109",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "Which two statements accurately describe **Large Semantic Model Storage Format** on Fabric / Power BI Premium capacities? (Choose two.)",
+    "options": [
+      "It removes the 10 GB `.pbix` file size ceiling so semantic models can scale up to the SKU's memory limit (e.g., 25 GB on F64 up to 400 GB on F2048).",
+      "It prevents using Tabular Editor over XMLA.",
+      "It forces all semantic models into DirectQuery mode.",
+      "It improves XMLA write performance and is automatically enabled (or required) for Direct Lake models and models exceeding 10 GB.",
+      "It disables Power BI Incremental Refresh."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Enabling Large Semantic Model Storage Format lifts the legacy 10 GB dataset storage limit, accelerates XMLA metadata/partition operations, and unlocks full SKU RAM scaling."
+  },
+  {
+    "id": "cert-dp600-110",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An analytics engineer enables **Data Gateway / Cloud Connection** binding for a semantic model in the Fabric portal so scheduled refreshes of an on-premises Oracle database succeed. Who can manage and update those cloud/gateway connection credentials if the original model author leaves the company?",
+    "options": [
+      "Ensure the connection is shared with an **Entra ID Security Group** (or Service Principal / Workspace Admin group) with `Owner` / `User with resharing` permissions on the gateway connection, and take over semantic model ownership cleanly.",
+      "Store the Oracle password in a DAX measure.",
+      "Only the departed user's account can ever edit a connection.",
+      "Disable scheduled refresh permanently."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Production connections and datasets should use Service Principals or shared Entra ID groups on gateway/cloud connections rather than single-user personal credentials, preventing operational lockouts when staff change roles."
+  },
+  {
+    "id": "cert-dp600-111",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "In a Fabric workspace connected to Git, an engineer makes an emergency DAX measure edit directly in the Fabric web service (`Dev` workspace), while another teammate merges an unrelated Notebook update into the `main` branch. Which two behaviors occur in Fabric Source Control? (Choose two.)",
+    "options": [
+      "The **Source Control** icon shows an uncommitted change badge (`1+`) so the engineer can commit the live semantic model edit back to Git (or undo it).",
+      "Fabric silently deletes the web edit after 5 minutes.",
+      "The **Source Control Updates** tab indicates incoming Git commits ready to be pulled into the workspace without forcing a full manual rebuild.",
+      "The workspace locks into read-only mode until the capacity restarts.",
+      "Git automatically deploys uncommitted workspace edits straight to Production."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Git Integration tracks workspace-vs-branch differences bidirectionally: live portal changes appear under Source Control -> Changes (to Commit or Undo), while remote branch commits appear under Updates (to Update workspace)."
+  },
+  {
+    "id": "cert-dp600-112",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A semantic model uses **Column-Level Security (CLS)** in a Fabric Data Warehouse (`DENY SELECT ON dbo.DimEmployee(SSN) TO AnalystRole`). What happens if an Import or Direct Lake semantic model attempts to refresh or load `DimEmployee` using a Service Principal belonging to `AnalystRole`?",
+    "options": [
+      "Direct Lake ignores Warehouse `DENY SELECT` statements.",
+      "The Warehouse silently fills `SSN` with zeros during refresh.",
+      "CLS automatically converts `SSN` into a DAX measure.",
+      "The semantic model refresh/query fails with a SQL permission error because `AnalystRole` is denied access to the `SSN` column; the `SSN` column must be excluded from the semantic model query or governed via semantic model OLS."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Warehouse CLS blocks `SELECT` access on restricted columns for denied principals. Semantic models pulling from the Warehouse must either omit restricted columns from their model definition or use OLS at the semantic model layer."
+  },
+  {
+    "id": "cert-dp600-113",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An analytics engineer wants to inspect which Power BI reports, pages, and specific visuals are generating the highest CPU/CU load across a semantic model without opening each report manually. Which two Fabric/Power BI telemetry features provide query-level usage diagnostics? (Choose two.)",
+    "options": [
+      "**Azure Log Analytics integration** (or Fabric Workspace Monitoring KQL DB) combined with **Usage Metrics** reports.",
+      "Power Query Column Distribution preview.",
+      "**Workspace Monitoring** (Log Analytics / Eventhouse KQL logs capturing Semantic Model Engine DAX query events, duration, and CPU time).",
+      "Git commit timestamps.",
+      "Lakehouse `_delta_log` JSON files."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Workspace Monitoring (streaming telemetry into an Eventhouse KQL database) and Log Analytics integration capture detailed Analysis Services/DAX query execution events, durations, and user/report origins."
+  },
+  {
+    "id": "cert-dp600-114",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Fabric administrator notices that an abandoned **Import** semantic model refreshes every 30 minutes even though nobody has viewed any downstream report in 90 days, wasting background CUs. What governance/cost optimization action eliminates this waste?",
+    "options": [
+      "Add more Calculation Groups.",
+      "Audit Usage Metrics / Capacity Metrics App to identify unused models, disable or reduce scheduled refresh frequency (e.g., to daily or pause), and deprecate/archive unused items.",
+      "Switch the model to DirectQuery and trigger a refresh every 5 minutes.",
+      "Upgrade the capacity from F64 to F256."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Unviewed scheduled refreshes consume smoothed background CUs 48 times a day. Identifying orphaned datasets via Usage/Capacity Metrics and disabling unnecessary schedules immediately reclaims CU headroom."
+  },
+  {
+    "id": "cert-dp600-115",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A BI team maintains a **Single Golden Semantic Model** in a shared `Enterprise-Models` workspace, while Sales, Finance, and Marketing analysts build their own reports in separate departmental workspaces (`Sales-Reports`, `Finance-Reports`). Which item permission must departmental report authors receive on the Golden Semantic Model?",
+    "options": [
+      "Fabric Tenant Administrator role.",
+      "Workspace **Admin** on `Enterprise-Models`.",
+      "OneLake `Write` permission on the Gold Lakehouse.",
+      "**Build** permission (plus `Read` and RLS if applicable) on the Golden Semantic Model."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Granting **Build** permission on a centralized certified semantic model allows analysts in separate workspaces to create live-connected reports, Excel PivotTables, and composite models against the single source of truth without editing the Golden model itself."
+  },
+  {
+    "id": "cert-dp600-116",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Power BI Developer sets up **Query Caching** on an Import semantic model inside a Fabric capacity workspace. What does Query Caching optimize?",
+    "options": [
+      "It caches OneLake S3 shortcuts for 30 days.",
+      "The capacity caches initial landing-page dashboard/report visual query results in local capacity cache so frequent initial page loads render instantly without re-running identical DAX queries.",
+      "It caches Spark DataFrames inside browser cookies.",
+      "It turns DirectQuery models into Import models."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Capacity Query Caching stores initial default-state visual query results after refresh, cutting DAX Engine CPU load when hundreds of users open the same executive landing page at 9:00 AM."
+  },
+  {
+    "id": "cert-dp600-117",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "In a Fabric workspace with **OneLake Security (OneLake data access roles)** enabled on a Lakehouse, a governance engineer creates a role `FinanceReaders` granting `Read` access only to `Tables/gold_gl_entries`. What happens when a user in `FinanceReaders` connects via Spark Notebook or Lakehouse SQL Analytics Endpoint?",
+    "options": [
+      "They automatically gain Workspace Admin permissions.",
+      "All tables become read-write for `FinanceReaders`.",
+      "They can query `gold_gl_entries` cleanly, while unauthorized tables like `silver_hr_salaries` are blocked consistently across OneLake and Spark/SQL views.",
+      "OneLake Security only restricts Power BI Apps, not Spark."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "OneLake data access roles enforce fine-grained RBAC centrally at the OneLake storage layer, consistently restricting which folders or Delta tables users can access across OneLake APIs, Spark, and SQL endpoints."
+  },
+  {
+    "id": "cert-dp600-118",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "An engineer uses **ALM Toolkit** or **Fabric Deployment Pipelines** to deploy a semantic model update where only one new DAX measure was added, without overwriting the existing 50-million-row historical partitions in `Prod`. Which capability makes metadata-only semantic model updates safe?",
+    "options": [
+      "Exporting the entire `.pbix` with all 50M rows from `Dev` and overwriting `Prod`.",
+      "Deleting and recreating the `Prod` workspace on every release.",
+      "Switching the `Prod` capacity to F2.",
+      "Selective **metadata-only deployment** (via Deployment Pipelines or ALM Toolkit / XMLA TMSL) updates the semantic model definition (`tables`, `measures`, `relationships`) while keeping existing `Prod` data/partitions intact until the next incremental refresh."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Deployment Pipelines and XMLA/ALM Toolkit compare and deploy metadata changes selectively without wiping `Prod` historical partitions—critical when `Dev` holds a small 1-month data sample and `Prod` holds 10 years of partitioned history."
+  },
+  {
+    "id": "cert-dp600-119",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "Which two security risks are introduced if an administrator grants **Workspace Contributor** instead of **Viewer + Build** to self-service Power BI report authors in a shared Lakehouse/Warehouse workspace? (Choose two.)",
+    "options": [
+      "Contributors can edit, overwrite, or delete Lakehouse tables, Pipelines, Notebooks, and Golden Semantic Models inside that workspace.",
+      "Contributors cannot connect via Excel.",
+      "Contributors cannot view Power BI reports.",
+      "Contributors trigger automatic tenant shutdown.",
+      "Contributors automatically **bypass all Row-Level Security (RLS)** rules defined on semantic models in that workspace."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "The Contributor role grants item write/modify rights across the entire workspace and bypasses semantic model RLS; keeping report authors in a separate report workspace with only `Build` permission on the Golden model maintains strict separation of duties."
+  },
+  {
+    "id": "cert-dp600-120",
+    "domain": "Maintain, Secure & Deploy Analytics Solutions",
+    "question": "A Fabric capacity is configured with **Autoscale** disabled, and an important month-end Finance refresh job pushes capacity utilization over 100% for 30 hours. Which throttling threshold is triggered, and how can an administrator recover immediately?",
+    "options": [
+      "Running `VACUUM` resets capacity carryforward instantly.",
+      "Because overage exceeded 24 hours, **Background Rejection** triggers (rejecting new scheduled refreshes, pipelines, and Spark jobs); the admin can temporarily **scale up the Fabric capacity SKU** (e.g., F64 -> F128) or pause/burn down carryforward.",
+      "Fabric permanently deletes the workspace after 24 hours.",
+      "Nothing happens at 24 hours because background jobs are never throttled."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Sustained overage past 24 hours triggers **Background Rejection**, blocking new background ETL/refresh runs. Scaling up the Fabric capacity SKU immediately increases available CUs per second to burn down carryforward debt and restore normal execution."
+  }
+]

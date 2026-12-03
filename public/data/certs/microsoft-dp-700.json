@@ -1,0 +1,1662 @@
+[
+  {
+    "id": "cert-dp700-1",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A data engineering team wants to read encrypted Parquet files from an Azure Data Lake Storage Gen2 account located inside a private VNet (public network access disabled) using a Fabric Spark Notebook. Which two configurations are required for Spark compute to reach that private ADLS Gen2 account securely? (Choose two.)",
+    "options": [
+      "Create and approve a **Managed Private Endpoint** in the Fabric workspace targeting the ADLS Gen2 resource.",
+      "Switch the notebook to Power Query Dataflow Gen2 without a gateway.",
+      "Run the Spark notebook on a **Custom Spark Pool** rather than a Starter Pool (Starter Pools do not support Managed Private Endpoints).",
+      "Enable Public Blob Access on the ADLS Gen2 firewall for `0.0.0.0/0`.",
+      "Install an On-premises Data Gateway on a developer's laptop."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Workspace-level Managed Private Endpoints establish private outbound connectivity from Fabric Spark to VNet-isolated Azure resources, and Spark workloads using Managed Private Endpoints require a dedicated/custom Spark pool instead of Starter Pools."
+  },
+  {
+    "id": "cert-dp700-2",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A healthcare enterprise mandates that no employee may connect to the Microsoft Fabric portal or OneLake endpoints from the public internet—traffic must traverse the corporate ExpressRoute / Azure Virtual Network only. Which setting enforces this boundary?",
+    "options": [
+      "Enable **Azure Private Link** for the Fabric tenant (alongside disabling public internet access in Tenant Admin settings).",
+      "Configure Row-Level Security on every semantic model.",
+      "Use `fabric-cicd` from GitHub public runners.",
+      "Enable OneLake Shortcut Caching."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Tenant-level Azure Private Link restricts inbound connectivity to Fabric APIs, UI, and OneLake endpoints strictly through private VNet Private Endpoints while blocking public internet access."
+  },
+  {
+    "id": "cert-dp700-3",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A security architect wants to ensure Fabric Spark notebooks and Data Warehouses in a restricted workspace **cannot** exfiltrate sensitive PII by posting HTTP requests or writing data to arbitrary external cloud storage accounts or unapproved domains. Which Fabric security capability blocks unauthorized outbound connections?",
+    "options": [
+      "Enable **Outbound Access Protection** on the workspace (allowing outbound traffic only through approved Managed Private Endpoints and permitted workspace shortcuts/connections).",
+      "Assign all engineers the Workspace **Member** role.",
+      "Enable **High Concurrency Mode** on Spark notebooks.",
+      "Set `delta.enableDeletionVectors = true`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Workspace Outbound Access Protection blocks arbitrary public outbound egress from Spark/Warehouse/Lakehouse engines, permitting connections only to explicitly approved Managed Private Endpoints or cross-workspace OneLake items."
+  },
+  {
+    "id": "cert-dp700-4",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A data engineering team wants to ingest data from an Azure SQL Database sitting inside a private Azure VNet using Fabric Data Pipelines and Dataflows Gen2, **without** provisioning or patching Windows Virtual Machines for an On-premises Data Gateway. Which gateway type meets this requirement?",
+    "options": [
+      "OneLake File Explorer",
+      "XMLA Read/Write Endpoint",
+      "Standard On-premises Data Gateway installed on a desktop",
+      "**Virtual Network (VNet) Data Gateway**"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "A VNet Data Gateway is a Microsoft-managed PaaS service injected into your Azure VNet subnet—enabling Fabric Pipelines, Dataflows, and Semantic Models to access VNet-isolated sources without managing gateway VMs."
+  },
+  {
+    "id": "cert-dp700-5",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric Data Warehouse stores `dbo.FactClaims` with a `RegionCode` column (`NA`, `EMEA`, `APAC`). Regional analysts querying the Warehouse directly via T-SQL must only see rows matching their authorized region mapped in `sec.UserRegionAccess`. Which T-SQL mechanism enforces this at the Warehouse engine level?",
+    "options": [
+      "Grant `db_owner` to all analysts.",
+      "Apply Dynamic Data Masking (`MASKED WITH (FUNCTION = 'default()')`) on `RegionCode`.",
+      "Create an inline table-valued predicate function (`WITH SCHEMABINDING`) checking `USER_NAME()`/`ORIGINAL_LOGIN()` and bind it via `CREATE SECURITY POLICY ... ADD FILTER PREDICATE` (**Row-Level Security**).",
+      "Create a separate Fabric capacity per region."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse supports native T-SQL Row-Level Security using `CREATE FUNCTION ... WITH SCHEMABINDING` and `CREATE SECURITY POLICY ... ADD FILTER PREDICATE` to filter rows transparently per caller identity."
+  },
+  {
+    "id": "cert-dp700-6",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric Data Warehouse contains a `dbo.Customers` table with `CustomerID`, `FullName`, and `TaxID`. Junior analysts should be able to count customers by `FullName`, **never** see `TaxID` values, while `SELECT * FROM dbo.Customers` should still succeed by returning masked strings like `XXX-XX-1234` instead of throwing permission errors. Which feature should you configure?",
+    "options": [
+      "**Column-Level Security (CLS)** using `DENY SELECT ON dbo.Customers(TaxID)`, which causes `SELECT *` to fail.",
+      "**Dynamic Data Masking (DDM)** on `TaxID` (e.g., `MASKED WITH (FUNCTION = 'partial(0, \"XXX-XX-\", 4)')`) while withholding `UNMASK` permission from junior analysts.",
+      "**Object-Level Security (OLS)** in Tabular Editor.",
+      "**Row-Level Security (RLS)** filtering `TaxID IS NULL`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Unlike Column-Level Security (which throws a permission error if `SELECT *` touches a denied column), Dynamic Data Masking lets `SELECT *` run cleanly while masking `TaxID` for users lacking `UNMASK`."
+  },
+  {
+    "id": "cert-dp700-7",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "In contrast to Dynamic Data Masking, when is **Column-Level Security (CLS)** (`GRANT SELECT ON dbo.Employees(Name, Dept) TO Analysts` without granting `Salary`) strictly required in a Fabric Data Warehouse?",
+    "options": [
+      "When accelerating `V-Order` compression.",
+      "When encrypting Parquet files at rest in OneLake.",
+      "When unauthorized users must be completely blocked from querying OR inferring values of `Salary` via `WHERE Salary > 150000` or `ORDER BY Salary` predicates.",
+      "When you want `SELECT *` to return `0` in place of `Salary`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Data Masking only obscures displayed output—users can still infer masked values using `WHERE` or `ORDER BY` filters unless blocked. CLS (`GRANT`/`DENY SELECT` per column) forbids referencing the restricted column in any clause."
+  },
+  {
+    "id": "cert-dp700-8",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric governance architect configures **OneLake Security (OneLake Data Access Roles)** on a Lakehouse `lh_enterprise`. Which two capabilities accurately describe how OneLake Data Access Roles behave? (Choose two.)",
+    "options": [
+      "They require disabling Entra ID authentication.",
+      "Permissions apply consistently at the OneLake storage layer across OneLake APIs, Spark notebooks, and Lakehouse SQL Analytics Endpoints (for Viewer/Read users).",
+      "They allow Workspace Admins and Contributors to be restricted from reading tables inside their own workspace.",
+      "They automatically migrate Snowflake tables into Fabric.",
+      "They let admins grant granular `Read` permissions scoped to specific folders (`Files/partner_a/*`) or specific Delta tables (`Tables/gold_sales`) within a Lakehouse."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "OneLake Data Access Roles provide fine-grained folder- and table-level RBAC directly on Lakehouses for workspace Viewers/shared readers, enforced uniformly across OneLake, Spark, and SQL endpoints (while Admin/Member/Contributor retain full access)."
+  },
+  {
+    "id": "cert-dp700-9",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A data engineering team wants Fabric Data Pipelines and Shortcuts inside `Prod-Workspace` to authenticate to an external ADLS Gen2 account and Azure Key Vault without storing client secrets or individual user tokens that expire when employees leave. Which Entra ID feature should they enable on the workspace?",
+    "options": [
+      "**Fabric Workspace Identity** (an automatically managed Entra ID service principal tied to the workspace).",
+      "Shared local SQL passwords hardcoded in Python.",
+      "Personal Access Tokens (PATs) stored inside notebook comments.",
+      "Anonymous SAS URLs with 10-year expiration."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Workspace Identity provisions a workspace-scoped managed identity in Microsoft Entra ID that authenticates Fabric Pipelines, Shortcuts, and connections to Azure resources (ADLS Gen2, Key Vault, Event Hubs) securely with zero secret rotation burden."
+  },
+  {
+    "id": "cert-dp700-10",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An engineering team uses **Git Integration** and **Deployment Pipelines** (`Dev` -> `Test` -> `Prod`) to promote Data Pipelines and Notebooks. Every stage has its own Lakehouse (`lh_dev`, `lh_test`, `lh_prod`) with different item GUIDs. Which two Fabric CI/CD features automate parameterizing Lakehouse IDs and connection endpoints across stages without manual post-deploy edits? (Choose two.)",
+    "options": [
+      "Hardcoding the `Dev` Lakehouse GUID into all Python files.",
+      "Manually opening every Notebook in `Prod` and changing the default Lakehouse attachment in the UI.",
+      "Fabric **Variable Libraries** storing stage-specific values (`Active`, `Test`, `Prod` value sets) referenced dynamically by Data Pipelines and Notebooks.",
+      "Disabling Git commits on `main`.",
+      "**`fabric-cicd`** Python library (with `parameter.yml` regex/key-value replacement rules) or Deployment Pipeline **Parameter/Data Source Rules**."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Variable Libraries allow defining environment-specific value sets consumed by pipelines/items, while `fabric-cicd` (`parameter.yml`) and Deployment Pipeline rules automate workspace/item GUID remapping across `Dev -> Test -> Prod`."
+  },
+  {
+    "id": "cert-dp700-11",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A DevOps engineer sets up an automated Azure DevOps / GitHub Actions CI/CD workflow using Microsoft's **`fabric-cicd`** Python package to deploy a Git repository containing Notebooks, Lakehouses, Pipelines, and Variable Libraries into `Test` and `Prod` workspaces. How does `fabric-cicd` authenticate non-interactively in CI?",
+    "options": [
+      "Using an XMLA Read-Only endpoint key.",
+      "Using a **Microsoft Entra Service Principal** (Client ID + Secret or Federated Workload Identity) granted Admin/Contributor access on the target Fabric workspaces and enabled in Fabric Tenant Admin API settings.",
+      "Using the lead engineer's personal MFA login prompt inside the CI runner.",
+      "By turning off authentication on the Fabric REST API."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Headless CI/CD via `fabric-cicd` and Fabric REST APIs authenticates with an Entra ID Service Principal (or Managed/Federated Identity) authorized in the tenant admin setting (`Service principals can use Fabric APIs`) and assigned to the target workspaces."
+  },
+  {
+    "id": "cert-dp700-12",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "In a `fabric-cicd` deployment script, a Data Pipeline JSON in Git contains the hardcoded Lakehouse GUID from the `Dev` workspace (`1111aaaa-...`). When deploying to `Prod`, what configuration file in `fabric-cicd` automatically swaps that `Dev` GUID for the `Prod` Lakehouse GUID?",
+    "options": [
+      "`_delta_log/00000.json`.",
+      "`parameter.yml` (`find_replace` / `key_value_replace` rules mapped by target environment name).",
+      "`requirements.txt`.",
+      "`spark-defaults.conf`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`fabric-cicd` reads `parameter.yml` to apply environment-aware `find_replace` and `key_value_replace` substitutions across item definitions during automated deployment."
+  },
+  {
+    "id": "cert-dp700-13",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An enterprise organizes 60 Fabric workspaces across Finance, Supply Chain, and HR using **Fabric Domains** (`Finance`, `Supply Chain`, `HR`). Which governance benefit do Fabric Domains provide?",
+    "options": [
+      "Domains prevent cross-workspace shortcuts.",
+      "Domains create separate isolated OneLake storage accounts with cross-domain egress billing.",
+      "Decentralized governance: **Domain Admins** can assign default sensitivity labels, endorse items, filter the OneLake catalog by domain, and delegate domain-specific settings without holding full Tenant Administrator rights.",
+      "Domains replace workspace roles (`Admin`/`Member`/`Viewer`)."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Domains enable data-mesh style federated governance—allowing Domain Admins to curate, label, and manage workspace groupings within their business domain without Tenant Admin privileges."
+  },
+  {
+    "id": "cert-dp700-14",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric administrator wants to ensure that **only** the `Prod-Engineering` workspace can run heavy Spark notebooks using an F128 capacity, while `Dev-Sandbox` workspaces run on a small F8 capacity with strict cost boundaries. Which two practices implement capacity-level isolation? (Choose two.)",
+    "options": [
+      "Assign capacities per Entra ID user account.",
+      "Assign individual Spark tables to different F-SKUs.",
+      "Assign each **Workspace** (`Prod-Engineering` -> F128, `Dev-Sandbox` -> F8) to its respective **Fabric Capacity** in Workspace Settings or the Admin Portal.",
+      "Restrict **Capacity Contributor** permissions on the F128 capacity so unauthorized developers cannot reassign sandbox workspaces onto F128.",
+      "Assign capacities inside Power BI Desktop per `.pbix` file."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Compute isolation and billing operate at the Workspace-to-Capacity binding level, and limiting Capacity Contributor permissions prevents sandbox admins from migrating workloads onto production capacities."
+  },
+  {
+    "id": "cert-dp700-15",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A company runs a dedicated `Dev` Fabric capacity (`F8`) used only Monday–Friday from 8:00 AM to 6:00 PM. How can the platform team minimize Azure infrastructure charges overnight and on weekends without deleting workspaces or losing OneLake data?",
+    "options": [
+      "Switch the capacity from F8 to F64 overnight.",
+      "Set Spark `min_executors = 0` while leaving the capacity active with scheduled jobs.",
+      "Delete all Lakehouses every evening and restore from CSV.",
+      "Automate **Pausing** the F8 capacity at 6:00 PM and **Resuming** it at 8:00 AM via Azure Automation / Logic Apps / Fabric REST API (OneLake storage continues billing separately at low TB rates while compute billing stops)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Pay-as-you-go Fabric capacities (`F` SKUs) can be paused via Azure portal, CLI, or REST API—stopping hourly compute CU charges immediately while preserving all OneLake data and workspace metadata (note: any deferred smoothed overage debt settles upon pause)."
+  },
+  {
+    "id": "cert-dp700-16",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "Which three Fabric items are supported natively in **Fabric Git Integration** so engineers can version-control code and definitions in Azure DevOps or GitHub? (Choose three.)",
+    "options": [
+      "Entra ID user passwords",
+      "Cached OneLake multi-terabyte Parquet data rows",
+      "Capacity billing invoices",
+      "Notebooks and Spark Job Definitions",
+      "Data Pipelines and Lakehouses / Data Warehouses (metadata & schemas)",
+      "Eventhouses, KQL Databases, Eventstreams, and Variable Libraries"
+    ],
+    "correctIndices": [
+      3,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Git Integration tracks item definitions, schemas, scripts, and configurations (Notebooks, SJDs, Pipelines, Lakehouses, Warehouses, Eventhouses, KQL DBs, Eventstreams, Variable Libraries, Semantic Models, Reports)—never raw multi-TB OneLake data payloads."
+  },
+  {
+    "id": "cert-dp700-17",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An engineering team builds a Data Pipeline that requires a secret API bearer token to call an external SaaS REST endpoint. What is the secure way to retrieve that token at pipeline runtime without storing it in Git?",
+    "options": [
+      "Pass the token as a default parameter string inside the exported pipeline JSON.",
+      "Put the bearer token into a Workspace Variable Library `String` in plain text committed to Git.",
+      "Paste the token into a Lakehouse Delta table visible to Viewers.",
+      "Store the token in **Azure Key Vault** and configure a Fabric **Cloud Connection / Web Activity** or Notebook (`mssparkutils.credentials.getSecret(vault_url, secret_name)`) using Workspace Identity / authorized credentials."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Secrets belong in Azure Key Vault (accessed via `notebookutils.credentials.getSecret` / `mssparkutils.credentials.getSecret` or Key Vault-backed connections)—never in plain-text Git parameters or Variable Libraries."
+  },
+  {
+    "id": "cert-dp700-18",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric administrator wants to prevent one runaway department's heavy Spark jobs on a shared F64 capacity from starving interactive Power BI reports used by executives across other workspaces on the same capacity. Which Fabric capacity governance setting protects interactive workloads or caps background surge?",
+    "options": [
+      "Disable V-Order across the entire tenant.",
+      "Set `VACUUM RETAIN 0 HOURS`.",
+      "Enable **Surge Protection** (configuring a background CU threshold cap so background jobs queue/throttle before exhausting capacity) or separate heavy engineering workloads onto their own dedicated Fabric capacity.",
+      "Grant Workspace Admin to all users."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Surge Protection caps background CU consumption at a configured percentage threshold so background ETL cannot drive the capacity into Interactive Delay/Rejection; isolating noisy engineering workloads onto a separate F-capacity gives full physical isolation."
+  },
+  {
+    "id": "cert-dp700-19",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "When reviewing workspace access for a 20-person data platform team, which workspace role should be assigned to **Data Engineers** who need to create, edit, and run Notebooks, Pipelines, and Lakehouses, **without** adding/removing workspace users or changing Git/capacity bindings?",
+    "options": [
+      "**Viewer**",
+      "**Member**",
+      "**Contributor**",
+      "**Admin**"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "**Contributor** can create, edit, and execute data engineering items (Lakehouses, Notebooks, Pipelines, Warehouses) while being prevented from modifying workspace membership, Git integration settings, or capacity assignments."
+  },
+  {
+    "id": "cert-dp700-20",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An engineer promotes a Lakehouse, Notebook, and Data Pipeline from `Dev` to `Test` using a **Fabric Deployment Pipeline**. Why are the `Test` Lakehouse table definitions deployed while the 500 GB of `Dev` Parquet data rows are NOT copied into `Test`?",
+    "options": [
+      "Deployment Pipelines only copy CSV files, not Delta tables.",
+      "OneLake blocks copying more than 10 MB.",
+      "Deployment Pipelines only deploy **item metadata and definitions** (table schemas, notebook code, pipeline JSON)—never underlying OneLake data rows—so each stage manages its own isolated test/prod datasets.",
+      "Deployment Pipelines require Dataflows Gen2 to copy data."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Deployment Pipelines (and Git Integration) synchronize item definitions and metadata across stages rather than copying OneLake data files, keeping `Dev`, `Test`, and `Prod` data cleanly isolated."
+  },
+  {
+    "id": "cert-dp700-21",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric administrator wants to enforce **Microsoft Entra Conditional Access** and ensure only corporate-managed laptops can open the Fabric portal, while also tracking every Lakehouse query, notebook execution, and permission change for 1 year for SOC2 audits. Which two auditing/security mechanisms provide this? (Choose two.)",
+    "options": [
+      "Store audit logs inside browser `localStorage`.",
+      "Disable Workspace Monitoring.",
+      "Enable Microsoft Purview **Unified Audit Log** (Fabric activity logs) / Fabric **Admin Monitoring** workspace (`Purview Hub` & `Feature Usage and Adoption` / Activity Events REST API).",
+      "Configure **Microsoft Entra Conditional Access** policies targeting the Power BI / Microsoft Fabric cloud app.",
+      "Read `_delta_log` files inside each Lakehouse manually to see who ran `SELECT`."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Entra Conditional Access enforces device/network compliance at authentication, while Fabric Activity Events / Microsoft Purview Audit Logs record user-level item operations, queries, shares, and admin actions."
+  },
+  {
+    "id": "cert-dp700-22",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "In a Fabric Data Warehouse, an engineer needs to grant a reporting service principal read-only access to all tables in the `gold` schema (`SELECT`), **without** granting access to tables in the `staging` schema or allowing `CREATE TABLE`. Which T-SQL command implements this cleanly?",
+    "options": [
+      "`ALTER ROLE db_owner ADD MEMBER [reporting-sp];`",
+      "`GRANT SELECT ON SCHEMA::gold TO [reporting-sp];`",
+      "`GRANT CONTROL ON DATABASE::wh_prod TO [reporting-sp];`",
+      "`EXEC sp_addrolemember 'db_datawriter', 'reporting-sp';`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Granting `SELECT ON SCHEMA::gold` applies least-privilege read access strictly to current and future objects inside the `gold` schema while keeping `staging` inaccessible and prohibiting writes/DDL."
+  },
+  {
+    "id": "cert-dp700-23",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A data platform team wants to programmatically provision 25 standardized Fabric workspaces (`team-01` .. `team-25`), assign each to an F64 capacity, and connect each to Git via an automated Python onboarding script. Which interface exposes these administrative operations?",
+    "options": [
+      "KQL `.show databases` command.",
+      "**Microsoft Fabric REST APIs** (`/v1/workspaces`, `/assignToCapacity`, `/git/connect`) authenticated via an Entra Service Principal.",
+      "Power BI Desktop `.pbip` GUI.",
+      "DAX Studio XMLA endpoint."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric REST APIs provide complete programmatic control over workspace creation, capacity assignment, Git connection/initialization, item deployment, and job scheduling."
+  },
+  {
+    "id": "cert-dp700-24",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An engineering team configures a **OneLake Shortcut** in `Analytics-Workspace` pointing to an S3 bucket using an AWS IAM Access Key. After 3 months, security requires rotating the AWS credentials without recreating 40 shortcuts. Where are shortcut credentials managed centrally?",
+    "options": [
+      "Under Fabric **Manage connections and gateways** -> edit the shared S3 Cloud Connection credentials once, updating all 40 shortcuts referencing that connection.",
+      "Inside every individual Spark notebook's Python header.",
+      "By deleting and recreating all 40 shortcuts manually.",
+      "Inside each Delta table's `_delta_log`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "External OneLake shortcuts bind to reusable Cloud Connections managed centrally under `Manage connections and gateways`; rotating the key on the Cloud Connection updates every shortcut using it."
+  },
+  {
+    "id": "cert-dp700-25",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "Which two statements accurately describe **OneLake Disaster Recovery (BCDR)** and **Capacity Region** considerations in Microsoft Fabric? (Choose two.)",
+    "options": [
+      "Enabling **OneLake Disaster Recovery** replicates OneLake data across Azure paired regions (geo-redundant storage) to protect against regional datacenter outages.",
+      "Deleting a Lakehouse permanently erases all Azure region backups instantaneously without soft-delete.",
+      "By default, workspaces store data in the Azure region of their assigned **Fabric Capacity** unless **Multi-Geo** capacity placement is explicitly configured.",
+      "OneLake BCDR replicates Lakehouse data for free with zero storage cost overhead.",
+      "All Fabric capacities automatically execute Spark jobs across three continents simultaneously."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Data residency follows the assigned Fabric Capacity's Azure region (or workspace Multi-Geo settings), and OneLake BCDR enables cross-region geo-replication for regional outage resilience (incurring BCDR replication/storage charges)."
+  },
+  {
+    "id": "cert-dp700-26",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric Lakehouse has **Table-level schemas** (`dbo`, `bronze`, `silver`, `gold`) enabled (**Lakehouse Schemas**). Why does enabling Lakehouse Schemas improve enterprise data engineering governance?",
+    "options": [
+      "It converts every Delta table into an Import semantic model.",
+      "It organizes Delta tables into logical three-part namespaces (`lakehouse.schema.table`), matching Data Warehouse conventions and enabling cleaner schema-scoped organization and security boundaries.",
+      "It disables Spark SQL access.",
+      "It removes the `Files/` section from the Lakehouse."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Lakehouse Schemas allow organizing tables under named schemas (`bronze`, `silver`, `gold`) inside a single Lakehouse (`lakehouse.schema.table`), simplifying Medallion isolation, SQL three-part queries, and schema-level governance."
+  },
+  {
+    "id": "cert-dp700-27",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A data engineer wants to share curated Gold tables from `DataEng-Prod` with an external partner's separate Microsoft Entra tenant **without** copying data or issuing guest logins inside `DataEng-Prod`. Which Fabric feature enables secure tenant-to-tenant zero-copy sharing?",
+    "options": [
+      "Adding external partner accounts as Fabric Tenant Administrators.",
+      "Sharing a `.pbix` file over email.",
+      "Exporting nightly CSVs to an unencrypted public FTP server.",
+      "**External Data Sharing** in Microsoft Fabric (creating a cross-tenant OneLake shortcut link accepted in the partner's Fabric tenant)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric External Data Sharing shares read-only Lakehouse tables/folders directly across Fabric tenants via an encrypted invitation and cross-tenant OneLake shortcut, keeping governance and revocation control with the provider."
+  },
+  {
+    "id": "cert-dp700-28",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An engineer enables **Workspace Monitoring** in a production `Eng-Prod` workspace. What Fabric item is automatically provisioned inside the workspace to store and query diagnostic logs across Pipelines, Warehouses, Eventhouses, and Semantic Models?",
+    "options": [
+      "A read-only **Monitoring Eventhouse (KQL Database)** streaming platform telemetry for KQL analytics and alerting.",
+      "A custom Spark GPU pool.",
+      "An Import-only Excel workbook.",
+      "A Power Query Dataflow Gen2."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Workspace Monitoring creates a dedicated `Monitoring` Eventhouse and KQL database inside the workspace, ingesting structured logs/metrics so engineers can write KQL queries and Real-Time Activator alerts over operational telemetry."
+  },
+  {
+    "id": "cert-dp700-29",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A company requires strict **retention and compliance** on deleted Lakehouse Delta tables: if an engineer accidentally runs `DROP TABLE gold.orders` or `DELETE`, data must remain recoverable for 14 days even if maintenance jobs run. Which two Delta/OneLake practices protect against accidental permanent data loss? (Choose two.)",
+    "options": [
+      "Store production tables exclusively as unversioned CSV files.",
+      "Configure `delta.deletedFileRetentionDuration = 'interval 14 days'` (and `delta.logRetentionDuration`) on critical Delta tables and never run `VACUUM RETAIN 0 HOURS`.",
+      "Run `VACUUM RETAIN 0 HOURS` after every Spark write.",
+      "Enable **OneLake Soft Delete** (for Lakehouse/OneLake file recovery) and enforce least-privilege RBAC so only automated service principals modify `Prod` tables.",
+      "Disable Delta transaction logs (`_delta_log`)."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Extending `deletedFileRetentionDuration` keeps historical Parquet files intact for `RESTORE TABLE` / Time Travel for 14 days, while OneLake Soft Delete and strict `Prod` RBAC safeguard against accidental `DROP` or file deletions."
+  },
+  {
+    "id": "cert-dp700-30",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "An engineering team uses **Fabric Environments** to standardize PySpark dependencies and Spark compute properties across `Dev`, `Test`, and `Prod`. Which two statements accurately describe managing Fabric Environments? (Choose two.)",
+    "options": [
+      "Library additions and Spark configuration edits in a Fabric Environment remain staged as drafts until you click **Publish**.",
+      "Attaching a published Fabric Environment as the **Workspace Default** eliminates slow `%pip install` calls at the start of every notebook run.",
+      "Fabric Environments only support R, not Python wheels or PyPI.",
+      "Deployment Pipelines convert Fabric Environments into Dataflows.",
+      "Fabric automatically publishes every pip package immediately when typed without validation."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Environments follow a draft-and-publish lifecycle to validate/cache custom libraries cleanly, and setting a workspace default Environment gives every notebook an immutable pre-built runtime with zero per-run `%pip install` delay."
+  },
+  {
+    "id": "cert-dp700-31",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "In a **Fabric Data Warehouse**, an engineer executes a stored procedure `usp_LoadGold` that performs three `INSERT`/`UPDATE` operations and must ensure that if the third statement fails, none of the partial changes persist. Which T-SQL pattern guarantees atomic all-or-nothing execution?",
+    "options": [
+      "Use `SET NOCOUNT ON` alone.",
+      "Add `OPTION (FOR TIMESTAMP AS OF ...)`.",
+      "Run three separate Data Pipeline `Script` activities without transactions.",
+      "Wrap the operations in `BEGIN TRY ... BEGIN TRANSACTION ... COMMIT TRANSACTION; END TRY BEGIN CATCH ... ROLLBACK TRANSACTION; END CATCH`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse supports multi-statement, multi-table ACID transactions (`BEGIN TRAN` / `COMMIT` / `ROLLBACK`), guaranteeing atomic rollback on errors inside `TRY...CATCH`."
+  },
+  {
+    "id": "cert-dp700-32",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A Fabric administrator wants to prevent developers in `Eng-Dev` from accidentally consuming unapproved third-party open-source LLM APIs or uncertified external data connectors. Which two Tenant Admin governance controls restrict connector and external feature availability? (Choose two.)",
+    "options": [
+      "Use **Domains** and **Endorsement (`Certified`)** policies alongside Entra Conditional Access / Outbound Access Protection.",
+      "Rename workspaces to include `RESTRICTED`.",
+      "Delete all Notebooks.",
+      "Turn off Delta Lake ACID commits.",
+      "Configure **Tenant Settings** in the Fabric Admin Portal (scoped to specific Entra Security Groups) to govern External Data Sharing, Copilot/Azure OpenAI, Service Principal API access, and Shortcut creation."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Tenant Settings allow fine-grained Entra-group-scoped governance over features (external sharing, service principals, Copilot, outbound connections), complemented by Outbound Access Protection and Certified endorsements."
+  },
+  {
+    "id": "cert-dp700-33",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A data engineer wants to check if a Fabric Lakehouse table `gold.fact_orders` has been **Certified** by the enterprise governance board before downstream pipelines ingest it. Who is permitted to apply the **Certified** endorsement badge in Fabric?",
+    "options": [
+      "Only authorized reviewers explicitly designated by the Fabric Tenant Administrator in the **Certification** tenant setting.",
+      "Any Workspace Contributor.",
+      "Any user with Read access to the table.",
+      "Spark automatically certifies tables with V-Order enabled."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "While any user with write permissions can mark an item as `Promoted`, `Certified` is strictly gated to an admin-designated list of governance reviewers."
+  },
+  {
+    "id": "cert-dp700-34",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "When using **Fabric Git Integration** with a large Lakehouse containing custom SQL views, stored procedures, and shortcuts, what happens if an engineer modifies a **SQL Analytics Endpoint view** in the Fabric portal?",
+    "options": [
+      "Supported metadata changes (or Warehouse DDL objects / Lakehouse definitions depending on item Git support) appear in Source Control so the team can version-control schemas/views in Git alongside Notebooks and Pipelines.",
+      "Git locks the SQL Analytics Endpoint permanently.",
+      "Views are converted into Spark Python wheels.",
+      "Git automatically deletes all data inside the Lakehouse `Tables/` directory."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Git Integration tracks item metadata and SQL definitions (such as Warehouse tables/views/stored procedures and Lakehouse item definitions/shortcuts) cleanly as code artifacts in Git."
+  },
+  {
+    "id": "cert-dp700-35",
+    "domain": "Implement & Manage Analytics Data Solutions",
+    "question": "A team uses **Microsoft Purview** alongside Fabric and notices that Purview Data Map automatically discovers Lakehouses, Warehouses, tables, and column classifications across Fabric workspaces. Which Fabric configuration enables automated governance scanning?",
+    "options": [
+      "Enable XMLA Read/Write on every workspace.",
+      "Convert all Warehouses to Dataflows Gen1.",
+      "Export all table schemas to Excel weekly and upload to Purview manually.",
+      "Configure a **Microsoft Purview** scan against the Fabric tenant (authenticating via Managed Identity / Service Principal with Fabric Metadata Scanning read-only Admin APIs enabled)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Microsoft Purview connects to Fabric's read-only Admin Scanner APIs via a Managed Identity or Service Principal to harvest metadata, lineage, and sensitivity classifications automatically across the tenant."
+  },
+  {
+    "id": "cert-dp700-36",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An IoT platform ingests 150,000 JSON telemetry events per second from Azure Event Hubs into Fabric for sub-second operational anomaly dashboards and 90-day time-series analytics. Which Fabric ingestion and storage combination is specifically engineered for this high-velocity streaming workload?",
+    "options": [
+      "**Dataflow Gen2** -> **Excel Workbook**",
+      "**Eventstream** -> **Eventhouse (KQL Database)**",
+      "**Copy Activity** scheduled once daily -> **Import Semantic Model**",
+      "**On-premises Data Gateway** -> **CSV in Lakehouse Files**"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Eventstreams ingest high-throughput real-time streams (Event Hubs, Kafka, IoT, CDC) with no-code routing/aggregation directly into an Eventhouse KQL Database, which indexes semi-structured JSON and time-series data for sub-second KQL analytics."
+  },
+  {
+    "id": "cert-dp700-37",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In a Fabric **Eventhouse (KQL Database)**, raw JSON sensor events arrive into `RawTelemetry` containing a nested `payload` column (`{\"deviceId\": \"D-99\", \"tempC\": 84.2, \"ts\": \"2026-12-03T01:00:00Z\"}`). You want every incoming micro-batch parsed automatically into typed columns inside `CleanTelemetry` without retaining duplicate raw copies. Which two KQL configurations implement this? (Choose two.)",
+    "options": [
+      "Run `OPTIMIZE ZORDER` in a Spark notebook every 10 seconds.",
+      "Set `RawTelemetry`'s **Retention Policy** to `0 days` (soft delete period `0d`) so raw landing rows do not consume storage after the Update Policy commits to `CleanTelemetry`.",
+      "Create a KQL **Update Policy** on `CleanTelemetry` referencing a stored KQL function `ParseTelemetry()` that parses `RawTelemetry` upon ingestion.",
+      "Schedule a nightly T-SQL `COPY INTO` job.",
+      "Create a Power Query M step inside Power BI Desktop."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "KQL Update Policies run transformation functions synchronously on each ingested micro-batch to populate clean silver tables, while setting 0-day retention on the raw landing table avoids storing duplicate raw JSON."
+  },
+  {
+    "id": "cert-dp700-38",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An operations engineer needs to write a **KQL query** in a Fabric Eventhouse to find the **average temperature per device in 5-minute tumbling windows** over the last 2 hours for devices whose average exceeded `80°C`. Which KQL query syntax is valid and idiomatic?",
+    "options": [
+      "`CleanTelemetry | where EventTime > ago(2h) | summarize AvgTemp = avg(TempC) by DeviceId, bin(EventTime, 5m) | where AvgTemp > 80`",
+      "`SELECT DeviceId, AVG(TempC) FROM CleanTelemetry GROUP BY DATEPART(MINUTE, EventTime) / 5 HAVING AVG(TempC) > 80`",
+      "`CleanTelemetry | filter EventTime < 2h | group by DeviceId every 5m`",
+      "`FROM CleanTelemetry WHERE EventTime > ago(2h) AGGREGATE avg(TempC)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "KQL uses pipe (`|`) dataflow operators: `where ... > ago(2h)` filters time, `summarize ... by DeviceId, bin(EventTime, 5m)` bins into 5-minute tumbling intervals, and a trailing `where AvgTemp > 80` filters aggregated buckets."
+  },
+  {
+    "id": "cert-dp700-39",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A KQL table `DeviceHeartbeats` receives multiple status events per device every minute, and a real-time operations screen needs the **single most recent status row per `DeviceId`** instantaneously without scanning millions of historical rows on every refresh. Which two KQL constructs deliver this efficiently? (Choose two.)",
+    "options": [
+      "Export the Eventhouse to CSV and re-import into Dataflow Gen2.",
+      "Use `mv-expand` on `DeviceId`.",
+      "Run `VACUUM` inside KQL every 5 seconds.",
+      "Use `summarize arg_max(EventTime, *) by DeviceId` inside a **KQL Materialized View** so latest-state rows per device are incrementally precomputed.",
+      "Query the Materialized View (which seamlessly merges already-materialized state with recent uncompacted tail rows) for sub-second current-status lookups."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "KQL Materialized Views using `arg_max(Timestamp, *) by Key` continuously deduplicate and maintain the latest record per entity in the background, giving ultra-fast latest-state queries."
+  },
+  {
+    "id": "cert-dp700-40",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A manufacturing plant streams machine telemetry into a Fabric Eventhouse, and wants an automated Microsoft Teams alert AND a Fabric Data Pipeline triggered immediately whenever any turbine temperature exceeds `95°C` for more than 2 consecutive minutes. Which Fabric Real-Time Intelligence item handles this?",
+    "options": [
+      "Tabular Editor Best Practice Analyzer.",
+      "**Activator (Real-Time Activator)** connected to the Eventstream or KQL Queryset rule.",
+      "Fabric Deployment Pipeline Parameter Rule.",
+      "Semantic Link (`sempy`)."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Activator (formerly Data Activator) monitors streaming Eventstreams, KQL queries, or Power BI visuals continuously, triggering Teams/email notifications, Power Automate flows, or Fabric Pipelines/Notebooks when threshold rules fire."
+  },
+  {
+    "id": "cert-dp700-41",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An engineering team uses a Fabric **Eventstream** to consume real-time clickstream JSON arrays where each message contains `'events': [{...}, {...}]`. Before routing to a Lakehouse Delta table, they want to flatten each array item into its own row, filter out bot traffic, and compute 1-minute event counts—all without writing Spark code. Which Eventstream feature enables this?",
+    "options": [
+      "Attach a Power BI Field Parameter to Eventstream.",
+      "Write a T-SQL `COPY INTO` script inside the Eventstream.",
+      "Use the Eventstream **Event Processor** visual operators (**Expand** for JSON arrays, **Filter** for bots, and **Group by** with a **Tumbling window** of 1 minute) before routing to the destination.",
+      "Enable V-Order inside the Kafka producer."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Eventstream includes a built-in no-code Event Processor editor supporting `Expand` (flattening JSON arrays), `Manage fields`, `Filter`, `Union`, and windowed `Group by` (`Tumbling`, `Hopping`, `Sliding`, `Session`, `Snapshot` windows)."
+  },
+  {
+    "id": "cert-dp700-42",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "Data scientists want to join 30 days of historical telemetry stored in a Fabric **Eventhouse (KQL Database)** with customer master tables in a **Lakehouse Spark Notebook** without duplicating data via scheduled batch exports. Which Eventhouse setting exposes KQL tables directly in OneLake as Delta Parquet?",
+    "options": [
+      "Run `COPY INTO` every minute from Eventhouse to Lakehouse.",
+      "Convert the Eventhouse into a Fabric Data Warehouse.",
+      "Set `DirectLakeBehavior = DirectLakeOnly` on the KQL database.",
+      "Enable **OneLake availability** on the KQL Database (or specific KQL tables) so Eventhouse automatically maintains a synchronized Delta Parquet copy in OneLake accessible via shortcuts and Spark."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Turning on **OneLake availability** on an Eventhouse / KQL table writes a synchronized Delta Parquet representation into OneLake automatically, making real-time KQL data immediately shortcuttable and queryable by Spark, Warehouse, and Direct Lake."
+  },
+  {
+    "id": "cert-dp700-43",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Spark Structured Streaming job reads JSON orders from Kafka/Event Hubs (`spark.readStream...`) and computes 10-minute windowed revenue totals (`groupBy(window(col('event_time'), '10 minutes'))`). Mobile clients occasionally lose cellular connectivity and deliver late events up to 15 minutes after `event_time`. How do you ensure late events within 15 minutes are included while allowing Spark to safely clean up old state memory?",
+    "options": [
+      "Set `trigger(once=True)` without a watermark.",
+      "Disable checkpointing (`checkpointLocation`).",
+      "Filter `event_time = current_timestamp()`.",
+      "Chain `.withWatermark('event_time', '15 minutes')` before the windowed `groupBy` (and choose `append` or `update` output mode appropriately)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In Spark Structured Streaming, `.withWatermark('event_time', '15 minutes')` bounds how long Spark holds intermediate window/deduplication state in memory—accepting events up to 15 minutes late before finalizing and dropping expired state."
+  },
+  {
+    "id": "cert-dp700-44",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A data engineer runs a Spark Structured Streaming notebook reading from `Files/landing/orders/` into a Delta table `bronze_orders` using `checkpointLocation = 'Files/checkpoints/orders'`. To process **all newly arrived files since the last checkpoint in a single scheduled hourly batch** and then shut down the Spark session to save CUs, which streaming trigger should be used?",
+    "options": [
+      "No trigger with an infinite `while True` loop",
+      "`.trigger(availableNow=True)`",
+      "`.trigger(processingTime='0 seconds')`",
+      "`.trigger(continuous='1 second')`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`.trigger(availableNow=True)` leverages Spark Structured Streaming's exactly-once checkpoint tracking (`Files/checkpoints/...`) to incrementally process all pending files across balanced micro-batches and terminate cleanly when caught up—saving massive CUs vs 24/7 streaming."
+  },
+  {
+    "id": "cert-dp700-45",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Spark Structured Streaming job fails and restarts after writing 3 micro-batches. Because `checkpointLocation` was accidentally pointed to `/tmp/chk` inside ephemeral local driver disk instead of persistent OneLake storage (`Files/checkpoints/...`), what happens on restart?",
+    "options": [
+      "Spark automatically reads the last checkpoint from the user's browser cache.",
+      "The streaming checkpoint state and write-ahead log are lost when the Spark driver restarts, causing the stream to reprocess all files from scratch (duplicating rows) or fail to resume offsets.",
+      "OneLake moves `/tmp/chk` to Azure Key Vault.",
+      "Delta Lake blocks any restart until `VACUUM` runs."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Streaming checkpoints MUST reside in durable OneLake storage (`Files/checkpoints/...`, never ephemeral `/tmp`) so Spark reliably tracks processed file/Kafka offsets for fault-tolerant exactly-once recovery."
+  },
+  {
+    "id": "cert-dp700-46",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An engineer ingests Change Data Capture (CDC) records (`op = 'I' | 'U' | 'D'`, `lsn`, `order_id`, `amount`) from an operational PostgreSQL database into a Bronze Lakehouse table. Within a single hourly batch, the same `order_id = 500` has an Insert (`lsn=10`), an Update (`lsn=12`), and a Delete (`lsn=15`). If you pass all three rows directly into a Delta `MERGE` without deduplicating, what occurs?",
+    "options": [
+      "Delta `MERGE` fails with an `UnsupportedOperationException` because multiple source rows match the same target `order_id = 500`; you must first keep only the latest change per `order_id` (`ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY lsn DESC) = 1`) before `MERGE`.",
+      "Delta `MERGE` inserts all three rows as duplicates.",
+      "Delta `MERGE` automatically picks the highest `lsn` without windowing.",
+      "PostgreSQL deletes the Bronze Lakehouse automatically."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Applying CDC streams with Delta `MERGE` requires deduplicating the source micro-batch down to the single latest operation per primary key ordered by sequence/LSN (`ROW_NUMBER() ... = 1`), then executing `WHEN MATCHED AND op = 'D' THEN DELETE`, `WHEN MATCHED THEN UPDATE`, `WHEN NOT MATCHED AND op != 'D' THEN INSERT`."
+  },
+  {
+    "id": "cert-dp700-47",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "Which two Fabric features provide **near-real-time zero-ETL replication** from external operational databases into OneLake Delta tables without writing Spark CDC pipelines? (Choose two.)",
+    "options": [
+      "**Open Mirroring** (writing CDC/snapshot change files to a mirrored database landing zone in OneLake so Fabric automatically applies inserts/updates/deletes into Delta tables).",
+      "DirectQuery over an Excel spreadsheet.",
+      "**Fabric Mirroring** for supported databases (Azure SQL Database, Azure SQL MI, Snowflake, Azure Cosmos DB).",
+      "Manual `spark.read.csv()` scripts triggered by email.",
+      "Power Query Dataflows Gen2 refreshing once per week."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Built-in Fabric Mirroring replicates Azure SQL, Snowflake, and Cosmos DB seamlessly into OneLake Delta, while Open Mirroring lets custom partners/sources land CDC files into OneLake for automatic managed Delta application."
+  },
+  {
+    "id": "cert-dp700-48",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Fabric Lakehouse Silver pipeline reads incremental row-level changes (`insert`, `update_postimage`, `delete`) emitted by an upstream Bronze Delta table (`bronze.transactions`) so it avoids rescanning 10 TB daily. Which two steps configure and consume this capability? (Choose two.)",
+    "options": [
+      "Read changes incrementally in Spark using `.option('readChangeFeed', 'true').option('startingVersion', last_ver)` (or `table_changes()` in Spark SQL) alongside a stored version watermark or streaming checkpoint.",
+      "Run `VACUUM RETAIN 0 HOURS` before every read.",
+      "Disable `_delta_log`.",
+      "Enable Auto-compaction (`optimizeWrite`) without Change Data Feed.",
+      "Enable **Delta Change Data Feed** (`TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')`) on `bronze.transactions`."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Delta Change Data Feed must first be enabled on the source table (`delta.enableChangeDataFeed = true`), after which downstream jobs query incremental `_change_type` rows via `readChangeFeed` / `table_changes()`."
+  },
+  {
+    "id": "cert-dp700-49",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Data Pipeline **Copy Activity** transfers 500 GB of data from an Azure SQL Database into a Fabric Data Warehouse. Halfway through the run, 3 rows fail type conversion due to invalid dates. Management wants the pipeline to **skip bad rows, log them to OneLake for engineering inspection, and finish loading the valid rows**. Which Copy Activity feature configures this?",
+    "options": [
+      "Configure **Fault Tolerance** (`Skip incompatible rows`) and enable **Session logging** pointing to a Lakehouse `Files/error_logs/` path.",
+      "Set **Retry count = 100**.",
+      "Switch from Copy Activity to an Eventhouse.",
+      "Disable Staging on the Copy Activity."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Copy Activity Fault Tolerance allows skipping incompatible/malformed rows while logging rejected row details to a designated Lakehouse/Storage path rather than aborting the entire 500 GB load."
+  },
+  {
+    "id": "cert-dp700-50",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "When copying data from a REST API or Azure SQL source into a **Fabric Data Warehouse** using a Data Pipeline Copy Activity, why does Fabric recommend enabling **Staging** (via internal workspace staging Lakehouse/storage) for large loads?",
+    "options": [
+      "Staging is required only for files under 1 KB.",
+      "Staging converts Warehouse tables into Eventstream topics.",
+      "Staging writes intermediate Parquet files and invokes `COPY INTO` under the hood, delivering orders-of-magnitude higher parallel bulk load throughput into the Warehouse than row-by-row SQL inserts.",
+      "Staging disables T-SQL ACID guarantees."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Staging stages extracted data as Parquet and leverages Fabric Warehouse's native parallel `COPY INTO` engine for maximum ingestion throughput."
+  },
+  {
+    "id": "cert-dp700-51",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A KQL table `AppLogs` ingests JSON payloads where each HTTP log contains an array of `tags: [\"auth\", \"v2\", \"mobile\"]`. An analyst wants to flatten `tags` so every tag becomes a separate row for frequency aggregation (`summarize count() by tag`). Which KQL operator expands arrays into rows?",
+    "options": [
+      "`mv-expand tag = tags`",
+      "`project-away tags`",
+      "`arg_max(tag, *)`",
+      "`parse_json(tags)` alone"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`mv-expand` (multi-value expand) explodes dynamic arrays or property bags in KQL into individual rows per element, enabling `summarize` grouping across array items."
+  },
+  {
+    "id": "cert-dp700-52",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In a KQL Eventhouse, raw telemetry arrives with a `Payload` column typed as `string` containing JSON (`'{\"region\":\"eu\",\"latencyMs\":42}'`). Which KQL function converts it into a queryable `dynamic` object so you can access `PayloadObj.region` and `toint(PayloadObj.latencyMs)`?",
+    "options": [
+      "`bin(Payload, 1m)`",
+      "`extend PayloadObj = parse_json(Payload)`",
+      "`extend PayloadObj = tostring(Payload)`",
+      "`summarize make_list(Payload)`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`parse_json()` parses JSON-formatted strings into KQL `dynamic` values supporting dot-notation (`PayloadObj.region`) and typed casting (`toint()`, `todouble()`)."
+  },
+  {
+    "id": "cert-dp700-53",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A data engineer builds an **idempotent** daily PySpark job that reprocesses the last 3 days (`order_date >= '2026-12-01'`) of a partitioned Delta table `silver.orders` without accidentally duplicating rows if the job is re-run twice for the same day. Which Delta write pattern guarantees idempotent partition replacement?",
+    "options": [
+      "`.write.format('delta').mode('overwrite').saveAsTable('silver.orders')` without `replaceWhere` (which wipes the entire 5-year history!).",
+      "`.write.format('delta').mode('overwrite').option('replaceWhere', \"order_date >= '2026-12-01'\").saveAsTable('silver.orders')`",
+      "`.write.format('delta').mode('append').saveAsTable('silver.orders')`",
+      "Writing to a CSV folder with `append`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`replaceWhere` atomically overwrites ONLY rows matching the specified predicate (`order_date >= '2026-12-01'`) within a single Delta transaction—leaving historical dates untouched and making retries 100% idempotent."
+  },
+  {
+    "id": "cert-dp700-54",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An engineering team needs to run 6 independent Silver-to-Gold PySpark notebooks concurrently inside a single high-concurrency Spark session (with complex inter-notebook dependencies where `gold_summary` runs only after `silver_orders` and `silver_customers` succeed). Which built-in Fabric Python utility orchestrates an internal notebook DAG?",
+    "options": [
+      "`notebookutils.notebook.runMultiple(DAG_dict)` (or `mssparkutils.notebook.runMultiple`)",
+      "`spark.readStream`",
+      "`Dataflow Gen2`",
+      "`COPY INTO`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`notebookutils.notebook.runMultiple()` executes a JSON/dict DAG of parameterized notebooks in parallel across a shared Spark session, respecting `dependencies` and `timeoutPerCellInSeconds` without Pipeline overhead."
+  },
+  {
+    "id": "cert-dp700-55",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "Which two statements accurately compare **Spark Job Definitions (SJD)** vs **Fabric Notebooks** for production data engineering in Microsoft Fabric? (Choose two.)",
+    "options": [
+      "Fabric Notebooks cannot be scheduled inside Data Pipelines.",
+      "Spark Job Definitions execute compiled JARs (Scala/Java), `.py` scripts, or `.R` scripts directly in headless batch/streaming mode with built-in retry policies and modular repo code without interactive notebook cell overhead.",
+      "Spark Job Definitions cannot read or write Lakehouse Delta tables.",
+      "Spark Job Definitions run inside Power BI Desktop.",
+      "Fabric Notebooks excel at interactive exploration, Data Wrangler visualization, inline Markdown documentation, and `notebookutils` DAG orchestration."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "SJDs provide clean headless execution of `.py`/`.jar`/`.R` production jobs (including long-running Spark Structured Streaming with auto-restart), while Notebooks provide rich interactive authoring and orchestration."
+  },
+  {
+    "id": "cert-dp700-56",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Fabric Data Pipeline ingests 50 tables dynamically from an on-premises SQL Server using a `Lookup` activity reading a metadata table (`config.IngestionManifest`) followed by a `ForEach` activity containing a `Copy Activity`. What is a critical setting on the `Lookup` activity if `IngestionManifest` grows from 50 rows to 6,000 rows?",
+    "options": [
+      "Switch from `ForEach` to `Wait`.",
+      "`Lookup` automatically scales to 10 million rows with no limit.",
+      "By default, `Lookup` returns a maximum of **5,000 rows** (and ~4 MB payload); you must batch/paginate the manifest query (e.g., partitioning into batches <= 5,000 rows or calling nested `Invoke Pipeline`) rather than expecting `Lookup` to return 6,000 rows in one call.",
+      "Set `First row only = true` to return all 6,000 rows."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Data Factory / Fabric Pipeline `Lookup` activities enforce a 5,000-row and ~4 MB output cap; metadata-driven pipelines exceeding 5,000 items must batch manifests via outer loops or child pipelines."
+  },
+  {
+    "id": "cert-dp700-57",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In a **Data Pipeline**, a parent orchestration pipeline needs to call a reusable parameterized child pipeline `pl_IngestTable` (for example, to avoid nesting a `ForEach` inside another `ForEach`, which Fabric disallows). Which pipeline activity invokes another Fabric Data Pipeline?",
+    "options": [
+      "**Script** activity",
+      "**Set Variable** activity",
+      "**Invoke Pipeline (Preview/GA)** activity",
+      "**Web** activity calling Bing"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The `Invoke Pipeline` activity enables modular parent-child pipeline composition and overcomes nesting constraints (such as `ForEach` inside `ForEach`)."
+  },
+  {
+    "id": "cert-dp700-58",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A KQL Eventhouse stores high-velocity IoT telemetry that arrives at 500 GB/day. Operations teams query the last 7 days constantly for live dashboards, while compliance requires keeping 365 days queryable for occasional investigations. How should you configure **Caching Policy** vs **Retention Policy** on the KQL table?",
+    "options": [
+      "Run `VACUUM` every 7 days.",
+      "Set both Retention and Caching Policies to `0 days`.",
+      "Set **Retention Policy** to `365 days` (total lifetime in cold persistent storage) and **Caching Policy** to `7 days` (hot SSD/memory cache for sub-second recent queries).",
+      "Set Caching Policy to `365 days` and Retention Policy to `7 days`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Retention governs how long data exists before purge (365 days), whereas Caching controls how much recent data stays pinned on fast local NVMe/RAM hot cache (7 days)—balancing sub-second dashboard speed with economical cold storage."
+  },
+  {
+    "id": "cert-dp700-59",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "Which three data sources are natively supported as **Eventstream** inputs in Microsoft Fabric? (Choose three.)",
+    "options": [
+      "Local `.pbix` files saved on an offline USB drive",
+      "OneLake BCDR cold snapshots",
+      "Azure Event Hubs and Azure IoT Hub",
+      "Apache Kafka / Confluent Cloud / Custom App endpoints",
+      "Database CDC sources (such as Azure SQL DB CDC, PostgreSQL CDC, MySQL CDC)",
+      "Tabular Editor BPA JSON rules"
+    ],
+    "correctIndices": [
+      2,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Eventstreams natively ingest streaming brokers (Event Hubs, IoT Hub, Kafka, Custom App endpoints), Azure events, and CDC streams from operational databases."
+  },
+  {
+    "id": "cert-dp700-60",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Spark Structured Streaming job performs a **stream-stream join** between `impressions` and `clicks` streams (`impressions.join(clicks, expr('impressionId = clickImpressionId AND clickTime >= impressionTime AND clickTime <= impressionTime + interval 1 hour'))`). Why MUST both streams define `.withWatermark(...)` AND a time-range predicate?",
+    "options": [
+      "Stream-stream joins require `V-Order` disabled on both streams.",
+      "Spark automatically drops unmatched rows after 1 second without watermarks.",
+      "Without watermarks on both sides and bounded time-range constraints, Spark must buffer every historical impression and click indefinitely in state memory until executors crash with OOM.",
+      "Watermarks convert streaming DataFrames into Dataflows Gen2."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "For stateful stream-stream joins, Spark can only evict old buffered records safely once event-time watermarks and explicit time-interval predicates prove no future match can arrive."
+  },
+  {
+    "id": "cert-dp700-61",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An analytics engineer uses **Fabric Data Warehouse** T-SQL to load incremental daily rows from `stg.NewOrders` into `gold.FactOrders` (updating existing orders if modified and inserting new ones). Which two T-SQL approaches perform this upsert atomically in Fabric Data Warehouse? (Choose two.)",
+    "options": [
+      "Use `CREATE VIEW gold.FactOrders AS SELECT * FROM stg.NewOrders`.",
+      "Run `COPY INTO gold.FactOrders WITH (MODE = 'UPSERT')`.",
+      "Execute `MERGE INTO gold.FactOrders AS T USING stg.NewOrders AS S ON T.OrderID = S.OrderID WHEN MATCHED THEN UPDATE SET ... WHEN NOT MATCHED THEN INSERT ...;`.",
+      "Wrap an `UPDATE` statement (for matching keys) followed by an `INSERT` statement (for new keys) inside an explicit `BEGIN TRANSACTION ... COMMIT TRANSACTION` block.",
+      "Run `TRUNCATE TABLE gold.FactOrders` without reloading historical rows."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Fabric Data Warehouse supports both T-SQL `MERGE` and multi-statement `UPDATE` + `INSERT` wrapped in an explicit `BEGIN TRAN ... COMMIT` transaction for atomic upserts."
+  },
+  {
+    "id": "cert-dp700-62",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A data engineer builds a **Shortcut** in a Fabric Lakehouse `Tables/` directory pointing to an external ADLS Gen2 container that holds raw **CSV** files, expecting the CSV files to immediately appear as a queryable SQL table in the Lakehouse SQL Analytics Endpoint. Instead, the shortcut shows as `Unidentified` under `Tables/`. Why?",
+    "options": [
+      "Shortcuts placed under `Tables/` must point to valid **Delta Lake** tables (containing `_delta_log`); raw CSV/Parquet/JSON files must be placed as shortcuts under **`Files/`** and ingested/converted into Delta tables via Spark or Copy Activity.",
+      "ADLS Gen2 shortcuts are only supported for AWS S3.",
+      "Lakehouse `Tables/` only accepts `.xlsx` spreadsheets.",
+      "You must disable OneLake Shortcut Caching first."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The Lakehouse `Tables/` area requires Delta Parquet format (`_delta_log`). Raw non-Delta formats (CSV, JSON, raw Parquet) belong in `Files/` shortcuts and are loaded into managed Delta `Tables/` via Spark, Pipelines, or Dataflows."
+  },
+  {
+    "id": "cert-dp700-63",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A streaming IoT pipeline receives duplicate sensor packets due to at-least-once MQTT delivery (`event_id` repeats within 5 minutes). In Spark Structured Streaming, how do you deduplicate incoming events reliably without unbounded state memory growth?",
+    "options": [
+      "Call `.distinct()` on the unbounded stream without a watermark.",
+      "Call `.withWatermark('event_time', '10 minutes').dropDuplicates(['event_id', 'event_time'])` (or `dropDuplicatesWithinWatermark(['event_id'])`).",
+      "Run `VACUUM` after every micro-batch.",
+      "Use `repartition(1)`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Combining `.withWatermark()` with `dropDuplicates` (including `event_time` or `dropDuplicatesWithinWatermark`) lets Spark drop duplicate `event_id`s while pruning expired state keys past the watermark."
+  },
+  {
+    "id": "cert-dp700-64",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An engineering team uses **Azure Databricks** or external Spark engines to write Delta tables into an ADLS Gen2 container, and wants Fabric **Direct Lake** semantic models and Fabric Warehouses to query those tables **with zero data copying**. Which integration pattern connects them seamlessly?",
+    "options": [
+      "Use an On-premises Data Gateway to query Databricks over ODBC.",
+      "Export Databricks tables to CSV every hour and upload via OneLake File Explorer.",
+      "Create a **OneLake Shortcut** in a Fabric Lakehouse `Tables/` area pointing to the ADLS Gen2 Delta table path.",
+      "Convert all Delta tables to XML."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because both Databricks and Fabric natively speak open Delta Parquet, an ADLS Gen2 OneLake Shortcut under `Tables/` makes external Delta tables immediately accessible across Fabric Spark, SQL Analytics Endpoints, and Direct Lake with zero data duplication."
+  },
+  {
+    "id": "cert-dp700-65",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In a Fabric **Dataflow Gen2**, an engineer transforms a 20 GB staging table and writes the output to a **Fabric Lakehouse** using `Fast Copy`. Why does enabling **Fast Copy** accelerate Dataflow Gen2 execution?",
+    "options": [
+      "Fast Copy skips all schema validation and drops random columns.",
+      "Fast Copy turns Power Query M into KQL.",
+      "Fast Copy executes transformations inside the user's browser.",
+      "Fast Copy bypasses the single-node Power Query mashup engine for bulk extraction/loading by routing data movement through Data Factory's scalable Copy engine backend."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Fast Copy in Dataflows Gen2 delegates large-scale data movement to Data Factory's high-throughput parallel Copy engine rather than streaming gigabytes through the standard Power Query mashup engine."
+  },
+  {
+    "id": "cert-dp700-66",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "Which two statements accurately describe **KQL Querysets** and **Real-Time Dashboards** in Microsoft Fabric? (Choose two.)",
+    "options": [
+      "KQL Querysets require converting Eventhouse tables into Import Power BI datasets first.",
+      "Real-Time Dashboards support auto-refresh intervals down to seconds, interactive parameters, and cross-filtering directly over Eventhouse KQL queries.",
+      "Real-Time Dashboards can only display data refreshed once every 24 hours.",
+      "KQL Querysets execute PySpark notebooks.",
+      "A KQL Queryset saves parameterized KQL queries, renders inline charts, and lets analysts explore Eventhouse tables interactively or pin tiles to Real-Time Dashboards."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "KQL Querysets store reusable KQL scripts/charts for Eventhouse exploration, and Real-Time Dashboards provide sub-minute auto-refreshing operational visualizations directly over Eventhouse KQL queries."
+  },
+  {
+    "id": "cert-dp700-67",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "An engineer uses a **Copy Job** (Fabric's dedicated simplified incremental copy item) vs a full **Data Pipeline**. When is a **Copy Job** the cleanest choice?",
+    "options": [
+      "When writing DAX Calculation Groups.",
+      "When you only need straightforward scheduled or CDC-based incremental replication from a source database/file store into OneLake without multi-step branching control flows, loops, or notebook orchestration.",
+      "When running sub-second KQL anomaly detection.",
+      "When you need complex `ForEach` loops, `If Condition` branches, Teams webhook alerts, and Spark notebooks."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Copy Job offers a streamlined zero-pipeline experience with native incremental/CDC state tracking for pure ingestion tasks, whereas Data Pipelines handle complex multi-activity orchestration."
+  },
+  {
+    "id": "cert-dp700-68",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Spark notebook reads 10,000 small JSON files landing daily in `Files/raw/2026/12/03/`. The next day, the pipeline reruns and needs to read **only newly arrived JSON files** without re-scanning old directories manually. Which Spark ingestion pattern handles incremental file tracking cleanly?",
+    "options": [
+      "Run `spark.read.json('Files/raw/*/*/*')` in `append` mode without tracking filenames.",
+      "Manually move processed files into a separate workspace using OneLake File Explorer.",
+      "Use Spark Structured Streaming (`spark.readStream.format('json')...`) with `checkpointLocation` and `.trigger(availableNow=True)` so Spark tracks every processed file in the checkpoint log automatically.",
+      "Use `COPY INTO` inside a Power BI report."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Spark Structured Streaming's file source with `.trigger(availableNow=True)` maintains an exact RocksDB/file offset log of processed filenames in `checkpointLocation`, giving Auto-Loader-like incremental batch ingestion."
+  },
+  {
+    "id": "cert-dp700-69",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In a KQL Eventhouse query, an analyst wants to join a 1-billion-row `FactClicks` stream with a tiny 5,000-row `DimCampaigns` lookup table (`FactClicks | join ... DimCampaigns on CampaignId`). Why does KQL best practice recommend placing the **smaller table on the left** (`DimCampaigns | join kind=inner (FactClicks) on CampaignId`) or using `hint.strategy=broadcast`?",
+    "options": [
+      "KQL's default `join` hashes the **left** side in memory across nodes; putting the smaller table on the left (or using `hint.strategy=broadcast`) prevents shuffling or OOM errors on the 1-billion-row right table (noting `kind=rightouter` vs `leftouter` semantics).",
+      "Joining larger tables on the left enables V-Order automatically.",
+      "KQL forbids putting tables with more than 10 columns on the right.",
+      "KQL joins only work on `datetime` columns."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In KQL, the left side of a `join` is loaded into hash tables first; placing the smaller dimension table on the left (or explicitly supplying `hint.strategy=broadcast` / `lookup` operator) minimizes memory pressure and network shuffle."
+  },
+  {
+    "id": "cert-dp700-70",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In KQL, an analyst runs `FactClicks | join kind=inner (DimCampaigns) on CampaignId` and notices only **one matching row** from `DimCampaigns` is needed per `FactClicks` row (a standard dimension lookup). Which specialized KQL operator is even faster than `join` for enriching a large fact stream with a small dimension table?",
+    "options": [
+      "`FactClicks | union DimCampaigns`",
+      "`FactClicks | summarize by DimCampaigns`",
+      "`FactClicks | mv-expand DimCampaigns`",
+      "`FactClicks | lookup kind=leftouter DimCampaigns on CampaignId`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The KQL `lookup` operator is optimized specifically for broadcast-enriching a large left-hand fact table with a small right-hand dimension table without duplicating rows or requiring manual left/right reversal."
+  },
+  {
+    "id": "cert-dp700-71",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Fabric Data Warehouse developer needs to transform messy raw strings during `INSERT INTO gold.Events` and prevent a single malformed number like `'TBD'` from aborting the entire 10-million-row T-SQL batch. Which T-SQL function converts strings safely and returns `NULL` on invalid inputs?",
+    "options": [
+      "`TRY_CAST(AmountText AS DECIMAL(18,2))` (or `TRY_CONVERT`)",
+      "`STR(AmountText)`",
+      "`PARSE_JSON(AmountText)`",
+      "`CAST(AmountText AS DECIMAL(18,2))`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`TRY_CAST` and `TRY_CONVERT` return `NULL` rather than throwing a runtime conversion error when encountering unparseable values, allowing downstream filtering or quarantine routing."
+  },
+  {
+    "id": "cert-dp700-72",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "Which two statements accurately describe **KQL vs T-SQL** support inside a Microsoft Fabric **Eventhouse (KQL Database)**? (Choose two.)",
+    "options": [
+      "Stored **KQL functions** and **Update Policies** execute natively inside Eventhouse without needing an external Spark cluster.",
+      "Eventhouses cannot ingest streaming data faster than once every 15 minutes.",
+      "Eventhouses support full transactional T-SQL `UPDATE` and `DELETE` DML statements identical to Fabric Data Warehouse.",
+      "Eventhouses natively execute **KQL** for time-series, log, JSON, and full-text analytics, and also expose a **T-SQL endpoint** supporting common `SELECT` queries.",
+      "KQL requires all JSON keys to be declared as fixed SQL columns before ingestion."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Eventhouse is KQL-first (with native functions, update policies, dynamic JSON, and sub-second streaming ingestion) while also offering a read-oriented T-SQL compatibility layer for BI tools."
+  },
+  {
+    "id": "cert-dp700-73",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A Spark ETL notebook processes late-arriving customer profile updates (`silver.customers`) and deletes GDPR erasure requests (`op = 'DELETE'`). Why is **Delta Lake `MERGE INTO`** preferred over `overwrite` on `silver.customers`?",
+    "options": [
+      "`MERGE INTO` bypasses `_delta_log`.",
+      "`MERGE INTO` converts Delta tables into CSV.",
+      "`MERGE INTO` applies targeted row-level inserts, updates, and GDPR deletes atomically in one transaction (and pairs with Deletion Vectors to avoid rewriting unchanged Parquet files).",
+      "`overwrite` automatically preserves deleted GDPR rows forever."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Delta `MERGE` handles mixed insert/update/delete CDC batches atomically without scanning/rewriting the entire multi-TB historical table (especially when Deletion Vectors are enabled)."
+  },
+  {
+    "id": "cert-dp700-74",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "In a Fabric **Eventstream**, a single incoming stream of smart-meter readings must simultaneously: (1) write raw history to a **Lakehouse** Delta table for ML training, (2) stream into an **Eventhouse KQL Database** for live alerts, and (3) trigger an **Activator** rule if voltage drops below 200V. How should this be architected?",
+    "options": [
+      "Write to Lakehouse first and use Power BI Import to stream to Activator.",
+      "Use a Data Pipeline `Copy Activity` every 30 seconds.",
+      "Create three separate Event Hubs and pay 3x ingestion fees.",
+      "Configure one Eventstream with multiple parallel **Destinations** (Lakehouse, Eventhouse, Activator), optionally applying custom Event Processor transformations per branch."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Eventstreams natively fan out a single ingested stream to multiple concurrent destinations (Lakehouse, Eventhouse, Activator, Custom Endpoint/SQL DB) with independent processing branches."
+  },
+  {
+    "id": "cert-dp700-75",
+    "domain": "Ingest, Transform & Stream Data",
+    "question": "A data engineer builds a **Fabric Data Pipeline** that copies files from SFTP to Lakehouse `Files/landing/`, runs a Notebook to load `silver_orders`, and must execute a `Cleanup` step **regardless** of whether the Notebook succeeded or failed, while sending a Teams failure alert **only** if the Notebook fails. Which dependency paths implement this?",
+    "options": [
+      "Place `Teams Alert` before the Notebook.",
+      "Connect Notebook -> `Cleanup` with **On Completion**, and connect Notebook -> `Teams Alert` with **On Failure**.",
+      "Connect both `Cleanup` and `Teams Alert` with **On Success**.",
+      "Connect Notebook -> `Teams Alert` with **On Skip**."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Pipeline activities support four completion conditions: `On Success`, `On Failure`, `On Completion` (runs whether upstream succeeded or failed), and `On Skip`—making `On Completion` + `On Failure` ideal for cleanup and alerting."
+  },
+  {
+    "id": "cert-dp700-76",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Fabric Data Pipeline has a subtle alert-handling issue: a Notebook activity fails, triggers an **On Failure** `Teams Webhook` activity, and the `Teams Webhook` succeeds (`200 OK`). Because the `On Failure` branch succeeded, Fabric marks the **entire parent Pipeline run as Succeeded**, hiding the failure in the Monitoring Hub! How do you fix this?",
+    "options": [
+      "Use **On Success** instead of **On Failure** for the alert.",
+      "Set pipeline `Retry = 0`.",
+      "Remove the `Teams Webhook` activity.",
+      "Follow the `Teams Webhook` activity with a **`Fail` activity** (passing `@activity('RunNotebook').error.message`) so the pipeline reports **Failed** in the Monitoring Hub after sending the alert."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In Fabric/ADF pipelines, a pipeline succeeds if every leaf activity executed on its active path succeeds. Appending a `Fail` activity after the failure-alert branch ensures accurate `Failed` status in Monitoring Hub."
+  },
+  {
+    "id": "cert-dp700-77",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A PySpark job joining a 500M-row `FactClicks` table with `DimUsers` finishes 199 of 200 tasks in 45 seconds, while task #200 hangs for 22 minutes shuffling 40 GB of data and eventually fails with `ExecutorLostFailure (OOM)`. Checking Spark UI shows 90% of rows have `user_id = NULL` or `'GUEST'`. What is causing this, and which two techniques resolve it? (Choose two.)",
+    "options": [
+      "Disable AQE and increase `chunk_overlap`.",
+      "Decrease `spark.sql.shuffle.partitions` to `1`.",
+      "Ensure **Adaptive Query Execution (`spark.sql.adaptive.enabled` and `spark.sql.adaptive.skewJoin.enabled`)** is enabled so Spark splits skewed join partitions dynamically (and use `F.broadcast(dim_users)` if `DimUsers` fits in memory).",
+      "Convert both tables to CSV.",
+      "Severe **data skew** on `NULL`/`'GUEST'` keys concentrating huge data volume into a single reducer partition; filter out or separately process `'GUEST'`/`NULL` keys before the join (or apply **key salting** / AQE skew join optimization)."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "199 fast tasks + 1 straggler task is the textbook signature of **data skew** (often `NULL` or default `'GUEST'` keys). Filtering/isolating hot keys, salting keys, broadcasting the dimension, and enabling AQE skew join resolve the bottleneck."
+  },
+  {
+    "id": "cert-dp700-78",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Fabric Data Pipeline triggers 8 separate PySpark notebooks in sequence/parallel every hour. Cold-starting a new Spark session for each notebook adds 15–20 seconds per activity and prevents executor reuse. Which Fabric Spark capability eliminates repeated session startup overhead across notebooks?",
+    "options": [
+      "Enable **High Concurrency Mode** (for Pipelines and/or Notebooks using a shared session tag) so multiple notebooks share a single warm Spark session with isolated REPL namespaces.",
+      "Switch from Starter Pools to manual VM installation.",
+      "Convert all notebooks into Dataflows Gen2.",
+      "Set `VACUUM RETAIN 1 HOUR`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Spark **High Concurrency Mode** (available both interactively and across Pipeline Notebook activities sharing a session tag) multiplexes notebooks onto one warm Spark session, slashing startup latency and CU waste."
+  },
+  {
+    "id": "cert-dp700-79",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A recurring nightly PySpark job runs 40 minutes daily in a Fabric workspace. An engineer enables **Spark Autotune** on the notebook/environment. How does Fabric Spark Autotune optimize recurring jobs?",
+    "options": [
+      "It observes telemetry from prior runs and iteratively tunes key Spark configuration parameters (`spark.sql.shuffle.partitions`, `spark.sql.autoBroadcastJoinThreshold`, `spark.sql.files.maxPartitionBytes`) automatically to cut execution duration.",
+      "It deletes unused columns from Delta tables.",
+      "It rewrites Python UDFs into T-SQL stored procedures.",
+      "It doubles the Fabric F-SKU automatically."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Spark Autotune uses ML-driven feedback from historical job executions to tune shuffle partitions, broadcast thresholds, and input partition split sizes across recurring runs."
+  },
+  {
+    "id": "cert-dp700-80",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "An engineering team ingests 2 TB/day of raw clickstream into a Bronze Delta table (`bronze.clicks`) that is read ONLY once downstream by Silver Spark jobs (never by Direct Lake or Power BI). Enabling **V-Order** on `bronze.clicks` adds ~15–20% write CPU time during ingestion. Which Spark Resource Profile optimizes Bronze ingestion speed by turning off unnecessary V-Order writes while keeping Gold tables V-Ordered?",
+    "options": [
+      "Use `DirectQuery` on Bronze.",
+      "Enable V-Order on Bronze and disable V-Order on Gold.",
+      "Set `spark.sql.parquet.vorder.enabled = true` on Bronze only.",
+      "Use the **`writeHeavy`** Resource Profile (or `spark.sql.parquet.vorder.enabled = false`) for Bronze/high-throughput ingestion jobs, and **`readHeavyForPBI`** (V-Order enabled) for Gold tables queried by Direct Lake/Warehouse."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "V-Order optimizes read/VertiPaq compression at the cost of extra write CPU. Disabling V-Order on transient Bronze/Silver layers (`writeHeavy`) speeds up ingestion and saves CUs, while enabling V-Order on Gold (`readHeavyForPBI`) accelerates BI/SQL queries."
+  },
+  {
+    "id": "cert-dp700-81",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A 10-terabyte Silver Delta table `silver.orders` was originally Hive-partitioned by `country`, causing severe skew (`US` has 8 TB, `LU` has 50 MB). Engineers also filter frequently by `customer_id` and `order_date`. Which two advantages explain why **Liquid Clustering (`CLUSTER BY (order_date, customer_id)`)** should replace static Hive partitioning? (Choose two.)",
+    "options": [
+      "Liquid Clustering automatically disables Delta ACID transactions.",
+      "Liquid Clustering forces Spark to use a single executor core.",
+      "Liquid Clustering groups co-located values into balanced, evenly sized Parquet files regardless of key skew across `country` or `customer_id`.",
+      "Liquid Clustering converts all Parquet files into unindexed CSV folders.",
+      "Liquid Clustering runs incrementally during `OPTIMIZE` and lets you alter clustering keys (`ALTER TABLE ... CLUSTER BY`) without rewriting the entire 10 TB historical table."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Liquid Clustering avoids skewed tiny/huge Hive partition directories, maintains balanced compacted file sizes, and supports incremental clustering and online key changes without rewriting historical data."
+  },
+  {
+    "id": "cert-dp700-82",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Gold Delta table `gold.customer_profiles` (200 GB) receives 50,000 nightly `DELETE` and `UPDATE` GDPR/CDC changes affecting only 1% of rows across 1,500 Parquet files. Without tuning, every `MERGE`/`DELETE` rewrites all 1,500 Parquet files (taking 35 minutes). Which Delta Lake feature enables fast Merge-on-Read deletes/updates without rewriting untouched rows in those Parquet files?",
+    "options": [
+      "Run `VACUUM RETAIN 0 HOURS` before every `MERGE`.",
+      "Partition the table by `customer_id`.",
+      "Disable `_delta_log`.",
+      "Enable **Deletion Vectors** (`TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')`) so deletes/updates mark row positions in lightweight bitmap vectors until periodic `OPTIMIZE` compacts them."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Deletion Vectors record deleted/updated row offsets in compact sidecar roaring-bitmap files rather than immediately rewriting entire 128 MB+ Parquet files, dramatically speeding up `DELETE`, `UPDATE`, and `MERGE` operations."
+  },
+  {
+    "id": "cert-dp700-83",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Spark engineer inspects a completed notebook run in the **Fabric Monitoring Hub** and sees a yellow **Spark Advisor** recommendation warning: *'Many small files detected when reading `silver.events` (average file size 1.2 MB)'*. Which two Delta settings/commands fix small-file accumulation? (Choose two.)",
+    "options": [
+      "Disable Adaptive Query Execution.",
+      "Enable **Optimized Write** (`spark.microsoft.delta.optimizeWrite.enabled = true` or `delta.autoOptimize.optimizeWrite = true`) so Spark coalesces output partitions to ~128 MB targets before committing.",
+      "Set `spark.sql.shuffle.partitions = 10000`.",
+      "Schedule periodic **`OPTIMIZE`** (and `VACUUM` past retention) via Lakehouse Table Maintenance UI or Spark SQL.",
+      "Enable `Deletion Vectors` and never run `OPTIMIZE`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`optimizeWrite` prevents tiny files at write time by bin-packing partitions before writing Parquet, while scheduled `OPTIMIZE` compacts existing small files (and `VACUUM` cleans superseded files)."
+  },
+  {
+    "id": "cert-dp700-84",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "In a **Fabric Data Warehouse**, business users complain that a specific financial summary T-SQL query ran in 2 seconds last week and now takes 90 seconds. Which built-in Warehouse diagnostic schema views show historical query execution times, CPU/IO metrics, and frequently run / long-running queries?",
+    "options": [
+      "Tabular Editor BPA.",
+      "`_delta_log` JSON files.",
+      "**Query Insights** views (`queryinsights.exec_requests_history`, `queryinsights.long_running_queries`, `queryinsights.frequently_run_queries`) and live DMVs (`sys.dm_exec_requests`).",
+      "Eventstream Live Preview."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse provides the `queryinsights` schema (persisting historical query telemetry, durations, row counts, and status) alongside `sys.dm_exec_*` DMVs for live session/request diagnostics."
+  },
+  {
+    "id": "cert-dp700-85",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Fabric Data Warehouse query suddenly slows down after a massive 100-million-row append into `FactInventory`. Checking `queryinsights.exec_requests_history` shows suboptimal nested-loop joins due to stale row-count estimates. What T-SQL command refreshes column histograms immediately?",
+    "options": [
+      "`DBCC FREEPROCCACHE WITH NO_INFOMSGS;`",
+      "`VACUUM dbo.FactInventory;`",
+      "`OPTIMIZE TABLE dbo.FactInventory ZORDER BY (ItemKey);`",
+      "`UPDATE STATISTICS dbo.FactInventory;`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "While Fabric Warehouse manages automatic statistics, explicitly running `UPDATE STATISTICS` right after an unusually large bulk load refreshes histograms immediately for the distributed SQL optimizer."
+  },
+  {
+    "id": "cert-dp700-86",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "An engineer inspects a **Spark Monitoring** detail view for a slow PySpark notebook and notices that **Executor Memory Spill (Disk)** is 180 GB across Stage 4 (`SortMergeJoin`), alongside high GC pause time. Which two optimizations reduce Spark shuffle spill and OOM pressure? (Choose two.)",
+    "options": [
+      "Increase `spark.sql.shuffle.partitions` (or enable AQE `coalescePartitions`) so each task processes smaller partition chunks that fit inside executor memory.",
+      "Disable Delta data skipping.",
+      "Filter columns/rows early (projection & predicate pushdown) and **broadcast** smaller joined tables (`F.broadcast()`) to eliminate large shuffles.",
+      "Decrease `spark.sql.shuffle.partitions` to `4` on a 500 GB join.",
+      "Collect the entire 500 GB DataFrame to the driver via `.collect()`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Memory/disk spill happens when individual task partitions exceed executor execution memory. Using more shuffle partitions (shrinking per-task data size), pushing filters down early, and broadcasting small tables eliminate massive sort/hash spills."
+  },
+  {
+    "id": "cert-dp700-87",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "In the **Fabric Monitoring Hub**, an engineer sees a failed Copy Activity run with intermittent network timeouts (`HTTP 503` / transient socket reset) from an external cloud API. What simple configuration inside the Data Pipeline activity improves pipeline resilience without manual re-runs?",
+    "options": [
+      "Add a `Fail` activity immediately before the Copy Activity.",
+      "Disable activity logging.",
+      "Convert the Copy Activity into a KQL Materialized View.",
+      "Increase the activity's **Retry** count (e.g., `3`) and **Retry interval** (e.g., `60` seconds) in the activity's General settings tab."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Setting built-in `Retry` count and `Retry interval (sec)` on pipeline activities automatically recovers from transient network/API blips without failing the entire pipeline."
+  },
+  {
+    "id": "cert-dp700-88",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A KQL Eventhouse Real-Time Dashboard begins taking 18 seconds to render 30-day trend charts, whereas 7-day charts return in 200 ms. Checking `.show queries` reveals heavy `ColdDataBytesScanned` during 30-day queries. What caused the slowdown and how do you fix it?",
+    "options": [
+      "The Eventhouse **Caching Policy** is set to 7 days, forcing 30-day queries to scan slower cold OneLake storage; extend the Caching Policy (e.g., `30d`) or precompute a **Materialized View** summarizing hourly/daily metrics.",
+      "Eventhouse cannot store more than 7 days of data.",
+      "KQL queries require V-Order to run faster than 10 seconds.",
+      "The dashboard uses `bin(Timestamp, 1h)` instead of `bin(Timestamp, 1s)`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Queries extending beyond the KQL hot cache window read from cold object storage (increasing latency). Extending the hot cache window or maintaining a compact hourly Materialized View keeps 30-day dashboards sub-second."
+  },
+  {
+    "id": "cert-dp700-89",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "An Eventhouse ingestion pipeline stops loading data from an Eventstream/Azure Blob source for one partition. Which KQL management command inspects exact ingestion failure codes (such as malformed JSON, schema mismatch, or auth errors) inside Eventhouse?",
+    "options": [
+      "`VACUUM DRY RUN`",
+      "`.show ingestion failures` (and `.show commands-and-queries` for query diagnostics)",
+      "`DESCRIBE HISTORY` in Spark",
+      "`SELECT * FROM sys.dm_exec_requests`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`.show ingestion failures` surfaces row-level or batch-level Eventhouse ingestion errors, timestamps, error categories (`Permanent` vs `Transient`), and source paths directly inside KQL."
+  },
+  {
+    "id": "cert-dp700-90",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A data engineer runs `VACUUM gold.sales RETAIN 0 HOURS` immediately after an accidental `DELETE` to 'free space quickly', only to discover two things: Spark throws a safety error by default, AND if bypassed, what irreversible consequence occurs?",
+    "options": [
+      "Bypassing the 7-day (`168 hours`) retention check (`spark.databricks.delta.retentionDurationCheck.enabled = false`) permanently deletes historical Parquet files, breaking **Delta Time Travel / `RESTORE TABLE`** and risking corruption for concurrent active readers.",
+      "`VACUUM RETAIN 0 HOURS` improves Direct Lake V-Order sorting.",
+      "It resets Fabric Capacity CU throttling.",
+      "`VACUUM RETAIN 0 HOURS` automatically backs up all files to Azure Archive storage."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Delta enforces a 168-hour (7-day) minimum `VACUUM` retention check specifically to protect concurrent readers/streams and preserve Time Travel/rollback recovery windows."
+  },
+  {
+    "id": "cert-dp700-91",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "Which two Spark performance behaviors are enabled automatically by the **Native Execution Engine** (Velox/Gluten) in Microsoft Fabric? (Choose two.)",
+    "options": [
+      "Zero-code performance speedups and reduced Fabric CU consumption on compatible Spark SQL and DataFrame queries.",
+      "Automatic translation of PySpark Python UDFs (`@udf`) into CUDA GPU kernels.",
+      "Vectorized C++ execution of Parquet scans, filters, joins, and aggregations bypassing JVM object serialization overhead.",
+      "Converting KQL Update Policies into Dataflows Gen2.",
+      "Disabling Delta Lake ACID transactions."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "The Native Execution Engine accelerates standard Spark SQL/DataFrame relational operators and Parquet I/O in native vectorized C++ without code changes—whereas arbitrary Python row-by-row UDFs still fall back to Python worker processes."
+  },
+  {
+    "id": "cert-dp700-92",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A PySpark developer writes a custom Python `@udf` to parse phone numbers across 800 million rows (`df.withColumn('clean_phone', clean_phone_udf('phone'))`), causing the job to take 50 minutes and bypass Photon/Native Execution Engine. How should the developer rewrite this for 10x+ faster execution?",
+    "options": [
+      "Set `spark.sql.shuffle.partitions = 1`.",
+      "Replace the Python `@udf` with built-in **Spark SQL / `pyspark.sql.functions` expressions** (`F.regexp_replace`, `F.when`, `F.substring`) so Catalyst and the Native Execution Engine run natively without Python worker serialization.",
+      "Disable AQE.",
+      "Wrap the `@udf` inside a `for` loop on the Spark driver."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Python `@udf`s serialize every row between JVM and Python processes and defeat Catalyst optimization and Native Execution. Built-in `pyspark.sql.functions` execute directly inside vectorized native/JVM memory."
+  },
+  {
+    "id": "cert-dp700-93",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "In the **Fabric Capacity Metrics App**, a workspace hosting 15 concurrent Spark notebooks sees new notebook runs sitting in **`Queued` / throttled** state at 9:00 AM, even though CPU on each running notebook is low. What two capacity constraints commonly cause Spark concurrency queuing in Fabric? (Choose two.)",
+    "options": [
+      "Using Liquid Clustering instead of Hive partitions.",
+      "Running `UPDATE STATISTICS` on a Warehouse.",
+      "Exceeding the Fabric SKU's **Spark VCores / Concurrency quota** (each F-SKU allows a fixed max concurrent Spark vCores—e.g., 2x Burst factor over baseline vCores).",
+      "Having `V-Order` enabled on Gold tables.",
+      "Sustained capacity CU overage triggering **Background Rejection** after 24 hours of >100% smoothed utilization."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Spark jobs queue when active Spark vCores hit the SKU's max Spark concurrency pool limit (mitigated via High Concurrency Mode, smaller Spark pool sizing, or scaling up F-SKU), or reject if capacity hits >24h Background Rejection."
+  },
+  {
+    "id": "cert-dp700-94",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Fabric Data Warehouse team notices a long-running T-SQL report query (`SELECT ... FROM dbo.FactSales`) is still running after 25 minutes and blocking critical batch schema changes. How can a Warehouse admin inspect the active session and terminate the runaway query?",
+    "options": [
+      "Delete the semantic model.",
+      "Run `VACUUM` on the Warehouse.",
+      "Query `SELECT * FROM sys.dm_exec_requests` / `sys.dm_exec_sessions` to locate the `session_id`, then execute `KILL <session_id>;`.",
+      "Run `.cancel query` in KQL."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Fabric Data Warehouse supports `sys.dm_exec_requests` / `sys.dm_exec_sessions` to identify active queries and `KILL <session_id>` to abort runaway queries cleanly."
+  },
+  {
+    "id": "cert-dp700-95",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "An engineering team builds a Lakehouse table `gold.events` (500 GB) queried heavily with `WHERE tenant_id = '...' AND event_date BETWEEN '...' AND '...'`. Previously they used `ZORDER BY (tenant_id, event_date)` in `OPTIMIZE`. Why does **Delta `ZORDER`** cost more to maintain over time than **Liquid Clustering**?",
+    "options": [
+      "`ZORDER` cannot run on columns of type `STRING`.",
+      "Liquid Clustering deletes `_delta_log` to save space.",
+      "`ZORDER` disables Delta Time Travel.",
+      "`ZORDER` is not incremental across existing compacted files—changing keys or compacting new clusters often requires rewriting large historical portions, whereas **Liquid Clustering** clusters incrementally on new data and adapts key changes without full historical rewrites."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Liquid Clustering improves on static partitioning + `ZORDER` by clustering files incrementally during `OPTIMIZE`, preventing write amplification and supporting `ALTER TABLE ... CLUSTER BY (...)` key evolution without rewriting old files."
+  },
+  {
+    "id": "cert-dp700-96",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Spark notebook reads an unpartitioned 200 GB Parquet/Delta table and runs `.repartition(1).write.parquet(...)` right before saving to OneLake so 'there is only one clean file'. Why is `.repartition(1)` on a 200 GB table a severe anti-pattern?",
+    "options": [
+      "It creates 1 million tiny files.",
+      "It disables Python imports.",
+      "It forces DirectQuery fallback in Power BI.",
+      "It funnels all 200 GB through a **single Spark task on one executor**, destroying parallelism, risking executor OOM crashes, and creating an oversized single file that prevents parallel downstream reads."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`.repartition(1)` / `.coalesce(1)` serializes all writing onto a single core—turning a 1-minute distributed write into an hours-long bottleneck or OOM failure. Let `optimizeWrite` or reasonable file sizing (~128 MB–1 GB per file) parallelize cleanly."
+  },
+  {
+    "id": "cert-dp700-97",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "Which three items can be tracked and filtered inside the **Microsoft Fabric Monitoring Hub** from a single unified operational console? (Choose three.)",
+    "options": [
+      "Individual user browser clicks inside external websites",
+      "Dataflow Gen2 refreshes and Semantic Model refreshes",
+      "Local developer VS Code keystrokes",
+      "Data Pipeline runs (and nested activity run statuses/durations)",
+      "Spark Notebook runs and Spark Job Definitions (including Spark UI / executor logs)",
+      "AWS billing invoices"
+    ],
+    "correctIndices": [
+      1,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "The Fabric Monitoring Hub centralizes historical and in-flight execution tracking across Data Pipelines, Notebooks, Spark Job Definitions, Dataflows Gen2, Copy Jobs, Mirroring, and Semantic Model refreshes."
+  },
+  {
+    "id": "cert-dp700-98",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "In a Fabric **Spark Pool** configuration, an engineer toggles **Dynamic Allocation** (`min=1, max=16` executors) instead of pinning 16 fixed executors for every notebook session. What is the key operational benefit?",
+    "options": [
+      "Dynamic Allocation forces single-node execution permanently.",
+      "Dynamic Allocation skips `_delta_log` reads.",
+      "Spark acquires executors elastically during heavy shuffle/compute stages and releases idle executors back to the capacity pool during lightweight Python steps or interactive pauses—maximizing CU efficiency.",
+      "Dynamic Allocation converts Starter Pools into Eventhouses."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Executor Allocation scales executors up when tasks queue and scales down when stages idle, preventing notebooks from hoarding capacity vCores during low-utilization phases."
+  },
+  {
+    "id": "cert-dp700-99",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "An engineering team builds a monitoring dashboard inside their **Workspace Monitoring Eventhouse** using KQL to alert on failed Data Pipelines and slow Semantic Model DAX queries. Which Fabric feature automates sending a Slack/Teams message whenever `WorkspaceMonitoring` logs >5 pipeline failures in 15 minutes?",
+    "options": [
+      "Configure a Deployment Pipeline Data Source Rule.",
+      "Pin/create a **Real-Time Activator** alert directly from the KQL query in the `Monitoring` Eventhouse.",
+      "Enable `Deletion Vectors` on the Lakehouse.",
+      "Run `COPY INTO` every 15 minutes."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Connecting Fabric Activator directly to KQL queries inside the Workspace Monitoring Eventhouse provides real-time automated incident alerting without external monitoring agents."
+  },
+  {
+    "id": "cert-dp700-100",
+    "domain": "Monitor & Optimize Data Engineering",
+    "question": "A Fabric capacity administrator examines the **Capacity Metrics App** and discovers that a single poorly written Lakehouse Spark notebook using `collect()` and 64 oversized executors consumes 45% of daily smoothed CUs while processing only 5 GB of data. Which two optimization actions reduce CU waste immediately? (Choose two.)",
+    "options": [
+      "Turn off Delta file compaction so tiny files accumulate.",
+      "Right-size the Spark pool / Dynamic Allocation bounds (`max_executors`) and enable **High Concurrency Mode** so multiple small notebooks share one session.",
+      "Eliminate unnecessary `.collect()` / `.cache()` calls, enable the **Native Execution Engine**, and avoid scanning full uncompacted tables when incremental/filtered reads suffice.",
+      "Schedule the notebook to run every 5 minutes instead of hourly.",
+      "Assign all business users Workspace Admin."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Because Fabric Spark bills CUs proportional to allocated vCore-seconds, right-sizing pool limits, sharing sessions via High Concurrency Mode, and optimizing Spark execution (Native Execution Engine + incremental scans) dramatically reduce CU consumption."
+  }
+]

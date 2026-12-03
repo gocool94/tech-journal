@@ -1,0 +1,1658 @@
+[
+  {
+    "id": "cert-nas-1",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider team is building a Snowflake Native App from scratch. Which two Snowflake objects represent the provider-side package definition and the consumer-side installed instance? (Choose two.)",
+    "options": [
+      "External Warehouse (`CREATE EXTERNAL WAREHOUSE`).",
+      "Application Package (`CREATE APPLICATION PACKAGE`) in the provider account encapsulating versions, patches, and release directives.",
+      "Replication Group Manifest (`CREATE REPLICATION MANIFEST`).",
+      "Application (`CREATE APPLICATION ... FROM APPLICATION PACKAGE / LISTING`) instantiated in the consumer account.",
+      "Share Policy (`CREATE SHARE POLICY`)."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "In the Snowflake Native App Framework, the provider creates an Application Package (`CREATE APPLICATION PACKAGE`) to store versions, patches, release directives, and references to shared provider data. Consumers then instantiate an `APPLICATION` object from that package."
+  },
+  {
+    "id": "cert-nas-2",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "Which two files are mandatory at the root of a Snowflake Native App stage artifact bundle in order to register a valid version on an Application Package? (Choose two.)",
+    "options": [
+      "manifest.yml",
+      "setup.sql (or the setup script path referenced in manifest.yml)",
+      "requirements.txt",
+      "consumers.csv",
+      "dockerfile.yml"
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Every Native App version requires `manifest.yml` at the stage root and a setup script (commonly `setup.sql` or `scripts/setup.sql`, specified under `artifacts.setup_script` in `manifest.yml`)."
+  },
+  {
+    "id": "cert-nas-3",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider configures `manifest.yml` for a Native App that includes a Streamlit dashboard, a README, and a setup script located in `scripts/setup.sql`. Which `artifacts` block in `manifest.yml` is valid?",
+    "options": [
+      "artifacts:\n  container_image: app:latest\n  setup_script: DROP DATABASE",
+      "artifacts:\n  setup_script: scripts/setup.sql\n  readme: README.md\n  default_streamlit: app_schema.main_ui",
+      "artifacts:\n  ddl_file: setup.sql\n  consumer_role: ACCOUNTADMIN",
+      "artifacts:\n  entrypoint: main.py\n  warehouse: COMPUTE_WH"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The `artifacts` section of `manifest.yml` declares `setup_script`, optional `readme`, `default_streamlit` (referencing the schema-qualified Streamlit object created by `setup.sql`), and optional `extension_code`."
+  },
+  {
+    "id": "cert-nas-4",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider creates a view inside their Application Package that joins a consumer-facing table with a proprietary lookup table stored in `PROVIDER_DATA_DB.REF.RATE_CARD`. When testing installation, Snowflake raises a privilege error on `RATE_CARD`. Which grant must the provider execute so the Application Package can expose data from `PROVIDER_DATA_DB`?",
+    "options": [
+      "GRANT OWNERSHIP ON DATABASE PROVIDER_DATA_DB TO ROLE PUBLIC;",
+      "ALTER DATABASE PROVIDER_DATA_DB SET ENABLE_NATIVE_APP = TRUE;",
+      "GRANT REFERENCE_USAGE ON DATABASE PROVIDER_DATA_DB TO SHARE IN APPLICATION PACKAGE my_app_pkg;",
+      "GRANT SELECT ON ALL TABLES IN DATABASE PROVIDER_DATA_DB TO APPLICATION my_app;"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Just like Secure Data Sharing, an Application Package referencing objects from another database in the provider account requires `GRANT REFERENCE_USAGE ON DATABASE <db> TO SHARE IN APPLICATION PACKAGE <pkg>` before granting schema/table SELECT to the share."
+  },
+  {
+    "id": "cert-nas-5",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "When a consumer runs `CREATE APPLICATION my_app FROM APPLICATION PACKAGE ...` and later upgrades via `ALTER APPLICATION my_app UPGRADE`, which script executes automatically inside the consumer's account to create or update schemas, tables, procedures, and roles?",
+    "options": [
+      "The `uninstall.sql` script on the provider's internal stage.",
+      "The `README.md` file.",
+      "The `snowflake.yml` CLI configuration file.",
+      "The setup script specified by `artifacts.setup_script` in `manifest.yml`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `setup_script` executes inside the consumer account both during initial installation (`CREATE APPLICATION`) and on every subsequent upgrade (`ALTER APPLICATION ... UPGRADE`), so it must be written idempotently."
+  },
+  {
+    "id": "cert-nas-6",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider wants `setup.sql` to update stored procedures and views cleanly when consumers upgrade from `V1` to `V2`, while automatically removing deprecated procedures that existed in `V1` but are omitted in `V2`. Which schema type should hold those procedures and views?",
+    "options": [
+      "A public schema (`USE SCHEMA PUBLIC;`)",
+      "An external schema (`CREATE EXTERNAL SCHEMA core_logic;`)",
+      "A transient schema (`CREATE TRANSIENT SCHEMA core_logic;`)",
+      "A versioned schema (`CREATE OR ALTER VERSIONED SCHEMA core_logic;`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "A `VERSIONED SCHEMA` is recreated cleanly for each new app version during upgrade—meaning procedures, UDFs, views, and Streamlit apps defined inside it reflect the new version and old code objects dropped from `setup.sql` are cleaned up automatically."
+  },
+  {
+    "id": "cert-nas-7",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A Native App stores consumer-generated configuration settings and historical audit logs inside a table `APP_STATE.CONFIG_SETTINGS`. If `APP_STATE` were created as a `VERSIONED SCHEMA`, what would happen during an app upgrade?",
+    "options": [
+      "Snowflake converts the table into a Streamlit widget.",
+      "Tables inside a versioned schema are dropped/replaced on version upgrade (and stateful consumer tables belong in a standard non-versioned schema using `CREATE SCHEMA IF NOT EXISTS` / `CREATE TABLE IF NOT EXISTS`).",
+      "Upgrades are permanently blocked whenever any table exists in the application.",
+      "Versioned schemas automatically replicate consumer tables back to the provider's account."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Stateful tables holding consumer data or configuration must live in a standard (non-versioned) schema created with `CREATE SCHEMA IF NOT EXISTS` and `CREATE TABLE IF NOT EXISTS` (with `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for migrations), whereas code objects (procedures, UDFs, Streamlit, views) belong in a `VERSIONED SCHEMA`."
+  },
+  {
+    "id": "cert-nas-8",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider adds version `V1_0` to an Application Package, discovers a bug in a Python UDF, fixes it on stage, and runs `ALTER APPLICATION PACKAGE my_pkg ADD PATCH FOR VERSION V1_0 USING '@stage/v1_0_p1';`. What happens to the patch number and when is a patch preferred over adding a brand-new version?",
+    "options": [
+      "Snowflake auto-increments the patch number (starting at 1), and patches are ideal for backward-compatible bug fixes without consuming one of the package's limited active major version slots.",
+      "Adding a patch overwrites `V1_0` patch 0 in place and deletes all installed consumer apps.",
+      "A patch can only modify `README.md`, never SQL or Python code.",
+      "Patches require consumers to uninstall and reinstall the app manually."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Application Packages typically limit the number of simultaneously active versions (by default 2 active versions, though multiple patches per version are supported). Using `ADD PATCH FOR VERSION` increments the patch counter (0, 1, 2...) for bug fixes without creating a new version slot."
+  },
+  {
+    "id": "cert-nas-9",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider has two active versions (`V1` and `V2`) registered on an Application Package and tries to run `ALTER APPLICATION PACKAGE my_pkg ADD VERSION V3 USING '@stage/v3';`, which fails with a maximum versions error. How can the provider register `V3`?",
+    "options": [
+      "Switch the warehouse size to 4X-Large.",
+      "Run `CREATE APPLICATION PACKAGE` with the exact same name using `OR REPLACE`, keeping all consumer installs intact.",
+      "Rename the stage folder to `V3_PATCH` and ignore the error.",
+      "Drop an unused older version (`ALTER APPLICATION PACKAGE my_pkg DROP VERSION V1;`) once no release directives or active consumers depend on it, or issue a patch on an existing version."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "By default an Application Package supports up to 2 active versions simultaneously. To add `V3`, the provider first updates release directives so consumers migrate off `V1`, then runs `DROP VERSION V1` before adding `V3` (note: dropping and recreating the package breaks existing installations)."
+  },
+  {
+    "id": "cert-nas-10",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider wants 95% of Marketplace consumers to remain on `VERSION = V1 PATCH = 2`, while allowing two beta-testing consumer accounts (`ACME.PROD` and `BETA.DEV`) to test `VERSION = V2 PATCH = 0`. Which SQL statements implement this canary rollout?",
+    "options": [
+      "Grant ACCOUNTADMIN on the provider account to `ACME.PROD` and `BETA.DEV`.",
+      "Create two completely separate Snowflake Marketplace listings with identical names.",
+      "Keep the default release directive on `V1 PATCH = 2` and set account-specific release directives using `ALTER APPLICATION PACKAGE pkg SET RELEASE DIRECTIVE acme_beta ACCOUNTS = (ACME.PROD, BETA.DEV) VERSION = V2 PATCH = 0;`.",
+      "Ask consumers to run `ALTER APPLICATION SET PATCH = 0 FORCE = TRUE`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Application Packages support both a `DEFAULT RELEASE DIRECTIVE` and named custom `RELEASE DIRECTIVE <name> ACCOUNTS = (...)` directives, enabling safe canary/beta rollouts to specific consumer accounts before promoting `V2` to default."
+  },
+  {
+    "id": "cert-nas-11",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "During local development, an engineer wants to iterate rapidly on `setup.sql` and a Streamlit UI in the provider account without creating and dropping formal versions on every edit. Which two practices support rapid stage-based development and troubleshooting? (Choose two.)",
+    "options": [
+      "Publish every intermediate syntax check directly to Public Snowflake Marketplace.",
+      "Pass `DEBUG_MODE = TRUE` when creating the dev application in the provider account to inspect internal schemas and detailed setup errors.",
+      "Install and upgrade directly from the stage (`CREATE APPLICATION dev_app FROM APPLICATION PACKAGE my_pkg USING '@my_pkg.stage_schema.app_stage'` and `ALTER APPLICATION dev_app UPGRADE USING '@...'`).",
+      "Call `SYSTEM$DEV_INSTALL('my_pkg')`.",
+      "Set `DISTRIBUTION = EXTERNAL` and wait for manual Marketplace review on every local edit."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Installing directly from a stage (`USING '@stage'`) skips formal version registration and allows rapid upgrades via `ALTER APPLICATION dev_app UPGRADE USING '@stage'`. Setting `DEBUG_MODE = TRUE` also allows inspecting logs and protected objects during provider testing."
+  },
+  {
+    "id": "cert-nas-12",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A Native App includes a Snowpark Python stored procedure (`run_scoring`) defined inside `setup.sql` whose Python module `scoring.py` is uploaded to `@app_stage/python/scoring.py`. How must `setup.sql` reference `scoring.py` so it resolves cleanly in every consumer account?",
+    "options": [
+      "Reference `https://github.com/org/repo/scoring.py` in `IMPORTS`.",
+      "Copy `scoring.py` into `/tmp` on the developer's laptop.",
+      "Hardcode the provider's full account-qualified stage path `IMPORTS = ('@PROVIDER_DB.STAGE_SCHEMA.APP_STAGE/python/scoring.py')`.",
+      "Use a relative path in `IMPORTS = ('/python/scoring.py')` inside the `CREATE PROCEDURE` statement in `setup.sql`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Inside `setup.sql`, code artifacts bundled in the Application Package are referenced via stage-relative paths such as `IMPORTS = ('/python/scoring.py')` because the consumer account cannot access the provider's internal stage directly."
+  },
+  {
+    "id": "cert-nas-13",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "Which two statements are true when embedding a Streamlit in Snowflake UI inside a Native App? (Choose two.)",
+    "options": [
+      "To make the Streamlit UI launch automatically when a consumer opens the app in Snowsight, `manifest.yml` sets `artifacts.default_streamlit: app_schema.ui`.",
+      "Consumers must grant `READ` on the provider's internal stage to run the Streamlit UI.",
+      "Streamlit apps inside Native Apps can only render SQL tables and cannot import `snowflake.snowpark.context`.",
+      "Streamlit objects in Native Apps require an external AWS EC2 reverse proxy.",
+      "The `setup.sql` script creates the Streamlit object (`CREATE OR REPLACE STREAMLIT app_schema.ui FROM '/streamlit' MAIN_FILE = '/app.py';`) inside a schema of the application."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`setup.sql` creates the Streamlit object from the relative path in the package bundle, and `manifest.yml` (`artifacts.default_streamlit`) designates the landing UI in Snowsight. Using `get_active_session()` from `snowflake.snowpark.context` works natively inside the consumer account."
+  },
+  {
+    "id": "cert-nas-14",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider configures `version` metadata in `manifest.yml` (`version: { name: V1_0, label: '1.0', comment: 'Initial GA release' }`). What happens if the `version.name` in `manifest.yml` differs from the version identifier passed in `ALTER APPLICATION PACKAGE pkg ADD VERSION V2_0 USING '@stage'`?",
+    "options": [
+      "Consumers see two separate applications installed simultaneously.",
+      "Snowflake uses the version identifier specified in the SQL `ADD VERSION` command (while `manifest.yml` version fields serve as display/metadata), though keeping them aligned avoids confusion.",
+      "Snowflake overwrites `manifest.yml` on the internal stage automatically.",
+      "Snowflake rejects `ADD VERSION` with a fatal mismatch error."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The authoritative version and patch identifiers for release directives are controlled by `ALTER APPLICATION PACKAGE ... ADD VERSION <ver> / ADD PATCH`. The `version` block in `manifest.yml` provides human-readable metadata (`label`, `comment`, optional `name`)."
+  },
+  {
+    "id": "cert-nas-15",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A developer uses `manifest_version: 2` in `manifest.yml` for a new Native App. What is the key benefit of `manifest_version: 2` (or newer manifest schema) compared to `manifest_version: 1`?",
+    "options": [
+      "Compatibility with legacy SnowSQL 1.0 clients only.",
+      "Support for newer manifest capabilities such as updated configuration blocks, enhanced reference/privilege definitions, and SPCS container/extension specifications.",
+      "Unlimited free virtual warehouse credits for consumers.",
+      "Automatic waiver of all Snowflake Marketplace security scans."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`manifest_version` declares which schema grammar Snowflake uses to parse `manifest.yml`; newer manifest versions unlock modern configuration properties, SPCS container/service blocks, and expanded privilege/reference options."
+  },
+  {
+    "id": "cert-nas-16",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider wants their Native App's `setup.sql` to run a Snowpark Python initialization script or pre-seed a lookup table from a CSV file bundled inside the package (`data/codes.csv`). How can `setup.sql` load bundled CSV data during installation?",
+    "options": [
+      "Include `data/codes.csv` in the uploaded stage directory and execute `COPY INTO state_schema.codes FROM '/data/codes.csv' FILE_FORMAT = ...;` inside `setup.sql` (or read it via a Python stored procedure).",
+      "Mount the provider's local laptop filesystem inside `setup.sql`.",
+      "Embed 500,000 CSV rows directly inside `manifest.yml`.",
+      "Ask every consumer to download the CSV from a public S3 link manually."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Static files packaged alongside `manifest.yml` and `setup.sql` are accessible via relative paths (e.g., `'/data/codes.csv'`) inside `setup.sql` and packaged Python procedures."
+  },
+  {
+    "id": "cert-nas-17",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "An Application Package contains a shared view `SHARED_DATA.V_BENCHMARKS` backed by a table in `PROVIDER_DB`. When a consumer installs the app, why must `setup.sql` create a proxy view (or expose data via `APPLICATION ROLE`) rather than expecting the consumer to query `PROVIDER_DB` directly?",
+    "options": [
+      "Consumers can always run `SELECT * FROM PROVIDER_DB.PUBLIC.TABLE` automatically.",
+      "The consumer has no direct access to the Application Package's hidden share schemas; `setup.sql` creates objects inside the consumer's `APPLICATION` database and grants access via `APPLICATION ROLE`s.",
+      "Application Packages cannot contain views, only Python UDFs.",
+      "Snowflake blocks `SELECT` on views inside Native Apps."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Objects exposed from the Application Package share are visible to `setup.sql` during execution, which then exposes controlled views/procedures to consumer roles via `GRANT SELECT ON VIEW ... TO APPLICATION ROLE ...`."
+  },
+  {
+    "id": "cert-nas-18",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "Which two statements describe `EXTENSION_CODE` / `artifacts.extension_code` or `CREATE APPLICATION ...` runtime constraints in `setup.sql`? (Choose two.)",
+    "options": [
+      "`setup.sql` cannot execute `USE ROLE ACCOUNTADMIN` or switch to arbitrary consumer account roles.",
+      "`setup.sql` executes inside the context of the `APPLICATION` object itself, creating child schemas and objects owned by the application.",
+      "`setup.sql` runs inside the provider's account rather than the consumer's account.",
+      "`setup.sql` must finish within 1 second or fail.",
+      "`setup.sql` can run `DROP ACCOUNT` if needed during cleanup."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`setup.sql` runs in the consumer account within the isolated context of the Application object; it cannot escalate privileges (`USE ROLE ACCOUNTADMIN`) or access consumer objects unless explicitly granted via privileges or references."
+  },
+  {
+    "id": "cert-nas-19",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider builds a Native App that schedules a Snowflake Task inside the consumer's account during `setup.sql` to run an incremental scoring pipeline every hour. Which two requirements must be satisfied for the task to run in the consumer account? (Choose two.)",
+    "options": [
+      "The consumer must grant the requested privilege (`EXECUTE TASK` / `EXECUTE MANAGED TASK`) to the application (and bind a warehouse reference if using a user-managed task).",
+      "The consumer must set `ENABLE_TASKS = TRUE` in `manifest.yml`.",
+      "The provider's own virtual warehouse in the provider account executes the consumer's task.",
+      "`manifest.yml` must request `EXECUTE TASK` (or `EXECUTE MANAGED TASK` for serverless tasks) under `privileges`.",
+      "Tasks cannot be created by `setup.sql` in a Native App."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "A Native App can create and resume Tasks inside the consumer account, provided `manifest.yml` declares `EXECUTE TASK` (or `EXECUTE MANAGED TASK`) and the consumer approves the privilege (and assigns a warehouse reference for non-serverless tasks)."
+  },
+  {
+    "id": "cert-nas-20",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider tests their Native App locally with `DEBUG_MODE = TRUE` and wants to check the exact error line from `setup.sql` or inspect internal objects inside the application's versioned schema. What does `DEBUG_MODE = TRUE` allow?",
+    "options": [
+      "It enables consumers on Marketplace to edit and redistribute the provider's Python source code.",
+      "It disables all SQL syntax checks in `setup.sql`.",
+      "When set by the provider in the same account (or on an owned dev app), `DEBUG_MODE = TRUE` exposes internal application objects and detailed execution details that are otherwise hidden from consumers.",
+      "It automatically deploys the app to all AWS and Azure Marketplace regions."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`DEBUG_MODE = TRUE` (available only when the application is created from an Application Package in the same account by an authorized provider role) lets developers inspect hidden schemas, objects, and detailed errors during testing."
+  },
+  {
+    "id": "cert-nas-21",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A Native App uses `CREATE OR ALTER` statements in `setup.sql` for tables and views. Why is `CREATE OR ALTER` especially helpful in Native App `setup.sql` scripts?",
+    "options": [
+      "It automatically converts Python UDFs into Rust binaries.",
+      "It deletes all consumer rows on every upgrade.",
+      "It bypasses the need for `manifest.yml`.",
+      "It makes `setup.sql` declarative and idempotent across both initial installs and upgrades, updating object definitions cleanly without dropping existing data."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Because `setup.sql` executes identically on fresh installations (`CREATE APPLICATION`) and upgrades (`UPGRADE`), idempotent DDL such as `CREATE OR ALTER` and `CREATE ... IF NOT EXISTS` prevents 'object already exists' errors and preserves state."
+  },
+  {
+    "id": "cert-nas-22",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider needs to verify which Snowflake versions, patches, and release directives are currently configured on `MY_APP_PKG`. Which two SQL commands inspect package versions and release directives? (Choose two.)",
+    "options": [
+      "SELECT * FROM INFORMATION_SCHEMA.APP_MANIFESTS;",
+      "SHOW VERSIONS IN APPLICATION PACKAGE MY_APP_PKG;",
+      "SHOW RELEASE DIRECTIVES IN APPLICATION PACKAGE MY_APP_PKG;",
+      "DESCRIBE SHARE MY_APP_PKG.VERSIONS;",
+      "SHOW PACKAGES IN CONSUMER_ACCOUNT;"
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`SHOW VERSIONS IN APPLICATION PACKAGE <pkg>` lists registered versions, patches, and security review status, while `SHOW RELEASE DIRECTIVES IN APPLICATION PACKAGE <pkg>` lists the default and account-scoped release directives."
+  },
+  {
+    "id": "cert-nas-23",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A Native App exposes a Snowpark Python stored procedure that uses `pandas` and `scikit-learn`. Where should these third-party Python dependencies be declared so the consumer account resolves them without internet access?",
+    "options": [
+      "Inside `README.md` asking consumers to install Conda on their laptops.",
+      "In a `pip install` subprocess call inside `setup.sql`.",
+      "Inside `artifacts.pypi_requirements` in `manifest.yml`.",
+      "In the `PACKAGES = ('snowflake-snowpark-python', 'pandas', 'scikit-learn')` clause of the `CREATE PROCEDURE` DDL in `setup.sql` (resolved from Snowflake's Anaconda channel)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Native App Python UDFs, UDTFs, and stored procedures execute inside Snowflake's secure sandbox without arbitrary internet `pip` access; packages from Snowflake's integrated Anaconda repository are declared via `PACKAGES = (...)` (or bundled as `.zip`/`.whl` files in `IMPORTS`)."
+  },
+  {
+    "id": "cert-nas-24",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider wants to bundle a custom pure-Python library (`my_lib.zip`) that is not on Snowflake's Anaconda channel into a Native App. Which two steps make `my_lib` importable inside a Python UDF or stored procedure in consumer accounts? (Choose two.)",
+    "options": [
+      "Reference the stage-relative path `'/lib/my_lib.zip'` in the `IMPORTS` clause of the `CREATE PROCEDURE` / `CREATE FUNCTION` DDL inside `setup.sql`.",
+      "Store `my_lib.zip` inside a `VARCHAR` column of a consumer table.",
+      "Publish `my_lib` to PyPI and run `os.system('pip install my_lib')` inside the UDF at runtime.",
+      "Upload `my_lib.zip` to the Application Package stage alongside `manifest.yml` and `setup.sql`.",
+      "Rename `my_lib.zip` to `manifest.yml`."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Custom pure-Python modules or `.zip` packages uploaded to the package stage can be included via `IMPORTS = ('/lib/my_lib.zip')` in UDF/stored procedure definitions without external network access."
+  },
+  {
+    "id": "cert-nas-25",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "An engineering team uses Snowflake CLI (`snow app`) to manage their Native App repository locally. What does `snow app run` execute in a single developer workflow?",
+    "options": [
+      "Compiles `setup.sql` into a C++ binary.",
+      "Synchronizes local project files (`manifest.yml`, `setup.sql`, Python/Streamlit code) to the Application Package stage, creates/updates the Application Package, and installs or upgrades the local development `APPLICATION` instance.",
+      "Deletes the provider's Snowflake account and creates a trial account.",
+      "Automatically publishes the app publicly to all Snowflake Marketplace customers worldwide."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake CLI (`snow app`), `snow app run` (configured via `snowflake.yml`) uploads artifacts to the package stage, creates/updates the Application Package, and creates or upgrades the dev `APPLICATION` instance for rapid local testing."
+  },
+  {
+    "id": "cert-nas-26",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider wants consumers to configure optional app settings—such as enabling logging or specifying a default lookback window—via `manifest.yml` and `setup.sql`. Which `manifest.yml` section declares logging and tracing configuration defaults for a Native App?",
+    "options": [
+      "observability:\n  stdout: true",
+      "telemetry:\n  syslog_ip: 10.0.0.1",
+      "runtime:\n  debug_console: always",
+      "configuration:\n  log_level: INFO\n  trace_level: ON_EVENT"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `configuration` block in `manifest.yml` supports `log_level` (e.g., `OFF`, `ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE`), `trace_level` (`OFF`, `ON_EVENT`, `ALWAYS`), and `metric_level` (`NONE`, `ALL`) for Event Table telemetry."
+  },
+  {
+    "id": "cert-nas-27",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider removes a deprecated `VERSION = V1_0` from `MY_PKG` using `ALTER APPLICATION PACKAGE MY_PKG DROP VERSION V1_0;`. When will Snowflake prevent this `DROP VERSION` command?",
+    "options": [
+      "If `DISTRIBUTION = INTERNAL` is set on the package.",
+      "If `V1_0` has any patches attached.",
+      "If any release directive still points to `V1_0` or if installed consumer applications are still running on `V1_0` (or pending upgrade off it).",
+      "If `manifest.yml` contains a `readme` field."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake prevents dropping a version while a release directive still references it or while active consumer installations are still pinned to that version, protecting live consumers from broken upgrades."
+  },
+  {
+    "id": "cert-nas-28",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A Native App uses a Dynamic Table inside `setup.sql` to continuously refresh derived analytics inside the consumer's account. What must the provider ensure in `manifest.yml` and `setup.sql`?",
+    "options": [
+      "Dynamic Tables in Native Apps run on the provider's own virtual warehouse across accounts.",
+      "Dynamic Tables require `SPCS` GPU compute pools.",
+      "Set `TARGET_LAG = 'PROVIDER'` in `CREATE DYNAMIC TABLE`.",
+      "Request a warehouse reference (or `CREATE WAREHOUSE` privilege) so the Dynamic Table has a valid consumer warehouse, and ensure `setup.sql` handles warehouse binding before creating/refreshing the Dynamic Table."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Tables created inside a Native App run using compute in the consumer's account, so the app must obtain a consumer warehouse (via a `WAREHOUSE` object reference or `CREATE WAREHOUSE` privilege) to power refreshes."
+  },
+  {
+    "id": "cert-nas-29",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "In `snowflake.yml` (the Snowflake CLI Native App project definition), what happens when `definition_version: 2` (or `entities` block) defines an `application_package` and an `application`?",
+    "options": [
+      "`snowflake.yml` automatically creates a Stripe billing integration.",
+      "`snowflake.yml` is executed directly as SQL by consumer accounts.",
+      "Snowflake CLI reads the artifact mappings, stage paths, package name, and app name from `snowflake.yml` to deploy and run the Native App consistently across developer machines and CI/CD.",
+      "`snowflake.yml` replaces `manifest.yml` inside the deployed Snowflake stage."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`snowflake.yml` is the local Snowflake CLI project configuration (not deployed as the app manifest itself); it tells `snow app` where local source files live, how they map to stage paths, and which package/app names to target."
+  },
+  {
+    "id": "cert-nas-30",
+    "domain": "Native App Architecture & Manifest Design",
+    "question": "A provider's `setup.sql` creates a view `CORE.CUSTOMER_INSIGHTS` inside a versioned schema and wants consumers to be able to query it, while keeping an internal helper table `CORE.MODEL_WEIGHTS` completely hidden from consumers. Which pattern enforces this visibility boundary?",
+    "options": [
+      "Place `MODEL_WEIGHTS` inside the consumer's `PUBLIC` schema.",
+      "Grant `USAGE ON SCHEMA CORE` and `SELECT ON ALL TABLES IN SCHEMA CORE` to `APPLICATION ROLE app_user`.",
+      "Grant `SELECT ON VIEW CORE.CUSTOMER_INSIGHTS` to an `APPLICATION ROLE` (which the consumer grants to user roles), while NOT granting any privileges on `CORE.MODEL_WEIGHTS` to any Application Role.",
+      "Rename `MODEL_WEIGHTS` to `_HIDDEN_MODEL_WEIGHTS` and grant `SELECT` on it."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "By default, consumers cannot access objects created inside the Native App unless the provider explicitly grants privileges on those objects to an `APPLICATION ROLE`. Withholding grants on `MODEL_WEIGHTS` keeps internal logic/data encapsulated."
+  },
+  {
+    "id": "cert-nas-31",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "When a consumer installs a Snowflake Native App (`CREATE APPLICATION sales_optimizer FROM LISTING ...`), which two actions are involved in granting their data analysts permission to use the app's Streamlit dashboard and stored procedures? (Choose two.)",
+    "options": [
+      "The consumer's admin grants the app's `APPLICATION ROLE` (e.g., `sales_optimizer.app_user`) to consumer account roles (`GRANT APPLICATION ROLE sales_optimizer.app_user TO ROLE analyst_role;`).",
+      "The provider defines `APPLICATION ROLE`s in `setup.sql` and grants object privileges (`USAGE`, `SELECT`) to those Application Roles.",
+      "The consumer runs `GRANT OWNERSHIP ON APPLICATION sales_optimizer TO ROLE PUBLIC;`.",
+      "The provider logs into the consumer's Snowflake account and runs `CREATE USER`.",
+      "Every user in the consumer account automatically inherits all `APPLICATION ROLE`s."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Providers define `APPLICATION ROLE`s in `setup.sql` and grant object privileges to them; consumer administrators then map those `APPLICATION ROLE`s to their own account roles (`GRANT APPLICATION ROLE app.role TO ROLE consumer_role`) to maintain least-privilege access."
+  },
+  {
+    "id": "cert-nas-32",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App needs to read a consumer's `FINANCE_DB.LEDGER.TRANSACTIONS` table and run on a consumer's `APP_WH` virtual warehouse. How does the Snowflake Native App Framework let the consumer grant access to specific pre-existing objects safely without giving the app account-wide `IMPORTED PRIVILEGES` or `ACCOUNTADMIN`?",
+    "options": [
+      "Execute `GRANT SELECT ON ALL TABLES IN ACCOUNT TO APPLICATION` inside `setup.sql`.",
+      "Hardcode `FINANCE_DB.LEDGER.TRANSACTIONS` directly inside `setup.sql`.",
+      "Declare `references` in `manifest.yml` (specifying `object_type: TABLE` and `WAREHOUSE` with exact required privileges and a `register_callback`), and let the consumer bind their objects via Snowsight or `SYSTEM$SET_REFERENCE`.",
+      "Require the consumer to copy `TRANSACTIONS` into the provider's Snowflake account."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Object References (`references` in `manifest.yml`) let the provider declare logical placeholders (such as a `TABLE` with `SELECT` privilege or a `WAREHOUSE` with `USAGE`), which the consumer explicitly authorizes and binds to real objects in their account."
+  },
+  {
+    "id": "cert-nas-33",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "In `manifest.yml`, a provider defines a reference named `target_table` with `multi_valued: true` and `register_callback: config.register_single_callback`. What does `multi_valued: true` allow?",
+    "options": [
+      "Multiple providers can edit the consumer's table simultaneously.",
+      "The consumer can bind multiple distinct tables (more than one object) to the `target_table` reference rather than just a single table.",
+      "The table must contain multiple JSON columns.",
+      "The reference automatically replicates data across multiple cloud regions."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `multi_valued: true` on a reference in `manifest.yml` allows consumers to bind multiple objects (e.g., several input tables or warehouses) to the same logical reference name; the app retrieves each bound reference alias via `SYSTEM$GET_ALL_REFERENCES` or callback invocations."
+  },
+  {
+    "id": "cert-nas-34",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "Inside a Native App's stored procedure, how does SQL code query a table that the consumer bound to a reference named `input_orders`?",
+    "options": [
+      "Using `SELECT * FROM CONSUMER_ACCOUNT.PUBLIC.input_orders`.",
+      "Using `SYSTEM$QUERY_PROVIDER('input_orders')`.",
+      "Using `SELECT * FROM @input_orders`.",
+      "Using the `REFERENCE('input_orders')` syntax (e.g., `SELECT * FROM REFERENCE('input_orders')`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Native Apps resolve bound consumer references dynamically at runtime using `REFERENCE('<ref_name>')` (or `REFERENCE('<ref_name>', '<alias>')` for multi-valued references) inside SQL and stored procedures."
+  },
+  {
+    "id": "cert-nas-35",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "Which two statements accurately describe the consumer vs provider IP-protection boundary in a Snowflake Native App? (Choose two.)",
+    "options": [
+      "Consumers can run `GET_DDL('VIEW', ...)` on any provider view to copy proprietary SQL algorithms.",
+      "Providers cannot inspect consumer table contents or query consumer databases directly from the provider account; all app execution happens inside the consumer account.",
+      "Consumers cannot view the body/source code of stored procedures, UDFs, or view definitions inside protected versioned schemas unless `DEBUG_MODE = TRUE` is enabled in the provider's own dev account.",
+      "Consumer data is automatically exported to the provider's S3 bucket upon installation.",
+      "Providers can SSH into the consumer's virtual warehouse nodes at any time."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Native Apps enforce bidirectional trust: provider IP (SQL/Python source in versioned schemas/UDFs) is hidden from consumers (`GET_DDL`/metadata redaction), while consumer data never leaves the consumer account unless explicitly shared via authorized telemetry or external integrations."
+  },
+  {
+    "id": "cert-nas-36",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A provider submits a new version of an Application Package with `DISTRIBUTION = EXTERNAL` and configures a release directive. Snowflake triggers an automated security scan, which returns `REVIEW_STATUS = FAILED` (or `REJECTED`). Which two coding patterns commonly cause a Native App automated security scan failure? (Choose two.)",
+    "options": [
+      "Declaring overly broad/disallowed privileges or unapproved external network/reflection patterns that violate Native App security policies.",
+      "Using unparameterized dynamic SQL (`EXECUTE IMMEDIATE` concatenating user input) or unsafe SQL injection patterns in stored procedures.",
+      "Creating an `APPLICATION ROLE` inside `setup.sql`.",
+      "Including a `README.md` file longer than 10 lines.",
+      "Using `CREATE OR ALTER VERSIONED SCHEMA`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "When `DISTRIBUTION = EXTERNAL`, Snowflake runs automated static/security scans checking for SQL injection vectors (e.g., unsafe `EXECUTE IMMEDIATE`), restricted system calls, and disallowed privilege requests before allowing release directives."
+  },
+  {
+    "id": "cert-nas-37",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "Why does Snowflake automatically run the security review scan when `DISTRIBUTION = EXTERNAL` is set on an Application Package, even for private listings?",
+    "options": [
+      "To verify that applications distributed to external consumer accounts adhere to Snowflake's security baseline (preventing privilege abuse, hidden data exfiltration, and unsafe SQL/code patterns) before consumers install them.",
+      "To compress all stage files into Parquet format.",
+      "To translate all Python procedures into SQL automatically.",
+      "To benchmark query latency on a 4X-Large warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `DISTRIBUTION = EXTERNAL` indicates the package will be shared outside the provider's account (via Private or Public Marketplace listings), triggering Snowflake's mandatory security review on versions/patches before they can be released."
+  },
+  {
+    "id": "cert-nas-38",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A provider wants to collect application error logs and OpenTelemetry traces from consumer installations to troubleshoot crashes, while respecting consumer privacy. How does Event Table telemetry sharing work in Native Apps?",
+    "options": [
+      "Telemetry sharing requires granting `ACCOUNTADMIN` to the provider's user.",
+      "Providers must ask consumers to email screenshots of `QUERY_HISTORY` every week.",
+      "Telemetry from every consumer automatically streams to the provider's account without consumer consent.",
+      "The provider configures an Event Table in the provider account and declares `telemetry_events` in `manifest.yml`; telemetry is only sent back to the provider if the consumer explicitly opts in (`AUTHORIZE_TELEMETRY_EVENT_SHARING = TRUE`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Native App telemetry uses Snowflake Event Tables. Providers declare required/optional telemetry event definitions in `manifest.yml` (`telemetry_events`) and configure an Event Table in their provider account (in the same cloud/region or via Auto-Fulfillment), while consumers must explicitly enable `AUTHORIZE_TELEMETRY_EVENT_SHARING`."
+  },
+  {
+    "id": "cert-nas-39",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App declares `telemetry_events` in `manifest.yml` with two event groups: `errors_and_warnings` (`is_required: true`) and `usage_metrics` (`is_required: false`). What happens when a consumer opens the app in Snowsight if `errors_and_warnings` is marked `is_required: true`?",
+    "options": [
+      "Snowflake ignores `is_required: true` and enables all telemetry silently.",
+      "The consumer is prompted to authorize event sharing for the mandatory event group before the app runs (or before full functionality is enabled), whereas optional groups can remain disabled.",
+      "The app deletes the consumer's Event Table.",
+      "The consumer is charged double compute credits."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Granular `telemetry_events` definitions let providers mark critical diagnostic logs as `is_required: true` (requiring consumer opt-in during setup) and optional product analytics as `is_required: false`, giving consumers transparency and control."
+  },
+  {
+    "id": "cert-nas-40",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App needs to call an external REST API (`https://api.weather.example.com`) from a Snowpark Python stored procedure running inside the consumer's account. How does the Native App obtain outbound network access safely?",
+    "options": [
+      "Request the `ACCOUNTADMIN` global privilege in `manifest.yml`.",
+      "Route all traffic through the provider's internal Snowflake stage.",
+      "Declare an `EXTERNAL_ACCESS` reference (with `host_ports`, `secrets`, or integration spec) in `manifest.yml` so the consumer reviews the exact allowed endpoints and approves creating/binding the External Access Integration.",
+      "Open a raw TCP socket on port 80 inside the Python UDF without any manifest declaration."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Native Apps cannot make arbitrary outbound internet calls silently. Providers declare `EXTERNAL_ACCESS` specifications (`host_ports`, `allowed_secrets`, etc.) in `manifest.yml` references, letting the consumer review and approve the exact external hosts/secrets."
+  },
+  {
+    "id": "cert-nas-41",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "In `manifest.yml`, a provider declares global account privileges under the `privileges` section. Which three are valid account-level privileges a Native App can request from a consumer? (Choose three.)",
+    "options": [
+      "CREATE COMPUTE POOL",
+      "BYPASS ROW ACCESS POLICY",
+      "EXECUTE TASK",
+      "DROP ACCOUNT",
+      "CREATE WAREHOUSE",
+      "MODIFY SECURITYADMIN PASSWORD"
+    ],
+    "correctIndices": [
+      0,
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Valid Native App `privileges` include `EXECUTE TASK`, `EXECUTE MANAGED TASK`, `CREATE WAREHOUSE`, `CREATE DATABASE`, `CREATE COMPUTE POOL`, `BIND SERVICE ENDPOINT`, and `MANAGE WAREHOUSES`. Destructive or security-bypassing privileges are never permitted."
+  },
+  {
+    "id": "cert-nas-42",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A consumer installs a Native App using SQL (`CREATE APPLICATION ...`) instead of the Snowsight UI, and the app requires `EXECUTE TASK` and `CREATE WAREHOUSE`. Immediately after `CREATE APPLICATION`, the app's scheduled tasks fail to start. Which two facts explain this and resolve it? (Choose two.)",
+    "options": [
+      "Snowflake Native Apps do not support SQL-based installation.",
+      "The consumer admin must explicitly run `GRANT EXECUTE TASK ON ACCOUNT TO APPLICATION <app_name>;` and `GRANT CREATE WAREHOUSE ON ACCOUNT TO APPLICATION <app_name>;` (or approve via `snowflake.permissions` in Streamlit).",
+      "When installed via SQL, global privileges declared in `manifest.yml` are not granted automatically—unlike Snowsight's interactive consent prompt.",
+      "Privileges in `manifest.yml` only work when installed on weekends.",
+      "The provider forgot to grant `EXECUTE TASK` to `PUBLIC` in the provider account."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowsight prompts the consumer admin to approve requested privileges visually, whereas SQL-based `CREATE APPLICATION` creates the app without auto-granting global privileges—the consumer must explicitly execute `GRANT <privilege> ON ACCOUNT TO APPLICATION <app_name>` (or use `SYSTEM$REQUEST_PRIVILEGE` flows in Streamlit)."
+  },
+  {
+    "id": "cert-nas-43",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App includes a `register_callback` stored procedure for a `TABLE` reference named `customer_events`. When is that `register_callback` stored procedure invoked?",
+    "options": [
+      "Once per year during Snowflake billing reconciliation.",
+      "Every time any user runs a `SELECT` query on the table.",
+      "Only when the provider deletes the Application Package.",
+      "Automatically whenever the consumer binds, updates, or clears an object reference via Snowsight or `SYSTEM$SET_REFERENCE`, passing the event type ('ADD'/'REMOVE'/'CLEAR') and reference string so the app can store metadata or initialize streams/views."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `register_callback` procedure specified on a reference in `manifest.yml` is triggered by Snowflake's reference registration lifecycle (`ADD`, `REMOVE`, `CLEAR`), allowing `setup` logic to validate schemas, record registered table aliases, or create dependent streams/tasks."
+  },
+  {
+    "id": "cert-nas-44",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A consumer wants to inspect exactly which privileges and object references a Native App currently holds in their account before approving an upgrade. Which two SQL commands let a consumer audit an installed application? (Choose two.)",
+    "options": [
+      "SHOW GRANTS TO APPLICATION <app_name>;",
+      "DESCRIBE PACKAGE <app_name> SHOW SOURCE;",
+      "CALL SYSTEM$GET_ALL_REFERENCES('<app_name>'); (or inspect references via Snowsight / `SHOW REFERENCES IN APPLICATION <app_name>`)",
+      "SELECT * FROM PROVIDER_ACCOUNT.SNOWFLAKE.QUERY_HISTORY;",
+      "GET_DDL('APPLICATION', '<app_name>') to dump all provider Python code"
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Consumers maintain full auditability over what an installed app can access using `SHOW GRANTS TO APPLICATION <app_name>` and inspecting bound references (`SHOW REFERENCES` / Snowsight Security tab)."
+  },
+  {
+    "id": "cert-nas-45",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App uses a Python stored procedure executed by a consumer role `MARKETING_USER` who has `APPLICATION ROLE app_user`, while the consumer table `MARKETING.LEADS` was bound to the application via a reference. Why can `MARKETING_USER` run the app procedure without having direct `SELECT` on `MARKETING.LEADS` (or vice versa)?",
+    "options": [
+      "Stored procedures in Native Apps default to Owner's Rights (executing under the Application object's privileges), so the procedure uses the privileges granted directly to the Application via references while exposing only controlled outputs to `APPLICATION ROLE app_user`.",
+      "Native App stored procedures always run as `ACCOUNTADMIN`.",
+      "`APPLICATION ROLE app_user` automatically grants `OWNERSHIP` on all consumer databases.",
+      "Snowflake disables RBAC checks inside all Python procedures."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Owner's Rights procedures inside a Native App run with the Application's own privilege set (e.g., bound object references), allowing the app to process sensitive input tables and return aggregated/redacted insights to `APPLICATION ROLE` users who lack raw table access."
+  },
+  {
+    "id": "cert-nas-46",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A provider wants an app's Streamlit UI to guide a consumer admin through granting a missing `EXECUTE TASK` privilege or binding a missing warehouse reference right inside the UI rather than making them switch to a SQL worksheet. Which Snowpark/Python SDK or Snowflake JS/Python API supports in-app privilege & reference prompts?",
+    "options": [
+      "Running `os.environ['SNOWFLAKE_PASSWORD']` inside Streamlit.",
+      "Opening an external OAuth pop-up to the provider's AWS console.",
+      "Calling `ALTER USER SET ROLE = ACCOUNTADMIN` from Streamlit.",
+      "The `snowflake.permissions` Python module (e.g., `request_account_privileges`, `request_reference`, `get_held_account_privileges`) inside the Native App's Streamlit UI."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake provides the `snowflake.permissions` Python library for Native App Streamlit apps so the UI can check `get_held_account_privileges` / `get_reference_associations` and trigger native Snowsight modal prompts via `request_account_privileges` and `request_reference`."
+  },
+  {
+    "id": "cert-nas-47",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A provider includes a shared table from their own account inside an Application Package, and wants to verify that consumers cannot bypass an app's row-filtering logic by querying the shared table directly. How is the provider's shared table protected?",
+    "options": [
+      "Objects granted `TO SHARE IN APPLICATION PACKAGE` are visible only to `setup.sql` and app-owned objects inside the Application context—consumers cannot query the Application Package share directly unless `setup.sql` exposes a view/procedure to an `APPLICATION ROLE`.",
+      "Provider data must be encrypted with GPG before sharing.",
+      "The provider must create a separate Snowflake account for every consumer.",
+      "Consumers can query any table inside the Application Package using `SELECT * FROM <pkg>.<schema>.<table>`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Consumer roles never have direct access to the underlying Application Package share. Only objects explicitly created/exposed by `setup.sql` and granted to an `APPLICATION ROLE` are accessible to consumers."
+  },
+  {
+    "id": "cert-nas-48",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "When a consumer enables telemetry sharing for a Native App (`AUTHORIZE_TELEMETRY_EVENT_SHARING = TRUE`) and the provider queries their Event Table in the provider account, which two safeguards help ensure consumer privacy? (Choose two.)",
+    "options": [
+      "Consumers can view all emitted logs/traces in their own Event Table and can revoke `AUTHORIZE_TELEMETRY_EVENT_SHARING` at any time.",
+      "Telemetry sharing is only allowed on Snowflake Standard Edition.",
+      "Providers should never log sensitive consumer row data/PII inside application log/trace messages; logs are stored in the consumer's Event Table first and only authorized telemetry is shared.",
+      "Telemetry sharing automatically strips out all error codes and stack traces so providers see blank rows.",
+      "Event Tables encrypt logs so even the consumer's `ACCOUNTADMIN` cannot read them."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Consumer trust relies on transparent Event Table logging: consumers can inspect every log/trace emitted by the app in their own Event Table, must opt in to sharing, and can revoke sharing at any time—while providers must avoid logging consumer PII."
+  },
+  {
+    "id": "cert-nas-49",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A provider's Native App calls `CREATE OR REPLACE TABLE ...` in a consumer database outside the application database during `setup.sql` and fails during security review / execution. Why?",
+    "options": [
+      "`CREATE OR REPLACE TABLE` syntax is invalid in Snowflake.",
+      "A Native App is isolated to its own application database and cannot arbitrarily create or modify objects inside external consumer databases unless explicitly authorized via object references or `CREATE DATABASE` privileges.",
+      "Native Apps are strictly read-only and cannot create tables even inside their own application database.",
+      "Only JavaScript UDFs can create tables in Snowflake."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Native Apps operate inside their own isolated application database namespace and cannot touch external consumer databases/schemas without explicit privileges or object references."
+  },
+  {
+    "id": "cert-nas-50",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A consumer admin wants a Native App to manage data inside a specific pre-existing consumer schema `ANALYTICS.REPORTING_OUT` without giving the app permission to read or drop schemas in `FINANCE_DB`. Which object reference type in `manifest.yml` supports this scoped access?",
+    "options": [
+      "A `SCHEMA` reference (or `TABLE` reference) requesting only the required privileges (e.g., `USAGE`, `CREATE TABLE`) on that specific bound schema.",
+      "Requesting `ACCOUNTADMIN` in `manifest.yml`.",
+      "Requesting `IMPORTED PRIVILEGES ON ACCOUNT`.",
+      "Creating an inbound Snowflake share from the consumer to the provider."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Object references in `manifest.yml` support granular `object_type` declarations (such as `TABLE`, `VIEW`, `SCHEMA`, `DATABASE`, `WAREHOUSE`, `STAGE`, `COMPUTE POOL`, `EXTERNAL ACCESS INTEGRATION`) with minimum required privileges."
+  },
+  {
+    "id": "cert-nas-51",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App provider declares `log_level: DEBUG` in `manifest.yml` during beta testing, then prepares for General Availability (GA) on Snowflake Marketplace. Why should the provider change `log_level` to `INFO` or `WARN` before GA?",
+    "options": [
+      "`log_level: DEBUG` disables `APPLICATION ROLE` enforcement.",
+      "Leaving `DEBUG` enabled in production generates excessive Event Table volume, inflates consumer storage/ingestion costs, and risks accidentally emitting detailed payload traces.",
+      "`log_level: DEBUG` forces every query to execute on a 6X-Large warehouse.",
+      "Snowflake Marketplace rejects all listings unless `log_level` is set to `DEBUG`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Verbose `DEBUG`/`TRACE` logging in production writes high volumes of Event Table records in consumer accounts (incurring consumer ingestion/storage costs and potential sensitive payload leakage). Best practice for GA is `WARN` or `INFO` with `ON_EVENT` tracing."
+  },
+  {
+    "id": "cert-nas-52",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App needs to read credentials (such as an API token) that the consumer stores securely inside a Snowflake `SECRET` object to authenticate outbound calls via an External Access Integration. How should the app access the consumer's secret?",
+    "options": [
+      "Declare a `SECRET` object reference (with `READ` privilege) alongside the `EXTERNAL_ACCESS` integration configuration so the consumer binds their Snowflake Secret and the procedure retrieves it via `_snowflake.get_generic_secret_string`.",
+      "Store the consumer's API key hardcoded inside `setup.sql`.",
+      "Ask the consumer to paste the plaintext API key into a public `README.md` file.",
+      "Pass the secret as a URL query parameter in `manifest.yml`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Consumers can store API tokens in native Snowflake `SECRET` objects and bind them via manifest references / external access specs; Python procedures retrieve the secret at runtime using Snowflake's `_snowflake` secret API without ever exposing raw credentials in SQL or logs."
+  },
+  {
+    "id": "cert-nas-53",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A consumer runs `SELECT SYSTEM$GET_APPLICATION_UPGRADE_STATUS('my_app');` or checks `DESCRIBE APPLICATION my_app;` after an upgrade attempt failed mid-way. What happens if `setup.sql` throws a SQL error during `ALTER APPLICATION my_app UPGRADE`?",
+    "options": [
+      "The upgrade is rolled back atomically to the previous working version/patch so consumer production workloads remain intact.",
+      "The consumer's installed application is permanently deleted.",
+      "Snowflake skips the failing statement and marks the upgrade as successful.",
+      "The provider's Application Package is dropped."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Native App upgrades are atomic: if `setup.sql` fails on any DDL/DML step during an upgrade, Snowflake rolls back the version upgrade cleanly to the prior working state."
+  },
+  {
+    "id": "cert-nas-54",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A security engineer audits a Native App package before setting `DISTRIBUTION = EXTERNAL`. Which two practices help the app pass Snowflake's automated security scan on the first submission? (Choose two.)",
+    "options": [
+      "Grant `ACCOUNTADMIN` to all `APPLICATION ROLE`s.",
+      "Avoid dynamic string concatenation in `EXECUTE IMMEDIATE` (use `IDENTIFIER(?)` and bind variables `USING (...)` instead).",
+      "Use `EXECUTE IMMEDIATE 'SELECT ' || user_input` inside every stored procedure.",
+      "Embed raw AWS IAM secret keys inside `setup.sql` comments.",
+      "Request only the minimum required account privileges and object-reference privileges in `manifest.yml`."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake's automated security scan flags SQL injection risks (unparameterized `EXECUTE IMMEDIATE`) and excessive/disallowed privilege requests. Using bind parameters (`?` / `IDENTIFIER(?)`) and least-privilege manifest declarations ensures smooth security approval."
+  },
+  {
+    "id": "cert-nas-55",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A provider deploys an Event Table in their own AWS `us-west-2` account to receive shared telemetry from consumers. A consumer located in Azure `eastus2` installs the app via Auto-Fulfillment and authorizes telemetry event sharing. What must be true for the provider to receive that consumer's telemetry?",
+    "options": [
+      "The provider must have an Event Table active in their account (and configure Event Sharing / Auto-Fulfillment replication so telemetry from remote regions/clouds routes to an Event Table in the provider's organization).",
+      "The consumer must migrate their entire Snowflake account to AWS `us-west-2`.",
+      "The consumer must export CSV files from their Event Table and email them.",
+      "Nothing extra is needed; cross-cloud telemetry works with zero configuration."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Event Sharing requires an active Event Table in the provider's region/account (or cross-region event forwarding/organization Event Table setup via Snowflake's Event Sharing architecture) so consumer telemetry flows securely back to the provider."
+  },
+  {
+    "id": "cert-nas-56",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "Which Snowflake privilege allows a consumer administrator to install a Native App from a Marketplace listing without necessarily granting full `ACCOUNTADMIN` privileges to that operator?",
+    "options": [
+      "CREATE APPLICATION ON ACCOUNT (plus IMPORT SHARE / GET DATA FROM LISTING privileges)",
+      "MONITOR USAGE ON ACCOUNT",
+      "APPLY MASKING POLICY ON ACCOUNT",
+      "CREATE INTEGRATION ON ACCOUNT"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Organizations can delegate app installation to a dedicated platform role by granting `CREATE APPLICATION ON ACCOUNT` (along with listing acquisition privileges) rather than `ACCOUNTADMIN`."
+  },
+  {
+    "id": "cert-nas-57",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App defines two Application Roles in `setup.sql`: `APP_ADMIN` and `APP_VIEWER`. How does the provider ensure `APP_ADMIN` automatically inherits all permissions of `APP_VIEWER` while keeping `APP_VIEWER` restricted to read-only views?",
+    "options": [
+      "Execute `GRANT APPLICATION ROLE APP_VIEWER TO APPLICATION ROLE APP_ADMIN;` inside `setup.sql`, and grant read-only view `SELECT` to `APP_VIEWER` while granting configuration procedures only to `APP_ADMIN`.",
+      "Create both roles with identical names in `manifest.yml`.",
+      "Execute `GRANT ROLE ACCOUNTADMIN TO APPLICATION ROLE APP_ADMIN;` inside `setup.sql`.",
+      "Grant `OWNERSHIP` of the entire application database to `APP_VIEWER`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Application Roles support role hierarchies inside the app via `GRANT APPLICATION ROLE <child> TO APPLICATION ROLE <parent>`, enabling clean separation between read-only viewers and administrative operators."
+  },
+  {
+    "id": "cert-nas-58",
+    "domain": "Security, Permissions & Consumer Trust",
+    "question": "A Native App requests the `MANAGE ACCOUNT SUPPORT CASES` or `EXECUTE TASK` privilege, and a consumer asks why `manifest.yml` lists privilege descriptions. What is the purpose of the `description` field under `privileges` and `references` in `manifest.yml`?",
+    "options": [
+      "Snowflake displays those provider-written descriptions directly in the Snowsight security consent dialog so consumer admins understand why the app needs each permission before approving.",
+      "The descriptions automatically bypass Snowflake's security scan.",
+      "Snowflake charges billing credits based on the character length of `description`.",
+      "The descriptions are executed as Python docstrings at runtime."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Clear `description` strings in `manifest.yml` appear in Snowsight's consumer consent UI, building consumer trust by explaining why each privilege or object reference is needed."
+  },
+  {
+    "id": "cert-nas-59",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A software vendor wants to package a GPU-accelerated PyTorch anomaly detection service and a React frontend as a Snowflake Native App running inside containers. Which Snowflake capability enables containerized multi-service workloads inside Native Apps?",
+    "options": [
+      "Snowflake External Functions over AWS API Gateway",
+      "Legacy Snowpipe REST Streaming",
+      "Snowpark Container Services (SPCS) integrated with the Snowflake Native App Framework (Apps with Containers)",
+      "JavaScript Stored Procedures on X-Small Warehouses"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Native Apps with Snowpark Container Services (SPCS) allow providers to package OCI/Docker containers (CPU or GPU) into an Application Package and run services securely inside the consumer's SPCS compute pools."
+  },
+  {
+    "id": "cert-nas-60",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider prepares Docker container images for an SPCS Native App. Which two statements describe how container images are stored and referenced? (Choose two.)",
+    "options": [
+      "Docker binaries are pasted inside `setup.sql` as base64 strings.",
+      "Images must be hosted on a public unauthenticated Docker Hub repository.",
+      "The SPCS service specification YAML references the repository path (e.g., `/<pkg_db>/<schema>/<repo>/<image>:<tag>`) using pinned version tags or immutable digests.",
+      "Images are uploaded as `.tar` files to an internal Snowflake stage and unpacked by `README.md`.",
+      "The provider pushes images to a Snowflake Image Repository (`CREATE IMAGE REPOSITORY`) inside the provider's Snowflake account."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "SPCS Native Apps pull container images from a Snowflake Image Registry repository (`CREATE IMAGE REPOSITORY`) hosted in the provider's account; Snowflake handles secure cross-account image access and Auto-Fulfillment replication."
+  },
+  {
+    "id": "cert-nas-61",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "When an SPCS Native App is installed in a consumer's account, who owns and pays for the `COMPUTE POOL` on which the application's containers execute?",
+    "options": [
+      "Compute pools run inside the consumer's local web browser via WebAssembly.",
+      "The provider pays for all consumer GPU compute pools out of their own Snowflake account.",
+      "The consumer owns and pays for the SPCS `COMPUTE POOL` inside the consumer's Snowflake account.",
+      "Snowflake waives compute pool charges for all Native Apps."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Just as Native App SQL/Python code runs on the consumer's virtual warehouse, SPCS Native App containers run on a `COMPUTE POOL` inside the consumer's account, billed directly to the consumer."
+  },
+  {
+    "id": "cert-nas-62",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider designs an SPCS Native App whose `setup.sql` runs `CREATE SERVICE app_schema.inference_svc IN COMPUTE POOL REFERENCE('app_pool') FROM SPECIFICATION_FILE = '/specs/svc.yml';` (or uses `CREATE COMPUTE POOL` directly). Which two privileges or references are commonly declared in `manifest.yml` for SPCS Native Apps? (Choose two.)",
+    "options": [
+      "`CREATE COMPUTE POOL` privilege (if the app creates its own compute pool) or a `COMPUTE POOL` object reference (if the consumer supplies an existing pool).",
+      "`CREATE FAILSAFE SNAPSHOT` privilege.",
+      "`BIND SERVICE ENDPOINT` privilege if the SPCS service exposes a public HTTP ingress endpoint (`public: true`).",
+      "`MOUNT HOST DOCKER SOCKET` privilege.",
+      "`DISABLE RBAC` privilege."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "SPCS Native Apps typically request `CREATE COMPUTE POOL` (or a `COMPUTE POOL` reference) to obtain container compute, and `BIND SERVICE ENDPOINT` when exposing public Snowsight/HTTP ingress endpoints."
+  },
+  {
+    "id": "cert-nas-63",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "In an SPCS Native App's service specification YAML (`svc.yml`), a container image path is written as `/my_pkg_db/my_schema/my_repo/inference:v1.2`. Why must the provider avoid pinning `:latest` tags in production Native App service specs?",
+    "options": [
+      "Immutability and reproducibility: Snowflake's security scan and versioned releases require deterministic image tags (or SHA digests) so every consumer running `V1_2` runs the exact reviewed container image.",
+      "Snowflake automatically deletes images tagged `:latest` after 5 minutes.",
+      "The `:latest` tag forces CPU-only execution instead of GPU.",
+      "Docker does not support `:latest` tags on Linux."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Pinning explicit version tags or immutable digests ensures reproducible deployments, clean upgrades, and ensures the exact image scanned during security review is what runs in consumer accounts."
+  },
+  {
+    "id": "cert-nas-64",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "An SPCS Native App deploys a web UI container listening on port `8080` and wants authenticated Snowflake consumer users to access it through a managed HTTPS URL. How is this configured in the SPCS service specification YAML?",
+    "options": [
+      "Declare an `endpoints` entry in the YAML spec with `name: ui`, `port: 8080`, and `public: true` (requiring the `BIND SERVICE ENDPOINT` privilege).",
+      "Set `public_s3_bucket: true` in `manifest.yml`.",
+      "Run `ALTER SERVICE SET ENABLE_HTTP = TRUE` without an `endpoints` block.",
+      "Expose port `22` via SSH tunneling in `setup.sql`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Publicly accessible HTTPS endpoints in SPCS are declared under `spec.endpoints` with `public: true` and require the `BIND SERVICE ENDPOINT` privilege; Snowflake provisions a managed OAuth-authenticated ingress URL."
+  },
+  {
+    "id": "cert-nas-65",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "An SPCS Native App includes both a Python FastAPI backend container and a vector-cache sidecar container inside the same service specification (`spec.containers`). How does the FastAPI container call the sidecar container on port `6333`?",
+    "options": [
+      "Containers in the same SPCS service cannot communicate with each other.",
+      "Only through a public internet DNS name via AWS Route53.",
+      "Over `localhost:6333` because containers defined in the same SPCS service instance share the same network namespace (pod).",
+      "By writing JSON files to an external S3 bucket."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "All containers within a single SPCS service spec run together in the same pod/network namespace and communicate directly over `localhost:<port>`."
+  },
+  {
+    "id": "cert-nas-66",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A consumer wants to call an SPCS ML scoring container directly inside a SQL `SELECT` query (`SELECT id, app.core.score_tx(amount, merchant) FROM tx_table;`). How does `setup.sql` bridge SQL queries to the SPCS container?",
+    "options": [
+      "Define a service function in `setup.sql`: `CREATE OR REPLACE FUNCTION core.score_tx(...) RETURNS FLOAT SERVICE = core.scoring_svc ENDPOINT = 'api' AS '/score';` and grant `USAGE` on it to an `APPLICATION ROLE`.",
+      "Configure `snowsql` to curl the container's public URL on every row.",
+      "SPCS containers cannot be invoked from SQL.",
+      "Store the container binary inside a `VARIANT` column."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS Service Functions (`CREATE FUNCTION ... SERVICE = <svc> ENDPOINT = <ep> AS '<path>'`) let SQL warehouses invoke containerized HTTP endpoints in vectorized batches seamlessly."
+  },
+  {
+    "id": "cert-nas-67",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider's SPCS Native App container needs to read and write large persistent model checkpoints (50 GB) that survive container restarts inside the consumer's account. Which SPCS `volume` type in the service spec provides persistent storage?",
+    "options": [
+      "A `README.md` attachment in `manifest.yml`.",
+      "A Snowflake stage volume (`source: '@app_state.checkpoints_stage'`) or an SPCS `block` storage volume mounted via `volumeMounts`.",
+      "An ephemeral `memory` volume (`source: memory`), which persists across container restarts.",
+      "The container's writable overlay layer `/tmp`, which is permanently backed up by Snowflake Time Travel."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Container local filesystems and `memory` volumes are ephemeral and lost when a container restarts or upgrades. Persistent files across restarts require mounting a Snowflake internal stage (`@stage`) or an SPCS `block` volume."
+  },
+  {
+    "id": "cert-nas-68",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A consumer installs an SPCS Native App and notices `SYSTEM$GET_SERVICE_STATUS('my_app.core.ml_svc')` stays in `PENDING` for several minutes. Which two causes most commonly leave an SPCS service in `PENDING`? (Choose two.)",
+    "options": [
+      "The consumer forgot to grant `SELECT` on `SNOWFLAKE.ACCOUNT_USAGE`.",
+      "The service specification includes a `readinessProbe`.",
+      "The container image is still being pulled or the compute pool is `SUSPENDED` without auto-resume / privileges.",
+      "The target `COMPUTE POOL` is currently `STARTING` / scaling up nodes, or lacks sufficient available CPU/memory/GPU capacity for the service's `resources.requests`.",
+      "The consumer opened Snowsight in dark mode."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "SPCS services remain `PENDING` while the compute pool provisions/resumes VM nodes, pulls container images, or waits for sufficient requested CPU/memory/GPU resources on the compute pool."
+  },
+  {
+    "id": "cert-nas-69",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "When an SPCS Native App exposes a web UI endpoint (`public: true`) to consumer users, how is access to that endpoint controlled?",
+    "options": [
+      "Access is controlled solely by passing `?admin=true` in the URL query string.",
+      "Any unauthenticated user on the public internet can browse the endpoint URL.",
+      "Only the provider's Snowflake users can open the consumer's service endpoint.",
+      "Both by Snowflake's ingress OAuth login AND by granting `SERVICE ROLE` (or `USAGE` on the service/endpoint) to `APPLICATION ROLE`s, so only authorized consumer roles can reach the endpoint."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS public ingress endpoints require Snowflake authentication and enforce role-based authorization via Service Roles (`GRANT SERVICE ROLE <svc>!<role> TO APPLICATION ROLE <app_role>`), ensuring strict consumer access control."
+  },
+  {
+    "id": "cert-nas-70",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider uses `GPU_NV_S` in an SPCS compute pool for a Native App that runs an LLM container, and sets `MIN_NODES = 1, MAX_NODES = 1, AUTO_SUSPEND_SECS = 300, AUTO_RESUME = TRUE`. Which two behaviors occur when a consumer calls a Service Function after the compute pool has auto-suspended? (Choose two.)",
+    "options": [
+      "The Native App is uninstalled from the consumer account.",
+      "Snowflake automatically resumes the compute pool and starts the service to handle the incoming request.",
+      "The query permanently fails until the provider manually restarts the pool.",
+      "Snowflake downgrades the GPU container to a `CPU_X64_XS` node automatically.",
+      "The consumer experiences cold-start warmup latency while nodes provision and container images start."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "With `AUTO_RESUME = TRUE`, calling a service or its endpoint wakes up a suspended compute pool automatically—balancing idle GPU cost savings against cold-start latency."
+  },
+  {
+    "id": "cert-nas-71",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider upgrades an SPCS Native App from `V1` (image tag `:v1`) to `V2` (image tag `:v2`) by updating the service spec YAML and running `ALTER SERVICE ... FROM SPECIFICATION_FILE = '/specs/svc.yml'` inside `setup.sql`. What happens during the upgrade?",
+    "options": [
+      "Both `:v1` and `:v2` run forever on separate compute pools without stopping `:v1`.",
+      "SPCS containers cannot be upgraded; consumers must create a new Snowflake account.",
+      "Snowflake performs a rolling update of the service containers to the `:v2` image while preserving the consumer's compute pool and mounted stage/block volumes.",
+      "Snowflake drops and deletes all consumer tables outside the application."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`ALTER SERVICE ... FROM SPECIFICATION_FILE` inside `setup.sql` (or `CREATE OR ALTER SERVICE`) updates the service specification cleanly on app upgrade, rolling containers to the new image version while preserving persistent stage/block data."
+  },
+  {
+    "id": "cert-nas-72",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "An SPCS Native App container needs to connect back to the consumer's Snowflake SQL warehouse from inside the container using the Snowpark Python connector. How does a container authenticate to Snowflake inside SPCS without hardcoded passwords?",
+    "options": [
+      "Use `ssh-agent` forwarding from the provider's CI server.",
+      "Read the automatically injected OAuth token file at `/snowflake/session/token` (and `SNOWFLAKE_HOST` / `SNOWFLAKE_ACCOUNT` environment variables) provided by the SPCS runtime.",
+      "Connect anonymously without authentication.",
+      "Prompt the consumer admin to store their plaintext password in an environment variable in `svc.yml`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS automatically injects a short-lived OAuth token at `/snowflake/session/token` and connection environment variables (`SNOWFLAKE_HOST`, `SNOWFLAKE_ACCOUNT`) so containers connect securely back to Snowflake using the service's identity (or caller token via `Sf-Context-Current-User-Token` header)."
+  },
+  {
+    "id": "cert-nas-73",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider's SPCS Native App needs to access user-level caller privileges when a consumer invokes a web app endpoint (rather than running everything as the Application object owner). Which mechanism passes the authenticated Snowflake user's identity to the container?",
+    "options": [
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.USERS` without authentication.",
+      "Enable caller grants / inspect the `Sf-Context-Current-User` and `Sf-Context-Current-User-Token` HTTP headers forwarded by Snowflake's SPCS ingress proxy.",
+      "Read `/etc/passwd` inside the container.",
+      "Ask the user to type their Snowflake password into an HTML `<input>` box inside the container."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's SPCS ingress proxy authenticates the browser user and forwards `Sf-Context-Current-User` (and `Sf-Context-Current-User-Token` when configured with `executeAsCaller` / OAuth token forwarding) so the app can identify or act on behalf of the caller."
+  },
+  {
+    "id": "cert-nas-74",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "What additional security check does Snowflake perform when a provider registers a Native App version (`DISTRIBUTION = EXTERNAL`) that includes SPCS container images?",
+    "options": [
+      "Snowflake skips all security scans for container apps because Docker images are opaque.",
+      "Snowflake requires providers to make their GitHub repository public.",
+      "Snowflake decompiles every C++ binary back into SQL.",
+      "Snowflake scans both the SQL/Python manifest/setup artifacts AND the referenced container images in the Snowflake Image Registry for critical vulnerabilities and compliance policies."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "For SPCS Native Apps with `DISTRIBUTION = EXTERNAL`, Snowflake's security review scans both the app SQL/manifest bundle and the container images in the image repository before approving a release."
+  },
+  {
+    "id": "cert-nas-75",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider builds an SPCS container image on an Apple Silicon (ARM64) MacBook and pushes it to the Snowflake Image Registry, but the consumer's SPCS service fails at startup with `exec format error`. Why?",
+    "options": [
+      "SPCS only supports Windows Server containers.",
+      "The image repository name contained lowercase letters.",
+      "SPCS compute pool nodes run on `linux/amd64` (x86_64) architecture, so container images must be built with `--platform linux/amd64`.",
+      "The consumer's compute pool had `AUTO_RESUME = TRUE`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "SPCS compute pool VMs run `linux/amd64` (x86_64). Building on ARM64 without `docker buildx build --platform linux/amd64` produces incompatible ARM binaries that fail with `exec format error`."
+  },
+  {
+    "id": "cert-nas-76",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "In `manifest.yml` for an SPCS Native App, why is a `readinessProbe` (or `livenessProbe`) recommended inside the SPCS service specification YAML?",
+    "options": [
+      "It bypasses the `BIND SERVICE ENDPOINT` privilege.",
+      "It prevents Snowflake from routing Service Function SQL traffic or ingress HTTP traffic to a container before the model weights or web server inside the container have finished initializing.",
+      "It automatically doubles the compute pool's GPU memory.",
+      "It grants `APPLICATION ROLE` permissions to consumers."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "A `readinessProbe` ensures Snowflake marks the service `READY` and dispatches SQL/HTTP requests only once the container process (e.g., loading a multi-GB ML model) reports healthy on its health check port/path."
+  },
+  {
+    "id": "cert-nas-77",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "A provider wants an SPCS Native App to support consumer installation across multiple cloud regions via Cross-Cloud Auto-Fulfillment. What happens to the provider's SPCS container images when Auto-Fulfillment is enabled on the listing?",
+    "options": [
+      "Snowflake automatically replicates the Application Package, including referenced SPCS container images in the Snowflake Image Registry, to target consumer regions.",
+      "SPCS container images cannot be used with Auto-Fulfillment.",
+      "Consumers must manually `docker pull` from the provider's private laptop.",
+      "Snowflake converts Docker containers into Snowpark Python UDFs automatically."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Cross-Cloud Auto-Fulfillment supports Native Apps with SPCS by automatically replicating the Application Package metadata, code artifacts, shared data, and container images into target consumer cloud regions."
+  },
+  {
+    "id": "cert-nas-78",
+    "domain": "Native Apps with Snowpark Container Services",
+    "question": "An SPCS Native App's container fails to start and the consumer admin wants to inspect container stdout/stderr logs and service metrics without seeing the provider's protected source files. Which two mechanisms surface container diagnostics in SPCS? (Choose two.)",
+    "options": [
+      "Calling `GET_DDL('CONTAINER_IMAGE', ...)`.",
+      "Querying the consumer's Event Table when container logging/telemetry is enabled via `log_level` / `metric_level`.",
+      "Calling `SYSTEM$GET_SERVICE_LOGS('<service_name>', '0', '<container_name>')` (subject to app/debug visibility and Event Table configuration).",
+      "Running `SSH` directly into the underlying Kubernetes worker VM.",
+      "Inspecting `README.md` for live stack traces."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "SPCS surfaces container runtime logs via `SYSTEM$GET_SERVICE_LOGS` (and `SHOW SERVICE CONTAINERS IN SERVICE`) as well as Event Table logs/metrics when configured, while never permitting direct SSH access to underlying nodes."
+  },
+  {
+    "id": "cert-nas-79",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider has built a Native App intended exclusively for three strategic enterprise partners under private bilateral contracts, and must ensure the app is never searchable on the public Snowflake Marketplace. Which distribution and listing configuration should they use?",
+    "options": [
+      "Create a Public Marketplace Listing and write 'Do not install' in the title.",
+      "Upload `manifest.yml` to a public GitHub Gist.",
+      "Set `DISTRIBUTION = INTERNAL` and publish a Public Marketplace Listing.",
+      "Set `DISTRIBUTION = EXTERNAL` on the Application Package and publish a Private Listing targeted specifically to those three consumer organization/account identifiers."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`DISTRIBUTION = EXTERNAL` is required whenever an Application Package is shared outside the provider's account (including Private Listings). A Private Listing restricts discovery and installation solely to specified consumer accounts without appearing on the public Marketplace."
+  },
+  {
+    "id": "cert-nas-80",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider's Snowflake account is in AWS `us-east-1`, and a new paying customer on the Snowflake Marketplace runs their account in Azure `westeurope`. How can the customer install and run the Native App seamlessly without the provider manually creating and maintaining a separate Azure Snowflake account?",
+    "options": [
+      "Email the `setup.sql` file as a `.zip` attachment.",
+      "Require the customer to open a second Snowflake account in AWS `us-east-1`.",
+      "Disable `DISTRIBUTION = EXTERNAL`.",
+      "Enable Cross-Cloud Auto-Fulfillment on the Marketplace listing so Snowflake automatically provisions replication and keeps the Application Package (and shared data/images) synchronized to Azure `westeurope`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cross-Cloud Auto-Fulfillment automates replication of Application Packages, shared provider datasets, and SPCS images across different cloud providers and regions when consumers in remote regions acquire the listing."
+  },
+  {
+    "id": "cert-nas-81",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider enables Cross-Cloud Auto-Fulfillment with a refresh frequency of `10 minutes` on a listing backed by a 2 TB shared reference dataset, even though the dataset only updates once per week. What cost implication should the provider monitor?",
+    "options": [
+      "The consumer pays all of the provider's cross-cloud replication storage fees directly.",
+      "Refreshing every 10 minutes compresses 2 TB down to 0 bytes.",
+      "Cross-Cloud Auto-Fulfillment incurs replication compute and cross-region data transfer/storage charges in the provider's account; setting refresh frequency appropriately (e.g., weekly or daily) avoids unnecessary replication overhead.",
+      "Auto-Fulfillment is always 100% free regardless of data size or refresh interval."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Providers pay for Auto-Fulfillment replication compute, cross-cloud egress transfer, and replicated storage in target regions. Aligning Auto-Fulfillment refresh intervals to actual data/app release cadence prevents avoidable replication costs."
+  },
+  {
+    "id": "cert-nas-82",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A SaaS vendor distributes a Native App on Snowflake Marketplace using Usage-Based (or Subscription + Usage) monetization and wants to charge customers $0.05 per 1,000 rows enriched by a stored procedure. Which two practices apply when implementing Custom Event Billing? (Choose two.)",
+    "options": [
+      "Use `SNOWFLAKE.CORTEX.COUNT_TOKENS` to emit Marketplace invoices.",
+      "Call `SYSTEM$CREATE_BILLING_EVENT` from inside the app's SQL/stored procedure logic with the configured class, subclass, time window, and metered quantity.",
+      "Use deterministic timestamps/event boundaries so transient job retries do not double-bill the consumer.",
+      "Call `SYSTEM$CHARGE_CREDIT_CARD` directly from Streamlit.",
+      "Pass raw consumer table PII inside the billing event class name."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Marketplace Custom Event Billing uses `SYSTEM$CREATE_BILLING_EVENT(class_name, subclass_name, start_timestamp, end_timestamp, quantity, ...)` inside the app's SQL/procedures to emit metered billing events tied to the listing's pricing plan."
+  },
+  {
+    "id": "cert-nas-83",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "When calling `SYSTEM$CREATE_BILLING_EVENT` inside a Native App stored procedure that might be retried after a transient failure, how does Snowflake ensure the consumer is not double-billed for the same job?",
+    "options": [
+      "Consumers manually approve every single `SYSTEM$CREATE_BILLING_EVENT` row via email.",
+      "Snowflake deduplicates events using the billing event parameters (`class`, `subclass`, `start_timestamp`, `end_timestamp`, etc.) or unique `event_id` / idempotency windows—providers should design deterministic timestamps/event boundaries rather than emitting duplicate calls on retry.",
+      "Snowflake automatically refunds every second billing event.",
+      "`SYSTEM$CREATE_BILLING_EVENT` is never persisted and only logs to stdout."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`SYSTEM$CREATE_BILLING_EVENT` supports idempotent/deterministic billing event tracking (matching class, subclass, and time/event boundaries) so retries or duplicate runs can be guarded cleanly without double-charging consumers."
+  },
+  {
+    "id": "cert-nas-84",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "Which two Marketplace monetization models are natively supported by Snowflake Marketplace listings for Native Apps? (Choose two.)",
+    "options": [
+      "Usage-based pricing (per query, per active user/seat, or custom metered billing events) and Flat Subscription + Usage hybrid pricing.",
+      "Cryptocurrency mining inside consumer virtual warehouses.",
+      "Free listings or Limited Trials (time-limited or feature-limited trials that convert to paid plans).",
+      "Unencrypted credit-card collection inside `README.md`.",
+      "Mandatory per-table DDL royalties paid in cash outside Snowflake."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Marketplace supports Free listings, Paid Subscription (upfront/recurring commitment), Usage-Based (per query, per seat, or Custom Event Billing), Subscription + Usage hybrids, and Limited Trials."
+  },
+  {
+    "id": "cert-nas-85",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A Native App offers a 14-day Limited Trial on Snowflake Marketplace. Inside `setup.sql` or Streamlit, how can the app detect whether a consumer installation is currently on a trial versus a full paid plan (for instance, to cap trial row volume or show an upgrade banner)?",
+    "options": [
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.METERING_HISTORY` for the consumer's credit card.",
+      "Call `SYSTEM$IS_APPLICATION_IN_TRIAL()` (or check listing trial metadata functions) inside the application logic.",
+      "Check if `DEBUG_MODE = TRUE` is enabled.",
+      "Read `manifest.yml` for the consumer's company name."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Providers can offer Limited Trials on Marketplace listings and query `SYSTEM$IS_APPLICATION_IN_TRIAL()` inside SQL/procedures/Streamlit to adjust feature limits or display trial upgrade prompts."
+  },
+  {
+    "id": "cert-nas-86",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider updates their `DEFAULT RELEASE DIRECTIVE` on an Application Package from `V1 PATCH = 3` to `V2 PATCH = 0`. How do existing consumer installations get upgraded to `V2 PATCH = 0`?",
+    "options": [
+      "Release directives only affect brand-new installations and never upgrade existing consumers.",
+      "The provider executes `ALTER APPLICATION` inside each consumer's account directly.",
+      "Snowflake's automated background upgrade process gradually rolls out the new version/patch to consumer installations (or consumers can trigger `ALTER APPLICATION <app> UPGRADE` immediately).",
+      "Every consumer must drop their application database and reinstall from scratch."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Updating a release directive triggers Snowflake's managed asynchronous upgrade rollout across targeted consumer accounts (and consumers can also run `ALTER APPLICATION <name> UPGRADE` manually to upgrade right away)."
+  },
+  {
+    "id": "cert-nas-87",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A Native App's `V1` had a stateful table `STATE.JOB_HISTORY(job_id STRING, created_at TIMESTAMP)` in a non-versioned schema. For `V2`, the provider needs to add a `status STRING` column without losing any existing rows in `STATE.JOB_HISTORY`. What should `V2`'s `setup.sql` contain?",
+    "options": [
+      "`CREATE OR REPLACE TABLE STATE.JOB_HISTORY (job_id STRING, created_at TIMESTAMP, status STRING);`",
+      "Drop the `STATE` schema and recreate it on every upgrade.",
+      "`CREATE TABLE IF NOT EXISTS STATE.JOB_HISTORY (job_id STRING, created_at TIMESTAMP);` followed by `ALTER TABLE STATE.JOB_HISTORY ADD COLUMN IF NOT EXISTS status STRING;` (or `CREATE OR ALTER TABLE`).",
+      "Move `STATE.JOB_HISTORY` into a `VERSIONED SCHEMA`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`CREATE OR REPLACE TABLE` would wipe all consumer history on upgrade! Using `CREATE TABLE IF NOT EXISTS` plus idempotent schema evolution (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS` or `CREATE OR ALTER TABLE`) preserves existing consumer data across both fresh installs and upgrades."
+  },
+  {
+    "id": "cert-nas-88",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "Before publishing a brand-new Native App publicly to Snowflake Marketplace, what are two prerequisites required by Snowflake's listing approval process? (Choose two.)",
+    "options": [
+      "Passing both the automated security scan on the Application Package version and Snowflake Marketplace listing content/compliance review.",
+      "A Snowflake Provider Profile with verified company details, support contact, and billing/payout configuration (if paid).",
+      "Granting `ACCOUNTADMIN` on the provider account to Snowflake Marketplace reviewers.",
+      "Setting `DISTRIBUTION = INTERNAL` on the Application Package.",
+      "Including at least 10 GPU compute pools inside `manifest.yml`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Public Marketplace listings require an approved Provider Profile (and payout onboarding for paid listings), `DISTRIBUTION = EXTERNAL`, passing automated security scans, and passing Snowflake's Marketplace listing review."
+  },
+  {
+    "id": "cert-nas-89",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider runs a CI/CD pipeline in GitHub Actions to publish tested releases of their Native App using Snowflake CLI (`snow`). Which sequence of `snow app` commands automates deploying artifacts, registering a new version, and updating the release directive?",
+    "options": [
+      "`snow sql -q 'DROP ACCOUNT'`.",
+      "`snow app deploy` (uploads files & creates/updates package), followed by `snow app version create <version>` (or SQL `ALTER APPLICATION PACKAGE ... ADD VERSION / PATCH`) and setting the release directive.",
+      "`snow app delete --force` followed by `snow app init`.",
+      "`snow app run` directly against every external consumer account."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In CI/CD, `snow app deploy` syncs artifacts to the Application Package stage, `snow app version create` registers a formal version or patch, automated tests verify installation/upgrade in a staging consumer account, and then release directives are promoted."
+  },
+  {
+    "id": "cert-nas-90",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider releases a breaking schema change in `V2` and realizes several beta consumers experienced upgrade errors before the wider rollout completed. How can the provider halt further rollouts and revert affected accounts back to `V1 PATCH = 4`?",
+    "options": [
+      "Run `DELETE FROM SNOWFLAKE.ACCOUNT_USAGE.APPLICATIONS;`.",
+      "Update the release directive to point back to `VERSION = V1 PATCH = 4` (or issue a hotfix `PATCH` on `V2` after fixing `setup.sql`).",
+      "Ask Snowflake support to delete the consumer's entire Snowflake account.",
+      "Rename `manifest.yml` to `rollback.yml`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Because failed upgrades roll back atomically and release directives control which version/patch rolls out, redirecting the release directive back to the stable `V1 PATCH = 4` (or shipping a `V2` hotfix patch) stops faulty rollouts safely."
+  },
+  {
+    "id": "cert-nas-91",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider wants to track how many Marketplace prospects viewed their listing, acquired the app, and generated monetized billing events over the last 90 days. Which two Snowflake interfaces surface these provider analytics? (Choose two.)",
+    "options": [
+      "`SHOW VERSIONS IN APPLICATION PACKAGE`.",
+      "The consumer's private `QUERY_HISTORY` table.",
+      "`SYSTEM$GET_SERVICE_STATUS`.",
+      "Snowsight Provider Studio (Analytics / Marketplace insights dashboard).",
+      "The `SNOWFLAKE.DATA_SHARING_USAGE` schema views (such as `LISTING_TELEMETRY_DAILY`, `LISTING_EVENTS_DAILY`, and `MONETIZED_USAGE_DAILY`)."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Providers monitor listing views, acquisitions, installs, and monetized billing events through Provider Studio in Snowsight and the `SNOWFLAKE.DATA_SHARING_USAGE` schema views."
+  },
+  {
+    "id": "cert-nas-92",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "When a consumer cancels a paid Marketplace subscription or drops a Native App (`DROP APPLICATION my_app;`), what happens to the data created by the app inside the consumer's account?",
+    "options": [
+      "The `APPLICATION` database remains permanently undeletable.",
+      "Snowflake automatically transfers ownership of the consumer's data to the provider.",
+      "Objects created inside the `APPLICATION` database are dropped along with the application, whereas data in external consumer databases/schemas (written via references or copied out) remains in the consumer's account.",
+      "All databases across the consumer's entire Snowflake account are dropped."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`DROP APPLICATION` removes the application database and its internal objects, while any outputs previously materialized into the consumer's own external databases/schemas stay safely under consumer control."
+  },
+  {
+    "id": "cert-nas-93",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider wants to distribute a Native App only to other Snowflake accounts belonging to the provider's own corporate Snowflake Organization (e.g., separate Dev, Staging, and regional Production accounts) without publishing to external companies. Which two approaches work cleanly? (Choose two.)",
+    "options": [
+      "Use `CREATE APPLICATION ... FROM APPLICATION PACKAGE` directly across accounts without a listing or share.",
+      "Use Internal Marketplace / Organizational Listings (or Private Listings shared specifically with sibling accounts in the same Snowflake Organization).",
+      "Set `DISTRIBUTION = INTERNAL`, which automatically shares the package with all accounts globally.",
+      "Create the Application Package without any `manifest.yml`.",
+      "Set `DISTRIBUTION = EXTERNAL` on the Application Package when sharing across distinct accounts, even within the same organization."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Cross-account sharing—even between two accounts in the same organization—requires `DISTRIBUTION = EXTERNAL` and a Listing (Organizational/Internal or Private Listing) to deliver the package to sibling accounts."
+  },
+  {
+    "id": "cert-nas-94",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider sets up a paid listing using Custom Event Billing (`SYSTEM$CREATE_BILLING_EVENT`) and wants to test billing event emission before real customers are charged. How should billing events be validated during development?",
+    "options": [
+      "`SYSTEM$CREATE_BILLING_EVENT` cannot be called in non-production accounts.",
+      "Charge a random public Marketplace customer $1 and refund them later.",
+      "Test in a non-monetized / internal test consumer account or staging listing and verify emitted billing records via `DATA_SHARING_USAGE` / Provider Studio logs without charging external consumers.",
+      "Hardcode `quantity = -100` to bypass billing validation."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "During development/staging, calling `SYSTEM$CREATE_BILLING_EVENT` on test installations allows validating event payloads, quantities, and idempotency before associating the app with a live paid Marketplace plan."
+  },
+  {
+    "id": "cert-nas-95",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider wants to offer two different commercial tiers of their Native App on Marketplace—'Standard' (core analytics) and 'Enterprise' (includes AI forecasting)—from a single codebase. How can a Native App cleanly support multiple commercial tiers or feature entitlements?",
+    "options": [
+      "Publish separate listings (or pricing plans) backed by Application Packages/release directives or feature-gate via listing/plan metadata and shared entitlement configuration tables.",
+      "Hardcode Enterprise customers' passwords inside Streamlit.",
+      "Disable `APPLICATION ROLE`s for Standard customers.",
+      "Ask Enterprise customers to edit `setup.sql` themselves after installation."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Providers commonly package distinct listings/plans (or pass version/entitlement flags via separate packages or provider-managed entitlement shares keyed by `CURRENT_ORGANIZATION_NAME()`/`CURRENT_ACCOUNT_NAME()`) to gate features cleanly."
+  },
+  {
+    "id": "cert-nas-96",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A consumer in `AWS_EU_WEST_1` acquires a Private Listing from a provider in `AWS_US_WEST_2` where Cross-Cloud Auto-Fulfillment is enabled. How long after listing approval does the consumer typically wait before `CREATE APPLICATION` succeeds?",
+    "options": [
+      "Zero milliseconds; Snowflake teleports multi-terabyte datasets across oceans instantaneously before replication runs.",
+      "The consumer must run `SYSTEM$CREATE_BILLING_EVENT` first.",
+      "Exactly 30 calendar days.",
+      "Until the initial Auto-Fulfillment replication completes copying the Application Package (and any shared data/container images) into `AWS_EU_WEST_1`, after which Snowsight notifies or enables installation."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When Auto-Fulfillment provisions a listing in a new target region for the first time, Snowflake performs the initial replication of the package, shared data, and container images before the consumer can complete installation."
+  },
+  {
+    "id": "cert-nas-97",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A Native App provider relies on `ALTER APPLICATION PACKAGE my_pkg SET DEFAULT RELEASE DIRECTIVE VERSION = V1 PATCH = 5;`. If a patch `PATCH = 6` fails the automated security scan, what happens to consumers?",
+    "options": [
+      "Snowflake blocks setting the release directive to `V1 PATCH = 6`, so existing consumers safely remain on `V1 PATCH = 5` with zero disruption.",
+      "All consumer data is wiped.",
+      "Existing consumer applications crash immediately.",
+      "Snowflake automatically promotes `V1 PATCH = 6` anyway after 24 hours."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A version/patch that fails automated security review cannot be assigned to a release directive, protecting existing and new consumers while the provider fixes the issue in a subsequent patch."
+  },
+  {
+    "id": "cert-nas-98",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider designs an automated end-to-end test suite for a Native App in CI/CD before promoting a new version to production Marketplace consumers. Which two test scenarios are critical to automate in a staging consumer account? (Choose two.)",
+    "options": [
+      "Manually deleting `manifest.yml` prior to release.",
+      "Bypassing `DISTRIBUTION = EXTERNAL` security scans.",
+      "Testing only `snow app init` locally without running `setup.sql` in Snowflake.",
+      "Fresh installation (`CREATE APPLICATION` from the new version) plus end-to-end functional/permission checks.",
+      "In-place upgrade (`ALTER APPLICATION ... UPGRADE` from the previous production version to the candidate version) verifying stateful tables and existing consumer grants remain intact."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Testing both clean installs AND upgrades from the current live production version ensures `setup.sql` is truly idempotent and never breaks existing consumer tables, references, or grants during rollout."
+  },
+  {
+    "id": "cert-nas-99",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A provider updates an Application Package's `README.md` and logo/marketing copy on a live Public Snowflake Marketplace listing without changing any SQL or Python code. Does changing listing marketing metadata require registering a new Application Package version?",
+    "options": [
+      "Yes, changing the listing title forces every consumer to reinstall the app.",
+      "Yes, it consumes one of the two active version slots.",
+      "No, because Marketplace listings cannot have descriptions.",
+      "No, listing profile details (title, description, categories, sample queries) are managed on the Listing object separately from Application Package versions, though `manifest.yml`'s `artifacts.readme` updates with package versions."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Marketplace Listing metadata (title, pricing, categories, discovery copy) lives on the Listing in Provider Studio and is decoupled from Application Package code versions/patches."
+  },
+  {
+    "id": "cert-nas-100",
+    "domain": "Distribution, Upgrades & Marketplace Monetization",
+    "question": "A Native App uses a `VERSIONED SCHEMA` for stored procedures and a standard schema `APP_DATA` for consumer configuration tables. During an upgrade from `V1` to `V2`, `setup.sql` creates a new stored procedure `CORE.GENERATE_REPORT_V2` and grants `USAGE` on it to `APPLICATION ROLE APP_USER`. How do existing consumers receive access to `GENERATE_REPORT_V2`?",
+    "options": [
+      "Because `setup.sql` runs automatically during the upgrade and grants `USAGE` to `APPLICATION ROLE APP_USER`, any consumer role that already holds `APP_USER` automatically gains access to `GENERATE_REPORT_V2` without re-granting the Application Role.",
+      "Every consumer admin must manually re-run `GRANT APPLICATION ROLE` after every patch.",
+      "Consumers must drop and recreate their virtual warehouses.",
+      "New procedures created during an upgrade are inaccessible until `V3`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Consumer grants of `APPLICATION ROLE`s to account roles persist across upgrades. When `setup.sql` grants privileges on new objects to an existing `APPLICATION ROLE`, existing consumers inherit access seamlessly upon upgrade."
+  }
+]

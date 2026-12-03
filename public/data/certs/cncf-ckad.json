@@ -1,0 +1,1654 @@
+[
+  {
+    "id": "cert-ckad-1",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A legacy web application pod must wait until a PostgreSQL service `db-svc` accepts TCP connections before the main `webapp` container starts, and the database-wait check should NOT stay running once the app starts. Which Pod design satisfies this requirement?",
+    "options": [
+      "Add a standard `initContainers` entry that loops `nc -z db-svc 5432` until exit code 0 before the `webapp` container starts.",
+      "Set `restartPolicy: Never` on the Deployment Pod template.",
+      "Configure a `readinessProbe` on `webapp` that runs `nc -z db-svc 5432`.",
+      "Add a second container under `spec.containers` running `sleep infinity`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Standard `initContainers` run sequentially to completion (exit 0) before any main `spec.containers` start, making them ideal for startup dependency gating."
+  },
+  {
+    "id": "cert-ckad-2",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "An application container writes structured logs to `/var/log/app/events.log` inside a Pod, and a log-shipper sidecar container needs to tail and forward those logs in real time without persisting data after the Pod is deleted. How should storage be configured in the Pod spec?",
+    "options": [
+      "Declare a Pod-level `volumes` entry using `emptyDir: {}` and mount it into both containers via `volumeMounts` at `/var/log/app`.",
+      "Use two separate `emptyDir` volumes with identical `mountPath` values.",
+      "Mount `hostPath: /var/log/app` without `emptyDir`.",
+      "Share memory directly using `ConfigMap` mounts."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "An `emptyDir` volume lives for the Pod's lifetime and can be mounted into multiple containers in the same Pod (each at its own `mountPath` if needed) for shared ephemeral storage."
+  },
+  {
+    "id": "cert-ckad-3",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "In Kubernetes 1.29+, a batch `Job` Pod runs a main `etl-worker` container alongside a Cloud SQL / Envoy proxy sidecar container. Previously, using a normal container in `spec.containers` caused the `Job` to never reach `Completed` because the proxy stayed running after `etl-worker` exited 0. How do native Kubernetes sidecar containers solve this?",
+    "options": [
+      "Set `terminationGracePeriodSeconds: 0` on the proxy container.",
+      "Define the proxy under `spec.initContainers` with `restartPolicy: Always`; kubelet starts it before main containers, keeps it alive during the Job, and terminates it automatically once all main containers exit.",
+      "Run the proxy inside `spec.ephemeralContainers` in the Job YAML.",
+      "Define the proxy as a `readinessProbe` exec command."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Native sidecars (`initContainers` with `restartPolicy: Always`) start in order, remain running alongside main containers, and do not block `Job` completion when main containers finish."
+  },
+  {
+    "id": "cert-ckad-4",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "Which two statements accurately describe the `adapter` and `ambassador` multi-container Pod patterns? (Choose two.)",
+    "options": [
+      "An **adapter** container runs only during Pod initialization and exits before the main container starts.",
+      "An **ambassador** container proxies outbound connections from the main container to external services (e.g., routing `localhost:6379` to a sharded Redis cluster).",
+      "An **adapter** container transforms or normalizes the main container's output (e.g., converting custom app metrics/logs into Prometheus or JSON format) for external consumers.",
+      "Both patterns require setting `hostNetwork: true` on the Pod.",
+      "An **ambassador** container replaces kube-proxy on the Kubernetes worker node."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Sidecar helpers specialize into adapters (standardizing/transforming app output for external systems) and ambassadors (proxying/simplifying outbound network access for the app)."
+  },
+  {
+    "id": "cert-ckad-5",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A Docker image has `ENTRYPOINT [\"/bin/app\"]` and `CMD [\"--port\", \"8080\"]` baked into its `Dockerfile`. Which two statements accurately describe how Kubernetes `command` and `args` interact with `ENTRYPOINT` and `CMD`? (Choose two.)",
+    "options": [
+      "Setting BOTH `command` and `args` in the Pod spec overrides both the image's `ENTRYPOINT` and `CMD`.",
+      "Setting ONLY `args` replaces `/bin/app` completely with `--port 9090`.",
+      "Setting ONLY `command` automatically appends the Dockerfile's `CMD` as arguments.",
+      "Setting ONLY `args: [\"--port\", \"9090\"]` in the Pod spec keeps the image's `ENTRYPOINT` (`/bin/app`) and runs `/bin/app --port 9090`.",
+      "The container fails with `CrashLoopBackOff` unless both `command` and `args` are set together."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "In Kubernetes, `command` maps to `ENTRYPOINT` and `args` maps to `CMD`: supplying only `args` preserves `ENTRYPOINT`, whereas supplying `command` (with or without `args`) overrides both `ENTRYPOINT` and `CMD`."
+  },
+  {
+    "id": "cert-ckad-6",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A container image has `ENTRYPOINT [\"/usr/local/bin/worker\"]`. In a Kubernetes Pod, the engineer sets `command: [\"/bin/sh\", \"-c\"]` without specifying `args`. What happens to the image's default `CMD` (`[\"--run\"]`)?",
+    "options": [
+      "When `command` is specified in Kubernetes WITHOUT `args`, BOTH the image's `ENTRYPOINT` and `CMD` are ignored—so only `/bin/sh -c` runs.",
+      "The API server rejects the Pod YAML.",
+      "Kubernetes runs `/usr/local/bin/worker` first and `/bin/sh -c` second.",
+      "Kubernetes appends the image's `CMD` (`--run`) as arguments to `/bin/sh -c`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Per Kubernetes Pod specification rules, supplying `command` without `args` overrides BOTH `ENTRYPOINT` and `CMD` (meaning the image's `CMD` is NOT passed to your custom `command`)."
+  },
+  {
+    "id": "cert-ckad-7",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A batch `Job` named `invoice-export` needs to process 6 independent work items, running 2 Pods concurrently at a time, and stop retrying if 3 Pod failures occur. Which `Job` spec fields configure this?",
+    "options": [
+      "`completions: 2`, `parallelism: 6`, `activeDeadlineSeconds: 3`",
+      "`ttlSecondsAfterFinished: 6`, `concurrencyPolicy: Forbid`",
+      "`completions: 6`, `parallelism: 2`, `backoffLimit: 3`, and `restartPolicy: Never` (or `OnFailure`)",
+      "`replicas: 6`, `maxSurge: 2`, `failureThreshold: 3`, and `restartPolicy: Always`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`completions` sets total successful Pod runs required (6), `parallelism` caps concurrent Pods (2), and `backoffLimit` limits failed retries (3). `Job` Pods cannot use `restartPolicy: Always`."
+  },
+  {
+    "id": "cert-ckad-8",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A `Job` runs a long data migration that might hang indefinitely on a database lock. The team wants Kubernetes to forcibly terminate the entire Job (regardless of `backoffLimit`) if it has not finished within 15 minutes, AND automatically clean up the finished Job and its Pods 1 hour after completion. Which two fields configure this? (Choose two.)",
+    "options": [
+      "`startingDeadlineSeconds: 3600` on `Job.spec`",
+      "`terminationGracePeriodSeconds: 900` on `Job.spec`",
+      "`activeDeadlineSeconds: 900` on `Job.spec`",
+      "`ttlSecondsAfterFinished: 3600` on `Job.spec`",
+      "`successfulJobsHistoryLimit: 0` on `Job.spec`"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`activeDeadlineSeconds` caps total Job runtime (900s = 15m) before Kubernetes terminates active Pods with `DeadlineExceeded`, and `ttlSecondsAfterFinished` auto-deletes completed/failed Jobs after the TTL."
+  },
+  {
+    "id": "cert-ckad-9",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A `CronJob` runs every 5 minutes (`*/5 * * * *`) to compact database indexes. If the previous Job run takes 7 minutes and is still running when the next scheduled trigger fires, the team wants to SKIP the new run so two compactions never run simultaneously. Which `concurrencyPolicy` should they set?",
+    "options": [
+      "`concurrencyPolicy: Queue`",
+      "`concurrencyPolicy: Replace`",
+      "`concurrencyPolicy: Forbid`",
+      "`concurrencyPolicy: Allow`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`Forbid` skips the new CronJob execution if the previous Job is still active. (`Allow` runs them concurrently; `Replace` cancels the running Job and starts a new one.)"
+  },
+  {
+    "id": "cert-ckad-10",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A Go microservice image built with a single-stage `golang:1.22` Dockerfile weighs 890 MB and includes compilers and `curl` shells in production, raising security flags. Which two Dockerfile practices shrink the final image below 30 MB and reduce the attack surface? (Choose two.)",
+    "options": [
+      "Use a minimal `gcr.io/distroless/static` or `scratch` runtime base image lacking package managers and shells.",
+      "Use a **multi-stage build** that compiles the static binary in a `golang:1.22` builder stage and copies only the binary into a final runtime stage.",
+      "Set `imagePullPolicy: Never` in the Kubernetes Deployment.",
+      "Combine `apt-get install` and `apt-get remove` across two separate `RUN` layers.",
+      "Switch the Kubernetes Pod to `initContainers`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Multi-stage builds discard build toolchains/source code from the final image, and `distroless`/`scratch` base images omit shells (`sh`/`bash`) and OS utilities, slashing image size and CVEs."
+  },
+  {
+    "id": "cert-ckad-11",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "An engineer updates a container image tagged `myrepo/api:latest` in a private registry without changing the tag name in the Deployment manifest, and restarts Pods. Some nodes still run the old cached image! Why, and how do you force Kubernetes to verify the remote digest on every Pod start?",
+    "options": [
+      "`imagePullPolicy: Never` forces kubelet to verify digests with the registry.",
+      "Using `:latest` sets `imagePullPolicy: Always` by default, whereas non-`:latest` tags (like `:v1.0`) default to `IfNotPresent`; if `:v1.0` was overwritten, explicitly set `imagePullPolicy: Always` (or better, use immutable tags/SHA digests).",
+      "Kubernetes ignores `imagePullPolicy` on Deployments.",
+      "Wait—if `:latest` WAS used and `imagePullPolicy: IfNotPresent` was explicitly set in YAML, kubelet skips pulling if `:latest` already exists on the node; setting `imagePullPolicy: Always` (or immutable digests) fixes it."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "If `imagePullPolicy: IfNotPresent` is explicitly set (or a non-`:latest` tag is overwritten), kubelet reuses the local node image cache. `imagePullPolicy: Always` checks the registry digest on every Pod creation; immutable version tags or `@sha256:...` digests are best practice."
+  },
+  {
+    "id": "cert-ckad-12",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A Pod fails with `ErrImagePull` / `ImagePullBackOff` when pulling from a private registry `registry.acme.internal/app:1.2`. The cluster already has a `kubernetes.io/dockerconfigjson` Secret named `regcred` in the same namespace. What field is missing from the Pod spec?",
+    "options": [
+      "`spec.volumes: [{ secret: { secretName: regcred } }]`",
+      "`spec.imagePullSecrets: [{ name: regcred }]`",
+      "`spec.containers[0].envFrom: [{ secretRef: { name: regcred } }]`",
+      "`metadata.annotations: { image-secret: regcred }`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`spec.imagePullSecrets` (either on the Pod spec or attached to the Pod's `ServiceAccount`) supplies registry credentials to kubelet when pulling private images."
+  },
+  {
+    "id": "cert-ckad-13",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A stateful worker Pod requires persistent storage across Pod restarts, and a `StorageClass` named `fast-ssd` is configured for dynamic provisioning. Which two steps configure persistent storage for the Pod? (Choose two.)",
+    "options": [
+      "Mount a `ConfigMap` with `storage: 20Gi`.",
+      "Reference that PVC via `spec.volumes[].persistentVolumeClaim.claimName` and attach it inside the container's `volumeMounts`.",
+      "Use `emptyDir` with `sizeLimit: 20Gi` to persist data across Pod deletions.",
+      "Create a cluster-scoped `PersistentVolume` manually even when dynamic provisioning is active.",
+      "Create a namespaced `PersistentVolumeClaim` (PVC) specifying `storageClassName: fast-ssd`, `accessModes: [ReadWriteOnce]`, and `resources.requests.storage: 20Gi`."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Developers create a `PersistentVolumeClaim` referencing the `StorageClass` (triggering dynamic `PersistentVolume` provisioning) and mount that PVC into the Pod via `volumes` + `volumeMounts`."
+  },
+  {
+    "id": "cert-ckad-14",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A Deployment with `replicas: 3` tries to mount a single `PersistentVolumeClaim` whose underlying cloud block storage (e.g., AWS EBS `gp3`) only supports `ReadWriteOnce` (`RWO`). What happens when Pods are scheduled across multiple nodes?",
+    "options": [
+      "The Deployment scales down to 0 replicas automatically.",
+      "All 3 Pods mount the volume concurrently across different nodes safely.",
+      "Kubernetes automatically converts EBS `gp3` into `ReadWriteMany`.",
+      "Only Pods on a single node can attach and mount the `RWO` volume; Pods scheduled onto other nodes remain stuck in `ContainerCreating` with `Multi-Attach error`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`ReadWriteOnce` allows read-write mounting by a single node at a time. Multi-replica workloads sharing one PVC across nodes require `ReadWriteMany` (`RWX`) storage (such as EFS/NFS) or a `StatefulSet` with `volumeClaimTemplates`."
+  },
+  {
+    "id": "cert-ckad-15",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "An engineer needs to run a one-off `CronJob` immediately for manual testing without waiting until midnight (`0 0 * * *`). Which imperative `kubectl` command creates an immediate `Job` from the existing `CronJob` named `nightly-cleanup`?",
+    "options": [
+      "`kubectl rollout restart cronjob/nightly-cleanup`",
+      "`kubectl run manual-test-1 --cronjob=nightly-cleanup`",
+      "`kubectl apply job --source=nightly-cleanup`",
+      "`kubectl create job --from=cronjob/nightly-cleanup manual-test-1`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl create job --from=cronjob/<name> <job-name>` creates a one-off Job using the CronJob's `jobTemplate` immediately."
+  },
+  {
+    "id": "cert-ckad-16",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "Which two statements accurately describe `initContainers` execution in a Pod with two init containers (`init-a`, `init-b`) and two app containers (`app-1`, `app-2`)? (Choose two.)",
+    "options": [
+      "Init containers cannot share volumes with `app-1`.",
+      "`init-a` must complete with exit code 0 before `init-b` starts, and both must succeed before `app-1` and `app-2` start.",
+      "`init-a` and `init-b` run in parallel to speed up startup.",
+      "Init containers support `livenessProbe` and `readinessProbe` just like normal app containers.",
+      "If `init-b` fails (exits non-zero) and Pod `restartPolicy` is `Always` or `OnFailure`, kubelet restarts the Pod's init execution until `init-b` succeeds."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Standard init containers execute sequentially in declaration order, share Pod volumes, do not use readiness/liveness probes (native sidecars with `restartPolicy: Always` can), and retry according to Pod `restartPolicy`."
+  },
+  {
+    "id": "cert-ckad-17",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A `CronJob` has `schedule: \"0 * * * *\"` and `startingDeadlineSeconds: 120`. If the kube-controller-manager was down for 10 minutes at the top of the hour and missed the scheduled window by 600 seconds, what happens when the controller recovers?",
+    "options": [
+      "Because more than `startingDeadlineSeconds` (120s) elapsed past the scheduled start time, the missed run is skipped rather than executed late.",
+      "Kubernetes ignores `startingDeadlineSeconds` when `concurrencyPolicy: Allow` is set.",
+      "Kubernetes deletes the `CronJob` object permanently.",
+      "Kubernetes runs the missed Job 10 times to catch up."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`startingDeadlineSeconds` defines the maximum grace period after a scheduled time during which a delayed Job may still start; past that deadline, the missed schedule is skipped."
+  },
+  {
+    "id": "cert-ckad-18",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A Pod runs two containers (`web` on port 8080, `metrics` on port 9100) inside the same Pod. How does the `metrics` container scrape the `web` container's `/metrics` endpoint?",
+    "options": [
+      "Via `http://web.pod.local:8080/metrics`.",
+      "Via a separate ClusterIP Service only; containers in the same Pod cannot reach each other on `localhost`.",
+      "Via `http://localhost:8080/metrics`, because all containers inside a Pod share the same network namespace and loopback interface.",
+      "Via an `emptyDir` Unix socket exclusively."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "All containers within a single Pod share one network namespace (same IP address and `localhost` loopback) and must avoid binding conflicting ports."
+  },
+  {
+    "id": "cert-ckad-19",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "In the CKAD exam, you want to quickly generate a starter Pod YAML manifest for an `nginx:1.25` container named `web` exposing port 80, WITHOUT actually creating the Pod in the cluster yet. Which imperative command produces the YAML?",
+    "options": [
+      "`kubectl get pod web -o yaml --generate`",
+      "`kubectl apply -f web --dry-run=none`",
+      "`kubectl run web --image=nginx:1.25 --port=80 --dry-run=client -o yaml > pod.yaml`",
+      "`kubectl create pod web --image=nginx:1.25 --template`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl run <name> --image=... --dry-run=client -o yaml` is the fastest CKAD workflow for generating clean Pod manifests locally before editing."
+  },
+  {
+    "id": "cert-ckad-20",
+    "domain": "Application Design, Build & Multi-Container Pods",
+    "question": "A `Job` creates Pods with `restartPolicy: OnFailure`. A Pod's container crashes with exit code 1 due to a transient error. What happens?",
+    "options": [
+      "The Job immediately marks itself `Complete`.",
+      "Kubernetes changes `restartPolicy` to `Always`.",
+      "The Job controller deletes the Pod and creates a new Pod immediately.",
+      "Kubelet restarts the container inside the *same* Pod (subject to `backoffLimit`), rather than creating a brand new Pod."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "With `restartPolicy: OnFailure`, kubelet restarts failing containers in-place in the existing Pod; with `restartPolicy: Never`, the Pod enters `Failed` and the Job controller creates a replacement Pod (up to `backoffLimit`)."
+  },
+  {
+    "id": "cert-ckad-21",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A Deployment `web-api` has `replicas: 4` and uses `strategy.type: RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`. During a rollout to a new image, what are the minimum available Pods and maximum total Pods at any moment?",
+    "options": [
+      "Minimum available: `3` Pods; Maximum total: `4` Pods.",
+      "Minimum available: `4` Pods; Maximum total: `5` Pods (one new Pod is created and becomes Ready before an old Pod is terminated).",
+      "Minimum available: `4` Pods; Maximum total: `8` Pods.",
+      "Minimum available: `0` Pods; Maximum total: `4` Pods."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`maxUnavailable: 0` guarantees all 4 desired Pods remain available throughout the update, while `maxSurge: 1` permits up to `4 + 1 = 5` total Pods during the rolling swap."
+  },
+  {
+    "id": "cert-ckad-22",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A stateful or single-writer application CANNOT tolerate having two versions of the application running simultaneously, even briefly during an upgrade. Which Deployment update strategy prevents old and new Pods from ever coexisting?",
+    "options": [
+      "`strategy.type: Parallel`.",
+      "`strategy.type: BlueGreen`.",
+      "`strategy.type: RollingUpdate` with `maxSurge: 25%`, `maxUnavailable: 25%`.",
+      "`strategy.type: Recreate` (terminates all existing Pods before creating new Pods)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `Recreate` strategy kills all existing Pods of the old ReplicaSet before scheduling new Pods, incurring brief downtime while guaranteeing zero version overlap."
+  },
+  {
+    "id": "cert-ckad-23",
+    "domain": "Application Deployment & Rollouts",
+    "question": "An engineer upgrades `deployment/payments` to image `payments:v2.4`, and error rates immediately spike. Which two `kubectl rollout` commands let them inspect past revisions and revert specifically to revision `3`? (Choose two.)",
+    "options": [
+      "`kubectl rollout revert deployment/payments --version=3`",
+      "`kubectl rollout undo deployment/payments --to-revision=3`",
+      "`kubectl rollout status deployment/payments --rollback=3`",
+      "`kubectl scale deployment/payments --revision=3`",
+      "`kubectl rollout history deployment/payments`"
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`kubectl rollout history` lists recorded ReplicaSet revisions (up to `revisionHistoryLimit`), and `kubectl rollout undo ... --to-revision=3` rolls back to revision 3 (omitting `--to-revision` reverts to the immediately preceding revision)."
+  },
+  {
+    "id": "cert-ckad-24",
+    "domain": "Application Deployment & Rollouts",
+    "question": "How does a Deployment controller track past revisions for `kubectl rollout undo`?",
+    "options": [
+      "It stores previous Pod manifests inside a ConfigMap named `kube-rollouts`.",
+      "It retains old `ReplicaSet` objects scaled down to 0 replicas (controlled by `spec.revisionHistoryLimit`, defaulting to `10`).",
+      "It queries `etcd` snapshots via `kubectl rollout`.",
+      "It stores revisions inside the container registry."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Deployments manage ReplicaSets; old ReplicaSets are scaled to 0 and kept (up to `revisionHistoryLimit`, default 10) so rollbacks simply scale the target ReplicaSet back up."
+  },
+  {
+    "id": "cert-ckad-25",
+    "domain": "Application Deployment & Rollouts",
+    "question": "An engineer wants to apply three separate edits (image version, an environment variable, and CPU limits) to `deployment/worker` without triggering three separate rolling updates. Which two commands perform the pause-and-resume batching workflow? (Choose two.)",
+    "options": [
+      "Set `minReadySeconds: 300` before running `kubectl set`.",
+      "Run `kubectl rollout pause deployment/worker` before applying the three updates.",
+      "Run `kubectl rollout resume deployment/worker` after all three edits are applied to trigger a single consolidated rollout.",
+      "Pass `--no-rollout` to `kubectl set image`.",
+      "Run `kubectl scale deployment/worker --replicas=0` to pause rollouts."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`kubectl rollout pause` freezes ReplicaSet rollout creation while multiple patches/edits are made; `kubectl rollout resume` then triggers one consolidated rolling update."
+  },
+  {
+    "id": "cert-ckad-26",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A Deployment `checkout` has `progressDeadlineSeconds: 120`, and a bad image tag causes the new Pods to sit in `ImagePullBackOff` for 3 minutes. What happens to the Deployment condition and `kubectl rollout status deployment/checkout`?",
+    "options": [
+      "Kubernetes automatically rolls back to the previous ReplicaSet after 120 seconds.",
+      "`kubectl rollout status` continues waiting indefinitely with exit code 0.",
+      "The Deployment reports `ProgressDeadlineExceeded` (`Available=True` for old pods if `maxUnavailable` permits, `Progressing=False`) and `kubectl rollout status` exits with a non-zero failure code.",
+      "Kubernetes deletes the Deployment."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When a rollout fails to make progress within `progressDeadlineSeconds`, Kubernetes marks `Progressing=False` (`ProgressDeadlineExceeded`), causing `kubectl rollout status` to fail (note: Kubernetes does NOT auto-rollback on its own—CI or an operator must run `rollout undo`)."
+  },
+  {
+    "id": "cert-ckad-27",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A team implements a **Blue/Green deployment** using native Kubernetes objects (no service mesh). Currently `service/app-svc` selects `app: web, version: blue`. They deploy a new `deployment/web-green` (`app: web, version: green`), verify it via internal tests, and want to switch 100% of live traffic instantly with zero downtime and instant rollback capability. What single change switches traffic?",
+    "options": [
+      "Rename `deployment/web-green` to `deployment/web-blue`.",
+      "Delete `deployment/web-blue` first.",
+      "Patch `service/app-svc`'s `spec.selector` from `version: blue` to `version: green`.",
+      "Set `maxSurge: 100%` on `deployment/web-blue`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In a native Blue/Green pattern, both Deployments stay running and updating the Service's `spec.selector` flips Endpoints atomically to `green` (and flipping back to `blue` provides instant rollback)."
+  },
+  {
+    "id": "cert-ckad-28",
+    "domain": "Application Deployment & Rollouts",
+    "question": "Using only a single standard Kubernetes `Service` (selector `app: catalog`) and two Deployments (`catalog-v1` and `catalog-v2`), how can a developer route roughly 10% of incoming traffic to `catalog-v2` as a canary?",
+    "options": [
+      "Standard Kubernetes `Service` objects cannot split traffic across two Deployments.",
+      "Set `canary: 10%` on `catalog-v2` Deployment labels.",
+      "Set `weight: 10` inside `Service.spec.ports`.",
+      "Give both Deployments' Pods the shared label `app: catalog`, and scale `catalog-v1` to 9 replicas and `catalog-v2` to 1 replica (total 10 Pods)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "A Kubernetes `Service` load-balances across all Ready Pods matching its `selector`. Controlling the replica ratio (e.g., 9:1) between two Deployments sharing the Service label achieves coarse-grained canary traffic splitting (whereas Ingress/Gateway API or service meshes provide exact header/percentage weights)."
+  },
+  {
+    "id": "cert-ckad-29",
+    "domain": "Application Deployment & Rollouts",
+    "question": "An engineer wants to update `deployment/frontend` to use image `nginx:1.26-alpine` for container `nginx` and record a change-cause annotation for `rollout history` using an imperative command. Which command updates the image?",
+    "options": [
+      "`kubectl edit image deployment/frontend nginx=nginx:1.26-alpine`",
+      "`kubectl replace image deployment/frontend --container=nginx --tag=1.26-alpine`",
+      "`kubectl set image deployment/frontend nginx=nginx:1.26-alpine`",
+      "`kubectl rollout image deployment/frontend nginx:1.26-alpine`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl set image deployment/<name> <container>=<image>` updates the container image directly (and adding `--record` or annotating `kubernetes.io/change-cause` populates the CHANGE-CAUSE column in `rollout history`)."
+  },
+  {
+    "id": "cert-ckad-30",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A team uses **Helm v3** to deploy charts. They need to install chart `bitnami/redis` as release `cache` into namespace `data` (creating the namespace if missing) while overriding `architecture=standalone` from the CLI—or upgrade it idempotently if `cache` already exists. Which command handles both install and upgrade idempotently?",
+    "options": [
+      "`helm init cache bitnami/redis --upgrade`",
+      "`helm install --force cache bitnami/redis -n data --set architecture=standalone`",
+      "`helm apply cache bitnami/redis -n data`",
+      "`helm upgrade --install cache bitnami/redis -n data --create-namespace --set architecture=standalone`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`helm upgrade --install` (often `helm upgrade -i`) installs the release if absent or upgrades it if present, and `--create-namespace` creates the target namespace automatically."
+  },
+  {
+    "id": "cert-ckad-31",
+    "domain": "Application Deployment & Rollouts",
+    "question": "Which two Helm v3 commands help an operator inspect what manifests a chart will render locally before deploying, and roll back a broken release `api-prod` to revision `2`? (Choose two.)",
+    "options": [
+      "`helm compile ./my-chart`",
+      "`helm rollout undo api-prod --to-revision=2`",
+      "`helm rollback api-prod 2 -n prod`",
+      "`helm template my-release ./my-chart -f prod-values.yaml` (or `helm install --dry-run --debug ...`)",
+      "`helm tiller revert api-prod 2`"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`helm template` renders chart YAML locally without contacting a cluster (`--dry-run` validates against the API server), and `helm rollback <release> <revision>` reverts a release (Helm v3 eliminated Tiller)."
+  },
+  {
+    "id": "cert-ckad-32",
+    "domain": "Application Deployment & Rollouts",
+    "question": "In Helm v3, where are release revision metadata objects stored by default inside a Kubernetes cluster?",
+    "options": [
+      "As `Secret` objects (type `helm.sh/release.v1`) in the release's target namespace.",
+      "Inside an in-cluster Tiller Pod in `kube-system`.",
+      "Inside `etcd` outside Kubernetes Secret objects as CustomResources.",
+      "In local `~/.helm/state.db` on the developer's laptop."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Helm v3 has no server-side Tiller component; it stores each release revision as a `Secret` (type `helm.sh/release.v1`) in the release's namespace."
+  },
+  {
+    "id": "cert-ckad-33",
+    "domain": "Application Deployment & Rollouts",
+    "question": "An engineer passes both `-f base-values.yaml` and `-f prod-values.yaml` plus `--set replicaCount=5` to `helm upgrade --install`. In what precedence order does Helm merge values (lowest to highest)?",
+    "options": [
+      "Helm fails if the same key appears in two `-f` files.",
+      "Chart's built-in `values.yaml` < `base-values.yaml` < `prod-values.yaml` < `--set replicaCount=5`.",
+      "`--set` < `prod-values.yaml` < `base-values.yaml` < Chart's `values.yaml`.",
+      "`base-values.yaml` overrides `prod-values.yaml` because it appears first."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Helm merges values left-to-right: chart default `values.yaml` first, then each `-f` file in order (later `-f` wins), and `--set` / `--set-string` CLI overrides last (highest precedence)."
+  },
+  {
+    "id": "cert-ckad-34",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A team uses **Kustomize** (`kustomization.yaml`) with a `base/` directory and `overlays/prod/`. They apply the production overlay using `kubectl apply -k overlays/prod`. What does `configMapGenerator` inside `kustomization.yaml` do automatically when a ConfigMap's data changes?",
+    "options": [
+      "It generates a ConfigMap with a content-hash suffix (e.g., `app-config-8f2k9d`) and updates Deployment/Pod references to it, automatically triggering a rolling update when ConfigMap values change.",
+      "It edits the ConfigMap in place without changing its name, preventing Pods from ever updating env vars.",
+      "It restarts kubelet on every node.",
+      "It stores secrets encrypted with KMS inside Git."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Kustomize's `configMapGenerator` (and `secretGenerator`) appends a deterministic content hash to the generated object name and rewrites references in Pods/Deployments so ConfigMap/Secret edits cleanly trigger Deployment rollouts."
+  },
+  {
+    "id": "cert-ckad-35",
+    "domain": "Application Deployment & Rollouts",
+    "question": "Which two statements accurately compare **Helm** and **Kustomize** when customizing Kubernetes YAML across `dev`, `staging`, and `prod`? (Choose two.)",
+    "options": [
+      "Kustomize uses template-free base YAML layered with declarative `patches` and overlays via `kustomization.yaml` (`kubectl apply -k`).",
+      "Kustomize only works for `ConfigMap` objects.",
+      "Helm uses Go templates (`{{ .Values... }}`) in packaged versioned charts with release lifecycle commands (`upgrade`, `rollback`).",
+      "Kustomize requires a Tiller server in the cluster, whereas Helm is client-only.",
+      "Helm cannot manage `Deployment` objects."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Helm packages parameterized Go-templated charts with release tracking, while Kustomize customizes plain valid Kubernetes YAML via overlays and strategic-merge/JSON6902 patches (`-k`)."
+  },
+  {
+    "id": "cert-ckad-36",
+    "domain": "Application Deployment & Rollouts",
+    "question": "Which `Deployment` spec field delays marking a newly started Pod as `Available` for a warm-up window *after* its `readinessProbe` succeeds, slowing down rolling replacement if an app crashes 15 seconds after becoming ready?",
+    "options": [
+      "`spec.progressDeadlineSeconds`",
+      "`spec.template.spec.terminationGracePeriodSeconds`",
+      "`spec.minReadySeconds`",
+      "`spec.revisionHistoryLimit`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`spec.minReadySeconds` specifies how many seconds a newly created Pod must be `Ready` without crashing before it counts as `Available` and the Deployment proceeds to replace the next old Pod."
+  },
+  {
+    "id": "cert-ckad-37",
+    "domain": "Application Deployment & Rollouts",
+    "question": "An operator wants to force a Deployment `api` to recreate all its Pods cleanly (e.g., to pick up an updated in-place Secret or ConfigMap) WITHOUT changing the container image tag. Which command triggers a zero-downtime rolling restart?",
+    "options": [
+      "`kubectl scale deployment/api --replicas=0`",
+      "`kubectl rollout undo deployment/api`",
+      "`kubectl delete deployment/api && kubectl apply -f api.yaml`",
+      "`kubectl rollout restart deployment/api`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl rollout restart` patches `spec.template.metadata.annotations` with `kubectl.kubernetes.io/restartedAt`, triggering a standard `RollingUpdate` of the Pods."
+  },
+  {
+    "id": "cert-ckad-38",
+    "domain": "Application Deployment & Rollouts",
+    "question": "In Helm, how do you retrieve the custom values that were supplied when release `billing` was installed or upgraded in namespace `prod`?",
+    "options": [
+      "`helm status billing --values`",
+      "`helm get values billing -n prod` (or with `-a` / `--all` to include default chart values)",
+      "`helm show values billing -n prod`",
+      "`helm list -n prod -o values`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`helm get values <release>` prints the user-supplied values for an installed release (whereas `helm show values <chart>` displays the chart's default `values.yaml` before installation)."
+  },
+  {
+    "id": "cert-ckad-39",
+    "domain": "Application Deployment & Rollouts",
+    "question": "A Deployment `web` is rolled out with `maxUnavailable: 50%` and `maxSurge: 0` on `replicas: 4`. Immediately after applying a new image, how many old Pods can Kubernetes terminate right away?",
+    "options": [
+      "Zero old Pods until 2 new Pods become Ready.",
+      "Up to `2` old Pods immediately (50% of 4), before new Pods even become Ready.",
+      "All `4` old Pods immediately.",
+      "Only `1` old Pod."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "With `replicas: 4` and `maxUnavailable: 50%`, at least 2 Pods must stay available, so Kubernetes can immediately terminate up to 2 old Pods; with `maxSurge: 0`, total Pods never exceed 4."
+  },
+  {
+    "id": "cert-ckad-40",
+    "domain": "Application Deployment & Rollouts",
+    "question": "Which two statements accurately describe **Helm hooks** (such as `pre-upgrade` or `post-install` annotations on a Job)? (Choose two.)",
+    "options": [
+      "Helm hooks bypass Kubernetes RBAC permissions.",
+      "A `pre-upgrade` hook Job must succeed before Helm upgrades the rest of the chart's Kubernetes manifests (unless configured otherwise).",
+      "Helm hooks execute shell scripts inside the Helm client laptop rather than inside the cluster.",
+      "Hooks run Kubernetes resources (commonly `Job`s for DB schema migrations) at defined points in a release lifecycle (`pre-install`, `pre-upgrade`, `post-upgrade`, etc.).",
+      "Helm hooks only work during `helm uninstall` and cannot run on `helm upgrade`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Helm hooks (`helm.sh/hook` annotations) deploy Kubernetes resources (typically Jobs) into the cluster at specific lifecycle phases (`pre-install`, `pre-upgrade`, `post-upgrade`, etc.) and block phase advancement until ready/completed."
+  },
+  {
+    "id": "cert-ckad-41",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod mounts a `ConfigMap` named `app-settings` as a volume at `/etc/config` (`mountPath: /etc/config`), and another Pod mounts a specific key from `app-settings` using `subPath: config.json` (`mountPath: /app/config.json`). Later, an engineer updates `app-settings` in the cluster. What happens inside each Pod?",
+    "options": [
+      "Only `subPath` mounts receive live updates.",
+      "The volume mounted at `/etc/config` automatically receives the updated files after kubelet's sync period, whereas the `subPath` mount at `/app/config.json` does NOT receive updates until the Pod is recreated.",
+      "Neither mount updates; ConfigMap volumes are always static.",
+      "Both mounts automatically update within 60 seconds."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Kubernetes updates directory-mounted ConfigMaps/Secrets via atomic symlink swaps; `subPath` mounts bind a single file directly, bypassing symlink updates so they never auto-refresh without recreating the Pod."
+  },
+  {
+    "id": "cert-ckad-42",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A cluster runs 500 Pods reading a large shared `ConfigMap` (`geo-rules`) that never changes. To reduce kube-apiserver watch load and prevent accidental edits, what field can the engineer add to the `ConfigMap` (or `Secret`) manifest?",
+    "options": [
+      "`finalizers: [\"immutable\"]`",
+      "`strategy: Static`",
+      "`immutable: true`",
+      "`readOnly: true`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `immutable: true` on a `ConfigMap` or `Secret` stops kubelet from opening API watches on that object (significantly improving cluster scale) and rejects updates unless deleted and recreated."
+  },
+  {
+    "id": "cert-ckad-43",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod spec defines `resources.requests: { cpu: \"250m\", memory: \"256Mi\" }` and `resources.limits: { cpu: \"500m\", memory: \"512Mi\" }`. What happens if the container tries to allocate **600Mi of RAM** versus trying to consume **800m of CPU**?",
+    "options": [
+      "Both memory and CPU limit violations immediately terminate the container with `OOMKilled`.",
+      "Exceeding memory throttles RAM allocation; exceeding CPU kills the Pod.",
+      "Exceeding the **memory** limit triggers the kernel OOM killer (`OOMKilled`, exit code 137); exceeding the **CPU** limit causes CFS CPU throttling without killing the container.",
+      "Kubernetes ignores `limits` and only enforces `requests`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "CPU is a compressible resource (containers exceeding `limits.cpu` are throttled), whereas memory is incompressible (containers exceeding `limits.memory` are terminated with `OOMKilled` / exit code 137)."
+  },
+  {
+    "id": "cert-ckad-44",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod has two containers (`app` and `sidecar`). Under what exact resource configuration does Kubernetes assign this Pod the **`Guaranteed`** Quality of Service (QoS) class?",
+    "options": [
+      "`limits` are set higher than `requests` on all containers.",
+      "No container specifies any `requests` or `limits`.",
+      "Every container in the Pod (including init containers) specifies both `requests` and `limits` for BOTH `cpu` and `memory`, AND `requests` equals `limits` for every resource in every container.",
+      "At least one container specifies `requests.memory == limits.memory`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`Guaranteed` QoS requires every container to set `requests.cpu == limits.cpu` and `requests.memory == limits.memory`. (`BestEffort` has zero requests/limits anywhere; anything else is `Burstable`.)"
+  },
+  {
+    "id": "cert-ckad-45",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A namespace `team-alpha` has a `ResourceQuota` enforcing total `requests.cpu: \"4\"` and `limits.memory: \"8Gi\"`. A Deployment without any `resources:` block fails Pod creation with `forbidden: failed quota`. Which two statements accurately describe `LimitRange` and `ResourceQuota`? (Choose two.)",
+    "options": [
+      "`ResourceQuota` automatically injects default CPU requests into Pods.",
+      "`LimitRange` also enforces per-Pod/per-container `min` and `max` CPU/memory boundaries, whereas `ResourceQuota` caps aggregate namespace usage.",
+      "`LimitRange` is cluster-scoped across all namespaces simultaneously.",
+      "Creating a `LimitRange` in `team-alpha` supplies `default` limits and `defaultRequest` values automatically to containers that omit `resources:`.",
+      "`PodDisruptionBudget` supplies default memory limits."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`ResourceQuota` limits aggregate resource totals per namespace, while `LimitRange` sets per-container/Pod min/max constraints and injects `default`/`defaultRequest` values so Pods satisfy quota admission."
+  },
+  {
+    "id": "cert-ckad-46",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "Which two statements accurately describe Kubernetes `Secret` security and usage? (Choose two.)",
+    "options": [
+      "`Secret` data fields in YAML (`data:`) are base64-encoded (NOT encrypted by default unless EncryptionConfiguration at rest is enabled on etcd).",
+      "`Secret` objects are automatically encrypted with AES-256-GCM by `kubectl create secret` before sending to the API server.",
+      "`kubectl get secret my-secret -o yaml` automatically hides `data:` values from cluster admins.",
+      "Containers cannot read Secrets as environment variables (`secretKeyRef`); Secrets can only be mounted as files.",
+      "`stringData:` lets you author plaintext strings in YAML manifests, which the API server automatically base64-encodes when storing the Secret."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Base64 is encoding, not encryption; `etcd` Encryption at Rest (or external secret stores) is required for encryption. `stringData` is a convenient plaintext write-only YAML input field that converts to base64 `data`."
+  },
+  {
+    "id": "cert-ckad-47",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A security audit finds that web Pods in namespace `frontend` mount the `default` ServiceAccount token at `/var/run/secrets/kubernetes.io/serviceaccount/token` even though the app never calls the Kubernetes API. How should the team disable mounting the ServiceAccount token on those Pods?",
+    "options": [
+      "Delete the `default` ServiceAccount completely.",
+      "Add `capabilities: { drop: [\"ALL\"] }`.",
+      "Set `automountServiceAccountToken: false` on the Pod spec (or on the dedicated `ServiceAccount`).",
+      "Set `readOnlyRootFilesystem: true`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `automountServiceAccountToken: false` on either the `ServiceAccount` or the `Pod.spec` prevents kubelet from projecting the API token into the Pod."
+  },
+  {
+    "id": "cert-ckad-48",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A batch job Pod in namespace `analytics` runs under ServiceAccount `etl-sa` and needs permission to `get`, `list`, and `watch` `pods` ONLY inside namespace `analytics`. Which two RBAC objects must be created? (Choose two.)",
+    "options": [
+      "A `ClusterRoleBinding` granting `cluster-admin` to `etl-sa`.",
+      "A `SecurityContext` listing `pods: read`.",
+      "A `NetworkPolicy` allowing egress to the Kubernetes API server.",
+      "A `RoleBinding` in namespace `analytics` binding that `Role` (`roleRef`) to subject `ServiceAccount` `etl-sa` in namespace `analytics`.",
+      "A `Role` in namespace `analytics` granting `get`, `list`, `watch` on resource `pods` (apiGroup `\"\"`)."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Namespace-scoped permissions use a namespaced `Role` (or `ClusterRole`) paired with a namespaced `RoleBinding` targeting the `ServiceAccount` subject."
+  },
+  {
+    "id": "cert-ckad-49",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "How can an engineer verify from the command line whether ServiceAccount `etl-sa` in namespace `analytics` has permission to `create` `deployments` in namespace `analytics` without creating a test Pod?",
+    "options": [
+      "`kubectl auth can-i create deployments -n analytics --as=system:serviceaccount:analytics:etl-sa`",
+      "`kubectl exec -n analytics etl-sa -- can-i create deployments`",
+      "`kubectl describe serviceaccount etl-sa -n analytics --permissions`",
+      "`kubectl get rolebinding --test etl-sa`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl auth can-i <verb> <resource> -n <ns> --as=system:serviceaccount:<sa-ns>:<sa-name>` evaluates RBAC directly via SelfSubjectAccessReview / SubjectAccessReview."
+  },
+  {
+    "id": "cert-ckad-50",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod sets `spec.securityContext: { runAsUser: 1000, fsGroup: 2000 }`, while its container sets `securityContext: { runAsUser: 3000, allowPrivilegeEscalation: false }`. Which UID does the container process run as, and which securityContext fields are ONLY valid at the Pod level vs Container level?",
+    "options": [
+      "The container runs as UID `3000` (container `securityContext` overrides Pod `securityContext`); `fsGroup` is Pod-level only, while `allowPrivilegeEscalation` and `capabilities` are container-level only.",
+      "`capabilities` must be configured at the Pod level.",
+      "The container runs as UID `1000` because Pod `securityContext` always overrides container settings.",
+      "Kubernetes rejects the Pod because `runAsUser` cannot appear in both places."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Container-level `securityContext` overrides overlapping Pod-level fields (`runAsUser`, `runAsNonRoot`), while Pod-only fields (`fsGroup`, `supplementalGroups`) and container-only fields (`capabilities`, `allowPrivilegeEscalation`, `readOnlyRootFilesystem`, `privileged`) exist at their respective levels."
+  },
+  {
+    "id": "cert-ckad-51",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A container image `nginx:1.25` fails when hardened with `readOnlyRootFilesystem: true` and `runAsNonRoot: true`, because Nginx attempts to write PID files to `/var/run` and temp cache files to `/var/cache/nginx`. How should the Pod spec be adjusted WITHOUT weakening `readOnlyRootFilesystem: true`?",
+    "options": [
+      "Remove `readOnlyRootFilesystem: true` and set `privileged: true`.",
+      "Mount the host's `/var/run` via `hostPath`.",
+      "Add the `SYS_ADMIN` Linux capability.",
+      "Mount `emptyDir` volumes at `/var/run` and `/var/cache/nginx` (and configure Nginx to listen on an unprivileged port like `8080` instead of `80`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Hardened containers with `readOnlyRootFilesystem: true` mount writable `emptyDir` volumes onto specific scratch paths (`/tmp`, `/var/run`, `/var/cache/nginx`) while keeping the image root filesystem immutable."
+  },
+  {
+    "id": "cert-ckad-52",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A security policy requires dropping all default Linux capabilities on a container and granting ONLY `NET_BIND_SERVICE` so the binary can bind port 443 without full root privileges. Which `securityContext` snippet implements this?",
+    "options": [
+      "`capabilities: { drop: [\"ALL\"], add: [\"NET_BIND_SERVICE\"] }`",
+      "`privileged: false, allowPrivilegeEscalation: true`",
+      "`capabilities: { add: [\"ALL\"], drop: [\"NET_ADMIN\"] }`",
+      "`runAsUser: 0, fsGroup: 0`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Least-privilege capability configuration drops `\"ALL\"` Linux capabilities first and explicitly adds back only the minimal capability needed (such as `NET_BIND_SERVICE`)."
+  },
+  {
+    "id": "cert-ckad-53",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod sets `securityContext.runAsNonRoot: true` on an image whose `Dockerfile` ends with `USER root` (UID 0), and no `runAsUser` is specified in the Pod YAML. What happens when kubelet tries to start the container?",
+    "options": [
+      "Kubelet refuses to start the container with `CreateContainerConfigError` (`container has runAsNonRoot and image will run as root`).",
+      "The container starts normally as root and emits only a warning event.",
+      "Kubernetes switches the Pod to `BestEffort` QoS.",
+      "Kubelet automatically remaps UID 0 to UID 1000 inside the container."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`runAsNonRoot: true` does NOT pick a random UID—it validates at startup that the effective UID (from `runAsUser` or image `USER`) is non-zero, failing with `CreateContainerConfigError` if it resolves to root (0)."
+  },
+  {
+    "id": "cert-ckad-54",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "Which two methods inject ALL key-value pairs from a `ConfigMap` named `api-env` into a container's environment variables at once (without listing every key individually)? (Choose two.)",
+    "options": [
+      "Using `env: [{ name: ALL, valueFrom: { configMapRef: { name: api-env } } }]`.",
+      "Creating the ConfigMap cleanly with valid env-var key names (`^[A-Za-z_][A-Za-z0-9_]*$`) so `envFrom` loads every key without skipping invalid names.",
+      "Using `envFrom: [{ configMapRef: { name: api-env } }]` on the container spec.",
+      "Using `spec.imagePullSecrets`.",
+      "Mounting the ConfigMap under `/etc/profile.d` via `subPath`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`envFrom` with `configMapRef` (or `secretRef`) imports all keys from the ConfigMap/Secret as environment variables (keys that aren't valid C-style env identifiers are skipped with a warning event)."
+  },
+  {
+    "id": "cert-ckad-55",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A cluster runs the Cert-Manager operator, which registers a `CustomResourceDefinition` (`CRD`) for `Certificate` (`cert-manager.io/v1`). Which two `kubectl` commands help a developer discover the custom resource shortname/API group and inspect its YAML schema from the terminal? (Choose two.)",
+    "options": [
+      "`kubectl explain certificate.spec` (to inspect the CRD's OpenAPI schema fields)",
+      "`helm inspect crd certificate`",
+      "`kubectl describe crd certificate --schema`",
+      "`kubectl api-resources` (to list the CRD's `NAME`, `SHORTNAMES`, `APIVERSION`, and `NAMESPACED` scope)",
+      "`kubectl logs deployment/kube-apiserver`"
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`kubectl api-resources` discovers installed built-in and CRD API groups/shortnames, and `kubectl explain <kind>.<field>` displays the published OpenAPI v3 schema directly in the terminal."
+  },
+  {
+    "id": "cert-ckad-56",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "An engineer creates a `Secret` of type `kubernetes.io/tls` named `web-tls` from `server.crt` and `server.key`. Which imperative `kubectl` command creates this Secret?",
+    "options": [
+      "`kubectl create secret generic web-tls --tls=server.crt,server.key`",
+      "`kubectl apply tls web-tls --file=server.crt`",
+      "`kubectl create secret docker-registry web-tls --cert=server.crt`",
+      "`kubectl create secret tls web-tls --cert=server.crt --key=server.key`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl create secret tls <name> --cert=<path> --key=<path>` creates a `kubernetes.io/tls` Secret with `tls.crt` and `tls.key` keys."
+  },
+  {
+    "id": "cert-ckad-57",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod defines `requests.memory: 1Gi` and `limits.memory: 2Gi` (`Burstable` QoS), while a second Pod on the same node has NO requests or limits (`BestEffort` QoS), and a third Pod has `requests == limits` (`Guaranteed` QoS). When the node runs out of physical memory, in what order does kubelet evict Pods?",
+    "options": [
+      "`Burstable` Pods are never evicted.",
+      "Kubernetes always evicts the oldest Pod regardless of QoS.",
+      "`Guaranteed` Pods first, then `Burstable`, then `BestEffort`.",
+      "`BestEffort` Pods first, then `Burstable` Pods exceeding their memory requests, and `Guaranteed` Pods last."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Under node memory pressure, kubelet prioritizes evicting `BestEffort` Pods first, followed by `Burstable` Pods using more memory than requested, and protects `Guaranteed` Pods until last."
+  },
+  {
+    "id": "cert-ckad-58",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A container references `valueFrom.secretKeyRef: { name: db-creds, key: password }` in `env`, where `db-creds` does NOT exist yet in the namespace. What status does the Pod enter?",
+    "options": [
+      "`Completed`.",
+      "`Running` with `DB_PASSWORD` set to an empty string.",
+      "`ImagePullBackOff`.",
+      "`CreateContainerConfigError` (and the container never starts until `db-creds` is created or `optional: true` is set)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Missing required `ConfigMap` or `Secret` references prevent container startup with `CreateContainerConfigError` (unless `optional: true` is configured on the ref)."
+  },
+  {
+    "id": "cert-ckad-59",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "An engineer mounts a `ConfigMap` `app-cfg` containing keys `app.yaml` and `log.conf` into `/etc/app`, but ONLY wants `app.yaml` projected into `/etc/app/settings.yaml` (without exposing `log.conf`). Which `volume.configMap` field filters and renames the projected key?",
+    "options": [
+      "`items: [{ key: app.yaml, path: settings.yaml }]` inside `volumes[].configMap`.",
+      "`readOnly: true` on `volumeMounts`.",
+      "`envFrom` with `prefix: settings`.",
+      "`defaultMode: 0400` inside `volumeMounts`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Specifying `items:` in `volumes[].configMap` (or `secret`) selects specific `key`s and maps each to a relative `path` inside the mount directory."
+  },
+  {
+    "id": "cert-ckad-60",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "What happens when `allowPrivilegeEscalation: false` is set in a container's `securityContext`?",
+    "options": [
+      "It sets the Linux kernel `no_new_privs` flag on the container process so child processes cannot gain more privileges than their parent (e.g., via `setuid` binaries or file capabilities).",
+      "It disables all network traffic out of the Pod.",
+      "It forces the Pod onto a dedicated bare-metal node.",
+      "It prevents the container from reading any `ConfigMap`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`allowPrivilegeEscalation: false` prevents privilege escalation via `setuid`/`setgid` binaries or `execve` (note: Pod Security Standards `restricted` profile requires `allowPrivilegeEscalation: false` and `drop: [\"ALL\"]`)."
+  },
+  {
+    "id": "cert-ckad-61",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "Which Kubernetes API mechanism lets a Pod inspect its OWN metadata (such as Pod name, namespace, Pod IP, node name, or labels) via environment variables or mounted files without calling the Kubernetes API server?",
+    "options": [
+      "A `StatefulSet` `serviceName`.",
+      "The **Downward API** (`valueFrom.fieldRef` / `resourceFieldRef` in `env`, or `volumes[].downwardAPI`).",
+      "A `ClusterRoleBinding` attached to `kube-dns`.",
+      "`kubectl proxy` running as a DaemonSet."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The Kubernetes Downward API injects Pod/container fields (`metadata.name`, `metadata.namespace`, `status.podIP`, `metadata.labels`, CPU/mem limits) via `fieldRef`/`resourceFieldRef` or `downwardAPI` volume."
+  },
+  {
+    "id": "cert-ckad-62",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod runs in namespace `payments` and needs read-only access to cluster-wide `Node` objects (`nodes`). Why can a standard `Role` + `RoleBinding` NOT grant access to `nodes`?",
+    "options": [
+      "`Node` is a cluster-scoped (non-namespaced) resource, so permissions on `nodes` must be granted via a `ClusterRole` bound with a `ClusterRoleBinding`.",
+      "RBAC does not govern `Node` objects.",
+      "Only `ConfigMap` objects require `ClusterRole`.",
+      "`Node` objects are hidden from all ServiceAccounts."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Cluster-scoped resources (`nodes`, `persistentvolumes`, `namespaces`, `clusterroles`) exist outside any namespace and require a `ClusterRole` + `ClusterRoleBinding`."
+  },
+  {
+    "id": "cert-ckad-63",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A Pod mounts a persistent volume owned by `root:root`, and the container runs as non-root UID `1000`. The container gets `Permission denied` when writing files to the mounted volume. Which Pod-level `securityContext` field causes kubelet to recursively `chown` group ownership and set the volume's group GID so UID `1000` can write cleanly?",
+    "options": [
+      "`spec.containers[0].securityContext.readOnlyRootFilesystem: true`",
+      "`spec.securityContext.fsGroup: 2000` (with `fsGroupChangePolicy: OnRootMismatch` if large volumes exist)",
+      "`spec.containers[0].securityContext.privileged: true`",
+      "`spec.automountServiceAccountToken: true`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `fsGroup` on `Pod.spec.securityContext` adds that supplementary GID to all containers and grants group ownership of mounted volumes to `fsGroup`, enabling non-root writes."
+  },
+  {
+    "id": "cert-ckad-64",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "A container image starts fast when given 500m CPU, so the developer sets `resources.requests.cpu: 500m` and `resources.limits.cpu: 2000m`. Which statement accurately describes how the Kubernetes scheduler uses `requests` vs `limits`?",
+    "options": [
+      "The `kube-scheduler` requires `2000m` free CPU on the node before scheduling the Pod.",
+      "If `limits.cpu` is omitted, the scheduler refuses to schedule the Pod.",
+      "The `kube-scheduler` places the Pod onto a node based strictly on `requests` (`500m` unreserved CPU available), NOT `limits` (`2000m`).",
+      "The scheduler averages `requests` and `limits` (`1250m`)."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The scheduler only considers `resources.requests` when checking node capacity; `limits` can overcommit node resources and are enforced at runtime by the container runtime/cgroups."
+  },
+  {
+    "id": "cert-ckad-65",
+    "domain": "Application Environment, Configuration & Security",
+    "question": "Which two statements accurately describe **Pod Security Admission (PSA)** built-in profiles (`privileged`, `baseline`, `restricted`) applied via namespace labels? (Choose two.)",
+    "options": [
+      "PSA inspects HTTP payloads inside TLS Ingress traffic.",
+      "PSA replaces RBAC `Role` and `RoleBinding` objects.",
+      "`baseline` requires `readOnlyRootFilesystem: true` on all containers.",
+      "PSA supports `enforce`, `audit`, and `warn` modes simultaneously on a namespace so teams can test `restricted` warnings before enforcing.",
+      "Labeling a namespace `pod-security.kubernetes.io/enforce: restricted` blocks Pods that run as root, lack `allowPrivilegeEscalation: false`, or fail to drop `ALL` capabilities."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Pod Security Admission (which replaced PodSecurityPolicy in K8s 1.25+) enforces `privileged`, `baseline`, or `restricted` security standards per namespace with `enforce`, `audit`, and `warn` modes."
+  },
+  {
+    "id": "cert-ckad-66",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A Pod `api-pod` in namespace `backend` needs to reach a Service named `orders-svc` located in a DIFFERENT namespace `checkout` on port `8080`. Which DNS name works reliably across namespaces inside the cluster?",
+    "options": [
+      "`http://orders-svc.default:8080`",
+      "`http://orders-svc:8080`",
+      "`http://checkout.orders-svc.pod.cluster.local:8080`",
+      "`http://orders-svc.checkout.svc.cluster.local:8080` (or `http://orders-svc.checkout:8080`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Short names (`orders-svc`) only resolve within the caller's own namespace; cross-namespace calls require `<service>.<namespace>` or the FQDN `<service>.<namespace>.svc.cluster.local`."
+  },
+  {
+    "id": "cert-ckad-67",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "An engineer creates a `ClusterIP` Service `web-svc` with `port: 80` and `targetPort: http`, and labels `selector: { app: web }`. Traffic to `web-svc:80` times out, and `kubectl get endpoints web-svc` shows `<none>`. Which two issues most commonly cause an empty `Endpoints` / `EndpointSlice` list? (Choose two.)",
+    "options": [
+      "`web-svc` is missing a `nodePort`.",
+      "Matching Pods are failing their `readinessProbe` (so they are excluded from ready Endpoints), or the Pod container does not define a named port `http` matching `targetPort: http`.",
+      "No running Pods match the Service's `spec.selector` (`app: web`) in the same namespace.",
+      "The Pods do not have `hostNetwork: true`.",
+      "The cluster lacks an external cloud `LoadBalancer`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "A Service's `Endpoints` remain empty if `selector` labels don't match Pods in the same namespace or if matching Pods aren't `Ready` (failing `readinessProbe`). (Note: an unmatched named `targetPort` fails endpoint port mapping too.)"
+  },
+  {
+    "id": "cert-ckad-68",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A `StatefulSet` named `kafka` with `replicas: 3` uses a **Headless Service** (`clusterIP: None`) named `kafka-headless` in namespace `streaming`. How does an application connect directly to the 2nd broker Pod (`kafka-1`) without going through a virtual ClusterIP load balancer?",
+    "options": [
+      "Connect to `kafka-1.kafka-headless.streaming.svc.cluster.local`, which CoreDNS resolves directly to `kafka-1`'s Pod IP.",
+      "Connect to `kafka-headless.streaming.svc.cluster.local`, which always routes to `kafka-1`.",
+      "Headless Services disable CoreDNS resolution completely.",
+      "Create three separate `NodePort` Services manually."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A Headless Service (`clusterIP: None`) paired with a `StatefulSet`'s `serviceName` assigns each Pod a stable DNS A/AAAA record `<pod-name>.<service-name>.<namespace>.svc.cluster.local`."
+  },
+  {
+    "id": "cert-ckad-69",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "Which two statements accurately describe `ClusterIP`, `NodePort`, and `LoadBalancer` Kubernetes Service types? (Choose two.)",
+    "options": [
+      "`NodePort` disables internal `ClusterIP` routing.",
+      "`ClusterIP` exposes the Service only on a cluster-internal virtual IP, while `NodePort` exposes it on a static port (`30000–32767`) across cluster nodes in addition to allocating a `ClusterIP`.",
+      "`LoadBalancer` works without allocating a `ClusterIP`.",
+      "`ClusterIP` exposes Pods directly on port 80 of every worker node.",
+      "`LoadBalancer` provisions an external cloud load balancer that routes traffic to an automatically allocated `NodePort` and `ClusterIP`."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Service types build hierarchically: `ClusterIP` provides an internal virtual IP; `NodePort` adds a node-level port (`30000–32767`); `LoadBalancer` provisions a cloud LB pointing at the `NodePort` and `ClusterIP`."
+  },
+  {
+    "id": "cert-ckad-70",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "An engineer creates an `Ingress` resource routing `api.example.com/v1` to `svc-v1:80` and `api.example.com/v2` to `svc-v2:8080`, using TLS secret `api-tls` in the same namespace. Why must `ingressClassName: nginx` (or the appropriate IngressClass) be specified, and what happens if no Ingress Controller Pod is running in the cluster?",
+    "options": [
+      "`Ingress` automatically creates an AWS ALB even on bare-metal Minikube with no controller.",
+      "The API server rejects `Ingress` manifests if no Ingress Controller is installed.",
+      "Without a running Ingress Controller watching `Ingress` objects of that `ingressClassName`, the `Ingress` resource is accepted by the API server as YAML data, but no traffic routing or TLS termination actually happens.",
+      "Kubernetes built-in `kube-proxy` automatically serves Ingress HTTP/TLS routes without an Ingress Controller."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "An `Ingress` is purely declarative routing rules; an Ingress Controller (NGINX, Traefik, AWS Load Balancer Controller, etc.) matching `ingressClassName` must run in the cluster to fulfill those rules."
+  },
+  {
+    "id": "cert-ckad-71",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "In an `Ingress` rule, what is the difference between `pathType: Exact` and `pathType: Prefix` for path `/api`?",
+    "options": [
+      "`Exact` is case-insensitive, while `Prefix` is case-sensitive.",
+      "Both behave identically for all paths.",
+      "`Exact` matches `/api` strictly (not `/api/` or `/api/users`), whereas `Prefix` matches by URL path segments (`/api`, `/api/`, and `/api/users`, though NOT `/apiv2`).",
+      "`Prefix` matches `/apiv2` as well because it is a raw substring match."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`Prefix` matches path elements split by `/` (so `/api` matches `/api` and `/api/v1`, not `/apiv2`), whereas `Exact` requires exact character-for-character matching."
+  },
+  {
+    "id": "cert-ckad-72",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "Examine this `NetworkPolicy` ingress rule:\n```yaml\ningress:\n- from:\n  - namespaceSelector:\n      matchLabels: { team: frontend }\n    podSelector:\n      matchLabels: { role: web }\n```\nWhich Pods are permitted to connect to the protected Pods?",
+    "options": [
+      "Only Pods in the `default` namespace.",
+      "No Pods at all, because `namespaceSelector` and `podSelector` cannot coexist.",
+      "ONLY Pods labeled `role: web` that are ALSO inside a namespace labeled `team: frontend` (logical **AND** because both selectors are inside the same `-` list item).",
+      "ALL Pods inside any namespace labeled `team: frontend`, PLUS all Pods labeled `role: web` in any namespace (logical OR)."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When `namespaceSelector` and `podSelector` appear under a single `-` element in `from:` (notice there is NO `-` before `podSelector`), they combine with **AND**."
+  },
+  {
+    "id": "cert-ckad-73",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "Now examine a slightly different `NetworkPolicy` ingress rule (notice the extra dash `-` before `podSelector`):\n```yaml\ningress:\n- from:\n  - namespaceSelector:\n      matchLabels: { team: frontend }\n  - podSelector:\n      matchLabels: { role: web }\n```\nWhich Pods are permitted now?",
+    "options": [
+      "Pods labeled `role: web` across EVERY namespace in the cluster.",
+      "ONLY Pods labeled `role: web` inside namespaces labeled `team: frontend`.",
+      "No Pods until `ipBlock` is added.",
+      "ALL Pods in namespaces labeled `team: frontend`, **OR** Pods labeled `role: web` in the **same namespace as the NetworkPolicy** (logical **OR** across separate `-` items)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Separate list items (`-`) under `from:` combine with **OR**; additionally, a standalone `podSelector` (with no `namespaceSelector`) matches Pods only in the NetworkPolicy's own namespace."
+  },
+  {
+    "id": "cert-ckad-74",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A security engineer applies a default-deny **Egress** `NetworkPolicy` (`podSelector: {}`, `policyTypes: [Egress]`, no `egress:` rules) to namespace `prod`, plus a rule allowing egress to `db-svc` Pods on TCP 5432. Suddenly, application Pods fail to resolve `db-svc` by hostname! Why?",
+    "options": [
+      "CoreDNS ignores namespaces with `NetworkPolicy` objects.",
+      "Once a `NetworkPolicy` selects a Pod for `Egress`, ALL outbound traffic—including **UDP/TCP port 53 to CoreDNS** in `kube-system`—is blocked unless explicitly permitted in an `egress` rule.",
+      "Kubernetes Services stop working whenever `Egress` NetworkPolicies exist.",
+      "`policyTypes: [Egress]` also blocks inbound health checks from kubelet."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "A classic CKAD/CKA trap: default-deny `Egress` blocks DNS queries too! You must explicitly allow egress on UDP and TCP port `53` (to `kube-system` / `kube-dns` Pods) alongside application ports."
+  },
+  {
+    "id": "cert-ckad-75",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A Pod `backend` has NO `NetworkPolicy` selecting it yet. Then an engineer applies a `NetworkPolicy` selecting `app: backend` with `policyTypes: [Ingress]` and `ingress: []` (empty). What happens?",
+    "options": [
+      "Nothing changes because `ingress: []` means allow-all.",
+      "`backend` Pods become isolated for Ingress and ALL inbound traffic to them is denied (except kubelet/host local node health probes if allowed by CNI, and outbound Egress remains unrestricted because `Egress` is not in `policyTypes`).",
+      "Every Pod in the cluster loses network connectivity.",
+      "Both Ingress and Egress are denied."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "By default Pods are non-isolated (allow-all). Selecting a Pod with `policyTypes: [Ingress]` and empty `ingress: []` creates a deny-all-ingress isolation for that Pod while leaving `Egress` unrestricted."
+  },
+  {
+    "id": "cert-ckad-76",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "Which two statements accurately describe `NetworkPolicy` behavior in Kubernetes? (Choose two.)",
+    "options": [
+      "`NetworkPolicy` requires a CNI plugin that enforces network policies (e.g., Calico, Cilium); a basic CNI like Flannel alone does not enforce them.",
+      "`NetworkPolicy` is additive (union): if multiple policies select a Pod, traffic allowed by *any* matching policy is permitted.",
+      "`NetworkPolicy` allows specifying `action: Deny` on specific CIDR ranges.",
+      "A `NetworkPolicy` in namespace `ns-a` selects Pods across all namespaces when `podSelector: {}` is used.",
+      "`NetworkPolicy` rules are evaluated by `kube-proxy` iptables NAT rules on ClusterIPs only."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "NetworkPolicies are additive (allow-only, no explicit `Deny` rule—use `ipBlock.except` for CIDR exclusions), namespace-scoped, and require a policy-enforcing CNI plugin like Calico or Cilium."
+  },
+  {
+    "id": "cert-ckad-77",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "An engineer wants to quickly expose an existing Deployment `web-app` on port `80` (forwarding to container port `8080`) as a `ClusterIP` Service named `web-svc` using an imperative `kubectl` command. Which command works?",
+    "options": [
+      "`kubectl expose deployment web-app --name=web-svc --port=80 --target-port=8080`",
+      "`kubectl port-forward deployment/web-app 80:8080 --service`",
+      "`kubectl create service clusterip web-svc --deployment=web-app --port=80`",
+      "`kubectl apply service web-app --port=80`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl expose deployment <name> --name=... --port=80 --target-port=8080` automatically copies the Deployment's Pod selector labels to create the matching Service."
+  },
+  {
+    "id": "cert-ckad-78",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A Pod needs egress access to an external vendor subnet `203.0.113.0/24`, EXCEPT for a restricted internal IP `203.0.113.50/32`. Which `NetworkPolicy` `to:` selector expresses this CIDR exclusion?",
+    "options": [
+      "`podSelector: { cidr: 203.0.113.0/24, deny: 203.0.113.50/32 }`",
+      "`namespaceSelector: { matchExpressions: [{ key: cidr, operator: NotIn, values: [203.0.113.50] }] }`",
+      "`ipBlock: { cidr: 203.0.113.0/24, except: [203.0.113.50/32] }`",
+      "`externalIPs: [203.0.113.0/24]`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`ipBlock` matches external/non-cluster IP CIDR ranges via `cidr` and excludes specific sub-ranges via `except`."
+  },
+  {
+    "id": "cert-ckad-79",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "During local debugging in the CKAD exam, an engineer wants to forward port `8080` on their terminal workstation directly to port `80` on Pod `debug-pod` (or Service `debug-svc`) in namespace `dev` without creating a `NodePort`. Which two facts describe `kubectl port-forward`? (Choose two.)",
+    "options": [
+      "`kubectl port-forward` also accepts `service/debug-svc` or `deployment/debug-app` as the target resource.",
+      "`kubectl port-forward` permanently creates an external `LoadBalancer` in AWS.",
+      "`kubectl exec -n dev debug-pod -- forward 8080:80` opens a local tunnel.",
+      "`kubectl proxy -n dev --pod=debug-pod --port=8080` forwards raw Pod TCP traffic.",
+      "`kubectl port-forward -n dev pod/debug-pod 8080:80` tunnels `localhost:8080` to container port `80` over the API server."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`kubectl port-forward` opens a temporary local tunnel (`localPort:targetPort`) through the Kubernetes API server to a Pod, Service, or Deployment without exposing cluster ports externally."
+  },
+  {
+    "id": "cert-ckad-80",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A Service `legacy-db` allows workloads in Kubernetes to connect to `legacy-db.prod.svc.cluster.local` and have DNS resolve via CNAME to an external RDS hostname `prod-db.us-east-1.rds.amazonaws.com` (without creating Endpoints or proxying traffic). Which `Service.spec.type` accomplishes this?",
+    "options": [
+      "`Headless`",
+      "`ExternalName` (with `externalName: prod-db.us-east-1.rds.amazonaws.com`)",
+      "`NodePort`",
+      "`LoadBalancer`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "An `ExternalName` Service maps a Kubernetes Service name to an external DNS name via a CoreDNS CNAME record, with no selectors or ClusterIP."
+  },
+  {
+    "id": "cert-ckad-81",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A cluster is migrating from `Ingress` to the **Kubernetes Gateway API** (`GatewayClass`, `Gateway`, `HTTPRoute`). Which two advantages motivate adopting Gateway API over classic `Ingress`? (Choose two.)",
+    "options": [
+      "Standardized native support for weighted canary traffic splitting, header/query matching, and cross-namespace route attachment without vendor-specific Ingress annotations.",
+      "Gateway API eliminates the need for `Service` objects.",
+      "Role-oriented separation: cluster operators manage `GatewayClass`/`Gateway` (listeners, TLS), while app teams own `HTTPRoute` / `GRPCRoute` routing in their own namespaces.",
+      "Gateway API runs inside `kubelet` without any controller.",
+      "Gateway API only supports HTTP port 80 and forbids TLS."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Gateway API replaces vendor-annotation sprawl in `Ingress` with typed, role-separated resources (`GatewayClass`, `Gateway`, `HTTPRoute`) and native traffic splitting/header matching."
+  },
+  {
+    "id": "cert-ckad-82",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A Service `web-svc` has `sessionAffinity: ClientIP` configured. What behavior changes compared to the default `sessionAffinity: None`?",
+    "options": [
+      "Only a single client IP is permitted to connect to the Service.",
+      "The Service preserves the client's source IP by disabling SNAT on `NodePort`.",
+      "The Service automatically enables mTLS.",
+      "Connections from the same client IP address are routed consistently to the same backend Pod (up to `timeoutSeconds`, default 10800s) instead of random/round-robin distribution."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`sessionAffinity: ClientIP` instructs `kube-proxy` to pin requests from the same client IP to the same Pod endpoint for `sessionAffinityConfig.clientIP.timeoutSeconds`."
+  },
+  {
+    "id": "cert-ckad-83",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "An engineer defines an `Ingress` with `tls: [{ hosts: [\"app.example.com\"], secretName: \"app-tls\" }]` in namespace `web`, while the `app-tls` Secret was mistakenly created in namespace `default`. What happens?",
+    "options": [
+      "The Ingress controller cannot use `app-tls` from `default` because `Ingress` TLS `secretName` must reside in the same namespace as the `Ingress` resource.",
+      "The Ingress controller automatically copies `app-tls` from `default` into `web`.",
+      "The API server deletes the `Ingress`.",
+      "TLS works normally because Secrets are cluster-scoped."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Ingress TLS Secrets, backend Services, and the Ingress itself must reside in the same namespace."
+  },
+  {
+    "id": "cert-ckad-84",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "Which command creates an `Ingress` named `web-ing` routing `shop.local/cart` (Prefix) to Service `cart-svc` on port `80` using `--rule` imperatively in the CKAD exam?",
+    "options": [
+      "`kubectl create route web-ing shop.local/cart cart-svc:80`",
+      "`kubectl expose ingress web-ing --host=shop.local --service=cart-svc:80`",
+      "`kubectl apply ingress --rule=cart-svc:80`",
+      "`kubectl create ingress web-ing --class=nginx --rule=\"shop.local/cart=cart-svc:80\"`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl create ingress <name> --class=<class> --rule=\"host/path=service:port\"` (often combined with `--dry-run=client -o yaml`) quickly generates valid Ingress YAML."
+  },
+  {
+    "id": "cert-ckad-85",
+    "domain": "Services, Ingress & Network Policies",
+    "question": "A Pod `client` in namespace `apps` calls `http://db-svc` and gets `Could not resolve host: db-svc`. The `db-svc` Service IS running in `apps`, and `curl http://<db-svc-ClusterIP>` succeeds. Which troubleshooting step directly isolates whether CoreDNS inside the cluster is broken?",
+    "options": [
+      "Run a temporary Pod (`kubectl run -it --rm dns-test --image=busybox:1.36 -- nslookup db-svc.apps.svc.cluster.local`) and check `kube-system` CoreDNS Pods/logs.",
+      "Change `db-svc` from `ClusterIP` to `NodePort`.",
+      "Add `hostNetwork: true` to `db-svc` Pods.",
+      "Restart `kube-scheduler`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "When ClusterIP works by IP but fails by Service name, testing `nslookup`/`dig` from a Pod and inspecting CoreDNS Pods/Service (`kube-dns` in `kube-system`) pinpoints DNS or NetworkPolicy port-53 issues."
+  },
+  {
+    "id": "cert-ckad-86",
+    "domain": "Observability & Troubleshooting",
+    "question": "A Java Spring Boot microservice takes 75 seconds to initialize its JVM and load caches before port `8080` opens. Currently the Pod has a `livenessProbe` (`httpGet /healthz`, `periodSeconds: 10`, `failureThreshold: 3`) and keeps restarting endlessly in `CrashLoopBackOff` at ~30 seconds. What is the cleanest Kubernetes fix without hurting steady-state crash detection?",
+    "options": [
+      "Increase `terminationGracePeriodSeconds: 120`.",
+      "Remove `livenessProbe` completely and rely on `readinessProbe` to restart crashed JVMs.",
+      "Add a `startupProbe` (e.g., `httpGet /healthz`, `periodSeconds: 10`, `failureThreshold: 12` = 120s budget); Kubernetes disables `livenessProbe` and `readinessProbe` until `startupProbe` succeeds once.",
+      "Set `livenessProbe.periodSeconds: 120`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`startupProbe` protects slow-starting containers during initialization (`failureThreshold * periodSeconds` startup window) without diluting fast failure detection of `livenessProbe` after startup."
+  },
+  {
+    "id": "cert-ckad-87",
+    "domain": "Observability & Troubleshooting",
+    "question": "Which statement accurately distinguishes `readinessProbe` failure from `livenessProbe` failure on a running Pod?",
+    "options": [
+      "A failing `readinessProbe` restarts the container; a failing `livenessProbe` removes it from Services without restarting.",
+      "Both probes restart the container immediately on first failure.",
+      "Neither probe affects Service `Endpoints`.",
+      "A failing `readinessProbe` keeps the container running and removes the Pod's IP from matching Service `Endpoints`; a failing `livenessProbe` triggers kubelet to kill and restart the container."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`readinessProbe` gates traffic delivery (Endpoints membership) so Pods warming up or temporarily overloaded don't receive requests; `livenessProbe` detects deadlocked processes that require a container restart."
+  },
+  {
+    "id": "cert-ckad-88",
+    "domain": "Observability & Troubleshooting",
+    "question": "An engineer adds a `readinessProbe` (`httpGet /ready`) that checks connectivity to an external third-party payment gateway, AND mistakenly copies that same external check into `livenessProbe` (`httpGet /ready`). When the third-party payment gateway has a 2-minute outage, what cascading disaster occurs?",
+    "options": [
+      "Nothing bad happens; `livenessProbe` ignores external HTTP 503 responses.",
+      "Kubernetes automatically scales the Deployment up to 100 replicas.",
+      "Every Pod fails `livenessProbe`, causing kubelet to repeatedly kill and restart all healthy Pods into `CrashLoopBackOff`, worsening recovery even after the external gateway returns.",
+      "The external payment gateway is restarted."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "A `livenessProbe` must ONLY check internal process health (can the app respond/unblock?), never external dependencies—failing external dependencies should only fail `readinessProbe`, not trigger restart storms."
+  },
+  {
+    "id": "cert-ckad-89",
+    "domain": "Observability & Troubleshooting",
+    "question": "A Pod `worker-7f9b` is in `CrashLoopBackOff`, and running `kubectl logs worker-7f9b` shows nothing or only a quick startup banner because the container just restarted 1 second ago. How do you view the logs from the crashed container instance that exited right before the restart?",
+    "options": [
+      "`kubectl describe pod worker-7f9b --logs`",
+      "`kubectl logs worker-7f9b --all-containers`",
+      "`kubectl get events --previous`",
+      "`kubectl logs worker-7f9b --previous` (or `-p`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl logs <pod> -p` (`--previous`) fetches stdout/stderr from the immediately preceding terminated container instance, crucial for diagnosing `CrashLoopBackOff`."
+  },
+  {
+    "id": "cert-ckad-90",
+    "domain": "Observability & Troubleshooting",
+    "question": "A production Pod built from a `distroless` base image (no `/bin/sh`, `curl`, or `ss` inside the container) is experiencing intermittent TCP timeouts. `kubectl exec` fails because there is no shell. How can an engineer troubleshoot the running Pod's network namespace interactively without restarting or modifying the Deployment?",
+    "options": [
+      "Edit `Pod.spec.containers` in place via `kubectl edit pod` to add a `busybox` container.",
+      "Run `kubectl logs <pod> --shell`.",
+      "Run `kubectl exec -it <pod> --force -- /bin/sh`.",
+      "Use `kubectl debug -it <pod> --image=nicolaka/netshoot --target=<container>` to attach an ephemeral debug container sharing the Pod's network/process namespace."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl debug` launches an ephemeral container (`ephemeralContainers`) inside the live Pod with diagnostic tools (`curl`, `tcpdump`, `nslookup`) and `--target` process namespace sharing—ideal for distroless images."
+  },
+  {
+    "id": "cert-ckad-91",
+    "domain": "Observability & Troubleshooting",
+    "question": "A newly deployed Pod stays stuck in `Pending` state for 5 minutes. Which two commands quickly reveal *why* the scheduler could not place it (such as insufficient CPU/memory, unbound PVC, or node taints)? (Choose two.)",
+    "options": [
+      "`kubectl exec <pod-name> -- dmesg`.",
+      "`kubectl get events --sort-by=.metadata.creationTimestamp` in the Pod's namespace.",
+      "`kubectl logs <pod-name> --previous`.",
+      "`kubectl top pod <pod-name>`.",
+      "`kubectl describe pod <pod-name>` (inspecting the `Events:` section for `FailedScheduling`)."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "A `Pending` Pod hasn't been scheduled onto a node yet (so no container logs or metrics exist); `kubectl describe pod` and `kubectl get events` expose `FailedScheduling` reasons immediately."
+  },
+  {
+    "id": "cert-ckad-92",
+    "domain": "Observability & Troubleshooting",
+    "question": "An engineer inspects a restarted Pod with `kubectl describe pod analytics-0` and sees:\n`Last State: Terminated | Reason: OOMKilled | Exit Code: 137`. Which two statements accurately diagnose and remediate this condition? (Choose two.)",
+    "options": [
+      "The container image tag does not exist in the registry.",
+      "Remediation includes profiling/fixing application memory leaks or raising `resources.limits.memory` (and matching `requests.memory` appropriately).",
+      "Raising `resources.limits.cpu` prevents `OOMKilled`.",
+      "The container's `livenessProbe` timed out after 1 second.",
+      "The container exceeded its `resources.limits.memory` (or node memory ran out), causing the Linux kernel OOM killer to send `SIGKILL` (exit 137)."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`OOMKilled` with exit code `137` (`128 + 9` SIGKILL) indicates memory limit exhaustion; fixing memory usage or increasing `limits.memory` (never CPU limits) resolves it."
+  },
+  {
+    "id": "cert-ckad-93",
+    "domain": "Observability & Troubleshooting",
+    "question": "Which `kubectl` command displays live CPU and memory consumption across all Pods in namespace `prod` sorted by memory usage (assuming `metrics-server` is installed)?",
+    "options": [
+      "`kubectl top pods -n prod --sort-by=memory`",
+      "`kubectl describe pods -n prod --metrics`",
+      "`kubectl get pods -n prod -o metrics`",
+      "`kubectl logs -n prod --resources`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl top pods` (and `kubectl top nodes`) queries `metrics-server` for real-time CPU/memory utilization and supports `--sort-by=cpu` or `--sort-by=memory` (plus `--containers`)."
+  },
+  {
+    "id": "cert-ckad-94",
+    "domain": "Observability & Troubleshooting",
+    "question": "A Pod `api-7b4d` runs two containers: `api` and `envoy-proxy`. Running `kubectl logs api-7b4d` fails with `error: a container name must be specified for pod api-7b4d`. Which command streams logs from `envoy-proxy`, or all containers at once?",
+    "options": [
+      "`kubectl exec api-7b4d -c envoy-proxy -- logs`",
+      "`kubectl logs api-7b4d -c envoy-proxy` (or `--all-containers=true` for all containers)",
+      "`kubectl logs api-7b4d/envoy-proxy`",
+      "`kubectl describe logs api-7b4d`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Multi-container Pods require `-c <container>` (or `--all-containers=true`) on `kubectl logs` (and `-c <container>` on `kubectl exec`)."
+  },
+  {
+    "id": "cert-ckad-95",
+    "domain": "Observability & Troubleshooting",
+    "question": "What are the three probe handler mechanisms supported by Kubernetes `startupProbe`, `livenessProbe`, and `readinessProbe` (plus gRPC in 1.27+)?",
+    "options": [
+      "`prometheusScrape`, `icmpEcho`, and `systemdStatus`.",
+      "`httpGet` (HTTP status 200–399), `tcpSocket` (successful TCP handshake), and `exec` (command exits with status 0) — plus `grpc`.",
+      "`curl`, `ping`, and `ssh`.",
+      "`httpPost`, `udpSocket`, and `sqlQuery`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Kubelet probes support `httpGet`, `tcpSocket`, `exec`, and `grpc` actions to verify container health."
+  },
+  {
+    "id": "cert-ckad-96",
+    "domain": "Observability & Troubleshooting",
+    "question": "A Deployment manifest saved in Git from an older cluster uses `apiVersion: extensions/v1beta1` (or `policy/v1beta1` for PodDisruptionBudget), and `kubectl apply` fails on Kubernetes 1.30 with `no matches for kind \"Deployment\" in version \"extensions/v1beta1\"`. How should the team handle Kubernetes API deprecations?",
+    "options": [
+      "Check supported versions via `kubectl api-resources` / `kubectl explain`, update `apiVersion` (e.g., `apps/v1` for Deployments, `policy/v1` for PDBs) and any removed schema fields, and validate with `kubectl apply --dry-run=server`.",
+      "Downgrade the production Kubernetes control plane permanently.",
+      "Pass `--ignore-api-version` to `kubectl apply`.",
+      "Rename `kind: Deployment` to `kind: ReplicationController`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Deprecated beta APIs are removed in newer Kubernetes releases; updating `apiVersion` (e.g., `apps/v1`, `networking.k8s.io/v1`, `batch/v1`) and validating against the target API server (`--dry-run=server`) resolves removed-API errors."
+  },
+  {
+    "id": "cert-ckad-97",
+    "domain": "Observability & Troubleshooting",
+    "question": "Which two `kubectl` formatting techniques help you rapidly extract specific fields—such as all Pod names and their assigned node names, or only Pods sorted by restart count—during CKAD troubleshooting? (Choose two.)",
+    "options": [
+      "`kubectl describe pods --jsonpath='{.items[*].name}'`",
+      "`kubectl get pods --grep=nodeName`",
+      "`kubectl top pods --custom-columns`",
+      "`kubectl get pods -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName` (or `-o wide`)",
+      "`kubectl get pods --sort-by='.status.containerStatuses[0].restartCount'`"
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`-o custom-columns=...` / `-o jsonpath=...` and `--sort-by=<jsonpath>` are built-in `kubectl get` flags for pinpointing failing or high-restart Pods rapidly."
+  },
+  {
+    "id": "cert-ckad-98",
+    "domain": "Observability & Troubleshooting",
+    "question": "A `livenessProbe` is configured with `periodSeconds: 10`, `timeoutSeconds: 2`, `failureThreshold: 3`, and `successThreshold: 1`. If the application's `/healthz` endpoint hangs indefinitely without responding, how long after the first failing check will kubelet restart the container?",
+    "options": [
+      "Roughly `30` seconds (3 consecutive probe intervals of 10s each failing on the 2s timeout).",
+      "Immediately after 2 seconds on the very first timeout.",
+      "Never, because hanging connections don't count as failures.",
+      "After `60` seconds."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Each probe fires every `periodSeconds` (10s) and fails if no response arrives within `timeoutSeconds` (2s). After `failureThreshold` (3) consecutive failures (~30s), kubelet kills and restarts the container."
+  },
+  {
+    "id": "cert-ckad-99",
+    "domain": "Observability & Troubleshooting",
+    "question": "An engineer updates a `Deployment` and notices new Pods fail with `CreateContainerError` (or `RunContainerError`). Checking `kubectl describe pod` reveals `failed to create containerd task: exec: \"/app/start.sh\": permission denied` (or `no such file or directory`). Which troubleshooting command lets them override the broken entrypoint in a copy of the Pod to inspect the image filesystem?",
+    "options": [
+      "`kubectl rollout history deployment`",
+      "`kubectl debug <broken-pod> -it --copy-to=debug-copy --container=<name> -- sh` (or override `--command`)",
+      "`kubectl logs <broken-pod> --exec`",
+      "`kubectl attach <broken-pod>`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`kubectl debug <pod> --copy-to=... --container=... -- sh` clones the crashing Pod with an overridden command (or modified image) so you can inspect `/app/start.sh` permissions or paths inside the container."
+  },
+  {
+    "id": "cert-ckad-100",
+    "domain": "Observability & Troubleshooting",
+    "question": "A Pod `orders-api` receives traffic from a `LoadBalancer` Service, and during rolling shutdowns (`kubectl rollout restart`) clients occasionally see `502 Bad Gateway` errors for 2 seconds right as old Pods terminate. Which two Pod lifecycle improvements prevent dropped in-flight requests during graceful shutdown? (Choose two.)",
+    "options": [
+      "Remove the `readinessProbe` from the container.",
+      "Add a `lifecycle.preStop` hook (e.g., `sleep 5`) so the app delays closing its listening socket until `kube-proxy`/Ingress endpoints finish propagating the Pod's removal.",
+      "Handle `SIGTERM` gracefully inside the application and set `terminationGracePeriodSeconds` high enough for in-flight requests to drain.",
+      "Set `terminationGracePeriodSeconds: 0` so Pods are killed with `SIGKILL` immediately.",
+      "Switch the Deployment strategy to `Recreate`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Endpoint propagation in `kube-proxy`/Ingress is asynchronous with `SIGTERM`. A short `preStop` sleep gives load balancers time to drain connections before `SIGTERM`, and handling `SIGTERM` within `terminationGracePeriodSeconds` finishes in-flight requests cleanly."
+  }
+]

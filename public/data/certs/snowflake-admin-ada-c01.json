@@ -1,0 +1,1670 @@
+[
+  {
+    "id": "cert-ada-1",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A Snowflake administrator needs to rotate the RSA key pair for a critical production ETL service account (`SVC_ETL`) without any downtime while legacy Airflow workers still hold the old private key for 24 hours. How should the administrator perform zero-downtime key rotation?",
+    "options": [
+      "Assign the new public key to `RSA_PUBLIC_KEY_2` via `ALTER USER SVC_ETL SET RSA_PUBLIC_KEY_2 = '...'`, switch clients to the new private key, and then unset the old key.",
+      "Store both private keys inside a `PUBLIC` table.",
+      "Overwrite `RSA_PUBLIC_KEY` immediately and restart all running queries manually.",
+      "Drop and recreate `SVC_ETL` with a different username."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake supports two active RSA public key slots per user (`RSA_PUBLIC_KEY` and `RSA_PUBLIC_KEY_2`). Setting the new public key on `RSA_PUBLIC_KEY_2` allows old and new keys to authenticate concurrently during migration before unsetting the retired key."
+  },
+  {
+    "id": "cert-ada-2",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An administrator configures an Account-level Authentication Policy requiring `SAML` and `KEYPAIR` only (disallowing `PASSWORD`). However, a temporary break-glass admin user `BREAKGLASS_ADMIN` must still be able to authenticate with a password + MFA if the external IdP suffers an outage. How can the admin allow this cleanly?",
+    "options": [
+      "Disable the Account-level Authentication Policy permanently for all 1,000 users.",
+      "Add `BREAKGLASS_ADMIN` to `PUBLIC` so it skips Authentication Policies.",
+      "Create a separate Authentication Policy permitting `PASSWORD` with mandatory MFA and assign it directly to `BREAKGLASS_ADMIN` (`ALTER USER BREAKGLASS_ADMIN SET AUTHENTICATION POLICY ...`), which overrides the Account-level policy.",
+      "Store the break-glass password inside an External Table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Authentication Policies follow User -> Account precedence: a user-level Authentication Policy overrides the account-level policy for that specific user, enabling a tightly audited break-glass admin exception while enforcing SSO-only logins across everyone else."
+  },
+  {
+    "id": "cert-ada-3",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "Which three attributes are true regarding **Programmatic Access Tokens (PATs)** in Snowflake? (Choose three.)",
+    "options": [
+      "PATs require the authenticating user to satisfy an applicable Network Policy by default (controllable via `NETWORK_POLICY_EVALUATION` in an Authentication Policy).",
+      "PATs bypass all Network Policies and Authentication Policies automatically.",
+      "PATs allow interactive browser login into Snowsight without a username.",
+      "PATs have configurable expiration (`DAYS_TO_EXPIRY`) and can be revoked individually at any time via `ALTER USER ... REMOVE PROGRAMMATIC ACCESS TOKEN`.",
+      "PATs can be scoped to a single specific role (`ROLE_RESTRICTION`) so the token cannot switch to other roles granted to that user.",
+      "PATs remain valid permanently even after the owning user is dropped."
+    ],
+    "correctIndices": [
+      0,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Programmatic Access Tokens are revocable, time-bounded bearer credentials (`DAYS_TO_EXPIRY`) that support `ROLE_RESTRICTION` for least privilege and enforce Network Policy evaluation via Authentication Policy `PAT_POLICY` rules. Dropping or disabling the user invalidates their PATs."
+  },
+  {
+    "id": "cert-ada-4",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An administrator sets an Account-level Network Policy `CORP_NET_POL` allowing `10.20.0.0/16` (corporate VPN), and attaches a User-level Network Policy `DEV_NET_POL` allowing `203.0.113.50/32` to user `ALICE`. When `ALICE` connects from `10.20.1.15`, the login is rejected. Why?",
+    "options": [
+      "User-level Network Policies apply only to `ACCOUNTADMIN`.",
+      "A User-level Network Policy completely overrides (replaces) the Account-level Network Policy for that user rather than merging allowed lists.",
+      "`10.20.0.0/16` is automatically placed in `BLOCKED_IP_LIST` by Snowflake.",
+      "Network Policies only evaluate IPv6 addresses."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake Network Policy evaluation (`Account -> Security Integration -> User`), the most specific policy replaces broader ones. Because `DEV_NET_POL` is attached directly to `ALICE` and only lists `203.0.113.50/32`, `CORP_NET_POL` is not merged and `10.20.1.15` is blocked."
+  },
+  {
+    "id": "cert-ada-5",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "When creating modern **Network Rules** inside a Network Policy, what is the critical difference between `MODE = INGRESS` and `MODE = EGRESS`?",
+    "options": [
+      "`INGRESS` rules control inbound connections *into* Snowflake (Client IPv4, PrivateLink VPC Endpoint IDs, Azure Link IDs), whereas `EGRESS` rules control outbound network calls *from* Snowflake UDFs/Procedures/SPCS via External Access Integrations.",
+      "`INGRESS` rules apply only to AWS S3 buckets while `EGRESS` rules block Snowsight logins.",
+      "`INGRESS` rules apply only to `SELECT` queries and `EGRESS` only to `COPY INTO`.",
+      "`EGRESS` rules replace `AUTHENTICATION_METHODS` on SAML integrations."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`MODE = INGRESS` Network Rules are attached to Network Policies to allow/block inbound client and PrivateLink/PSC connections. `MODE = EGRESS` Network Rules (`TYPE = HOST_PORT`, etc.) are attached to External Access Integrations to govern outbound internet calls from Snowflake code."
+  },
+  {
+    "id": "cert-ada-6",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A security administrator runs `ALTER ACCOUNT SET NETWORK_POLICY = LOCKDOWN_POL;` where `LOCKDOWN_POL` mistakenly omits the administrator's own public IP address. What is the immediate effect of executing that command?",
+    "options": [
+      "Snowflake blocks executing `ALTER ACCOUNT SET NETWORK_POLICY` if the administrator's current IP address is not permitted by the new policy, preventing accidental self-lockout.",
+      "The policy automatically adds `0.0.0.0/0` to avoid lockout.",
+      "The policy takes effect only after 30 days.",
+      "Snowflake immediately disconnects all sessions including `ACCOUNTADMIN` permanently until Support resets the account."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake performs a safety validation when assigning a Network Policy at the account level: if the executing user's current client IP is excluded from the allowed list (or matched by the blocked list), the `ALTER ACCOUNT` command fails with an error to prevent locking out the administrator."
+  },
+  {
+    "id": "cert-ada-7",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An enterprise configures **SCIM** provisioning with Okta using a custom `OKTA_PROVISIONER` role. Later, an admin manually creates a role `FINANCE_ANALYST` using `USERADMIN`. When Okta tries to push group membership changes or delete `FINANCE_ANALYST` via SCIM, the SCIM API returns an authorization error. What caused this?",
+    "options": [
+      "SCIM requires `ACCOUNTADMIN` to be assigned to every provisioned user.",
+      "Okta SCIM cannot manage any roles containing underscores.",
+      "The `OKTA_PROVISIONER` role lacks `OWNERSHIP` on `FINANCE_ANALYST` because it was created by `USERADMIN`; SCIM provisioners can only manage users and roles they own.",
+      "Snowflake SCIM only provisions virtual warehouses, not roles."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake, a SCIM integration executes using its designated provisioner role (`OKTA_PROVISIONER` / `AAD_PROVISIONER`) and can only modify or drop users/roles owned by that provisioner role. Transferring `OWNERSHIP` of pre-existing roles to the SCIM role (with `COPY CURRENT GRANTS`) resolves this."
+  },
+  {
+    "id": "cert-ada-8",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "Which two statements accurately describe **User Types** (`TYPE = PERSON | SERVICE | LEGACY_SERVICE`) when hardening Snowflake accounts? (Choose two.)",
+    "options": [
+      "`TYPE = SERVICE` users are prohibited from running queries on virtual warehouses.",
+      "`TYPE = SERVICE` users cannot use password authentication or interactive SAML SSO and are exempt from MFA requirements, making them ideal for RSA key-pair / OAuth / PAT automation.",
+      "`TYPE = LEGACY_SERVICE` enforces mandatory interactive Duo push MFA on every JDBC query.",
+      "`TYPE = PERSON` users cannot use `USE ROLE` in Snowsight.",
+      "`TYPE = PERSON` users represent human logins subject to interactive MFA and SSO policies."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Setting `TYPE = SERVICE` on machine identities enforces non-interactive auth (blocking passwords and SAML SSO while allowing key-pair, OAuth, and PATs without MFA friction), whereas `TYPE = PERSON` applies human MFA/SSO governance cleanly."
+  },
+  {
+    "id": "cert-ada-9",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A Business Critical customer enables **Tri-Secret Secure** on AWS KMS. Which system functions verify Customer-Managed Key (CMK) connectivity and registration before activation? (Choose two.)",
+    "options": [
+      "`SYSTEM$CLUSTERING_INFORMATION()`",
+      "`SYSTEM$WHITELIST()`",
+      "`SYSTEM$GET_CMK_INFO()`",
+      "`SYSTEM$STREAM_HAS_DATA()`",
+      "`SYSTEM$VERIFY_CMK_INFO()`"
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "After Snowflake Support provisions the Tri-Secret Secure integration, `ACCOUNTADMIN` runs `SYSTEM$GET_CMK_INFO()` to inspect KMS registration details and `SYSTEM$VERIFY_CMK_INFO()` to test Snowflake's access to the CMK before activating Tri-Secret Secure (`SYSTEM$REKEY_ACCOUNT()` / activation)."
+  },
+  {
+    "id": "cert-ada-10",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin creates an **External OAuth** Security Integration for a custom analytics portal. The portal passes a JWT token containing a user's email in the `email` claim, and Snowflake users have `LOGIN_NAME` matching their email addresses. Which two parameters map the incoming token claim to the Snowflake user?",
+    "options": [
+      "`STORAGE_AWS_ROLE_ARN` and `STORAGE_ALLOWED_LOCATIONS`",
+      "`EXTERNAL_OAUTH_TOKEN_USER_MAPPING_CLAIM = 'email'` and `EXTERNAL_OAUTH_SNOWFLAKE_USER_MAPPING_ATTRIBUTE = 'EMAIL_ADDRESS'` (or `'LOGIN_NAME'`)",
+      "`AUTO_SUSPEND` and `AUTO_RESUME`",
+      "`SAML2_SSO_URL` and `SAML2_X509_CERT`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "External OAuth Security Integrations match incoming JWT claims to Snowflake user objects via `EXTERNAL_OAUTH_TOKEN_USER_MAPPING_CLAIM` (e.g., `'sub'` or `'email'`) and `EXTERNAL_OAUTH_SNOWFLAKE_USER_MAPPING_ATTRIBUTE` (`'LOGIN_NAME'` or `'EMAIL_ADDRESS'`)."
+  },
+  {
+    "id": "cert-ada-11",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin configures SAML 2.0 SSO (`CREATE SECURITY INTEGRATION ... TYPE = SAML2`). A user tries to sign in to Snowsight via SSO, authenticates successfully at Okta, and is redirected back to Snowflake, where login fails with an error indicating the user does not exist. What is the most likely cause?",
+    "options": [
+      "The virtual warehouse assigned as `DEFAULT_WAREHOUSE` is suspended.",
+      "The user lacks `ACCOUNTADMIN` privileges.",
+      "SAML 2.0 integrations do not work in Snowsight.",
+      "The SAML `NameID` sent by Okta does not match the user's `LOGIN_NAME` attribute in Snowflake (or the user hasn't been created/provisioned yet)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake SAML 2.0 authentication matches the IdP's `NameID` assertion (case-insensitively) against Snowflake `USER.LOGIN_NAME` (not `NAME` if they differ), and SAML itself does not auto-create missing users (SCIM handles provisioning)."
+  },
+  {
+    "id": "cert-ada-12",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An administrator is provisioning AWS PrivateLink for a Business Critical Snowflake account. Which two actions apply to retrieving and validating PrivateLink endpoints? (Choose two.)",
+    "options": [
+      "Pass the AWS VPC endpoint ID (`vpce-...`) and federated token to Snowflake (or self-service `SYSTEM$AUTHORIZE_PRIVATELINK`) and map private DNS CNAMEs to the VPC endpoint.",
+      "Disable TLS 1.2 encryption on all JDBC drivers.",
+      "Run `SELECT SYSTEM$CLONE_STATUS();` to generate AWS EC2 security groups.",
+      "Set `AUTO_SUSPEND = 0` on all warehouses before configuring DNS.",
+      "Run `SELECT SYSTEM$GET_PRIVATELINK_CONFIG();` as `ACCOUNTADMIN` to obtain the AWS VPC endpoint service name, PrivateLink account URL, and private OCSP hostnames."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`SYSTEM$GET_PRIVATELINK_CONFIG()` outputs the PrivateLink service name, account URLs, and OCSP endpoints needed by cloud networking, paired with authorizing the customer VPC endpoint ID and updating private DNS CNAMEs."
+  },
+  {
+    "id": "cert-ada-13",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "Which three password controls can an administrator enforce using a Snowflake **Password Policy** (`CREATE PASSWORD POLICY`)? (Choose three.)",
+    "options": [
+      "`PASSWORD_MIN_LENGTH` and complexity requirements (`PASSWORD_MIN_UPPER_CASE_CHARS`, `PASSWORD_MIN_NUMERIC_CHARS`, `PASSWORD_MIN_SPECIAL_CHARS`)",
+      "`PASSWORD_MAX_AGE_DAYS` and `PASSWORD_HISTORY` (preventing reuse of recent passwords)",
+      "Automatic rotation of AWS IAM secret keys inside S3 buckets",
+      "SAML IdP certificate expiration dates inside Okta",
+      "RSA private key passphrase length on local laptops",
+      "`PASSWORD_MAX_RETRIES` and `PASSWORD_LOCKOUT_TIME_MINS` (brute-force lockout)"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Password Policies govern password length/character complexity, expiration (`PASSWORD_MAX_AGE_DAYS`), history reuse (`PASSWORD_HISTORY`), and failed-attempt lockouts (`PASSWORD_MAX_RETRIES`, `PASSWORD_LOCKOUT_TIME_MINS`)."
+  },
+  {
+    "id": "cert-ada-14",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A user has a personal **Password Policy** assigned directly to them (`PASSWORD_MIN_LENGTH = 16`), while the **Account-level Password Policy** specifies `PASSWORD_MIN_LENGTH = 12`. Which policy governs that user when they run `ALTER USER ... SET PASSWORD = ...`?",
+    "options": [
+      "The Account-level Password Policy always wins because it is broader.",
+      "Both policies are ignored for `ALTER USER`.",
+      "Snowflake averages the two lengths to 14 characters.",
+      "The User-level Password Policy (`PASSWORD_MIN_LENGTH = 16`) takes precedence over the Account-level Password Policy."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Just like Network Policies and Authentication Policies, Password Policies follow User -> Account precedence: a policy attached directly to a user overrides the account-level policy for that user."
+  },
+  {
+    "id": "cert-ada-15",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin creates a **Snowflake OAuth** Security Integration (`TYPE = OAUTH`, `OAUTH_CLIENT = CUSTOM`) for an internal web tool. By default, an admin user tries to consent to `SECURITYADMIN` during the OAuth flow and is blocked. If company policy strictly approves allowing `SECURITYADMIN` via a specific vetted OAuth client (though discouraged), how would an admin evaluate `BLOCKED_ROLES_LIST`?",
+    "options": [
+      "OAuth integrations never block any roles unless `BLOCKED_ROLES_LIST` is manually typed.",
+      "Removing `PUBLIC` from `BLOCKED_ROLES_LIST` automatically allows `ACCOUNTADMIN`.",
+      "Snowflake OAuth integrations automatically block `ACCOUNTADMIN`, `SECURITYADMIN`, `ORGADMIN`, and `GLOBALORGADMIN` in `BLOCKED_ROLES_LIST` by default; `ACCOUNTADMIN` and `SECURITYADMIN` cannot be removed from the implicit/mandatory block for Snowflake OAuth unless explicitly permitted by parameter (`OAUTH_ADD_PRIVILEGED_ROLES_TO_BLOCKED_LIST = FALSE`), though Snowflake strongly recommends keeping them blocked.",
+      "OAuth only works if `ACCOUNTADMIN` is the `OAUTH_DEFAULT_SECONDARY_ROLES`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "By default, `ACCOUNTADMIN`, `SECURITYADMIN`, `ORGADMIN`, and `GLOBALORGADMIN` are blocked in Snowflake OAuth and External OAuth integrations. Account parameter `OAUTH_ADD_PRIVILEGED_ROLES_TO_BLOCKED_LIST` controls whether they are implicitly added, though best practice keeps privileged roles blocked."
+  },
+  {
+    "id": "cert-ada-16",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A security team configures an **Authentication Policy** with `CLIENT_TYPES = ('SNOWFLAKE_UI', 'PYTHON_DRIVER')` at the account level. What happens when a user attempts to connect using **Power BI (ODBC/Connector)** or **SnowSQL**?",
+    "options": [
+      "`CLIENT_TYPES` only logs a warning in `LOGIN_HISTORY` without blocking.",
+      "ODBC connections automatically downgrade to `PUBLIC` role.",
+      "Snowflake prompts the user for MFA and lets ODBC connect anyway.",
+      "The connection is rejected because only Snowsight UI (`SNOWFLAKE_UI`) and Python driver (`PYTHON_DRIVER`) are in `CLIENT_TYPES`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`CLIENT_TYPES` in an Authentication Policy acts as an allowlist of client driver categories (`SNOWFLAKE_UI`, `DRIVERS`, `SNOWSQL`, `PYTHON_DRIVER`, `JDBC_DRIVER`, `ODBC_DRIVER`, etc.); any unlisted client type is denied at authentication time."
+  },
+  {
+    "id": "cert-ada-17",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "Which two statements accurately describe Snowflake **MFA** and **Passkey** enforcement for human users? (Choose two.)",
+    "options": [
+      "Only `USERADMIN` is allowed to enroll in MFA.",
+      "MFA is enforced automatically on `TYPE = SERVICE` RSA key-pair logins.",
+      "Users can register FIDO2/WebAuthn passkeys or TOTP authenticator apps alongside Duo push without requiring third-party SAML SSO.",
+      "When a user logs in via SAML 2.0 SSO, Snowflake always bypasses MFA at the IdP too.",
+      "Account-level Authentication Policies can enforce mandatory MFA (`MFA_ENROLLMENT = REQUIRED`) for all `TYPE = PERSON` users."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Administrators can mandate MFA enrollment via Authentication Policies (`MFA_ENROLLMENT = REQUIRED`), and Snowflake natively supports Passkeys (WebAuthn), TOTP authenticator apps, and Duo MFA for `PERSON` users (`SERVICE` users do not use interactive MFA)."
+  },
+  {
+    "id": "cert-ada-18",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin wants to verify whether a specific account is already configured with **Periodic Data Rekeying** and check the current encryption key rotation status. Which parameter controls periodic data rekeying on Enterprise Edition+?",
+    "options": [
+      "`ALTER ACCOUNT SET PERIODIC_DATA_REKEYING = TRUE;` (inspectable via `SHOW PARAMETERS LIKE 'PERIODIC_DATA_REKEYING' IN ACCOUNT`)",
+      "`ALTER DATABASE SET DATA_RETENTION_TIME_IN_DAYS = 90;`",
+      "`ALTER WAREHOUSE SET REKEY_INTERVAL = 7;`",
+      "`ALTER ACCOUNT SET ENCRYPTION_MODE = 'PLAIN';`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "On Enterprise Edition and higher, `PERIODIC_DATA_REKEYING = TRUE` instructs Snowflake to automatically rotate and re-encrypt table data with fresh keys once encryption keys reach 1 year old (visible via `SHOW PARAMETERS`)."
+  },
+  {
+    "id": "cert-ada-19",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A Python Stored Procedure needs to send alerts to `https://hooks.slack.com/services/...` using an OAuth webhook secret stored in Snowflake. Which three Snowflake objects must the administrator configure and wire together? (Choose three.)",
+    "options": [
+      "An **External Access Integration** (`CREATE EXTERNAL ACCESS INTEGRATION`) referencing the Network Rule and Secret, attached to the Stored Procedure",
+      "A **Network Rule** (`MODE = EGRESS`, `TYPE = HOST_PORT`, `VALUE_LIST = ('hooks.slack.com:443')`)",
+      "A **Secret** object (`CREATE SECRET`) holding the webhook token/credential",
+      "A **Reader Account** for Slack",
+      "A **Storage Integration** pointing to an S3 bucket",
+      "A **Row Access Policy** on `INFORMATION_SCHEMA`"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Outbound HTTPS calls from Snowflake UDFs/Stored Procedures/Notebooks require an Egress Network Rule (`HOST_PORT`), an optional Secret object for credentials, and an External Access Integration tying them together and referenced via `EXTERNAL_ACCESS_INTEGRATIONS = (...)` on the procedure."
+  },
+  {
+    "id": "cert-ada-20",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A user `JANE` has `DEFAULT_ROLE = ANALYST`, `MUST_CHANGE_PASSWORD = TRUE`, and tries to log in via `snowsql` using RSA Key-Pair authentication. What happens?",
+    "options": [
+      "Key-pair authentication is blocked until `JANE` changes her password via Snowsight.",
+      "Key-pair authentication succeeds because `MUST_CHANGE_PASSWORD` applies only to password-based authentication, not RSA key-pair logins.",
+      "Snowflake logs `JANE` in as `PUBLIC` only.",
+      "Snowflake deletes `JANE`'s RSA public key automatically."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`MUST_CHANGE_PASSWORD = TRUE` forces a password update only when authenticating with a password; RSA key-pair, OAuth, and SAML SSO flows do not use the Snowflake password."
+  },
+  {
+    "id": "cert-ada-21",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An administrator enables **AWS PrivateLink** for an account and tests Snowsight from a private corporate VPC. Snowsight displays TLS/OCSP warnings in an older Python connector version when strict OCSP checking fails to reach public OCSP responders from inside an isolated VPC. How does Snowflake resolve OCSP checks in PrivateLink environments?",
+    "options": [
+      "Convert all PrivateLink traffic to HTTP port 80.",
+      "Disable TLS encryption entirely on the VPC endpoint.",
+      "Ensure the VPC private DNS routes `ocsp.<privatelink_region>.snowflakecomputing.com` (returned by `SYSTEM$GET_PRIVATELINK_CONFIG()`) through the AWS PrivateLink VPC endpoint rather than public internet.",
+      "Grant `ACCOUNTADMIN` to the VPC subnet."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "PrivateLink includes a private OCSP responder CNAME returned by `SYSTEM$GET_PRIVATELINK_CONFIG()`. Configuring private DNS CNAMEs for both the account URL and the `ocsp` hostname to resolve to the VPC endpoint ensures OCSP certificate checks stay entirely inside the private backbone."
+  },
+  {
+    "id": "cert-ada-22",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin wants to prevent external cloud storage stages from ever pointing to unauthorized personal S3 buckets and block users from unloading data to inline `s3://` URLs. Which two account-level parameters enforce this?",
+    "options": [
+      "`ENABLE_INTERNAL_STAGES_PRIVATELINK = FALSE` and `ABORT_DETACHED_QUERY = TRUE`",
+      "`REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION = TRUE` and `PREVENT_UNLOAD_TO_INLINE_URL = TRUE`",
+      "`USE_CACHED_RESULT = FALSE` and `AUTO_SUSPEND = 0`",
+      "`ENABLE_SCHEMA_EVOLUTION = TRUE` and `QUOTED_IDENTIFIERS_IGNORE_CASE = TRUE`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION = TRUE` forces all external stages to use admin-governed Storage Integrations (`STORAGE_ALLOWED_LOCATIONS`), and `PREVENT_UNLOAD_TO_INLINE_URL = TRUE` blocks `COPY INTO 's3://...'` ad-hoc exfiltration."
+  },
+  {
+    "id": "cert-ada-23",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "Which privilege is required on a custom role (say `SEC_OPS`) so it can create and attach **Network Policies** at the account level without holding full `ACCOUNTADMIN`?",
+    "options": [
+      "`USAGE` on database `SNOWFLAKE`",
+      "`CREATE SHARE` on the account",
+      "`CREATE WAREHOUSE` on the account",
+      "`CREATE NETWORK POLICY` on the account plus `ATTACH POLICY ON ACCOUNT` (or `ACCOUNTADMIN` / `SECURITYADMIN` depending on delegation)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake supports granular policy delegation: `CREATE NETWORK POLICY ON SCHEMA ...` (for Network Rules/Policies) or `CREATE NETWORK POLICY ON ACCOUNT` and `ATTACH POLICY ON ACCOUNT` allow delegating Network Policy administration away from `ACCOUNTADMIN`."
+  },
+  {
+    "id": "cert-ada-24",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A user `BOB` has failed 5 consecutive password login attempts, triggering the account's Password Policy lockout (`PASSWORD_LOCKOUT_TIME_MINS = 15`). `BOB` urgently needs access in 2 minutes. Which command clears the lockout immediately?",
+    "options": [
+      "`GRANT ROLE PUBLIC TO USER BOB;`",
+      "`ALTER USER BOB SET MINS_TO_UNLOCK = 0;` (executed by `USERADMIN`, `SECURITYADMIN`, or `ACCOUNTADMIN`)",
+      "`ALTER USER BOB SET DISABLED = TRUE;`",
+      "`ALTER SESSION UNLOCK USER BOB;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `MINS_TO_UNLOCK = 0` via `ALTER USER <name> SET MINS_TO_UNLOCK = 0` immediately clears a temporary Password Policy brute-force lockout (`MINS_TO_UNLOCK` reflects remaining lockout minutes)."
+  },
+  {
+    "id": "cert-ada-25",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "Which two statements are true when configuring **User-level vs Security Integration-level vs Account-level Network Policies**? (Choose two.)",
+    "options": [
+      "A User-level Network Policy takes highest precedence, overriding both Security Integration and Account Network Policies for that user.",
+      "Security Integrations cannot have Network Policies attached.",
+      "A Network Policy attached to a Security Integration (e.g., Snowflake OAuth or SCIM) applies specifically to requests authenticating through that integration, overriding the Account policy unless a User-level policy is set.",
+      "Snowflake unions the `ALLOWED_IP_LIST`s from Account, Security Integration, and User policies.",
+      "Account-level Network Policies always override Security Integration policies."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Network Policy precedence is strictly `Account < Security Integration < User` (replacement, never union). Attaching a Network Policy to a SCIM or OAuth Security Integration scopes allowed IPs specifically for IdP/OAuth traffic without relaxing the Account policy for everyone else."
+  },
+  {
+    "id": "cert-ada-26",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin is auditing `SNOWFLAKE.ACCOUNT_USAGE.USERS` and discovers `SVC_LEGACY` has `HAS_PASSWORD = TRUE`, `HAS_RSA_PUBLIC_KEY = FALSE`, and `LAST_SUCCESS_LOGIN` over 120 days ago. Which action follows Snowflake security hygiene before deleting the user?",
+    "options": [
+      "Immediately grant `ACCOUNTADMIN` to `SVC_LEGACY` to check its logs.",
+      "Run `DROP DATABASE SNOWFLAKE`.",
+      "Disable the user first (`ALTER USER SVC_LEGACY SET DISABLED = TRUE;`), monitor for any downstream service failures or audit `LOGIN_HISTORY`, and drop the user only after confirming zero dependencies.",
+      "Change `SVC_LEGACY` password to `'123456'`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Disabling stale users (`SET DISABLED = TRUE`) prevents logins immediately while remaining reversible if an undocumented quarterly job breaks, before permanently dropping the account."
+  },
+  {
+    "id": "cert-ada-27",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A Snowflake admin needs to prevent users from enrolling or authenticating via **Snowsight username/password** while still allowing **SAML 2.0 SSO** in Snowsight and **RSA Key-Pair** in Python/dbt. Which Authentication Policy attribute controls allowed login methods?",
+    "options": [
+      "`AUTHENTICATION_METHODS = ('SAML', 'KEYPAIR')`",
+      "`BLOCKED_ROLES_LIST = ('PASSWORD')`",
+      "`ALLOWED_NETWORK_RULE_LIST = ('SAML')`",
+      "`MFA_AUTHENTICATION_METHODS = ('PASSKEY')`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`AUTHENTICATION_METHODS` in `CREATE AUTHENTICATION POLICY` explicitly restricts which auth protocols (`SAML`, `KEYPAIR`, `PASSWORD`, `OAUTH`, `PROGRAMMATIC_ACCESS_TOKEN`, `WORKLOAD_IDENTITY`) are accepted."
+  },
+  {
+    "id": "cert-ada-28",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "When an administrator drops a Network Rule that is currently referenced by an active Network Policy, what does Snowflake do?",
+    "options": [
+      "Snowflake silently deletes the Network Policy too, leaving the account open to `0.0.0.0/0`.",
+      "Snowflake drops all users affected by the Network Policy.",
+      "Snowflake converts the Network Rule into a Tag.",
+      "Snowflake blocks `DROP NETWORK RULE` with a dependency error unless the rule is first removed from the Network Policy (`ALTER NETWORK POLICY ... REMOVE ...`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake protects active Network Policies from dangling rule dependencies—you must alter the Network Policy to detach a Network Rule before dropping that rule."
+  },
+  {
+    "id": "cert-ada-29",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "A compliance auditor asks how Snowflake protects client credentials and query results traveling between Tableau Desktop and Snowflake Cloud Services across the public internet. Which two transport protections are always active by default? (Choose two.)",
+    "options": [
+      "Encryption of staged files during `PUT`/`GET` client transfer (client-side AES encryption before upload)",
+      "TLS 1.2+ encryption for all HTTPS connections and OCSP certificate revocation checks",
+      "Anonymous unauthenticated Telnet sessions for metadata queries",
+      "Unencrypted FTP port 21 fallback for large exports",
+      "Plain-text HTTP GET requests for `SELECT` queries under 1 MB"
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "All Snowflake client-server communication enforces TLS 1.2+ with OCSP validation (plain HTTP is never accepted), and `PUT`/`GET` automatically apply client-side encryption for internal stages."
+  },
+  {
+    "id": "cert-ada-30",
+    "domain": "Security, Authentication & Network Controls",
+    "question": "An admin configures a **Storage Integration** for Azure Data Lake Storage Gen2 (`AZURE_TENANT_ID = '...'`). What step must the admin complete inside the Azure Portal *after* running `CREATE STORAGE INTEGRATION` and `DESC STORAGE INTEGRATION` in Snowflake?",
+    "options": [
+      "Run `PUT` to upload Azure Active Directory binaries to `@~`.",
+      "Open the `AZURE_CONSENT_URL` returned by `DESC STORAGE INTEGRATION` to grant admin consent for the Snowflake multi-tenant Azure enterprise app, then assign `Storage Blob Data Contributor/Reader` RBAC to `AZURE_MULTI_TENANT_APP_NAME` on the Azure storage container.",
+      "Create an AWS IAM Role inside Azure AD.",
+      "Paste the Azure Storage Account Master Key directly into `PUBLIC.KEYS` table."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`DESC STORAGE INTEGRATION` outputs `AZURE_CONSENT_URL` and `AZURE_MULTI_TENANT_APP_NAME`. An Azure tenant admin visits the consent URL to authorize Snowflake's service principal in Entra ID and grants Blob Reader/Contributor RBAC on the target storage account/container."
+  },
+  {
+    "id": "cert-ada-31",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin needs to transfer `OWNERSHIP` of `PROD_DB.SALES.ORDERS` from `LEGACY_ETL_ROLE` to `NEW_ETL_ROLE` while preserving existing `SELECT` grants held by `BI_READER` and `FINANCE_ROLE`. Which command accomplishes this safely?",
+    "options": [
+      "`GRANT OWNERSHIP ON TABLE PROD_DB.SALES.ORDERS TO ROLE NEW_ETL_ROLE REVOKE CURRENT GRANTS;`",
+      "`GRANT OWNERSHIP ON TABLE PROD_DB.SALES.ORDERS TO ROLE NEW_ETL_ROLE COPY CURRENT GRANTS;`",
+      "`ALTER ROLE NEW_ETL_ROLE SET OWNERSHIP = TRUE;`",
+      "`GRANT ALL PRIVILEGES ON TABLE PROD_DB.SALES.ORDERS TO ROLE NEW_ETL_ROLE;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`GRANT OWNERSHIP` fails if outbound grants exist unless you specify either `REVOKE CURRENT GRANTS` (wiping existing `SELECT` grants!) or `COPY CURRENT GRANTS` (preserving all existing downstream privileges intact)."
+  },
+  {
+    "id": "cert-ada-32",
+    "domain": "Account Management & Access Governance",
+    "question": "A schema `CURATED` in `PROD_DB` has **both** a database-level future grant (`GRANT SELECT ON FUTURE TABLES IN DATABASE PROD_DB TO ROLE DB_READER;`) and a schema-level future grant (`GRANT SELECT ON FUTURE TABLES IN SCHEMA PROD_DB.CURATED TO ROLE CURATED_READER;`). An engineer creates a new table `PROD_DB.CURATED.FACT_PAYMENTS`. Which role receives `SELECT` on `FACT_PAYMENTS`?",
+    "options": [
+      "Only `DB_READER`.",
+      "Only `CURATED_READER`, because schema-level future grants take precedence over database-level future grants on the same object type (`TABLES`) and prevent database-level future grants from firing in that schema.",
+      "Both `DB_READER` and `CURATED_READER`.",
+      "Neither role; future grants apply only to views."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When future grants for the same object type exist at both the Database and Schema levels, Snowflake applies **only** the Schema-level future grants for new objects created inside that schema (database-level future grants are overridden, not merged)."
+  },
+  {
+    "id": "cert-ada-33",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin creates a **Managed Access Schema** (`CREATE SCHEMA PROD_DB.FINANCE WITH MANAGED ACCESS;`). A developer role `DEV_ROLE` creates and owns table `LEDGER` inside `FINANCE`. Later, `DEV_ROLE` runs `GRANT SELECT ON TABLE PROD_DB.FINANCE.LEDGER TO ROLE INTERN_ROLE;`. What happens?",
+    "options": [
+      "The `GRANT` command fails with an insufficient privileges error because in a Managed Access Schema, only the schema owner (or a role with `MANAGE GRANTS`) can grant privileges on objects inside the schema.",
+      "The `GRANT` succeeds because `DEV_ROLE` owns `LEDGER`.",
+      "The `GRANT` succeeds and also grants `ACCOUNTADMIN` to `INTERN_ROLE`.",
+      "`LEDGER` is automatically moved to the `PUBLIC` schema."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Managed Access Schemas disable discretionary `GRANT` capabilities by individual table/view owners, centralizing all privilege management on objects inside that schema solely with the schema owner (or `SECURITYADMIN` / `MANAGE GRANTS`)."
+  },
+  {
+    "id": "cert-ada-34",
+    "domain": "Account Management & Access Governance",
+    "question": "Which three statements correctly describe `SECURITYADMIN` vs `USERADMIN` vs `SYSADMIN` in Snowflake's default role hierarchy? (Choose three.)",
+    "options": [
+      "`SECURITYADMIN` can query all unmasked PII tables without needing `SELECT` grants.",
+      "`SYSADMIN` can create databases and virtual warehouses, and best practice grants all custom functional/access roles up to `SYSADMIN`.",
+      "`USERADMIN` automatically holds `SELECT` privileges on every table in every database.",
+      "`SECURITYADMIN` inherits `USERADMIN` and additionally holds the global `MANAGE GRANTS` privilege.",
+      "`SYSADMIN` holds `MANAGE GRANTS` globally across the entire account.",
+      "`ACCOUNTADMIN` inherits both `SECURITYADMIN` and `SYSADMIN`."
+    ],
+    "correctIndices": [
+      1,
+      3,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "`USERADMIN` creates users/roles; `SECURITYADMIN` inherits `USERADMIN` + `MANAGE GRANTS`; `SYSADMIN` manages warehouses/databases and sits atop custom role trees; `ACCOUNTADMIN` inherits both `SECURITYADMIN` and `SYSADMIN`. Neither `USERADMIN` nor `SECURITYADMIN` automatically gets `SELECT` on user tables."
+  },
+  {
+    "id": "cert-ada-35",
+    "domain": "Account Management & Access Governance",
+    "question": "A user `MARIA` has `DEFAULT_SECONDARY_ROLES = ('ALL')` configured on her user object. Her primary role is `ANALYST`, and she is also granted `FINANCE_ADMIN` (which owns `FINANCE_DB.RAW`). While connected with `USE ROLE ANALYST;`, she runs `CREATE TABLE FINANCE_DB.RAW.NEW_TBL (id INT);` (assuming `FINANCE_ADMIN` holds `CREATE TABLE` on `RAW`, while `ANALYST` only has `SELECT`). What happens?",
+    "options": [
+      "Secondary roles apply only to `SELECT` queries and forbid all `INSERT` or `CREATE` statements.",
+      "`USE SECONDARY ROLES ALL` automatically changes `CURRENT_ROLE()` to `ACCOUNTADMIN`.",
+      "The `CREATE TABLE` succeeds using `FINANCE_ADMIN` via secondary roles, and the newly created table `NEW_TBL` is owned by `MARIA`'s **primary role** (`ANALYST`).",
+      "The newly created table is owned by `FINANCE_ADMIN`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When `SECONDARY ROLES ALL` is active, Snowflake authorizes SQL operations (including `SELECT`, DML, and `CREATE` privileges) using the union of primary + secondary roles, while the **primary role** (`CURRENT_ROLE()`) always becomes the `OWNER` of any newly created objects."
+  },
+  {
+    "id": "cert-ada-36",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin writes a Dynamic Data Masking Policy: `CASE WHEN IS_ROLE_IN_SESSION('PII_UNMASKED') THEN val ELSE '***' END`. Why is `IS_ROLE_IN_SESSION('PII_UNMASKED')` strongly preferred over `CURRENT_ROLE() = 'PII_UNMASKED'`?",
+    "options": [
+      "`CURRENT_ROLE()` always returns `'PUBLIC'` inside Masking Policies.",
+      "`IS_ROLE_IN_SESSION()` runs 100x faster because it disables Row Access Policies.",
+      "`IS_ROLE_IN_SESSION()` returns TRUE if `'PII_UNMASKED'` is the primary role, inherited via a parent role in the hierarchy, OR active via Secondary Roles (`USE SECONDARY ROLES ALL`), whereas `CURRENT_ROLE()` only matches the exact primary role string.",
+      "`CURRENT_ROLE()` is deprecated for all SQL statements."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`CURRENT_ROLE()` ignores role inheritance and secondary roles. `IS_ROLE_IN_SESSION('ROLE_NAME')` evaluates the entire active role graph (primary + inherited child roles + active secondary roles), making RBAC hierarchies and `SECONDARY ROLES ALL` work consistently with Masking and Row Access Policies."
+  },
+  {
+    "id": "cert-ada-37",
+    "domain": "Account Management & Access Governance",
+    "question": "A governance admin applies Tag `PII_CLASS = 'SENSITIVE'` to `CUSTOMERS` at the **table** level, and applies a Tag-Based Masking Policy for `VARCHAR` columns on `PII_CLASS`. Which columns in `CUSTOMERS` are automatically masked?",
+    "options": [
+      "Only columns explicitly named `SSN` or `EMAIL`.",
+      "Every `VARCHAR`/`STRING` column in `CUSTOMERS` inherits the `PII_CLASS` tag from the table (unless overridden at the column level) and is automatically protected by the Tag-Based Masking Policy.",
+      "Only numeric `INTEGER` columns.",
+      "No columns, because table-level tags never propagate to columns."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake object tags propagate down the hierarchy (`Database -> Schema -> Table -> Column`). When a Tag-Based Masking Policy matching `VARCHAR` is bound to a tag applied at the table/schema/database level, all `VARCHAR` columns inheriting that tag are masked automatically."
+  },
+  {
+    "id": "cert-ada-38",
+    "domain": "Account Management & Access Governance",
+    "question": "A table `ORDERS` has a column `EMAIL` with a **direct column-level Masking Policy** `MASK_DIRECT`, AND `ORDERS` also inherits a **Tag-Based Masking Policy** `MASK_TAG` via tag `DATA_CLASS = 'PII'`. Which Masking Policy executes when `ORDERS.EMAIL` is queried?",
+    "options": [
+      "The query fails with an ambiguous policy error.",
+      "Both policies execute sequentially, double-masking the column.",
+      "The direct column-level Masking Policy (`MASK_DIRECT`) takes precedence over the Tag-Based Masking Policy.",
+      "The Tag-Based Masking Policy (`MASK_TAG`) always overrides direct column policies."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Direct Masking Policy assignment on a column overrides any Tag-Based Masking Policy inherited through tags (and a policy directly attached to a column tag overrides one inherited from a table/schema tag)."
+  },
+  {
+    "id": "cert-ada-39",
+    "domain": "Account Management & Access Governance",
+    "question": "Which two statements are true about **Snowflake Trust Center** and CIS Benchmarks? (Choose two.)",
+    "options": [
+      "Findings are queryable programmatically via `SNOWFLAKE.TRUST_CENTER.FINDINGS` and surfaced in Snowsight under Governance & Security -> Trust Center.",
+      "Trust Center is only available on Reader Accounts.",
+      "Trust Center includes built-in scanner packages (such as CIS Benchmarks) that run on schedules to detect risks like `ACCOUNTADMIN` users without MFA, stale users, or overly broad network policies.",
+      "Enabling Trust Center disables `SNOWFLAKE.ACCOUNT_USAGE`.",
+      "Trust Center automatically drops any user flagged as a CIS violation without admin approval."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Trust Center schedules security posture scanners (including the CIS Snowflake Foundations Benchmark), surfacing prioritized findings and remediation SQL in Snowsight and `SNOWFLAKE.TRUST_CENTER.FINDINGS` without automatically destroying accounts/users."
+  },
+  {
+    "id": "cert-ada-40",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin tries to `DROP MASKING POLICY GOV_DB.POLICIES.MASK_SSN;` while `MASK_SSN` is still attached to `HR_DB.EMP.STAFF(SSN)`. What happens?",
+    "options": [
+      "Snowflake renames `MASK_SSN` to `MASK_SSN_OLD`.",
+      "Snowflake drops the policy and exposes `SSN` in plaintext immediately.",
+      "Snowflake drops the entire `HR_DB.EMP.STAFF` table.",
+      "Snowflake blocks `DROP MASKING POLICY` because the policy is actively bound to a column or tag; the admin must `UNSET MASKING POLICY` from all targets first."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake enforces referential protection on active Masking, Row Access, Projection, and Aggregation policies—preventing accidental un-protection by requiring admins to unset the policy from every column/table/tag before dropping it."
+  },
+  {
+    "id": "cert-ada-41",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin delegates Masking Policy management to a `DATA_GOVERNANCE` role so it can apply policies to tables in `FINANCE_DB`, even though `DATA_GOVERNANCE` does not own `FINANCE_DB` tables. Which privilege grants `DATA_GOVERNANCE` the ability to attach/detach Masking and Row Access Policies across the account?",
+    "options": [
+      "`GRANT APPLY MASKING POLICY ON ACCOUNT TO ROLE DATA_GOVERNANCE;` (and `APPLY ROW ACCESS POLICY ON ACCOUNT`)",
+      "`GRANT CREATE WAREHOUSE ON ACCOUNT TO ROLE DATA_GOVERNANCE;`",
+      "`GRANT SELECT ON ALL TABLES IN ACCOUNT TO ROLE DATA_GOVERNANCE;`",
+      "`GRANT IMPORT SHARE ON ACCOUNT TO ROLE DATA_GOVERNANCE;`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Account-level `APPLY MASKING POLICY`, `APPLY ROW ACCESS POLICY`, `APPLY PROJECTION POLICY`, `APPLY AGGREGATION POLICY`, and `APPLY TAG` privileges allow centralized governance teams to bind policies to tables owned by other roles without needing table `OWNERSHIP`."
+  },
+  {
+    "id": "cert-ada-42",
+    "domain": "Account Management & Access Governance",
+    "question": "A table `PATIENT_RECORDS` has a **Row Access Policy** attached, AND a Masking Policy is applied to `DIAGNOSIS` referencing a mapping table `ACL_MAP`. If an analyst runs `SELECT * FROM PATIENT_RECORDS` while the Row Access Policy references `CURRENT_ROLE()` and returns `FALSE` for all rows for `ANALYST`, what does the analyst see?",
+    "options": [
+      "An error stating `Row Access Policy Denied`.",
+      "The total row count of hidden rows.",
+      "Zero rows returned (`0 rows`), with no indication of how many hidden rows exist in the table.",
+      "All rows returned with `NULL` in every column."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Row Access Policies act as transparent row-level predicates evaluated at query time—rows for which the policy expression evaluates to `FALSE` or `NULL` are omitted silently from the result set."
+  },
+  {
+    "id": "cert-ada-43",
+    "domain": "Account Management & Access Governance",
+    "question": "Which two statements accurately describe **Database Roles** (`CREATE DATABASE ROLE`) compared to standard Account-level Roles? (Choose two.)",
+    "options": [
+      "Database Roles can be granted directly to individual `USER` objects via `GRANT DATABASE ROLE ... TO USER`.",
+      "Database Roles automatically inherit `ACCOUNTADMIN`.",
+      "Database Roles are scoped strictly within a single database and cannot be granted privileges on objects outside that database or on account-level objects like warehouses.",
+      "Database Roles can be granted to Account-level functional roles, other Database Roles in the same database, or outbound Shares (for fine-grained RBAC inside shared databases).",
+      "Database Roles bypass Managed Access Schemas."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Database Roles live inside a single database namespace, encapsulate intra-database grants, and are granted to Account Roles or Shares (never directly to `USER` objects)."
+  },
+  {
+    "id": "cert-ada-44",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin wants to revoke a user's ability to grant a privilege onwards without revoking the privilege itself (`SELECT` on `T1` was previously granted `WITH GRANT OPTION`). Which command removes only the delegation capability?",
+    "options": [
+      "`DROP ROLE R1;`",
+      "`REVOKE ALL ON TABLE T1 FROM ROLE R1;`",
+      "`ALTER ROLE R1 SET GRANT_OPTION = FALSE;`",
+      "`REVOKE GRANT OPTION FOR SELECT ON TABLE T1 FROM ROLE R1;`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`REVOKE GRANT OPTION FOR <privilege> ON <object> FROM ROLE <role>` removes the `WITH GRANT OPTION` delegation right (and cascades revocation of downstream grants made by `R1` if `CASCADE` is specified) while letting `R1` keep its own `SELECT` privilege."
+  },
+  {
+    "id": "cert-ada-45",
+    "domain": "Account Management & Access Governance",
+    "question": "A table `PROD.SALES.TRANSACTIONS` has a **Data Metric Function (DMF)** `SNOWFLAKE.CORE.DUPLICATE_COUNT` attached on `(TXN_ID)` with `DATA_METRIC_SCHEDULE = '60 MINUTE'`. Which view records the historical pass/fail metric values produced by this DMF?",
+    "options": [
+      "`SNOWFLAKE.TRUST_CENTER.SCANNERS`",
+      "`SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS`",
+      "`INFORMATION_SCHEMA.STAGE_STORAGE_USAGE`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Scheduled Data Metric Functions execute serverlessly and log every evaluation timestamp, table/column reference, and numeric metric result to `SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS`."
+  },
+  {
+    "id": "cert-ada-46",
+    "domain": "Account Management & Access Governance",
+    "question": "When an admin grants `USAGE` on database `ANALYTICS_DB` to `BI_ROLE`, does `BI_ROLE` automatically gain `USAGE` on existing schemas or `SELECT` on existing tables inside `ANALYTICS_DB`?",
+    "options": [
+      "Yes, unless the schema is `TRANSIENT`.",
+      "No; Snowflake privileges do not cascade downward. Explicit `USAGE` on the schema and `SELECT` on each table (or `ON ALL/FUTURE TABLES`) must also be granted.",
+      "Only if `BI_ROLE` is granted to `PUBLIC`.",
+      "Yes; database `USAGE` grants read access to all schemas and tables automatically."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake RBAC privileges are non-cascading across the object hierarchy: database `USAGE` allows entering the database, schema `USAGE` allows browsing the schema, and table `SELECT` allows reading rows."
+  },
+  {
+    "id": "cert-ada-47",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin wants to find every user who currently holds `ACCOUNTADMIN` (either directly or indirectly via role hierarchy) for a quarterly SOC 2 access review. Which query or view provides complete role-to-user grant lineage?",
+    "options": [
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_USERS` and `SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES` (or run `SHOW GRANTS OF ROLE ACCOUNTADMIN;` recursively).",
+      "Query `INFORMATION_SCHEMA.TABLES`.",
+      "Check `WAREHOUSE_METERING_HISTORY`.",
+      "Run `SHOW WAREHOUSES;`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`GRANTS_TO_USERS` and `GRANTS_TO_ROLES` in `SNOWFLAKE.ACCOUNT_USAGE` (or `SHOW GRANTS OF ROLE` walking role-to-role grants) capture both direct user assignments and indirect role-hierarchy inheritance for SOC 2 auditing."
+  },
+  {
+    "id": "cert-ada-48",
+    "domain": "Account Management & Access Governance",
+    "question": "Which three governance actions require `Enterprise Edition` or higher in Snowflake? (Choose three.)",
+    "options": [
+      "Column-level lineage via `SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY`",
+      "Dynamic Data Masking Policies and Tag-Based Masking",
+      "Time Travel retention of 1 day (`DATA_RETENTION_TIME_IN_DAYS = 1`)",
+      "Standard AES-256 encryption at rest",
+      "Row Access Policies and Object Tagging (`CREATE TAG`)",
+      "Basic `GRANT SELECT` / `GRANT USAGE` RBAC roles"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Masking Policies, Row Access Policies, Object Tagging, and `ACCESS_HISTORY` lineage require Enterprise Edition+. Standard RBAC, AES-256 encryption, and 0–1 day Time Travel are included in Standard Edition."
+  },
+  {
+    "id": "cert-ada-49",
+    "domain": "Account Management & Access Governance",
+    "question": "A data steward creates a Tag `SENSITIVITY` with `ALLOWED_VALUES = ('PUBLIC', 'INTERNAL', 'CONFIDENTIAL')`. Which two outcomes occur when managing tag assignments on `SENSITIVITY`? (Choose two.)",
+    "options": [
+      "An admin with `APPLY` / `OWNERSHIP` can expand permitted values later via `ALTER TAG SENSITIVITY ADD ALLOWED_VALUES 'RESTRICTED';`.",
+      "Running `ALTER TABLE T1 SET TAG SENSITIVITY = 'TOP_SECRET';` fails immediately because `'TOP_SECRET'` is outside `ALLOWED_VALUES`.",
+      "Tag `ALLOWED_VALUES` disables Tag-Based Masking Policies.",
+      "Snowflake drops table `T1` whenever an invalid tag value is passed.",
+      "Snowflake automatically appends `'TOP_SECRET'` to `ALLOWED_VALUES` without error."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Specifying `ALLOWED_VALUES` on `CREATE TAG` enforces strict tag value validation so typos or unauthorized values are rejected, while `ALTER TAG ... ADD/DROP ALLOWED_VALUES` lets governance admins evolve permitted labels."
+  },
+  {
+    "id": "cert-ada-50",
+    "domain": "Account Management & Access Governance",
+    "question": "Which command runs automated **Sensitive Data Classification** synchronously on table `PROD.CRM.LEADS` to inspect semantic and privacy tags before applying them?",
+    "options": [
+      "`SELECT SYSTEM$CLASSIFY('PROD.CRM.LEADS', {'auto_tag': false});` (or `EXTRACT_SEMANTIC_CATEGORIES` / Snowsight Classify)",
+      "`SELECT SYSTEM$ENABLE_BEHAVIOR_CHANGE_BUNDLE();`",
+      "`ALTER TABLE PROD.CRM.LEADS RECLUSTER;`",
+      "`SHOW TAGS IN ACCOUNT;`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SYSTEM$CLASSIFY` inspects a table or schema and returns JSON classification recommendations (and optionally sets system tags when `auto_tag` is `true`, or paired with a Classification Profile for continuous background tagging)."
+  },
+  {
+    "id": "cert-ada-51",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin runs `CREATE TAG GOV.TAGS.COST_CENTER;` in `GOV` database, and notices a user in `BI_ROLE` cannot inspect tag values assigned to `BI_DB.SALES.ORDERS` via `SYSTEM$GET_TAG`. Why?",
+    "options": [
+      "Viewing or applying tags requires `READ` / `APPLY` (or `APPLY TAG ON ACCOUNT`) privileges plus `USAGE` on the tag's parent database and schema (`GOV.TAGS`).",
+      "Tags are visible exclusively to `ORGADMIN`.",
+      "Tags are deleted automatically after 24 hours.",
+      "`SYSTEM$GET_TAG` works only on `TEMPORARY` tables."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Tag objects reside in a database and schema; accessing tag metadata via `SYSTEM$GET_TAG` or `TAG_REFERENCES` requires `USAGE` on the tag's database/schema (or appropriate `GOVERNANCE_VIEWER` role for `ACCOUNT_USAGE.TAG_REFERENCES`)."
+  },
+  {
+    "id": "cert-ada-52",
+    "domain": "Account Management & Access Governance",
+    "question": "A compliance rule states: 'Analysts may query `AGG_SALES` with `GROUP BY`, `COUNT`, and `AVG`, provided every returned group aggregates at least 25 unique customers (`CUSTOMER_ID`); single-row queries must be rejected.' How should the admin implement this?",
+    "options": [
+      "Grant `SELECT` only to `PUBLIC`.",
+      "Create a **Projection Policy** returning `FALSE` on all columns.",
+      "Create a **Masking Policy** returning `0` for `CUSTOMER_ID`.",
+      "Create an **Aggregation Policy** with `BODY() -> AGGREGATION_CONSTRAINT(MIN_GROUP_SIZE => 25)` and attach it with `ENTITY_KEY(CUSTOMER_ID)`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "An Aggregation Policy forces queries on the protected table to aggregate rows into groups meeting `MIN_GROUP_SIZE => 25`, and `ENTITY_KEY(CUSTOMER_ID)` prevents a single customer with 25 transactions from forming an allowed group."
+  },
+  {
+    "id": "cert-ada-53",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin clones a schema (`CREATE SCHEMA DEV_FIN CLONE PROD_FIN;`) inside an account where `PROD_FIN` uses Managed Access. Which two statements describe what happens to grants and Managed Access on `DEV_FIN`? (Choose two.)",
+    "options": [
+      "Cloned schemas always convert all child tables into `TRANSIENT` tables.",
+      "Objects created inside `DEV_FIN` by cloning do NOT automatically copy explicit object grants (like `SELECT` on cloned tables) unless cloned individually with `COPY GRANTS`—meaning `DEV_FIN` starts clean from external consumer grants on cloned child tables.",
+      "All production `ACCOUNTADMIN` users are dropped when cloning a schema.",
+      "Cloned schemas inherit `PUBLIC` write permissions automatically.",
+      "`DEV_FIN` preserves the `WITH MANAGED ACCESS` property from `PROD_FIN`."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Cloning a database or schema preserves schema attributes such as `WITH MANAGED ACCESS` and creates new objects owned by the cloning role, without copying child object grants (`SELECT`/`USAGE` on child tables/views—whereas cloning a single table/view supports `COPY GRANTS`)."
+  },
+  {
+    "id": "cert-ada-54",
+    "domain": "Account Management & Access Governance",
+    "question": "A role `ETL_ROLE` runs `DROP TABLE RAW.TEMP_STG;` and receives `SQL access control error: Insufficient privileges to operate on table 'TEMP_STG'`, even though `ETL_ROLE` holds `ALL PRIVILEGES` (excluding `OWNERSHIP`) on `TEMP_STG`. Why did `DROP TABLE` fail?",
+    "options": [
+      "Tables cannot be dropped if they contain more than 1 row.",
+      "Because `ETL_ROLE` lacks `CREATE WAREHOUSE`.",
+      "`DROP TABLE` requires `USERADMIN` role.",
+      "Only the role holding `OWNERSHIP` on a table (or a parent role in the hierarchy that inherits that owning role) can `DROP` the table; `ALL PRIVILEGES` does not include `OWNERSHIP`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake's DAC model, `OWNERSHIP` is a unique single-holder privilege required for destructive DDL (`DROP`, `ALTER`, granting access in non-managed schemas). `GRANT ALL PRIVILEGES` grants all operational privileges *except* `OWNERSHIP`."
+  },
+  {
+    "id": "cert-ada-55",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin wants to inspect why a user `ALEX` was able to run `DELETE FROM PROD.HR.EMPLOYEES`, tracing which role or secondary role chain authorized it. Which `SNOWFLAKE.ACCOUNT_USAGE` view logs both `ROLE_NAME` and `SECONDARY_ROLE_STATS` for every executed query?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.FILE_FORMATS`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.STAGES`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` captures `USER_NAME`, `ROLE_NAME` (primary role), `ROLE_TYPE`, and `SECONDARY_ROLE_STATS` alongside the SQL text and execution status for 365 days."
+  },
+  {
+    "id": "cert-ada-56",
+    "domain": "Account Management & Access Governance",
+    "question": "Which two statements are true about **Future Grants** when revoking or dropping roles? (Choose two.)",
+    "options": [
+      "Creating future grants requires `MANAGE GRANTS` (held by `SECURITYADMIN`/`ACCOUNTADMIN`) or schema/database `OWNERSHIP` (in Managed Access Schemas, `MANAGE GRANTS` or schema owner).",
+      "Dropping a role automatically deletes all tables created while that role had future grants.",
+      "Revoking a future grant (`REVOKE SELECT ON FUTURE TABLES IN SCHEMA S1 FROM ROLE R1;`) stops `R1` from receiving `SELECT` on *newly created* tables, but does NOT revoke `SELECT` on existing tables already created earlier.",
+      "Future grants apply to `TEMPORARY` tables across other users' sessions.",
+      "Future grants cannot be applied to `VIEWS` or `STAGES`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Future grants only trigger at object-creation time; revoking a future grant affects subsequent objects only (existing objects require a normal `REVOKE ... ON ALL` or specific object revoke)."
+  },
+  {
+    "id": "cert-ada-57",
+    "domain": "Account Management & Access Governance",
+    "question": "A temporary contractor `TEMP_CONTRACTOR` leaves on Friday, and the admin runs `ALTER USER TEMP_CONTRACTOR SET DAYS_TO_EXPIRY = 5;` on Monday morning. What happens automatically after 5 days?",
+    "options": [
+      "Snowflake resets `TEMP_CONTRACTOR`'s password to blank.",
+      "Snowflake upgrades `TEMP_CONTRACTOR` to `ACCOUNTADMIN`.",
+      "Snowflake automatically drops all tables ever queried by `TEMP_CONTRACTOR`.",
+      "Snowflake blocks `TEMP_CONTRACTOR` from logging in once the 5-day expiration passes (marking the user expired without deleting audit history)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`DAYS_TO_EXPIRY` on `CREATE/ALTER USER` schedules automatic login expiration for temporary contractors or service migrations while preserving historical audit logs in `ACCOUNT_USAGE`."
+  },
+  {
+    "id": "cert-ada-58",
+    "domain": "Account Management & Access Governance",
+    "question": "A governance admin writes a **Row Access Policy** that joins against an external entitlement mapping table `GOV_DB.SEC.USER_REGION_MAP`. What performance and security best practice applies to `USER_REGION_MAP`?",
+    "options": [
+      "Convert `USER_REGION_MAP` into an unparsed JSON text file on `@~`.",
+      "Store `USER_REGION_MAP` in `PUBLIC` schema with `GRANT INSERT TO PUBLIC`.",
+      "Disable `USE_CACHED_RESULT` across the entire account.",
+      "Keep `USER_REGION_MAP` compact, clustered/indexed appropriately if large, protect it from unauthorized `INSERT`/`UPDATE` by non-governance roles, and use `MEMOIZABLE` SQL UDFs if evaluating repeated lookups per query."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Entitlement mapping tables referenced by Row Access Policies must be strictly locked down against tampering (`UPDATE`/`INSERT` restricted to governance admins) and kept lean—or wrapped in `MEMOIZABLE` SQL UDFs—to minimize policy evaluation overhead during large scans."
+  },
+  {
+    "id": "cert-ada-59",
+    "domain": "Account Management & Access Governance",
+    "question": "A company wants an internal governance team to view `SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` and `TAG_REFERENCES` without granting them `ACCOUNTADMIN` or access to billing/metering views. Which built-in Database Role in `SNOWFLAKE` database grants this exact scope?",
+    "options": [
+      "`GRANT DATABASE ROLE SNOWFLAKE.USAGE_VIEWER TO ROLE GOV_ANALYST;`",
+      "`GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE PUBLIC;`",
+      "`GRANT DATABASE ROLE SNOWFLAKE.GOVERNANCE_VIEWER TO ROLE GOV_ANALYST;`",
+      "`GRANT ROLE ACCOUNTADMIN TO ROLE GOV_ANALYST;`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.GOVERNANCE_VIEWER` exposes governance-focused `ACCOUNT_USAGE` views (`ACCESS_HISTORY`, `TAGS`, `TAG_REFERENCES`, `MASKING_POLICIES`, `ROW_ACCESS_POLICIES`, `POLICY_REFERENCES`) without granting billing (`USAGE_VIEWER`) or auth/security (`SECURITY_VIEWER`) views."
+  },
+  {
+    "id": "cert-ada-60",
+    "domain": "Account Management & Access Governance",
+    "question": "An admin executes `GRANT ROLE ANALYST_ROLE TO ROLE DATA_SCIENTIST;` and then `GRANT ROLE DATA_SCIENTIST TO ROLE ANALYST_ROLE;`. What does Snowflake do?",
+    "options": [
+      "Snowflake rejects the second command because cyclic role hierarchies are prohibited.",
+      "Snowflake merges both roles into `PUBLIC`.",
+      "Snowflake drops `ANALYST_ROLE` automatically.",
+      "Snowflake accepts the circular grant and doubles both roles' privileges."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake role hierarchies form a Directed Acyclic Graph (DAG); attempting to create a cycle (`A -> B -> A`) is immediately rejected with a circular dependency error."
+  },
+  {
+    "id": "cert-ada-61",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An administrator configures a Resource Monitor `RM_BI` (`CREDIT_QUOTA = 1000`, `FREQUENCY = MONTHLY`) with triggers `ON 80 PERCENT DO NOTIFY`, `ON 100 PERCENT DO SUSPEND`, and `ON 110 PERCENT DO SUSPEND_IMMEDIATE`, and assigns it to `BI_WH`. At 99.8% usage, a heavy 50-credit query starts running on `BI_WH`. What happens when usage crosses 100% mid-query?",
+    "options": [
+      "`SUSPEND` aborts the in-flight query instantaneously at 100.00%.",
+      "`SUSPEND` prevents *new* queries from starting on `BI_WH`, allowing the already running query to finish—until total usage reaches 110%, at which point `SUSPEND_IMMEDIATE` aborts the running query and immediately suspends the warehouse.",
+      "`NOTIFY` automatically doubles `CREDIT_QUOTA` to 2000.",
+      "The Resource Monitor deletes `BI_WH` permanently at 100%."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In a Resource Monitor, `SUSPEND` suspends the warehouse *after* all currently executing statements finish (blocking new statements), whereas `SUSPEND_IMMEDIATE` cancels all in-flight statements and suspends the warehouse immediately."
+  },
+  {
+    "id": "cert-ada-62",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "A warehouse `ETL_WH` is already assigned to Resource Monitor `RM_ETL`. An administrator runs `ALTER WAREHOUSE ETL_WH SET RESOURCE_MONITOR = RM_ACCOUNT_CAP;`. What happens to `RM_ETL`?",
+    "options": [
+      "`ETL_WH` is reassigned solely to `RM_ACCOUNT_CAP` and detached from `RM_ETL`, because a single virtual warehouse can be assigned to at most one Resource Monitor at a time (though an Account-level Resource Monitor can still exist independently at the account scope).",
+      "`ETL_WH` stays attached to both `RM_ETL` and `RM_ACCOUNT_CAP` simultaneously.",
+      "Both Resource Monitors merge their credit quotas.",
+      "The command fails because warehouses can never change Resource Monitors."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A virtual warehouse can be assigned to only **one** warehouse-level Resource Monitor at a time (assigning a new one replaces the previous one). Additionally, an account may have one account-level Resource Monitor governing total account warehouse + cloud services credits."
+  },
+  {
+    "id": "cert-ada-63",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "Which statement accurately describes a critical limitation of **Resource Monitors** compared to **Snowflake Budgets** when tracking total account spend?",
+    "options": [
+      "Resource Monitors cannot send email notifications.",
+      "Resource Monitors track only AWS S3 storage bytes and ignore virtual warehouses.",
+      "Resource Monitors track only user-managed Virtual Warehouse and Cloud Services credits (not serverless features like Snowpipe, Automatic Clustering, Search Optimization, or Storage), whereas Snowflake Budgets track holistic compute, serverless, and storage spend across custom resource groups.",
+      "Snowflake Budgets automatically `SUSPEND_IMMEDIATE` warehouses when 100% is reached."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Resource Monitors do not monitor serverless compute features (Snowpipe, Serverless Tasks, Automatic Clustering, Materialized Views, Search Optimization) or storage costs. Snowflake Budgets monitor and alert on custom or account-wide credit spend including serverless and storage components without shutting down warehouses."
+  },
+  {
+    "id": "cert-ada-64",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin configures `NOTIFY_USERS = ('ALICE', 'BOB')` on a Resource Monitor, yet neither user receives threshold alert emails when the warehouse hits 80%. What two prerequisites commonly cause missing Resource Monitor notifications? (Choose two.)",
+    "options": [
+      "In Snowsight, the users have not enabled email notifications for Resource Monitors in their notification preferences (or `NOTIFICATION INTEGRATION` / verified email is missing).",
+      "Only `PUBLIC` users receive Resource Monitor emails.",
+      "The listed users have not verified their email addresses in Snowsight / user profile (`EMAIL` attribute missing or unverified).",
+      "Resource Monitors never send emails for `NOTIFY` triggers, only `SUSPEND`.",
+      "The warehouse has `AUTO_RESUME = TRUE`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Resource Monitor `NOTIFY_USERS` requires each recipient user to have a verified email address configured on their Snowflake user profile and Resource Monitor notifications enabled in Snowsight (account admins can also receive notifications by default if verified)."
+  },
+  {
+    "id": "cert-ada-65",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An administrator needs to track **serverless** compute credits consumed specifically by Snowpipe, Automatic Clustering, Search Optimization, and Dynamic Tables/Serverless Tasks over the last 90 days. Which `SNOWFLAKE.ACCOUNT_USAGE` view consolidates hourly credit usage across both warehouses and serverless services by `SERVICE_TYPE`?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.ROLES`",
+      "`INFORMATION_SCHEMA.LOAD_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.USERS`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.METERING_HISTORY` (and `METERING_DAILY_HISTORY`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`METERING_HISTORY` and `METERING_DAILY_HISTORY` in `SNOWFLAKE.ACCOUNT_USAGE` break down hourly/daily credit usage by `SERVICE_TYPE` (including `WAREHOUSE_METERING`, `PIPE`, `AUTOMATIC_CLUSTERING`, `SEARCH_OPTIMIZATION`, `SERVERLESS_TASK`, `MATERIALIZED_VIEW`, `SNOWPIPE_STREAMING`, `DATA_QUALITY_MONITORING`, etc.)."
+  },
+  {
+    "id": "cert-ada-66",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin is investigating why queries in `QUERY_HISTORY` spent 45 seconds in `QUEUED_PROVISIONING_TIME` and 2 minutes in `QUEUED_OVERLOAD_TIME`. Which two statements accurately interpret those metrics? (Choose two.)",
+    "options": [
+      "`QUEUED_OVERLOAD_TIME` measures AWS S3 network download latency inside `COPY INTO`.",
+      "`QUEUED_PROVISIONING_TIME` indicates SQL syntax errors in the `SELECT` clause.",
+      "Both metrics appear only when `USE_CACHED_RESULT = TRUE`.",
+      "`QUEUED_OVERLOAD_TIME` measures time spent waiting in the warehouse queue because concurrent queries exceeded available execution slots.",
+      "`QUEUED_PROVISIONING_TIME` measures time spent waiting for a newly resumed or scaled-out cluster's compute nodes to provision."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`QUEUED_PROVISIONING_TIME` reflects cluster startup/scale-out provisioning delay, while `QUEUED_OVERLOAD_TIME` measures queuing caused by concurrency saturation (indicating a need for multi-cluster scale-out or workload isolation)."
+  },
+  {
+    "id": "cert-ada-67",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "Which three `SNOWFLAKE.ACCOUNT_USAGE` views help an administrator pinpoint wasted storage costs across dropped tables, Time Travel, Fail-safe, and internal stages? (Choose three.)",
+    "options": [
+      "`STORAGE_USAGE` (daily account-level database, stage, and Fail-safe storage averages)",
+      "`NETWORK_POLICIES`",
+      "`GRANTS_TO_ROLES`",
+      "`STAGE_STORAGE_USAGE_HISTORY` (daily internal stage storage bytes)",
+      "`TABLE_STORAGE_METRICS` (showing `ACTIVE_BYTES`, `TIME_TRAVEL_BYTES`, `FAILSAFE_BYTES`, and `RETAINED_FOR_CLONE_BYTES` per table)",
+      "`LOGIN_HISTORY`"
+    ],
+    "correctIndices": [
+      0,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`TABLE_STORAGE_METRICS` breaks down active, Time Travel, Fail-safe, and clone-retained bytes per table; `STORAGE_USAGE` and `STAGE_STORAGE_USAGE_HISTORY` track account-wide storage and internal stage utilization."
+  },
+  {
+    "id": "cert-ada-68",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "A developer runs a Python Stored Procedure that logs custom debug messages and OpenTelemetry spans/metrics. Where are those logs, traces, and metrics stored in Snowflake so admins can query them centrally?",
+    "options": [
+      "Nowhere; Python `logging` output is always discarded in Snowflake.",
+      "Inside the user's `@~` stage as `.log` files automatically.",
+      "Inside `SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`.",
+      "In the account's active **Event Table** (`ALTER ACCOUNT SET EVENT_TABLE = ...`, defaulting to `SNOWFLAKE.TELEMETRY.EVENTS`) governed by `LOG_LEVEL`, `TRACE_LEVEL`, and `METRIC_LEVEL` parameters."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's Telemetry framework captures structured logs, OpenTelemetry traces, and custom metrics emitted by UDFs, Stored Procedures, Snowpark, and SPCS into the designated Event Table (default `SNOWFLAKE.TELEMETRY.EVENTS` or a custom event table), configurable by `LOG_LEVEL` and `TRACE_LEVEL`."
+  },
+  {
+    "id": "cert-ada-69",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin creates a custom **Snowflake Budget** `DEPT_MARKETING_BUDGET` inside `FINOPS_DB.BUDGETS` with a 2,000-credit monthly spending limit. Which action must the admin perform so the budget tracks `MKT_WH` and `MKT_DB`?",
+    "options": [
+      "Move all `MKT_DB` tables into `SNOWFLAKE.CORE`.",
+      "Add the target resources (`MKT_WH`, `MKT_DB`, or tagged objects) to the budget via `CALL DEPT_MARKETING_BUDGET!ADD_RESOURCE(...)` (or Snowsight Budgets UI), and configure a Notification Integration via `SET_EMAIL_NOTIFICATIONS`.",
+      "Assign `DEPT_MARKETING_BUDGET` using `ALTER WAREHOUSE MKT_WH SET RESOURCE_MONITOR = ...`.",
+      "Grant `ACCOUNTADMIN` to `DEPT_MARKETING_BUDGET`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Custom Budgets (`SNOWFLAKE.CORE.BUDGET` instances) track only explicitly added resources (warehouses, databases, schemas, tables, tasks, or tag-matched objects via `ADD_RESOURCE`) and alert via configured Notification Integrations."
+  },
+  {
+    "id": "cert-ada-70",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An administrator queries `INFORMATION_SCHEMA.QUERY_HISTORY()` and receives data immediately for a query run 5 seconds ago, whereas querying `SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` does not yet show that query. Why?",
+    "options": [
+      "`ACCOUNT_USAGE.QUERY_HISTORY` deletes rows after 1 hour.",
+      "`ACCOUNT_USAGE` only logs failed queries.",
+      "`INFORMATION_SCHEMA` table functions return real-time metadata with zero latency (retained 7–14 days), whereas `SNOWFLAKE.ACCOUNT_USAGE` views have 45 minutes to 3 hours of latency (retained 365 days).",
+      "`INFORMATION_SCHEMA` only shows queries run by `ACCOUNTADMIN`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`INFORMATION_SCHEMA` provides real-time operational visibility with 7–14 days retention, while `SNOWFLAKE.ACCOUNT_USAGE` retains 365 days of account-wide history (including dropped objects) at the tradeoff of 45 min–3 hr ingestion latency."
+  },
+  {
+    "id": "cert-ada-71",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "Which two `SNOWFLAKE.ACCOUNT_USAGE` views allow an admin to monitor multi-cluster warehouse concurrency pressure (`AVG_RUNNING` vs `AVG_QUEUED_LOAD`) and identify specific queries consuming the most credits? (Choose two.)",
+    "options": [
+      "`WAREHOUSE_LOAD_HISTORY` (1-minute / 5-minute intervals of running vs queued query load)",
+      "`QUERY_ATTRIBUTION_HISTORY` (per-query allocated credit consumption)",
+      "`MASKING_POLICIES`",
+      "`REPLICATION_GROUP_USAGE_HISTORY` only",
+      "`GRANTS_TO_USERS`"
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`WAREHOUSE_LOAD_HISTORY` tracks average running vs queued concurrency load per warehouse over time, while `QUERY_ATTRIBUTION_HISTORY` breaks down compute credit cost down to individual queries."
+  },
+  {
+    "id": "cert-ada-72",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin wants to verify how much **Cloud Services** compute was actually **billed** (beyond the free 10% daily warehouse allowance) on each day of the last month. Which columns in `SNOWFLAKE.ACCOUNT_USAGE.METERING_DAILY_HISTORY` show this?",
+    "options": [
+      "`ACTIVE_BYTES` and `FAILSAFE_BYTES`.",
+      "`CREDITS_USED_COMPUTE`, `CREDITS_USED_CLOUD_SERVICES`, and `CREDITS_ADJUSTMENT_CLOUD_SERVICES` (where net billed Cloud Services = `CREDITS_USED_CLOUD_SERVICES + CREDITS_ADJUSTMENT_CLOUD_SERVICES`, as adjustment is negative up to 10% of compute).",
+      "`LOGIN_COUNT` and `MFA_ENABLED`.",
+      "`TOTAL_ELAPSED_TIME` and `ROWS_PRODUCED`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`METERING_DAILY_HISTORY` exposes `CREDITS_USED_CLOUD_SERVICES` alongside `CREDITS_ADJUSTMENT_CLOUD_SERVICES` (the negative credit adjustment representing the free 10% allowance of daily virtual warehouse compute), giving `CREDITS_BILLED`."
+  },
+  {
+    "id": "cert-ada-73",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "A FinOps team requires every dbt, Airflow, and Looker workload to stamp queries with team/project metadata so `QUERY_ATTRIBUTION_HISTORY` can charge back costs accurately without modifying SQL table schemas. Which session parameter should clients set?",
+    "options": [
+      "`ALTER SESSION SET LOCK_TIMEOUT = 0;`",
+      "`ALTER SESSION SET QUERY_TAG = 'team=marketing;app=dbt';`",
+      "`ALTER SESSION SET CLIENT_SESSION_KEEP_ALIVE = TRUE;`",
+      "`ALTER SESSION SET USE_CACHED_RESULT = FALSE;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`QUERY_TAG` (up to 2,000 characters, set at session, user, or object level) propagates into `QUERY_HISTORY` and `QUERY_ATTRIBUTION_HISTORY`, enabling granular JSON/key-value cost chargeback across shared warehouses."
+  },
+  {
+    "id": "cert-ada-74",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin creates a **Resource Monitor** with `START_TIMESTAMP = IMMEDIATELY`, `FREQUENCY = DAILY`, `CREDIT_QUOTA = 100`, and `ON 100 PERCENT DO SUSPEND`. When does the monitor's credit counter reset to zero?",
+    "options": [
+      "At `00:00 UTC` each day (or aligned to the daily boundary/reset timestamp in UTC), resuming suspended warehouses automatically at reset.",
+      "Never; `DAILY` monitors expire permanently after 24 hours.",
+      "Every 60 minutes.",
+      "Only when an `ACCOUNTADMIN` manually runs `ALTER RESOURCE MONITOR ... RESET`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Resource Monitors reset automatically at the end of each configured `FREQUENCY` interval (`DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY` aligned to `START_TIMESTAMP`/UTC boundaries), automatically unlocking warehouses suspended by the monitor for the new interval."
+  },
+  {
+    "id": "cert-ada-75",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "A platform admin wants to receive an automated email alert whenever any scheduled Task in `PROD_DB` fails, OR whenever a Data Metric Function reports `DUPLICATE_COUNT > 0`. Which native Snowflake observability object polls SQL conditions on a schedule and dispatches notifications?",
+    "options": [
+      "Snowflake **Alerts** (`CREATE ALERT ... SCHEDULE = '5 MINUTE' IF (EXISTS (...)) THEN CALL SYSTEM$SEND_EMAIL(...)`)",
+      "Zero-Copy Clones",
+      "Network Rules",
+      "Dynamic Data Masking Policies"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Alerts evaluate a SQL `IF (EXISTS (...))` condition on a cron or minute schedule (such as querying `TASK_HISTORY` or `DATA_QUALITY_MONITORING_RESULTS`) and trigger a `THEN` action (`SYSTEM$SEND_EMAIL` or webhook via Notification Integration) when rows match."
+  },
+  {
+    "id": "cert-ada-76",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "Which two `SNOWFLAKE` database roles allow a monitoring engineer to view **Organization-wide spend** (`ORGANIZATION_USAGE` schema) or **account-wide cost/warehouse telemetry** (`ACCOUNT_USAGE`) without holding `ACCOUNTADMIN` or `ORGADMIN`? (Choose two.)",
+    "options": [
+      "`USERADMIN` by default",
+      "`SYSADMIN` without any `SNOWFLAKE` database role grant",
+      "`SNOWFLAKE.ORGANIZATION_USAGE_VIEWER` (for `ORGANIZATION_USAGE` views in org/enabled accounts)",
+      "`SNOWFLAKE.USAGE_VIEWER` (for `ACCOUNT_USAGE` metering, warehouse, query, and storage views)",
+      "`SNOWFLAKE.PUBLIC_ADMIN`"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake provides `SNOWFLAKE.USAGE_VIEWER` for account-level FinOps/usage telemetry and `SNOWFLAKE.ORGANIZATION_USAGE_VIEWER` for cross-account organization billing/usage views, maintaining least privilege."
+  },
+  {
+    "id": "cert-ada-77",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin inspects `TABLE_STORAGE_METRICS` and sees a table `RAW_STAGE_DATA` with `ACTIVE_BYTES = 10 GB`, `TIME_TRAVEL_BYTES = 0`, `FAILSAFE_BYTES = 0`, and `RETAINED_FOR_CLONE_BYTES = 450 GB`. Why is `RETAINED_FOR_CLONE_BYTES` so large when `ACTIVE_BYTES` is only 10 GB?",
+    "options": [
+      "Fail-safe automatically multiplied `RAW_STAGE_DATA` by 45x.",
+      "Result Cache is consuming 450 GB of disk storage.",
+      "450 GB of older micro-partitions from `RAW_STAGE_DATA` were deleted/updated in the source table, yet are still referenced by an active **Zero-Copy Clone** (so storage remains billed until the clone also drops/updates those partitions).",
+      "The table was converted into an External Table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When a source table and its zero-copy clone diverge, micro-partitions deleted from the source but still referenced by the clone remain retained on disk and are reported under `RETAINED_FOR_CLONE_BYTES` (charged to the clone's storage accounting)."
+  },
+  {
+    "id": "cert-ada-78",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An administrator checks `SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY` and notices `CREDITS_USED_COMPUTE` for `DEV_WH` spiked between 02:00 and 03:00 AM. Which `ACCOUNT_USAGE` view should the admin join by `WAREHOUSE_ID` / `WAREHOUSE_NAME` and `START_TIME` to identify the exact user and SQL statement responsible?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.ROLES`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.NETWORK_POLICIES`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.MASKING_POLICIES`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` (and `QUERY_ATTRIBUTION_HISTORY`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Correlating `WAREHOUSE_METERING_HISTORY` timestamps with `QUERY_HISTORY` (or `QUERY_ATTRIBUTION_HISTORY`) on `WAREHOUSE_NAME` and execution interval surfaces the exact `USER_NAME`, `ROLE_NAME`, `QUERY_TAG`, and `QUERY_TEXT`."
+  },
+  {
+    "id": "cert-ada-79",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "A user runs `SELECT * FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` using `SYSADMIN` on a newly created Snowflake account and receives `Database 'SNOWFLAKE' does not exist or not authorized`. What must `ACCOUNTADMIN` run to grant `SYSADMIN` (or a monitoring role) access?",
+    "options": [
+      "`GRANT OWNERSHIP ON DATABASE SNOWFLAKE TO ROLE SYSADMIN;`",
+      "`GRANT CREATE TABLE ON SCHEMA SNOWFLAKE.ACCOUNT_USAGE TO ROLE SYSADMIN;`",
+      "`GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE SYSADMIN;` (or grant a scoped Database Role such as `GRANT DATABASE ROLE SNOWFLAKE.USAGE_VIEWER TO ROLE ...;`)",
+      "`CREATE DATABASE SNOWFLAKE;`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE` is an inbound system share; only `ACCOUNTADMIN` has access initially and must grant either `IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE` or specific least-privilege `SNOWFLAKE.*_VIEWER` database roles to other roles."
+  },
+  {
+    "id": "cert-ada-80",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "Which two statements accurately describe **Account-level Resource Monitors** vs **Warehouse-level Resource Monitors**? (Choose two.)",
+    "options": [
+      "Warehouse-level Resource Monitors override and disable account-level Resource Monitors.",
+      "Account-level Resource Monitors ignore Cloud Services credits.",
+      "If an account-level Resource Monitor hits its `SUSPEND` threshold, *all* virtual warehouses in the account suspend—even if their individual warehouse-level Resource Monitors still have remaining quota.",
+      "An account can assign 10 different account-level Resource Monitors simultaneously.",
+      "An account can have at most **one** Resource Monitor assigned at the account level (`ALTER ACCOUNT SET RESOURCE_MONITOR = ...`), which sums credit usage across *all* virtual warehouses plus Cloud Services in the account."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Only one account-level Resource Monitor can be active on an account at once, tracking total warehouse + Cloud Services credits across the entire account; when it triggers `SUSPEND`/`SUSPEND_IMMEDIATE`, all warehouses in the account are suspended regardless of individual warehouse monitor quotas."
+  },
+  {
+    "id": "cert-ada-81",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin wants to reduce **serverless** Snowpipe costs after discovering thousands of tiny 50 KB files arriving every minute. Why does batching files to 100–250 MB (or switching to Snowpipe Streaming) lower Snowpipe charges?",
+    "options": [
+      "Snowpipe charges both serverless compute time AND a per-file overhead fee (0.06 credits per 1,000 files); millions of tiny 50 KB files inflate per-file overhead dramatically.",
+      "Snowpipe converts files under 1 MB into `2X-LARGE` warehouse runs.",
+      "Snowpipe charges a flat 100-credit fee per `CREATE PIPE` statement per hour.",
+      "Snowpipe bills 7 days of Fail-safe per tiny file."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe billing includes a per-file notification/management overhead (0.06 credits per 1,000 files loaded) plus serverless compute. Coalescing files toward 100–250 MB or using Snowpipe Streaming avoids millions of tiny-file overhead charges."
+  },
+  {
+    "id": "cert-ada-82",
+    "domain": "Cost Management, Monitoring & Observability",
+    "question": "An admin wants to check the **exact byte-level breakdown** and execution progress of a query that is *currently still running* on `TRANSFORM_WH` to decide whether to cancel it. Where can the admin inspect live running query details?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` immediately at 0-second latency.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY`.",
+      "`SHOW RESOURCE MONITORS;`.",
+      "Snowsight **Monitoring -> Query History -> Live Query Profile** (or `INFORMATION_SCHEMA.QUERY_HISTORY()` filtering `EXECUTION_STATUS = 'RUNNING'`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight Query History / Live Query Profile and `INFORMATION_SCHEMA.QUERY_HISTORY()` show in-flight `RUNNING` queries in real time, whereas `ACCOUNT_USAGE.QUERY_HISTORY` only ingests completed queries after 45 min–3 hr latency."
+  },
+  {
+    "id": "cert-ada-83",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An administrator configures `STATEMENT_TIMEOUT_IN_SECONDS = 3600` at the **Account** level, `1800` at the **Warehouse** level (`BI_WH`), and `900` on **User** `REPORT_BOT`. `REPORT_BOT` opens a session and runs `ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 7200;`. Which timeout governs queries run by `REPORT_BOT` on `BI_WH` in that session?",
+    "options": [
+      "**`7200` seconds**, because `ALTER SESSION` always overrides everything unconditionally.",
+      "**`900` seconds** is ignored.",
+      "**`1800` seconds**, because Snowflake enforces the lowest non-zero `STATEMENT_TIMEOUT_IN_SECONDS` value between the Warehouse object (`1800`) and the effective Session/User setting (`7200`, which overrode User `900`).",
+      "**`3600` seconds**, because Account always overrides Session and Warehouse."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Unlike general parameters (`Account -> User -> Session -> Object`), `STATEMENT_TIMEOUT_IN_SECONDS` is a safety parameter where Snowflake enforces the **lowest non-zero value** across Account, Warehouse, User, and Session (here, `900` on User vs `7200` in Session -> Session overrides User to `7200`, and between Warehouse `1800` and Session `7200`, the lower `1800` wins—note `User` < `Session` so Session `7200` replaced User `900`, leaving Warehouse `1800` as the lowest between Warehouse `1800` and Session `7200`!)."
+  },
+  {
+    "id": "cert-ada-84",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An admin sets `DATA_RETENTION_TIME_IN_DAYS = 30` on database `PROD_DB`, `MIN_DATA_RETENTION_TIME_IN_DAYS = 14` on `PROD_DB`, and a developer runs `ALTER TABLE PROD_DB.RAW.STAGING SET DATA_RETENTION_TIME_IN_DAYS = 3;`. What is the resulting Time Travel retention on `PROD_DB.RAW.STAGING`?",
+    "options": [
+      "14 days, because `MIN_DATA_RETENTION_TIME_IN_DAYS` enforces a minimum retention floor that cannot be lowered by `DATA_RETENTION_TIME_IN_DAYS = 3`.",
+      "3 days, because table-level `DATA_RETENTION_TIME_IN_DAYS` always overrides `MIN_DATA_RETENTION_TIME_IN_DAYS`.",
+      "30 days, because database retention cannot be reduced at all.",
+      "0 days, because conflicting parameters disable Time Travel."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`MIN_DATA_RETENTION_TIME_IN_DAYS` sets an administrative floor across child schemas/tables: setting `DATA_RETENTION_TIME_IN_DAYS` below `14` on a table leaves its effective retention at `14` days (though `DATA_RETENTION_TIME_IN_DAYS = 30` could be lowered to `14`, never below `14`)."
+  },
+  {
+    "id": "cert-ada-85",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "A table `ORDERS` was accidentally dropped at 10:00 AM, and at 10:05 AM an automated ETL job recreated a new empty table also named `ORDERS`. At 10:15 AM, the admin runs `UNDROP TABLE ORDERS;`. What happens?",
+    "options": [
+      "Snowflake automatically merges both tables together.",
+      "`UNDROP` silently overwrites the newly created `ORDERS` table.",
+      "The dropped `ORDERS` table is permanently erased as soon as a new table with the same name is created.",
+      "The `UNDROP` fails because an active table named `ORDERS` already exists in the schema; the admin must first `ALTER TABLE ORDERS RENAME TO ORDERS_NEW;` and then run `UNDROP TABLE ORDERS;`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`UNDROP` restores the most recently dropped version of an object, but fails if an object with that exact name currently exists. Renaming the active replacement table clears the name collision so `UNDROP TABLE ORDERS` restores the original table cleanly."
+  },
+  {
+    "id": "cert-ada-86",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "A DBA accidentally ran `DELETE FROM PROD.BILLING.INVOICES;` without a `WHERE` clause, committing at `2026-12-02 14:32:00 UTC` (query ID `01b8a-999`). How can an admin restore `INVOICES` to the exact state right before that destructive `DELETE` without affecting other tables?",
+    "options": [
+      "Run `ROLLBACK;` from a completely new Snowsight worksheet.",
+      "Run `UNDROP TABLE INVOICES;` even though the table was never dropped.",
+      "Clone `INVOICES` just before that statement (`CREATE TABLE INVOICES_RESTORED CLONE PROD.BILLING.INVOICES BEFORE(STATEMENT => '01b8a-999');`), validate row counts, and swap (`ALTER TABLE INVOICES SWAP WITH INVOICES_RESTORED;`).",
+      "Contact Snowflake Support immediately for Fail-safe even though Time Travel is enabled."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Time Travel cloning with `BEFORE(STATEMENT => '<query_id>')` creates a zero-copy snapshot immediately prior to the bad `DELETE`, and `ALTER TABLE ... SWAP WITH ...` atomically swaps metadata (preserving grants/views cleanly) with near-zero downtime."
+  },
+  {
+    "id": "cert-ada-87",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "Which two statements accurately describe **Zero-Copy Cloning** rules across different Snowflake table and object types? (Choose two.)",
+    "options": [
+      "Permanent tables can be cloned into Permanent or `TRANSIENT` tables (`CREATE TRANSIENT TABLE T2 CLONE T1;`), and `TRANSIENT` tables can be cloned into `TRANSIENT` or `TEMPORARY` tables—but a `TRANSIENT` or `TEMPORARY` table **cannot** be cloned into a `PERMANENT` table.",
+      "Cloning a `TEMPORARY` table into a `PERMANENT` table automatically adds 7 days of Fail-safe.",
+      "Cloning a Shared database received from a Marketplace provider creates an independent local writable copy.",
+      "Cloning a database copies all historical Time Travel changes from the last 90 days into the clone.",
+      "When cloning a database or schema, Internal Named Stages are NOT cloned, whereas External Named Stages ARE cloned (their metadata pointer is copied)."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "You cannot upgrade durability by cloning `TRANSIENT`/`TEMPORARY` into `PERMANENT`, and cloning a schema/database copies External Stages (metadata pointers) while omitting Internal Stages (`@stage`), Temporary tables, and historical Time Travel history prior to the clone point."
+  },
+  {
+    "id": "cert-ada-88",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An administrator manages a **Failover Group** `FG_CORE` replicating `USERS`, `ROLES`, `DATABASES`, and `WAREHOUSES` from `PRIMARY_ACCT` to `DR_ACCT`. A junior admin tries to run `CREATE USER TEST_USER;` directly inside `DR_ACCT`. What happens?",
+    "options": [
+      "`FG_CORE` automatically pauses replication.",
+      "The command fails because replicated object types (`USERS`, `ROLES`, `DATABASES`, etc.) inside a secondary Failover Group are strictly read-only on `DR_ACCT` until `DR_ACCT` is promoted to Primary.",
+      "The user is created and replicated backwards to `PRIMARY_ACCT`.",
+      "The user is created locally and overwrites `FG_CORE` on next refresh."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Any object type managed by a secondary Replication/Failover Group (`USERS`, `ROLES`, `GRANTS`, `DATABASES`, etc.) is locked read-only on the secondary account to prevent split-brain drift; modifications are allowed only on the Primary account."
+  },
+  {
+    "id": "cert-ada-89",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An enterprise uses **Client Redirect** (`CONNECTION` object `PROD_CONN`) across `AWS_PRIMARY` and `AWS_DR`. Before executing `ALTER CONNECTION PROD_CONN PRIMARY;` on `AWS_DR` during a planned DR cutover, what prerequisite must hold?",
+    "options": [
+      "Both accounts must be on Business Critical Edition (or higher), `ORGADMIN` must have enabled failover for the connection, and `PROD_CONN` must exist as a secondary replica on `AWS_DR` via `AS REPLICA OF`.",
+      "Clients must switch from HTTPS to unencrypted TCP sockets.",
+      "The `CONNECTION` object must be recreated inside `PUBLIC` schema.",
+      "All tables in `AWS_PRIMARY` must be dropped first."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Client Redirect requires Business Critical Edition+, connection failover enabled by `ORGADMIN` (`SYSTEM$ENABLE_GLOBAL_DATA_SHARING_FOR_ACCOUNT` / `ALTER CONNECTION ... ENABLE FAILOVER TO ACCOUNTS`), and a replica `CONNECTION` created on the DR account."
+  },
+  {
+    "id": "cert-ada-90",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "Which three tasks require the **`ORGADMIN`** (or `GLOBALORGADMIN`) role rather than account-level `ACCOUNTADMIN`? (Choose three.)",
+    "options": [
+      "Creating a Masking Policy inside `PROD_DB`",
+      "Creating a Resource Monitor inside a single account",
+      "Running `UNDROP TABLE` inside `SALES_DB`",
+      "Enabling replication and failover between two accounts in the Organization (`SELECT SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER(...)` / `ENABLE_ORG_REPLICATION`)",
+      "Renaming an account or dropping an account (`DROP ACCOUNT ... GRACE_PERIOD_IN_DAYS = ...`)",
+      "Creating a brand-new Snowflake account in another cloud region (`CREATE ACCOUNT ...`)"
+    ],
+    "correctIndices": [
+      3,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Account lifecycle (`CREATE ACCOUNT`, `ALTER ACCOUNT ... RENAME`, `DROP ACCOUNT` / `UNDROP ACCOUNT`) and enabling cross-account replication/failover at the org level belong to `ORGADMIN`/`GLOBALORGADMIN`. Account-local objects (Resource Monitors, Masking Policies, `UNDROP TABLE`) are managed by `ACCOUNTADMIN` or delegated roles."
+  },
+  {
+    "id": "cert-ada-91",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An `ORGADMIN` accidentally executes `DROP ACCOUNT LEGACY_PROD GRACE_PERIOD_IN_DAYS = 10;` on the wrong account. Which two statements describe account deletion and recovery behavior? (Choose two.)",
+    "options": [
+      "`DROP ACCOUNT` deletes all cloud storage instantaneously with zero grace period.",
+      "Access to `LEGACY_PROD` is suspended immediately upon `DROP ACCOUNT`, while data and metadata remain preserved during the 10-day grace period.",
+      "An account-level `SYSADMIN` inside another account can restore `LEGACY_PROD` using `UNDROP DATABASE`.",
+      "Within the configured grace period (valid range 3 to 90 days), `ORGADMIN` can run `UNDROP ACCOUNT LEGACY_PROD;` to restore the account completely.",
+      "Only accounts containing solely `TEMPORARY` tables can be undropped."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake requires a `GRACE_PERIOD_IN_DAYS` (3 to 90 days) when running `DROP ACCOUNT`, suspending logins immediately while preserving data for full restoration by `ORGADMIN` via `UNDROP ACCOUNT <name>` until the grace period expires."
+  },
+  {
+    "id": "cert-ada-92",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An admin configures a **Failover Group** replicating `SECURITY_INTEGRATIONS` from a Business Critical AWS account to an Azure Business Critical account. Which statement is true regarding SAML/SCIM/OAuth Security Integrations after failover?",
+    "options": [
+      "Failover Groups delete all SAML integrations during every refresh.",
+      "While `SECURITY_INTEGRATIONS` metadata replicates, external Identity Providers (Okta/Entra ID) and OAuth clients still need the DR/Connection ACS URL or Client Redirect URL configured so SSO redirects succeed cleanly after promotion.",
+      "Okta automatically updates all SAML ACS URLs in third-party SaaS clouds without admin setup.",
+      "Security Integrations cannot be included in Failover Groups."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Failover Groups replicate Security Integration objects (`INTEGRATION_TYPES = SECURITY INTEGRATIONS`), yet external IdP metadata (such as ACS/EntityID URLs in Okta or Entra ID, or Client Redirect-aware ACS URLs) must be aligned with the Connection/DR URLs for seamless SSO cutover."
+  },
+  {
+    "id": "cert-ada-93",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "A Permanent table `FINANCE.LEDGER` (Enterprise Edition, `DATA_RETENTION_TIME_IN_DAYS = 7`) was accidentally truncated 10 days ago. Can an administrator recover the pre-truncate rows?",
+    "options": [
+      "The admin can query Fail-safe directly using `SELECT * FROM FINANCE.LEDGER AT(FAILSAFE => TRUE);`.",
+      "Because Fail-safe only applies to `TRANSIENT` tables, recovery is impossible.",
+      "Running `UNDROP TABLE FINANCE.LEDGER;` recovers the pre-truncate rows.",
+      "SQL `AT`/`BEFORE` Time Travel only covers the 7-day retention window (now expired); however, the 7-day **Fail-safe** window (days 8–14) is active, so the admin must open a priority ticket with **Snowflake Support** to attempt emergency Fail-safe recovery."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Once the 7-day Time Travel window expires, self-service SQL recovery (`AT`/`BEFORE`/`UNDROP`) is no longer possible. For Permanent tables, days 8–14 fall within the 7-day Fail-safe period, recoverable only via a Snowflake Support request."
+  },
+  {
+    "id": "cert-ada-94",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "Which two statements accurately describe **Parameter Precedence** in Snowflake (`Account -> User -> Session -> Object`)? (Choose two.)",
+    "options": [
+      "Object-level parameters (such as `DATA_RETENTION_TIME_IN_DAYS` on a table or `MAX_CONCURRENCY_LEVEL` on a warehouse) apply directly to operations on that object.",
+      "Session parameters set via `ALTER SESSION` override Account and User defaults for the duration of that session.",
+      "User-level parameters set on `USERADMIN` apply globally to every other user in the account.",
+      "`USE_CACHED_RESULT` cannot be modified at the Session level.",
+      "Account-level parameters always override Session-level parameters like `TIMEZONE` or `DATE_OUTPUT_FORMAT`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Standard Snowflake parameter precedence runs `Account < User < Session < Object`, meaning Session parameters override Account/User settings for that connection, and Object parameters govern specific tables, schemas, databases, and warehouses."
+  },
+  {
+    "id": "cert-ada-95",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An admin wants to replicate a **Database** from an **Enterprise Edition** primary account to a **Standard Edition** secondary account inside the same Organization for read-only reporting. What happens when attempting `CREATE REPLICATION GROUP ... ALLOWED_ACCOUNTS = ...`?",
+    "options": [
+      "Standard Edition accounts cannot use Replication Groups at all.",
+      "Replication Groups silently strip all tables over 1 GB.",
+      "Snowflake automatically upgrades the Standard Edition account to Business Critical free of charge.",
+      "Replication from a higher edition (Enterprise/Business Critical) to a lower edition (Standard) is blocked by default to prevent bypassing security/edition features—requiring `IGNORE EDITION CHECK` (available only on `REPLICATION GROUP`, not `FAILOVER GROUP`, and restricted for Business Critical -> lower)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake enforces edition-downgrade protections: replicating from Enterprise to Standard requires `IGNORE EDITION CHECK` on a Replication Group (and Business Critical / VPS accounts enforce strict protection against downgrading regulated data to lower editions)."
+  },
+  {
+    "id": "cert-ada-96",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "A pipeline updates a 5 TB table `CUSTOMER_360` with `UPDATE` and `MERGE` statements every hour, and `DATA_RETENTION_TIME_IN_DAYS = 90` is set on the database. How does long Time Travel retention affect **Fail-safe** and storage costs?",
+    "options": [
+      "Fail-safe applies only to `UPDATE`, never to `DELETE`.",
+      "Every hourly micro-partition rewrite preserves historical deleted/updated micro-partitions for the full 90 days of Time Travel **plus** 7 additional days of Fail-safe (97 days total retention of changed bytes), multiplying historical storage billing.",
+      "Time Travel stores only column headers and incurs 0 bytes of storage cost.",
+      "Time Travel replaces Fail-safe, so Fail-safe drops to 0 days whenever Time Travel exceeds 7 days."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The 7-day Fail-safe period begins *after* the Time Travel retention period expires (`90 + 7 = 97 days` total). On high-churn tables updated hourly, 90-day Time Travel keeps every overwritten micro-partition billed for 97 days."
+  },
+  {
+    "id": "cert-ada-97",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An admin runs `CREATE DATABASE QA_DB CLONE PROD_DB;` on a 20 TB database, and then runs `GRANT USAGE ON DATABASE QA_DB TO ROLE QA_TEAM;`. Why can `QA_TEAM` still not run `SELECT` on `QA_DB.SALES.ORDERS`?",
+    "options": [
+      "Cloned databases are read-only and reject all `SELECT` queries.",
+      "`QA_DB` takes 24 hours to materialize micro-partitions before queries work.",
+      "Cloning a database or schema does **not** copy existing explicit object privileges (`SELECT` on tables/views) onto the cloned child objects; grants must be applied (or re-applied via scripts/future grants) to `QA_DB` child schemas and tables.",
+      "Only `TEMP` tables inside `QA_DB` are queryable."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Database and schema clones do not duplicate existing child object grants (`SELECT`, `INSERT`, etc.)—which is intentional so production consumer roles don't unexpectedly inherit access to dev/QA clones without explicit RBAC grants."
+  },
+  {
+    "id": "cert-ada-98",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "Which two statements accurately describe **Account Replication / Failover Group** scheduling and monitoring? (Choose two.)",
+    "options": [
+      "Every scheduled refresh re-copies 100% of all terabytes from scratch regardless of changes.",
+      "Failover Groups cannot be scheduled automatically and require manual `REFRESH` clicks every hour.",
+      "Only modified/new micro-partitions since the last snapshot are transferred incrementally during subsequent refreshes (plus account object metadata diffs).",
+      "Replication compute credits are completely free and never appear in `METERING_HISTORY`.",
+      "Setting `REPLICATION_SCHEDULE = '10 MINUTE'` (or cron syntax like `'USING CRON 0 */2 * * * UTC'`) automates periodic refreshes from the Primary account, and progress/history is monitored via `REPLICATION_GROUP_REFRESH_PROGRESS` and `REPLICATION_GROUP_USAGE_HISTORY`."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Replication/Failover Groups support minute-interval or cron `REPLICATION_SCHEDULE`, transferring only incremental changed micro-partitions and metadata after the initial snapshot, observable via `REPLICATION_GROUP_REFRESH_PROGRESS` and `ACCOUNT_USAGE.REPLICATION_GROUP_USAGE_HISTORY`."
+  },
+  {
+    "id": "cert-ada-99",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "An admin wants to prevent a high-concurrency ETL job from waiting indefinitely on a table DML lock held by a stuck transaction, failing fast after 30 seconds instead of the default 43,200 seconds (12 hours). Which parameter should the admin set?",
+    "options": [
+      "`LOCK_TIMEOUT = 30` (at session, user, or account level)",
+      "`STATEMENT_TIMEOUT_IN_SECONDS = 43200`",
+      "`AUTO_SUSPEND = 30`",
+      "`DATA_RETENTION_TIME_IN_DAYS = 30`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`LOCK_TIMEOUT` (default 43,200 seconds = 12 hours) specifies how many seconds a statement waits to acquire a resource lock before aborting—setting `LOCK_TIMEOUT = 30` fails fast on lock contention."
+  },
+  {
+    "id": "cert-ada-100",
+    "domain": "Data Protection, Replication & Continuity",
+    "question": "A compliance team mandates that no individual table owner can ever disable Time Travel on `REGULATED_DB` below 7 days, even if an engineer tries `ALTER TABLE ... SET DATA_RETENTION_TIME_IN_DAYS = 0`. Which parameter enforced on `REGULATED_DB` guarantees this?",
+    "options": [
+      "`ALTER DATABASE REGULATED_DB SET MIN_DATA_RETENTION_TIME_IN_DAYS = 7;`",
+      "`ALTER ACCOUNT SET MAX_DATA_EXTENSION_TIME_IN_DAYS = 0;`",
+      "`ALTER DATABASE REGULATED_DB SET DATA_RETENTION_TIME_IN_DAYS = 7;`",
+      "`ALTER SCHEMA REGULATED_DB.PUBLIC SET TRANSIENT = TRUE;`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `MIN_DATA_RETENTION_TIME_IN_DAYS = 7` on the database (or account) establishes an unbreakable retention floor across all tables inside `REGULATED_DB`, whereas `DATA_RETENTION_TIME_IN_DAYS = 7` alone is merely an inherited default that table owners can lower to `0`."
+  }
+]

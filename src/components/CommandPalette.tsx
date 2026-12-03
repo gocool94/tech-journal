@@ -6,6 +6,7 @@ import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
+import { CERTIFICATIONS } from '../data/certifications';
 import roadmapsData from '../data/roadmaps.json';
 import { ease } from './motion';
 
@@ -20,6 +21,7 @@ const pages: Item[] = [
   { title: 'My Learning & Watch History', group: 'Page', to: '/my-learning' },
   { title: 'Learn', group: 'Page', to: '/learn' },
   { title: 'Practice', group: 'Page', to: '/practice' },
+  { title: 'Certifications Hub (Snowflake, Databricks, AWS, Microsoft, dbt, Kubernetes)', group: 'Page', to: '/certifications' },
   { title: 'Blogs', group: 'Page', to: '/blogs' },
   { title: 'Trainings', group: 'Page', to: '/trainings' },
   { title: 'About', group: 'Page', to: '/about' },
@@ -63,6 +65,11 @@ export default function CommandPalette() {
 
   const all = useMemo<Item[]>(
     () => [
+      ...CERTIFICATIONS.map((c) => ({
+        title: `${c.company}: ${c.title} (${c.examCode})`,
+        group: 'Certification',
+        to: `/certifications/${c.slug}`,
+      })),
       ...roadmapsData.map((r) => ({
         title: `${r.title} Roadmap (${r.category})`,
         group: 'Roadmap',

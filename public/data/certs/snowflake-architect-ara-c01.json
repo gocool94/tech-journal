@@ -1,0 +1,2006 @@
+[
+  {
+    "id": "cert-ara-1",
+    "domain": "Account & Security Architecture",
+    "question": "A global financial enterprise is designing its Snowflake Organization topology across Production, UAT, and Development workloads. Security requires strict blast-radius isolation for `ACCOUNTADMIN` privileges, independent PrivateLink endpoints per environment, and hard compliance separation for PCI-DSS workloads, while data engineers frequently join Staging and Curated datasets within Production. Which account topology is architecturally optimal?",
+    "options": [
+      "Separate Snowflake Organizations for every single database table in Production.",
+      "One single Business Critical account containing Dev, UAT, and Prod databases under different schemas, relying on `PUBLIC` role restrictions.",
+      "Separate Snowflake accounts for Development, UAT, and Production (with Production on Business Critical), isolating environments at the account boundary while keeping Staging and Curated databases inside the Production account.",
+      "Separate accounts for Staging and Curated Production datasets across two different cloud regions, connected via CSV exports."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Separating Dev, UAT, and Production into distinct accounts isolates `ACCOUNTADMIN` blast radius, network policies, PrivateLink endpoints, and compliance scope (e.g., Business Critical only where PCI/PrivateLink is required), while keeping Staging and Curated layers within the Production account enables zero-copy joins and atomic transactions without cross-account latency."
+  },
+  {
+    "id": "cert-ara-2",
+    "domain": "Account & Security Architecture",
+    "question": "An enterprise on Business Critical Edition enables Tri-Secret Secure on AWS. During a security incident involving a suspected compromise of the enterprise's AWS KMS key, the CISO revokes Snowflake's access to the Customer-Managed Key (CMK). What is the immediate architectural impact?",
+    "options": [
+      "Snowflake can no longer assemble the composite master key (Snowflake key + CMK), rendering all data in that account unreadable until CMK access is restored.",
+      "Snowflake automatically falls back to its single platform-managed key to prevent downtime.",
+      "Only newly inserted micro-partitions fail to encrypt while historical queries continue reading cached keys indefinitely.",
+      "Tri-Secret Secure only protects internal stages, leaving permanent tables readable via Time Travel."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Tri-Secret Secure combines a Snowflake-maintained key and the customer's CMK in AWS/Azure/GCP KMS to form the composite account master key. If the customer revokes CMK access, Snowflake cannot decrypt the hierarchy of table/file keys, acting as a cryptographic kill switch across the account."
+  },
+  {
+    "id": "cert-ara-3",
+    "domain": "Account & Security Architecture",
+    "question": "A Security Architect configures an Account-level Network Policy allowing corporate CIDR `198.51.100.0/24`, and also attaches a User-level Network Policy allowing only `203.0.113.10/32` to the `ETL_SVC_USER` service account. `ETL_SVC_USER` attempts to connect from `198.51.100.25`. What happens and why?",
+    "options": [
+      "The connection prompts for MFA before allowing the corporate CIDR.",
+      "The connection succeeds only if `ETL_SVC_USER` uses key-pair authentication.",
+      "The connection succeeds because Snowflake unions Account and User network policies.",
+      "The connection is blocked because a User-level Network Policy completely overrides the Account-level Network Policy rather than merging with it."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Network Policy precedence is Account -> Security Integration -> User, where the most specific policy replaces—rather than merges with—broader policies. Because `ETL_SVC_USER` has a User-level policy listing only `203.0.113.10/32`, the corporate IP allowed at the Account level is rejected."
+  },
+  {
+    "id": "cert-ara-4",
+    "domain": "Account & Security Architecture",
+    "question": "Which two architectural designs are valid ways to enforce egress and ingress network security when deploying Snowflake on AWS with zero public internet exposure? (Choose two.)",
+    "options": [
+      "Configure AWS PrivateLink for private inbound client connectivity and set `BLOCKED_IP_LIST` / Network Rules restricting public IP access.",
+      "Store AWS Secret Keys inside a `PUBLIC` schema table and connect over HTTP port 80.",
+      "Disable TLS 1.2 in the JDBC driver so PrivateLink traffic bypasses OCSP checks.",
+      "Use External Access Integrations paired with Egress Network Rules (`MODE = EGRESS`) so Snowpark UDFs/procedures only call approved external HTTPS endpoints.",
+      "Grant `ACCOUNTADMIN` to every VPC NAT gateway IP address."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "PrivateLink secures private inbound traffic over AWS backbone interfaces (paired with Network Rules/Policies to deny public ingress), while External Access Integrations + Egress Network Rules govern outbound calls from UDFs/procedures/SPCS to specific allowlisted domains. Plain HTTP and disabling TLS are unsupported/insecure."
+  },
+  {
+    "id": "cert-ara-5",
+    "domain": "Account & Security Architecture",
+    "question": "An enterprise uses Okta for SAML 2.0 SSO and SCIM provisioning, and needs service accounts to run automated dbt jobs via Python without interactive SSO browsers or passwords. Which authentication configuration best satisfies Zero Trust and avoids static passwords?",
+    "options": [
+      "Disable MFA globally on the account and share one `ACCOUNTADMIN` login.",
+      "Use SCIM to push plain-text API passwords into a `PUBLIC` table.",
+      "Set `TYPE = PERSON` with a shared 8-character password that never expires.",
+      "Configure `TYPE = SERVICE` users with RSA Key-Pair authentication (`RSA_PUBLIC_KEY`) or short-lived OAuth tokens, and enforce an Authentication Policy disallowing password auth for service users."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake `TYPE = SERVICE` users cannot sign in interactively via passwords or SAML SSO and do not require MFA, making them purpose-built for RSA key-pair authentication or OAuth/Workload Identity Federation—further locked down with Authentication Policies."
+  },
+  {
+    "id": "cert-ara-6",
+    "domain": "Account & Security Architecture",
+    "question": "A Lead Architect is designing a multi-domain Data Mesh inside a single Snowflake account where a Finance Producer team shares curated objects with multiple internal consumer teams, while keeping all privilege management scoped strictly inside the Finance database rather than polluting global account roles. Which RBAC construct is purpose-built for this?",
+    "options": [
+      "Granting `SECURITYADMIN` to every Finance analyst.",
+      "Using `PUBLIC` role grants inside a non-managed schema.",
+      "Database Roles (`CREATE DATABASE ROLE`) scoped to the Finance database, granted to account-level functional roles or Shares.",
+      "Creating 500 separate `USERADMIN` roles at the account level."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Database Roles exist strictly inside a specific database namespace, allowing database owners to encapsulate read/write access tiers (`DB_FINANCE.READ_CURATED`) cleanly and grant them to account-level functional roles or outbound Shares without cluttering account-level role management."
+  },
+  {
+    "id": "cert-ara-7",
+    "domain": "Account & Security Architecture",
+    "question": "A healthcare platform applies a Masking Policy to `PATIENT_SSN`, a Row Access Policy to filter rows by `HOSPITAL_REGION`, and a Projection Policy on `INTERNAL_RISK_SCORE` to allow filtering/grouping without exposing raw values in `SELECT` outputs. When a user runs a query on the table, how do these policies interact?",
+    "options": [
+      "Projection Policies only take effect if the user has `SYSADMIN`.",
+      "Snowflake evaluates Row Access Policies first to filter eligible rows, and then applies Masking and Projection Policies to column expressions.",
+      "Masking Policies cancel out Row Access Policies so all rows become visible.",
+      "Direct `SELECT` grants on the table override all attached Masking and Row Access Policies."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake enforces governance policies over direct `SELECT` grants: Row Access Policies filter rows first, while Masking Policies redact column outputs (and can be bypassed in `SELECT` or constrained by Projection Policies that block projecting sensitive columns while permitting `WHERE`/`JOIN`/`GROUP BY`)."
+  },
+  {
+    "id": "cert-ara-8",
+    "domain": "Account & Security Architecture",
+    "question": "A platform architect wants to enforce a policy where a column can appear inside `GROUP BY` or `JOIN` clauses for analytical queries, yet cannot be directly returned (`SELECT`) in query output unless queried by an authorized compliance role. Which Snowflake Horizon policy achieves this?",
+    "options": [
+      "Password Policy",
+      "Aggregation Policy",
+      "Network Policy",
+      "Projection Policy"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "A Projection Policy restricts whether a column can be projected in a `SELECT` result set while still permitting the column to be used in `WHERE`, `JOIN`, or `GROUP BY` clauses—ideal for protecting individual identifiers like `EMAIL` or `DEVICE_ID` during joins."
+  },
+  {
+    "id": "cert-ara-9",
+    "domain": "Account & Security Architecture",
+    "question": "Which three practices align with Snowflake's recommended RBAC and Tag-Based Governance architecture at enterprise scale? (Choose three.)",
+    "options": [
+      "Use Managed Access Schemas (`WITH MANAGED ACCESS`) in curated layers to prevent decentralized ad-hoc object grants.",
+      "Grant `MANAGE GRANTS` to every data engineer so pipelines can self-grant `ACCOUNTADMIN`.",
+      "Bind Masking Policies to Object Tags (`CREATE TAG` + `SET MASKING POLICY`) so newly classified PII columns inherit protection automatically.",
+      "Use `CURRENT_ROLE()` inside all Masking Policies instead of `IS_ROLE_IN_SESSION()` when Secondary Roles are enabled.",
+      "Assign object ownership of production tables to individual human `USER` logins.",
+      "Separate Access Roles (object privileges like `_RO` / `_RW`) from Functional Roles (job personas like `DATA_ENGINEER` / `FINANCE_ANALYST`)."
+    ],
+    "correctIndices": [
+      0,
+      2,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Best practice separates object-level Access Roles from persona Functional Roles, uses Tag-Based Masking for scalable governance, and uses Managed Access Schemas to centralize grants. Importantly, `IS_ROLE_IN_SESSION()` (not `CURRENT_ROLE()`) respects role hierarchy and Secondary Roles; ownership belongs to roles, never individual users."
+  },
+  {
+    "id": "cert-ara-10",
+    "domain": "Account & Security Architecture",
+    "question": "An organization enables `USE SECONDARY ROLES ALL` for analysts. A Masking Policy on `SALARY` currently checks `CASE WHEN CURRENT_ROLE() IN ('HR_ADMIN') THEN val ELSE NULL END`. An analyst whose primary role is `ANALYST` and who also holds `HR_ADMIN` runs a query with `USE SECONDARY ROLES ALL`. What does the query return for `SALARY`?",
+    "options": [
+      "A compilation error prohibiting secondary roles on masked tables.",
+      "Only the average salary across all departments.",
+      "`NULL` (masked), because `CURRENT_ROLE()` evaluates only the primary active role, ignoring secondary roles and parent roles.",
+      "Unmasked salary values because `HR_ADMIN` is active as a secondary role."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`CURRENT_ROLE()` checks only the exact current primary role string. To authorize via primary role, inherited parent roles, OR active secondary roles, the Masking Policy must use `IS_ROLE_IN_SESSION('HR_ADMIN')`."
+  },
+  {
+    "id": "cert-ara-11",
+    "domain": "Account & Security Architecture",
+    "question": "A large bank integrates Tableau Server with Snowflake using External OAuth (Microsoft Entra ID). During penetration testing, security verifies whether an attacker with a compromised Entra token can switch into `ACCOUNTADMIN`. How does Snowflake prevent privileged escalation via OAuth by default?",
+    "options": [
+      "External OAuth forces all connections onto the `PUBLIC` role permanently.",
+      "Snowflake OAuth and External OAuth integrations automatically include `ACCOUNTADMIN`, `SECURITYADMIN`, `ORGADMIN`, and `GLOBALORGADMIN` in `BLOCKED_ROLES_LIST` by default.",
+      "OAuth tokens expire after 1 second.",
+      "Entra ID automatically deletes `ACCOUNTADMIN` from Snowflake."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "By default, Snowflake Security Integrations for OAuth automatically populate `BLOCKED_ROLES_LIST` with `ACCOUNTADMIN`, `SECURITYADMIN`, `ORGADMIN`, and `GLOBALORGADMIN` so privileged administrative roles cannot be assumed over external OAuth flows."
+  },
+  {
+    "id": "cert-ara-12",
+    "domain": "Account & Security Architecture",
+    "question": "An architect is designing authentication for headless CI/CD runners and automated BI tools where RSA key-pair rotation is complex and short-lived scoped tokens are preferred. Which Snowflake credential provides scoped, revocable, time-bounded authentication tied to a user and network policy without passwords?",
+    "options": [
+      "User Stage `@~` URLs",
+      "Fail-safe Recovery Keys",
+      "Reader Account Share Tokens",
+      "Programmatic Access Tokens (PATs)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Programmatic Access Tokens (PATs) are Snowflake-issued, scoped, time-bound bearer tokens (governed by Authentication Policies and Network Policies, optionally restricted to specific roles) designed for APIs, MCP servers, CLI automation, and headless integrations."
+  },
+  {
+    "id": "cert-ara-13",
+    "domain": "Account & Security Architecture",
+    "question": "When designing an Organization with multiple accounts across Business Critical and Enterprise editions, which privileges and actions are exclusively managed at the Organization level by `ORGADMIN` (or `GLOBALORGADMIN`)? (Choose three.)",
+    "options": [
+      "Creating, renaming, and scheduling deletion of Snowflake accounts across cloud regions",
+      "Creating tables and schemas inside a business unit's `PROD_DB`",
+      "Querying consolidated cross-account spend via `SNOWFLAKE.ORGANIZATION_USAGE`",
+      "Enabling replication across accounts within the Organization (`SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER`)",
+      "Granting `SELECT` on individual views inside a local database",
+      "Managing row-level masking policies inside a single account's `HR` schema"
+    ],
+    "correctIndices": [
+      0,
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`ORGADMIN` (and `GLOBALORGADMIN` in the org account) manages organization-wide account lifecycle, enables org-level replication/failover, and accesses `ORGANIZATION_USAGE` billing/metering telemetry. It does not directly manage tables or local schema policies inside individual accounts without switching into them."
+  },
+  {
+    "id": "cert-ara-14",
+    "domain": "Account & Security Architecture",
+    "question": "A security team configures `DATA_RETENTION_TIME_IN_DAYS = 14` at the Account level, `MIN_DATA_RETENTION_TIME_IN_DAYS = 7` at the Account level, and a developer executes `CREATE TABLE STAGING_TMP (id INT) DATA_RETENTION_TIME_IN_DAYS = 1;`. What is the effective retention time on `STAGING_TMP`?",
+    "options": [
+      "14 days, because account parameters are immutable.",
+      "0 days, because creating a table resets retention.",
+      "1 day, because table-level settings always override account settings.",
+      "7 days, because `MIN_DATA_RETENTION_TIME_IN_DAYS` establishes a minimum retention floor that lower `DATA_RETENTION_TIME_IN_DAYS` settings cannot breach."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "While `DATA_RETENTION_TIME_IN_DAYS` normally follows `Account < Database < Schema < Table` precedence, `MIN_DATA_RETENTION_TIME_IN_DAYS` acts as an enforceable floor—if `MIN_DATA_RETENTION_TIME_IN_DAYS = 7`, any table configured with `DATA_RETENTION_TIME_IN_DAYS < 7` automatically retains 7 days."
+  },
+  {
+    "id": "cert-ara-15",
+    "domain": "Account & Security Architecture",
+    "question": "A company wants to automate data quality validation across critical Gold tables (checking null rates, duplicate primary keys, and freshness) with serverless scheduling and centralized alerting without building custom Task scripts. Which Snowflake Horizon capability should the architect select?",
+    "options": [
+      "Temporary Stages with `PURGE = TRUE`",
+      "External Tables with `AUTO_REFRESH = FALSE`",
+      "Data Metric Functions (DMFs) attached to tables/views with scheduled `DATA_METRIC_SCHEDULE`",
+      "Client Redirect Connections"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Data Metric Functions (system-defined like `NULL_COUNT`, `DUPLICATE_COUNT`, `FRESHNESS`, or custom SQL DMFs) attach directly to tables/views with a `DATA_METRIC_SCHEDULE`, executing serverlessly and logging results to `DATA_QUALITY_MONITORING_RESULTS`."
+  },
+  {
+    "id": "cert-ara-16",
+    "domain": "Account & Security Architecture",
+    "question": "An architect needs end-to-end column-level impact analysis showing which downstream views and tables read PII columns from `RAW.CUSTOMERS` over the past 180 days, plus which users queried them. Which two statements describe `SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` for this lineage design? (Choose two.)",
+    "options": [
+      "`ACCESS_HISTORY` records write targets (`OBJECTS_MODIFIED`) for DML/CTAS/COPY operations and retains 365 days of history (Enterprise Edition+).",
+      "`ACCESS_HISTORY` is available in Standard Edition with zero latency in `INFORMATION_SCHEMA`.",
+      "`ACCESS_HISTORY` exposes `DIRECT_OBJECTS_ACCESSED` and `BASE_OBJECTS_ACCESSED` (including column arrays) for read lineage across views and tables.",
+      "`ACCESS_HISTORY` logs only `DROP DATABASE` statements and never `SELECT` queries.",
+      "`ACCESS_HISTORY` is readable by `PUBLIC` without any privileges."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` (Enterprise Edition+, 365-day retention) records direct and base-level column/table reads (`DIRECT_OBJECTS_ACCESSED`, `BASE_OBJECTS_ACCESSED`) and write targets (`OBJECTS_MODIFIED`), powering compliance auditing and column-level lineage."
+  },
+  {
+    "id": "cert-ara-17",
+    "domain": "Account & Security Architecture",
+    "question": "A compliance auditor requires proof that no Snowflake account has stale users, disabled MFA on `ACCOUNTADMIN`, or overly permissive network policies. Which built-in governance feature automates continuous CIS Snowflake Benchmark scans and surfaces prioritized remediation?",
+    "options": [
+      "Snowpipe Auto-Ingest",
+      "Materialized View Maintenance",
+      "Query Acceleration Service",
+      "Snowflake Trust Center"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Trust Center includes managed scanner packages—such as the CIS Benchmarks scanner and Threat Intelligence—that periodically evaluate account configuration, authentication hygiene, and RBAC risks in `TRUST_CENTER.FINDINGS`."
+  },
+  {
+    "id": "cert-ara-18",
+    "domain": "Account & Security Architecture",
+    "question": "Which two statements accurately reflect Snowflake Future Grants precedence when both Database-level and Schema-level future grants exist for `TABLES`? (Choose two.)",
+    "options": [
+      "Future grants can only be issued by the `SYSADMIN` role regardless of Managed Access.",
+      "Future grants on a schema do not apply to tables created in *other* schemas within the same database.",
+      "When future grants are defined on the same object type at both the database and schema levels, schema-level future grants take precedence and database-level future grants are ignored for objects created in that schema.",
+      "Future grants apply retroactively to tables that were already created before the `GRANT ... ON FUTURE` command ran.",
+      "Future grants automatically transfer `OWNERSHIP` of all tables to `PUBLIC`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Schema-level future grants override database-level future grants for objects created inside that specific schema (they do not combine), and future grants affect only newly created objects—not pre-existing tables."
+  },
+  {
+    "id": "cert-ara-19",
+    "domain": "Account & Security Architecture",
+    "question": "An enterprise wants to restrict users so human employees can log in *only* through Okta SAML SSO (blocking Snowflake password logins), while allowing `SVC_AIRFLOW` to authenticate *only* via RSA Key-Pair from a specific SnowSQL/Python client. Which Snowflake feature enforces per-user/account authentication method rules cleanly?",
+    "options": [
+      "Dynamic Data Masking Policies",
+      "Authentication Policies (`CREATE AUTHENTICATION POLICY`) assigned at the account and user levels",
+      "Row Access Policies on `SNOWFLAKE.ACCOUNT_USAGE.USERS`",
+      "Resource Monitors assigned to virtual warehouses"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Authentication Policies define allowed `AUTHENTICATION_METHODS` (`SAML`, `KEYPAIR`, `PASSWORD`, `OAUTH`, `PROGRAMMATIC_ACCESS_TOKEN`), client types, and MFA enforcement at the account or individual user level (user-level overrides account-level)."
+  },
+  {
+    "id": "cert-ara-20",
+    "domain": "Account & Security Architecture",
+    "question": "A company stores sensitive data in Snowflake on Business Critical Edition and wants Snowflake to rotate its internal encryption keys automatically every 30 days—including re-encrypting older micro-partitions rather than only new writes. Which feature provides this?",
+    "options": [
+      "Zero-Copy Cloning",
+      "Search Optimization Service",
+      "Time Travel Retention = 90",
+      "Periodic Rekeying (`PERIODIC_DATA_REKEYING = TRUE`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Available on Enterprise Edition and higher (commonly paired with Tri-Secret Secure on Business Critical), `PERIODIC_DATA_REKEYING = TRUE` automatically retires and re-encrypts underlying data files with fresh encryption keys when keys reach 1 year old (or configured rotation cycle)."
+  },
+  {
+    "id": "cert-ara-21",
+    "domain": "Account & Security Architecture",
+    "question": "An architect is choosing between Snowflake's **Aggregation Policy** and **Row Access Policy** for an external research partner querying patient encounter records. The partner must be allowed to compute aggregate counts and averages by state/diagnosis *only* when at least 50 distinct patients appear in each group, and must never retrieve individual rows. Which policy meets this exact requirement?",
+    "options": [
+      "Aggregation Policy with `MIN_GROUP_SIZE => 50` and `ENTITY_KEY(PATIENT_ID)`",
+      "Network Policy allowing only port 443",
+      "Row Access Policy returning `TRUE` for all rows",
+      "Projection Policy on `DIAGNOSIS` only"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Aggregation Policies enforce aggregation-only querying (`SELECT` without aggregation is blocked) and require every output group to meet `MIN_GROUP_SIZE`. Adding `ENTITY_KEY(PATIENT_ID)` ensures at least 50 distinct patients—not 50 rows from one patient—contribute to each group."
+  },
+  {
+    "id": "cert-ara-22",
+    "domain": "Account & Security Architecture",
+    "question": "Which two security risks exist if an architect assigns `OWNERSHIP` of production tables to an engineer's personal functional role instead of a dedicated environment/object-owning role (such as `PROD_TRANSFORM_OWNER`)? (Choose two.)",
+    "options": [
+      "If the engineer leaves or changes teams, ad-hoc ownership changes or `DROP` capabilities complicate governance and break CI/CD automation.",
+      "Snowflake blocks queries from running on tables owned by any custom role.",
+      "Object owners can modify grants or drop tables outside controlled change-management pipelines unless constrained by Managed Access Schemas.",
+      "Snowflake charges double storage fees for custom-role-owned tables.",
+      "Tables owned by personal roles cannot use Time Travel."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Binding production object ownership to a stable, automation-aligned functional/owning role (rolled up to `SYSADMIN`) prevents disruptions during personnel turnover and avoids unreviewed DAC grant/DDL changes in production."
+  },
+  {
+    "id": "cert-ara-23",
+    "domain": "Account & Security Architecture",
+    "question": "A security engineer wants to ensure that when a database `PROD_FINANCE` is shared internally or replicated, its governance policies (Masking and Row Access Policies) do not break due to missing cross-database references. Where should enterprise-wide Masking and Row Access Policies ideally reside?",
+    "options": [
+      "Inside the `SNOWFLAKE.ACCOUNT_USAGE` shared database.",
+      "Inside every user's personal `@~` user stage.",
+      "Inside `TEMPORARY` schemas recreated on every login.",
+      "Inside a dedicated centralized Governance database/schema (or carefully replicated database) owned by a Governance Admin role, or alongside the protected objects if included in the same Replication/Failover Group."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Centralizing tags and policies in a dedicated Governance database (owned by a specialized `GOVERNANCE_ADMIN` role) enables consistent reuse across databases—and when using Failover/Replication Groups, that Governance database must be included in the same group so references remain intact on secondary accounts."
+  },
+  {
+    "id": "cert-ara-24",
+    "domain": "Account & Security Architecture",
+    "question": "An enterprise uses AWS PrivateLink for Snowflake connectivity. A BI analyst connects from a corporate laptop that resolves `myorg-myacct.privatelink.snowflakecomputing.com` via internal DNS, while a SaaS partner connects via the public endpoint. How does Snowflake support both private and restricted public connectivity simultaneously if required?",
+    "options": [
+      "Enabling PrivateLink permanently deletes the public internet endpoint for all accounts in the Organization.",
+      "PrivateLink can only be enabled on Standard Edition accounts.",
+      "Snowflake routes public partner traffic through the analyst's laptop VPN automatically.",
+      "Network Rules with `TYPE = AWSVPCEID` allow PrivateLink VPC endpoints alongside IPv4 `TYPE = IPV4` rules for the partner's static egress IPs inside Network Policies."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Business Critical accounts with PrivateLink can combine Network Rules of `TYPE = AWSVPCEID` (VPC endpoint IDs) and `TYPE = IPV4` inside Network Policies—allowing internal traffic over PrivateLink while permitting only specific partner CIDRs (or blocking all public IPs entirely if desired)."
+  },
+  {
+    "id": "cert-ara-25",
+    "domain": "Account & Security Architecture",
+    "question": "During an audit of SCIM user provisioning from Microsoft Entra ID, an admin notices that `ACCOUNTADMIN` was not granted to any user by SCIM, and a role created manually in Snowflake (`CUSTOM_BI_ROLE`) cannot be deleted by SCIM. Why?",
+    "options": [
+      "SCIM `AAD_PROVISIONER` / `OKTA_PROVISIONER` can only manage users and roles that it owns (`OWNERSHIP`), and cannot modify pre-existing roles owned by `USERADMIN` or `SECURITYADMIN` unless ownership is transferred.",
+      "Snowflake forbids SCIM integrations on Enterprise and Business Critical editions.",
+      "SCIM automatically drops all custom roles every 24 hours.",
+      "SCIM in Snowflake supports provisioning warehouses only, not users or roles."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake's RBAC/DAC model, a SCIM provisioner role can only update or drop users/roles that it owns. Pre-existing roles owned by `USERADMIN`/`SECURITYADMIN` remain outside SCIM lifecycle control unless ownership is explicitly delegated."
+  },
+  {
+    "id": "cert-ara-26",
+    "domain": "Account & Security Architecture",
+    "question": "A FinTech company must prove that no single engineer can both create an external stage pointing to an arbitrary personal S3 bucket and unload sensitive customer PII to it. Which architectural controls enforce this separation of duties? (Choose two.)",
+    "options": [
+      "Grant `CREATE INTEGRATION` on the account to the `PUBLIC` role.",
+      "Disable Cloud Services auditing in `ACCESS_HISTORY`.",
+      "Store all PII in `TEMPORARY` tables with `AUTO_SUSPEND = 0`.",
+      "Restrict `CREATE STORAGE INTEGRATION` to `ACCOUNTADMIN` / dedicated `PLATFORM_ADMIN` and whitelist only approved corporate S3 bucket prefixes in `STORAGE_ALLOWED_LOCATIONS`.",
+      "Disable ad-hoc `CREATE STAGE` (`URL = ...`) with inline credentials by setting `REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION = TRUE` and `PREVENT_UNLOAD_TO_INLINE_URL = TRUE`."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Locking down `STORAGE_ALLOWED_LOCATIONS` on Storage Integrations alongside account parameters `REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION = TRUE` and `PREVENT_UNLOAD_TO_INLINE_URL = TRUE` (and `PREVENT_UNLOAD_TO_INTERNAL_STAGES`) prevents data exfiltration to unauthorized cloud buckets."
+  },
+  {
+    "id": "cert-ara-27",
+    "domain": "Account & Security Architecture",
+    "question": "A multinational company operates accounts in US, EU, and APAC. Leadership wants a dedicated central management account (`ORG_MGMT`) to administer Organization-wide billing, account creation, and Organization Policies without logging into business data accounts. Which role supports this dedicated organization-account pattern?",
+    "options": [
+      "`PUBLIC` role inside the US analytics account",
+      "`USERADMIN` inside a Reader Account",
+      "`GLOBALORGADMIN` inside the dedicated Organization Account",
+      "`SYSADMIN` inside the APAC dev account"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's Organization Account pattern uses the `GLOBALORGADMIN` role inside a dedicated org account to centralize cross-account administration, Org Policies, and Organization Usage visibility without mixing org control with data-plane accounts."
+  },
+  {
+    "id": "cert-ara-28",
+    "domain": "Account & Security Architecture",
+    "question": "A data architect enables **Auto-Classification** (`CLASSIFICATION_PROFILE`) across `PROD_DB`. What happens automatically once the profile is attached to a schema?",
+    "options": [
+      "Snowflake converts every table into an External Table in S3.",
+      "Snowflake disables Time Travel on all classified tables.",
+      "Snowflake periodically scans new/updated tables in the schema in the background, applies semantic/privacy system tags (`SNOWFLAKE.CORE.PRIVACY_CATEGORY`, `SEMANTIC_CATEGORY`), and optionally maps custom governance tags that trigger Tag-Based Masking Policies.",
+      "Snowflake immediately deletes any column containing an email address."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Automated Sensitive Data Classification (using Classification Profiles) continuously inspects new/modified tables, assigns system privacy/semantic tags, and can auto-map custom user tags bound to Masking Policies—closing the loop between discovery and protection."
+  },
+  {
+    "id": "cert-ara-29",
+    "domain": "Account & Security Architecture",
+    "question": "Which statement correctly describes `CALLER'S RIGHTS` versus `OWNER'S RIGHTS` Stored Procedures when designing privileged automation in Snowflake?",
+    "options": [
+      "An `OWNER'S RIGHTS` procedure allows reading `CURRENT_SESSION()` variables and changing the caller's primary role permanently.",
+      "Both modes forbid executing `INSERT` or `UPDATE` statements.",
+      "A `CALLER'S RIGHTS` procedure bypasses all Row Access Policies on underlying tables.",
+      "An `OWNER'S RIGHTS` procedure executes using the privileges of its owning role (ideal for controlled delegation without granting underlying table privileges to callers), whereas `CALLER'S RIGHTS` runs with the invoking user's active role and session context."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`EXECUTE AS OWNER` (default) encapsulates privileges safely like sudo—the caller runs the procedure's logic using the owner's grants without receiving direct table permissions, though session-scoped operations are restricted. `EXECUTE AS CALLER` inherits the caller's roles and session state."
+  },
+  {
+    "id": "cert-ara-30",
+    "domain": "Account & Security Architecture",
+    "question": "A security architect wants to protect a table with **Differential Privacy** (via Snowflake Privacy Policies) before external researchers run analytical queries. What protection does a Privacy Policy add beyond a standard Aggregation Policy?",
+    "options": [
+      "It injects calibrated mathematical noise into aggregate results and enforces a per-entity privacy budget (`BUDGET`), preventing differencing and reconstruction attacks across repeated queries.",
+      "It replaces all numeric columns with MD5 hashes.",
+      "It blocks VPN connections outside business hours.",
+      "It encrypts files on internal stages using gzip."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Privacy Policies (Differential Privacy) enforce aggregate-only access plus a cumulative privacy budget and calibrated noise injection, mathematically bounding information leakage even across overlapping or repeated queries."
+  },
+  {
+    "id": "cert-ara-31",
+    "domain": "Account & Security Architecture",
+    "question": "Which three items are captured in `SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY` and `SESSIONS` to support Security Information and Event Management (SIEM) alerting? (Choose three.)",
+    "options": [
+      "Unmasked plaintext passwords submitted by users",
+      "Session ID, user name, and client application environment details",
+      "Raw unencrypted micro-partition data payloads",
+      "Private RSA keys uploaded by service accounts",
+      "Success/failure flag (`IS_SUCCESS`) and specific error codes/messages for failed login attempts",
+      "Client IP address, client type/driver version, and reported authentication factor (`FIRST_AUTHENTICATION_FACTOR`, `SECOND_AUTHENTICATION_FACTOR`)"
+    ],
+    "correctIndices": [
+      1,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "`LOGIN_HISTORY` and `SESSIONS` expose client IP, driver/client type, authentication factors, login status/error messages, and session metadata for SIEM monitoring—never storing plaintext passwords or private keys."
+  },
+  {
+    "id": "cert-ara-32",
+    "domain": "Account & Security Architecture",
+    "question": "An architect needs a single `WAREHOUSE_USAGE_VIEW` accessible by a FinOps analyst role without granting `ACCOUNTADMIN` or full `SNOWFLAKE.ACCOUNT_USAGE` access. Which Snowflake-provided Database Role inside the `SNOWFLAKE` database follows least-privilege principles?",
+    "options": [
+      "`SNOWFLAKE.USAGE_VIEWER` (and `GOVERNANCE_VIEWER` / `OBJECT_VIEWER` / `SECURITY_VIEWER` depending on scope)",
+      "`SNOWFLAKE.GLOBAL_ROOT`",
+      "`SNOWFLAKE.WAREHOUSE_OWNER`",
+      "`SNOWFLAKE.PUBLIC_ADMIN`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The `SNOWFLAKE` system database provides granular Database Roles—`USAGE_VIEWER`, `OBJECT_VIEWER`, `GOVERNANCE_VIEWER`, `SECURITY_VIEWER`, and `ORGANIZATION_USAGE_VIEWER`—allowing least-privilege telemetry access instead of granting `IMPORTED PRIVILEGES` on the entire `SNOWFLAKE` database."
+  },
+  {
+    "id": "cert-ara-33",
+    "domain": "Account & Security Architecture",
+    "question": "A Snowflake account on AWS is configured with `OAUTH` and `SAML2` integrations. An administrator sets a User-level Network Policy on `BI_SVC` and a Security Integration Network Policy on `POWERBI_OAUTH`. When `BI_SVC` logs in through `POWERBI_OAUTH`, which Network Policy takes precedence?",
+    "options": [
+      "The Security Integration policy overrides the User-level policy.",
+      "Snowflake rejects all connections whenever two Network Policies exist.",
+      "The Account-level Network Policy always overrides User and Security Integration policies.",
+      "The User-level Network Policy on `BI_SVC` takes precedence over the Security Integration Network Policy and Account Network Policy."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Network Policy precedence from lowest to highest is: Account -> Security Integration -> User. Thus, a Network Policy explicitly attached to a User overrides both Security Integration and Account policies for that user."
+  },
+  {
+    "id": "cert-ara-34",
+    "domain": "Account & Security Architecture",
+    "question": "Which architectural consequence occurs if an admin enables `STORAGE_AWS_EXTERNAL_ID` reuse incorrectly across untrusted accounts without tightening IAM Trust Policy conditions?",
+    "options": [
+      "It forces Snowflake to switch from AWS to Azure Blob automatically.",
+      "It weakens tenant isolation against the confused-deputy problem in AWS IAM role assumption; each Snowflake Storage Integration generates a dedicated `STORAGE_AWS_EXTERNAL_ID` that must be preserved in the AWS IAM Trust Policy.",
+      "It deletes all objects inside the external stage after 7 days.",
+      "It prevents `COPY INTO` from reading Parquet files."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake generates a unique `STORAGE_AWS_EXTERNAL_ID` per Storage Integration to prevent confused-deputy IAM role assumption across Snowflake tenants. The AWS IAM Role Trust Policy must strictly match both `STORAGE_AWS_IAM_USER_ARN` and `STORAGE_AWS_EXTERNAL_ID`."
+  },
+  {
+    "id": "cert-ara-35",
+    "domain": "Account & Security Architecture",
+    "question": "A healthcare analytics platform uses **Snowflake Horizon** for unified governance. Which two capabilities are directly supported through Horizon's catalog and lineage ecosystem? (Choose two.)",
+    "options": [
+      "Converting Snowflake accounts into open-source MySQL clusters",
+      "Bypassing TLS certificates for faster local browser loading",
+      "Unified search and discovery across internal tables, Marketplace listings, and tagged governance assets in Snowsight Universal Search",
+      "Cross-object impact analysis via `GET_LINEAGE()` and Snowsight visual lineage graphs linking upstream tables, views, Dynamic Tables, and ML models",
+      "Automatic provisioning of physical Cisco firewalls in on-premises data centers"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Horizon encompasses Universal Search, automated classification, `ACCESS_HISTORY`/`GET_LINEAGE()` data lineage, Compliance/Trust Center, and policy/tag governance across the AI Data Cloud."
+  },
+  {
+    "id": "cert-ara-36",
+    "domain": "Account & Security Architecture",
+    "question": "An engineer grants `SELECT` on a view `CURATED.SALES_SUMMARY` to `BI_ROLE`. `CURATED.SALES_SUMMARY` reads from `RAW.TRANSACTIONS`, to which `BI_ROLE` has *no* grants. The query succeeds. Why?",
+    "options": [
+      "In Snowflake, views execute with the privileges of the view's owner (`OWNER` role) for underlying base objects, not the querying user's role.",
+      "Because Snowflake disables RBAC checks on views.",
+      "Because `BI_ROLE` automatically inherits `SYSADMIN` whenever querying a view.",
+      "Because `RAW` schemas are always public to all roles."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake views do not require callers to hold `SELECT` on underlying base tables; access is resolved through the view's owning role (provided the view owner holds privileges on the base tables—with `REFERENCE_USAGE` needed if sharing across databases)."
+  },
+  {
+    "id": "cert-ara-37",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A Tier-1 banking platform runs on Snowflake Business Critical in `AWS us-east-1` and requires an RPO under 15 minutes and automated failover of databases, users, roles, grants, network policies, and security integrations to `AWS us-west-2`, without changing BI connection strings during a disaster. Which combination of features delivers this architecture?",
+    "options": [
+      "Zero-Copy Cloning from `us-east-1` directly into `us-west-2`.",
+      "A **Failover Group** replicating databases plus account objects (`USERS`, `ROLES`, `POLICIES`, `INTEGRATIONS`) on a 10-minute schedule paired with **Client Redirect** (`CONNECTION` object).",
+      "Cross-Cloud Auto-Fulfillment via a public Marketplace listing.",
+      "A Standard Edition **Replication Group** replicating only tables, paired with manual DNS updates in Power BI."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Failover Groups (Business Critical+) atomically replicate databases alongside account-level security/governance objects (`USERS`, `ROLES`, `GRANTS`, `NETWORK_POLICIES`, `INTEGRATIONS`) and support read-write primary promotion. Pairing with Client Redirect (`CONNECTION`) preserves one stable endpoint URL across failovers."
+  },
+  {
+    "id": "cert-ara-38",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "Why must an enterprise choose a **Failover Group** (Business Critical+) over a basic **Replication Group** (Standard+) when architecting active-passive Disaster Recovery?",
+    "options": [
+      "Failover Groups store data in unencrypted CSV files for faster cross-region transfer.",
+      "Replication Groups cannot replicate tables larger than 100 GB.",
+      "Replication Groups only provide read-only secondary replicas and cannot be promoted to serve read/write primary workloads during an outage, whereas Failover Groups support promoting a secondary account to writable Primary.",
+      "Replication Groups require Apache Spark clusters."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "A Replication Group replicates objects read-only (useful for read scaling or data migration), whereas a Failover Group (requiring Business Critical Edition+) enables `ALTER FAILOVER GROUP ... PRIMARY` promotion for full read/write business continuity."
+  },
+  {
+    "id": "cert-ara-39",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An architect is evaluating **Apache Iceberg Tables** versus **External Tables** over 500 TB of Parquet files in AWS S3 that are shared by Snowflake, Spark, and Trino. Which architectural advantages do Apache Iceberg Tables offer over legacy External Tables? (Choose three.)",
+    "options": [
+      "Eliminating the need for any External Volume or IAM permissions",
+      "Open interoperability without copying data out of the customer's S3 External Volume",
+      "Automatic 7-day Snowflake Fail-safe recovery stored inside Snowflake managed buckets",
+      "Significantly faster query performance and pruning via Iceberg metadata manifests and native Parquet statistics",
+      "Support for storing unindexed binary video blobs inside `INTEGER` columns",
+      "Full ACID DML (`INSERT`, `UPDATE`, `DELETE`, `MERGE`) support when using Snowflake as the Iceberg catalog"
+    ],
+    "correctIndices": [
+      1,
+      3,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Apache Iceberg Tables deliver near-native scan speeds via Iceberg snapshot/manifest pruning, support full DML when Snowflake-managed (or interoperate read/write via Open Catalog/Polaris/Glue/REST catalogs), and keep Parquet files in customer-owned cloud storage via External Volumes. They do not use Snowflake 7-day Fail-safe."
+  },
+  {
+    "id": "cert-ara-40",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An organization builds a multi-engine Lakehouse where Apache Spark writes open Parquet/Iceberg tables to an S3 bucket registered in an external Iceberg REST catalog (such as Apache Polaris / Snowflake Open Catalog), and Snowflake reads those tables with zero data movement. Which Iceberg table configuration should the architect use in Snowflake?",
+    "options": [
+      "Snowflake-managed Permanent Tables loaded via weekly `PUT` commands.",
+      "Externally Managed Apache Iceberg Tables configured with a `CATALOG` integration pointing to the external Iceberg catalog and an `EXTERNAL_VOLUME` pointing to S3.",
+      "Reader Accounts with `AUTO_SUSPEND = 0`.",
+      "Temporary Tables cloned across accounts."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When an external engine/catalog (like Polaris/Open Catalog, Glue, or Delta/Iceberg REST) owns writes, Snowflake connects via a Catalog Integration (`CATALOG = ...`) and `EXTERNAL_VOLUME` as an externally managed Iceberg table (or Catalog-Linked Database) to read live Iceberg snapshots without copying data."
+  },
+  {
+    "id": "cert-ara-41",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A SaaS application needs an operational state store handling 5,000 concurrent point lookups and single-row `UPDATE`s per second with enforced `PRIMARY KEY` / `FOREIGN KEY` integrity, while simultaneously joining that operational state against 100 TB of historical clickstream tables in analytical queries. Which Snowflake architecture avoids syncing between an external OLTP Postgres DB and Snowflake?",
+    "options": [
+      "Use `TRANSIENT` tables with `MIN_CLUSTER_COUNT = 10` for row-level locking.",
+      "Run `UPDATE` statements on External Tables backed by CSV files in S3.",
+      "Use **Unistore Hybrid Tables** for the operational OLTP state alongside standard Permanent analytical tables in the same Snowflake database.",
+      "Store operational rows inside `VARIANT` columns on a Materialized View."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Unistore Hybrid Tables provide row-oriented storage, secondary indexes, row-level locking, and enforced PK/FK/Unique constraints for high-concurrency OLTP operations while living inside Snowflake for seamless transactional + analytical joins."
+  },
+  {
+    "id": "cert-ara-42",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A company wants to deploy a custom GPU-accelerated LLM inference microservice (vLLM in a Docker container) and a React/FastAPI app directly inside its Snowflake security perimeter. Which two architectural traits describe **Snowpark Container Services (SPCS)** for this deployment? (Choose two.)",
+    "options": [
+      "SPCS supports private Snowflake image repositories, persistent HTTP/HTTPS service endpoints, and direct SQL/Snowpark integration with Snowflake tables.",
+      "SPCS requires exporting all Snowflake tables to an external public Kubernetes cluster.",
+      "SPCS supports only single-threaded SQL scalar UDFs without Docker images.",
+      "SPCS runs OCI containers on managed CPU or NVIDIA GPU **Compute Pools** inside Snowflake's governed security boundary.",
+      "SPCS runs exclusively on Reader Accounts with no warehouses."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowpark Container Services (SPCS) is a managed OCI container runtime inside Snowflake supporting CPU and NVIDIA GPU Compute Pools, private image registries, persistent microservices, and governed HTTPS ingress without data leaving Snowflake."
+  },
+  {
+    "id": "cert-ara-43",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An ISV is commercializing an analytics product on Snowflake Marketplace as a **Snowflake Native App** so enterprise customers can run the vendor's proprietary Python/SQL logic inside the customer's own Snowflake account without exposing the vendor's source code. Which architectural traits of the Native App Framework protect both parties? (Choose two.)",
+    "options": [
+      "Proprietary views, procedures, and container code inside the app remain hidden/obfuscated from the consumer's `ACCOUNTADMIN`.",
+      "The Native App automatically transfers all consumer tables to the vendor's AWS account.",
+      "The vendor packages logic inside an Application Package with versioned releases; consumers grant scoped privileges only to requested consumer objects.",
+      "Consumers must grant `ACCOUNTADMIN` permanently to the vendor's external employees.",
+      "Native Apps can only run on Standard Edition accounts without warehouses."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Native Apps execute inside the consumer's account under explicit least-privilege grants (consumer data stays in place), while the provider's Application Package IP (code, models, SPCS images) remains protected from consumer inspection."
+  },
+  {
+    "id": "cert-ara-44",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A global conglomerate has 15 regional Snowflake accounts across AWS (`us-east-1`, `eu-central-1`) and Azure (`eastus2`). Central Finance publishes a curated `GL_EXCHANGE_RATES` dataset that every regional account needs to query seamlessly via Snowsight Marketplace without engineers writing custom replication scripts per region. Which architecture minimizes operational overhead?",
+    "options": [
+      "Convert all 15 regional accounts into Reader Accounts.",
+      "Create 15 manual `COPY INTO` unloading pipelines over public SFTP.",
+      "Publish an **Internal Marketplace (Organizational Listing)** with **Cross-Cloud Auto-Fulfillment** enabled.",
+      "Use Direct Shares without replication across AWS and Azure."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Organizational Listings in the Internal Marketplace combined with Cross-Cloud Auto-Fulfillment automatically replicate the shared data product on a defined schedule only to regions where internal consumer accounts install it, eliminating manual multi-region replication plumbing."
+  },
+  {
+    "id": "cert-ara-45",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "During a Cross-Cloud Auto-Fulfillment architectural review, a CFO asks what drives costs when a provider in `AWS us-east-1` shares a 2 TB dataset via a paid Marketplace Listing to consumers in `Azure West Europe` and `GCP us-central1`. What should the architect explain?",
+    "options": [
+      "Cross-cloud listings bypass cloud storage entirely and stream over zero-copy links at zero cost.",
+      "Only the first 10 MB of a listing can cross cloud providers.",
+      "Every individual consumer pays for their own separate 2 TB cross-cloud copy even inside the same region.",
+      "Auto-Fulfillment creates one local replica per target cloud/region (shared across multiple consumers in that same target region), incurring cross-cloud egress, replication compute, and replica storage in those regions—billed to the provider."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cross-Cloud Auto-Fulfillment maintains one fulfillment replica per target cloud region (serving all consumers in that region via local zero-copy sharing). The provider incurs the initial/incremental cross-cloud egress, replication compute, and replica storage per target region."
+  },
+  {
+    "id": "cert-ara-46",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An architect creates a **Failover Group** `FG_PROD` replicating `PROD_DB`, `USERS`, and `ROLES` from Primary `ACCT_A` to Secondary `ACCT_B`. After an unscheduled regional outage hits `ACCT_A`, the DR runbook executes `ALTER FAILOVER GROUP FG_PROD PRIMARY;` on `ACCT_B`. What happens?",
+    "options": [
+      "`ACCT_B` pulls uncommitted in-flight transactions synchronously from the offline `ACCT_A` region.",
+      "The command fails because Failover Groups can only be promoted from `ACCT_A`.",
+      "`ACCT_B` immediately discards all replicated users and roles.",
+      "`ACCT_B` promotes `FG_PROD` to writable Primary using the most recent completed replication snapshot, and subsequent refreshes reverse direction once `ACCT_A` recovers."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake replication is asynchronous snapshot-based. When `ACCT_A` is unreachable, promoting `FG_PROD` on `ACCT_B` makes `ACCT_B` the writable Primary as of its latest completed snapshot; once `ACCT_A` returns, `FG_PROD` can replicate changes back from `ACCT_B` to `ACCT_A`."
+  },
+  {
+    "id": "cert-ara-47",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "Two healthcare companies want to measure overlapping patient cohorts and clinical trial effectiveness without revealing raw patient records, IDs, or intermediate join tables to each other or to any third party. Which Snowflake architecture provides cryptographic/template privacy enforcement?",
+    "options": [
+      "Direct Share with `SECURE VIEW`",
+      "Reader Accounts",
+      "Zero-Copy Cloning",
+      "Snowflake Data Clean Rooms"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Unlike a standard Direct Share (where the consumer queries provider data directly), Snowflake Data Clean Rooms allow multi-party collaboration where neither party exposes raw records, enforcing approved SQL templates, minimum aggregation thresholds, and optional differential privacy."
+  },
+  {
+    "id": "cert-ara-48",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "When architecting a **Failover Group** that includes databases containing tables protected by **Tag-Based Masking Policies**, what critical dependency rule must the architect follow?",
+    "options": [
+      "Disable `SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER` before adding policies.",
+      "Store all tags inside `TEMPORARY` tables so Snowflake skips them.",
+      "Ensure the database/schema holding the Tags and Masking Policies is replicated in the *same* Failover Group as the protected tables so policy references remain valid during failover.",
+      "Tags and Masking Policies cannot be replicated by Failover Groups and must be recreated manually after failover."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "If a table references a Tag or Masking/Row Access Policy defined in a separate database not included in the same Replication/Failover Group, replication or policy resolution can fail on the secondary. Replicating both databases together in one group preserves referential integrity."
+  },
+  {
+    "id": "cert-ara-49",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "Which three object types can be replicated automatically inside an Account-level **Failover Group** (Business Critical+)? (Choose three.)",
+    "options": [
+      "Active in-flight query Result Caches in Cloud Services",
+      "Users, Roles, Grants, and Resource Monitors",
+      "Databases and Shares",
+      "Local SSD warehouse caches",
+      "Ephemeral `TEMPORARY` tables from closed worksheets",
+      "Network Policies, Parameter settings, and Security/Storage Integrations"
+    ],
+    "correctIndices": [
+      1,
+      2,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Failover Groups replicate databases, shares, warehouses, resource monitors, users, roles, grants, network policies, account parameters, and supported integrations together atomically. Ephemeral temporary tables and runtime caches are not replicated."
+  },
+  {
+    "id": "cert-ara-50",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A media analytics firm wants to deliver curated datasets to 40 small external clients that do not have Snowflake accounts. Clients only run simple read-only dashboards and have no data of their own to join. Which architectural tradeoff applies if the firm provisions **Reader Accounts**?",
+    "options": [
+      "Reader Accounts are limited to 1 query per day.",
+      "The provider avoids requiring clients to sign Snowflake contracts, but the provider must manage Reader Account users/warehouses and pays all compute and storage credits generated by those clients.",
+      "Clients can upload 10 TB of their own CSVs into the Reader Account via `PUT` and `COPY INTO`.",
+      "Clients pay Snowflake directly by credit card for their Reader Account warehouses."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Reader Accounts are managed and financed completely by the provider (who should attach Resource Monitors to each Reader Account's warehouse to cap client compute spend), and consumers cannot load/store their own independent datasets inside a Reader Account."
+  },
+  {
+    "id": "cert-ara-51",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An architect designs a **Client Redirect** architecture for an active-passive DR pair (`PRIMARY_ACCT` and `DR_ACCT`). Which two steps are required so BI tools and ETL pipelines fail over without editing connection strings? (Choose two.)",
+    "options": [
+      "Use a Reader Account URL as a DNS load balancer.",
+      "Point clients directly to `PRIMARY_ACCT.snowflakecomputing.com` and update every client manually.",
+      "Hardcode private AWS IPv4 addresses of virtual warehouse EC2 nodes in JDBC strings.",
+      "Create a `CONNECTION` object enabled for failover (`ALTER CONNECTION ... ENABLE FAILOVER TO ACCOUNTS ...`) and create a secondary replica connection (`AS REPLICA OF`) on `DR_ACCT`.",
+      "Configure all BI tools and ETL clients to connect to the global Connection URL (`<org>-<conn_name>.snowflakecomputing.com`), then run `ALTER CONNECTION ... PRIMARY` on `DR_ACCT` during cutover."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Client Redirect uses a replicated logical `CONNECTION` object across Business Critical+ accounts; clients point to the Connection URL, and promoting the secondary connection via `ALTER CONNECTION ... PRIMARY` transparently redirects traffic."
+  },
+  {
+    "id": "cert-ara-52",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A retail architect wants to modernize a legacy 3-tier architecture where PostgreSQL handles order cart state and Snowflake handles analytics, causing complex Debezium CDC lag. When evaluating **Unistore Hybrid Tables**, which two limitations or design considerations must the architect account for? (Choose two.)",
+    "options": [
+      "Hybrid Tables use a specialized row-store + index architecture with higher storage/compute cost profiles per GB than standard analytical columnar tables, so massive historical logs belong in standard Permanent tables.",
+      "Hybrid Tables automatically disable ACID transactions.",
+      "Hybrid Tables do not support `UPDATE` or `DELETE` statements.",
+      "Hybrid Tables cannot be joined with standard Snowflake analytical tables in the same SQL query.",
+      "Hybrid Tables require defining a `PRIMARY KEY` and are best suited for transactional operational tables rather than multi-terabyte cold archives."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Hybrid Tables require a primary key and are optimized for high-concurrency OLTP workloads (point lookups, single-row DML, enforced constraints), making them complementary to—rather than replacements for—multi-terabyte historical columnar tables, with which they join seamlessly in ACID transactions."
+  },
+  {
+    "id": "cert-ara-53",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A data platform team wants to use **Catalog-Linked Databases** in Snowflake so that whenever Apache Spark creates or drops Iceberg tables in an external Iceberg REST catalog (such as Snowflake Open Catalog), those tables automatically appear in Snowflake without running `CREATE ICEBERG TABLE` DDL for each one. Which statement is true?",
+    "options": [
+      "Catalog-Linked Databases copy every Parquet file into Snowflake internal storage every 5 minutes.",
+      "Catalog-Linked Databases disable RBAC across the entire account.",
+      "Catalog-Linked Databases only work for CSV files on user stages.",
+      "A Catalog-Linked Database syncs namespace and table metadata continuously from the external Iceberg REST Catalog integration, automatically discovering newly registered Iceberg tables."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Catalog-Linked Databases automatically synchronize schemas and Iceberg tables from an external Iceberg REST catalog (via a Catalog Integration), eliminating manual DDL boilerplate while leaving data in the external Iceberg storage volume."
+  },
+  {
+    "id": "cert-ara-54",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "When sharing a `SECURE VIEW` via a Direct Share that joins tables across three different databases (`DB1`, `DB2`, `DB3`), where the view itself lives in `DB1`, what must the provider grant to the Share?",
+    "options": [
+      "`GRANT USAGE ON DATABASE DB1 TO SHARE ...`, `GRANT SELECT ON VIEW ...`, plus `GRANT REFERENCE_USAGE ON DATABASE DB2 TO SHARE ...` and `DB3`.",
+      "Only `GRANT USAGE ON DATABASE DB1 TO SHARE ...`; Snowflake resolves `DB2` and `DB3` implicitly.",
+      "`GRANT OWNERSHIP ON ALL DATABASES TO SHARE ...`.",
+      "`GRANT CREATE SHARE ON ACCOUNT TO PUBLIC`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Any secondary database referenced by a shared Secure View requires `GRANT REFERENCE_USAGE ON DATABASE <db> TO SHARE <share>` before the view can be added to or resolved by the Share, preventing unauthorized cross-database exposure."
+  },
+  {
+    "id": "cert-ara-55",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A company is building an AI-powered Document Extraction and RAG application on Snowflake. It must index 200,000 PDFs stored in an internal stage and allow conversational Q&A over them with low-latency hybrid vector + keyword retrieval. Which architectural stack minimizes custom infrastructure?",
+    "options": [
+      "Create 200,000 separate Materialized Views.",
+      "`AI_PARSE_DOCUMENT` / Cortex Document AI to extract text -> chunk into a table -> **Cortex Search Service** for managed hybrid semantic/keyword indexing -> **Cortex LLM / Agents** for grounded generation.",
+      "Load PDFs as raw binary blobs into a Hybrid Table and query with `LIKE '%keyword%'`.",
+      "Unload PDFs via `GET` to developer laptops and run local grep scripts."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's native RAG architecture uses `PARSE_DOCUMENT`/`AI_PARSE_DOCUMENT` (or Document AI) for PDF extraction, stores chunks in a Snowflake table, indexes them automatically with Cortex Search Service (managed embeddings + hybrid vector/keyword search), and generates grounded answers via Cortex LLMs/Agents."
+  },
+  {
+    "id": "cert-ara-56",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An enterprise uses **Cortex Analyst** to let business executives ask natural language questions about revenue metrics in Snowsight and Slack without hallucinations on complex join paths. Which artifact grounds Cortex Analyst's Text-to-SQL accuracy?",
+    "options": [
+      "A **Semantic View / Semantic Model YAML** defining logical tables, dimensions, facts, verified metrics, relationships, and Verified Queries (`VQR`).",
+      "A Network Policy allowing port 8080.",
+      "A Resource Monitor set to `SUSPEND_IMMEDIATE`.",
+      "A `COPY INTO` File Format with `SKIP_HEADER = 1`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Analyst relies on a structured Semantic Model (YAML or native Semantic View) specifying business definitions, metrics, table join relationships, synonyms, and Verified Queries to generate high-accuracy SQL deterministically."
+  },
+  {
+    "id": "cert-ara-57",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "Which two statements accurately contrast **Snowflake-managed Apache Iceberg Tables** with **Snowflake Native Permanent Tables**? (Choose two.)",
+    "options": [
+      "Snowflake-managed Iceberg Tables cannot be queried with virtual warehouses.",
+      "Iceberg Tables automatically convert into Reader Accounts after 30 days.",
+      "Native Permanent Tables store proprietary encrypted micro-partitions inside Snowflake-managed storage and include up to 90 days Time Travel + 7 days Fail-safe.",
+      "Snowflake-managed Iceberg Tables store open Apache Parquet + Iceberg metadata files in the customer's External Volume cloud bucket, enabling external engines to read snapshots directly without Snowflake Fail-safe.",
+      "Native Permanent Tables require an External Volume pointing to the customer's AWS S3 bucket."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Native tables store proprietary micro-partitions inside Snowflake storage with Time Travel + 7-day Fail-safe. Snowflake-managed Iceberg tables write open Parquet and Iceberg metadata to customer-owned cloud storage via External Volumes (no Snowflake Fail-safe, open multi-engine reads)."
+  },
+  {
+    "id": "cert-ara-58",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An architect evaluates whether to place an analytical model inside **Snowpark Container Services (SPCS)** versus a **Python UDF / Snowpark Stored Procedure** running on a Virtual Warehouse. Which three requirements justify selecting **SPCS**? (Choose three.)",
+    "options": [
+      "Running simple row-by-row SQL string transformations on 10,000 rows",
+      "Using custom OS-level libraries or local scratch NVMe storage exceeding standard Python warehouse sandbox limits",
+      "Hosting persistent long-running HTTP/REST web servers, custom binaries, or non-Python languages (C++/Rust/Go) in custom Docker images",
+      "Creating a basic RBAC role hierarchy",
+      "Running workloads that require NVIDIA GPUs (such as deep learning fine-tuning or LLM serving)",
+      "Executing a standard `SELECT COUNT(*)` metadata query"
+    ],
+    "correctIndices": [
+      1,
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "SPCS is built for GPU compute, persistent microservices/REST endpoints, arbitrary Linux OCI containers, and custom binaries/OS dependencies. Simple SQL/Python transformations are simpler and cheaper on standard or Snowpark-optimized Virtual Warehouses."
+  },
+  {
+    "id": "cert-ara-59",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A consumer subscribes to a **Snowflake Native App** that needs to run a background Dynamic Table refresh and call an external SaaS webhook on the consumer's behalf. How does the Native App obtain those capabilities safely?",
+    "options": [
+      "The consumer's admin reviews and explicitly approves requested account privileges (e.g., `CREATE WAREHOUSE`, `EXECUTE TASK`) and External Access Integration references during/after installation via Snowsight or SQL.",
+      "Native Apps automatically receive `ACCOUNTADMIN` upon installation.",
+      "The vendor logs into the consumer account over SSH to grant privileges manually.",
+      "Native Apps bypass RBAC and execute inside the provider's account instead."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Native Apps follow a strict permission-manifest consent model: the app declares required privileges and references in its manifest, and the consumer administrator explicitly reviews and grants only those scoped permissions."
+  },
+  {
+    "id": "cert-ara-60",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A data architect must design an **Active-Active** multi-region architecture for a global retail reporting portal serving users in North America (`AWS us-east-1`) and Europe (`AWS eu-west-1`) with minimal query latency, while ETL writes occur solely in `us-east-1`. How should this be architected?",
+    "options": [
+      "Enable simultaneous writes to the same table in both `us-east-1` and `eu-west-1` using bidirectional Failover Groups.",
+      "Force European BI users to query `us-east-1` over public internet and disable result caching.",
+      "Maintain two independent unlinked accounts with manual CSV uploads.",
+      "Perform ETL writes in the Primary account (`us-east-1`), use a **Replication Group** (or **Failover Group**) to replicate curated Gold databases to `eu-west-1` as read-only replicas, and route European BI users to `eu-west-1` local warehouses."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake replication is single-primary, multi-secondary (not multi-master concurrent writes to the same database). Read-scaling across regions replicates curated databases to secondary regional accounts so local BI users query low-latency local compute while writes stay centralized in Primary."
+  },
+  {
+    "id": "cert-ara-61",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "When an architect configures a **Failover Group** with `REPLICATION_SCHEDULE = '10 MINUTE'` and replicates a database containing `TABLE_A` and `TABLE_B`, what transactional guarantee holds on the secondary account?",
+    "options": [
+      "Each replication refresh captures a transactionally consistent point-in-time snapshot across all databases and objects within that Failover Group.",
+      "Only newly created rows are copied, while `DELETE`s on primary are ignored on secondary.",
+      "Tables replicate one by one asynchronously over several hours, leaving `TABLE_A` and `TABLE_B` out of sync with each other.",
+      "The secondary database goes offline for 10 minutes during every refresh."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A Replication/Failover Group creates a single transactionally consistent snapshot across every database and account object inside the group—ensuring cross-table and cross-database referential consistency on secondary accounts while remaining online for reads."
+  },
+  {
+    "id": "cert-ara-62",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "Which architectural constraint applies to **Snowflake Native Apps** deployed with **Snowpark Container Services (SPCS)**?",
+    "options": [
+      "SPCS Native Apps cannot access tables inside the consumer's account.",
+      "Consumers can download and inspect the provider's raw Docker image layers from the stage.",
+      "Container images are stored in the provider's image repository and pulled securely into the consumer's Compute Pool via the Native App package, while consumer data never leaves the consumer's account.",
+      "SPCS Native Apps run only on Reader Accounts."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Native Apps with Containers run SPCS services on Compute Pools provisioned in the consumer's account, pulling signed OCI images from the provider's registry without exposing image internals to the consumer, keeping consumer data entirely local."
+  },
+  {
+    "id": "cert-ara-63",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A company has separate Snowflake accounts for `FINANCE_PROD` and `MARKETING_PROD` in the same cloud region (`Azure East US 2`) and wants Marketing analysts to query Finance's `CURATED.FX_RATES` table without copying data or incurring cross-region replication charges. What is the simplest, zero-cost-storage solution?",
+    "options": [
+      "Unload `FX_RATES` to Azure Blob daily and load via Snowpipe.",
+      "Create a Reader Account inside `FINANCE_PROD` for Marketing analysts.",
+      "Configure a Failover Group across the same region to duplicate the storage.",
+      "Create a **Direct Share** (or Organizational Listing without Auto-Fulfillment) from `FINANCE_PROD` to `MARKETING_PROD`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Because both accounts reside in the exact same cloud provider and region (`Azure East US 2`), a Direct Share (or same-region Organizational Listing) shares live zero-copy metadata pointers with zero storage duplication and zero replication charges."
+  },
+  {
+    "id": "cert-ara-64",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An architect wants to migrate an on-premises Teradata warehouse to Snowflake while maintaining strict continuity during cutover. Which two Snowflake features help validate and accelerate migration architectures? (Choose two.)",
+    "options": [
+      "Running Teradata proprietary binaries directly on Cloud Services nodes",
+      "Zero-copy cloning and Time Travel for instant rollback checkpoints during parallel validation runs",
+      "Disabling micro-partition compression during initial historical loads",
+      "Mandatory conversion of every table into an External Table first",
+      "SnowConvert for automated SQL/BTEQ/DDL translation into Snowflake SQL and Snowpark"
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake SnowConvert accelerates DDL/SQL/stored-procedure code translation from legacy warehouses (Teradata, Oracle, SQL Server, Redshift), while zero-copy cloning and Time Travel provide instant, zero-cost validation checkpoints during cutover."
+  },
+  {
+    "id": "cert-ara-65",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A data provider publishes a **Personalized Listing** on Snowflake Marketplace rather than a **Standard Listing**. When should an architect choose a Personalized Listing?",
+    "options": [
+      "When the provider wants consumers to run `DROP TABLE` on the provider's data.",
+      "When the dataset must be customized per consumer (e.g., filtered by customer contract/region or delivered on demand) rather than sharing one identical public dataset to all subscribers.",
+      "When sharing data exclusively via email CSV attachments.",
+      "When the listing is completely free and identical for every user worldwide."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Listings offer identical data ready for instant access, whereas Personalized Listings route consumer requests through an approval/fulfillment workflow so the provider can tailor or provision consumer-specific views/tables or contracts."
+  },
+  {
+    "id": "cert-ara-66",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "During a DR test, a Snowflake engineer switches a `CONNECTION` object (`Client Redirect`) to point to the Secondary account, and also executes `ALTER FAILOVER GROUP ... PRIMARY`. However, client BI tools still fail to connect from the corporate network to the Secondary account. What architectural prerequisite was likely missed?",
+    "options": [
+      "Rebuilding every table as a `TEMPORARY` table on the Secondary account.",
+      "Setting `AUTO_SUSPEND = 0` on all warehouses in the Primary account.",
+      "Deleting all `ACCOUNTADMIN` users from the Primary account prior to failover.",
+      "Configuring AWS PrivateLink / Network Policies and DNS CNAMEs (or PrivateLink endpoints) in the Secondary region to accept traffic from the corporate network."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "While Failover Groups replicate Network Policy *objects*, cloud-level private networking (PrivateLink VPC endpoints, private DNS CNAMEs, or regional firewall allowlists for the Secondary region) must be provisioned independently in the DR cloud region."
+  },
+  {
+    "id": "cert-ara-67",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A startup plans to expose real-time customer credit-risk scores calculated inside Snowflake to an external customer-facing web app via an authenticated REST API with sub-second latency. Which two Snowflake components together form an end-to-end native API serving pattern? (Choose two.)",
+    "options": [
+      "**Snowpark Container Services (SPCS)** hosting a FastAPI/Go REST gateway with an authenticated HTTPS endpoint inside Snowflake",
+      "Weekly `COPY INTO` exports to an internal User Stage",
+      "Snowpipe Auto-Ingest triggered on every HTTP GET request",
+      "**Unistore Hybrid Tables** (or Dynamic Tables feeding Hybrid Tables) for low-latency point lookups of pre-computed risk scores",
+      "A Standard Edition Reader Account without warehouses"
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Hybrid Tables deliver millisecond indexed point lookups, and SPCS exposes persistent HTTP/HTTPS service endpoints inside Snowflake—together enabling low-latency operational API serving directly from Snowflake data."
+  },
+  {
+    "id": "cert-ara-68",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "When architecting **Cross-Account Replication** for a database containing **External Tables** or **Internal Stages**, how does Snowflake handle them during replication?",
+    "options": [
+      "Internal stage files and directory table metadata can be replicated via Replication/Failover Groups (when supported/enabled), whereas External Table cloud bucket files reside in customer cloud storage and require separate cloud bucket replication if cross-region redundancy of raw files is needed.",
+      "Snowflake automatically copies every third-party S3 bucket referenced by External Tables across AWS regions for free.",
+      "External Tables automatically convert into Hybrid Tables on the secondary account.",
+      "Replication Groups fail permanently if any internal stage exists in the account."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake replicates internal stage files/metadata within Replication/Failover Groups (with Stage Replication), but data sitting outside Snowflake in external cloud buckets (External Tables, Iceberg External Volumes, External Stages) relies on cloud-native bucket replication (e.g., S3 CRR) for cross-region durability."
+  },
+  {
+    "id": "cert-ara-69",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "An enterprise uses **Snowflake Cortex Agents** to build an internal assistant for supply-chain managers. The agent must both answer questions from structured inventory tables AND search unstructured SOP PDFs. Which architectural pairing powers this hybrid Cortex Agent?",
+    "options": [
+      "Deploy two separate Reader Accounts with Network Rules.",
+      "Run `LATERAL FLATTEN` directly on raw PDF binary streams.",
+      "Combine a **Cortex Analyst** tool (over structured Semantic Views/Models) with a **Cortex Search** tool (over chunked SOP PDFs) orchestrated by Cortex Agents.",
+      "Replace all PDFs with CSVs and run `COPY INTO` on every user question."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Agents orchestrate planning and tool execution across both structured data (via Cortex Analyst semantic tools) and unstructured knowledge bases (via Cortex Search RAG services) under Snowflake RBAC."
+  },
+  {
+    "id": "cert-ara-70",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A data architect must design a solution where an **Apache Iceberg Table** in Snowflake uses AWS Glue as its external catalog, and data engineers need to migrate it later to **Snowflake-managed Iceberg** without rewriting terabytes of Parquet files. What is the key architectural consideration?",
+    "options": [
+      "Snowflake-managed Iceberg tables cannot read Parquet files.",
+      "Externally managed Iceberg tables already support full Snowflake `MERGE` and `UPDATE` directly into AWS Glue.",
+      "Confirm whether catalog conversion / metadata registration is supported cleanly on the existing `EXTERNAL_VOLUME` vs creating a CTAS copy, noting that externally managed Iceberg tables are read-only from Snowflake while Snowflake-managed Iceberg tables support full Snowflake DML.",
+      "AWS Glue Iceberg tables automatically include 90-day Snowflake Time Travel."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Externally managed Iceberg tables (such as AWS Glue or external REST catalogs) are read-only in Snowflake (unless using write-enabled Iceberg catalog integrations where supported), whereas Snowflake-managed Iceberg tables support full ACID DML (`INSERT`/`UPDATE`/`DELETE`/`MERGE`) inside Snowflake."
+  },
+  {
+    "id": "cert-ara-71",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "Which two statements are true when configuring **Snowflake Replication** across different cloud providers (e.g., AWS Primary to Azure Secondary)? (Choose two.)",
+    "options": [
+      "Cross-cloud replication is strictly prohibited; Primary and Secondary must always be on AWS.",
+      "ORGADMIN must enable replication between the accounts within the same Snowflake Organization.",
+      "Cross-cloud replication works only if both accounts use Standard Edition and Direct Shares.",
+      "Both accounts do not need to be on the same cloud provider; Snowflake handles cross-cloud serialization transparently for Failover/Replication Groups.",
+      "Secondary accounts in Azure automatically delete AWS PrivateLink policies on the Primary account."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Replication and Failover Groups natively support cross-region AND cross-cloud replication (AWS <-> Azure <-> GCP) within the same Organization once `ORGADMIN` enables replication between the target accounts."
+  },
+  {
+    "id": "cert-ara-72",
+    "domain": "Snowflake Architecture Solutions",
+    "question": "A global media firm wants internal business units to publish **Data Products** with enforced SLAs, owner contacts, documentation, and lineage without creating redundant ETL pipelines across 8 accounts in US and EU. Which architectural pattern fits best?",
+    "options": [
+      "Hub-and-spoke **Organizational Listings (Internal Marketplace)** with Cross-Cloud/Cross-Region Auto-Fulfillment and Data Metric Functions (DMFs) tracking SLA quality.",
+      "Creating 800 Reader Accounts for internal staff.",
+      "Nightly FTP dumps of unencrypted Parquet files to a shared corporate network drive.",
+      "Merging all 8 regional accounts into one single X-Small virtual warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Organizational Listings provide governed internal discovery, SLA/owner metadata, and automated cross-region fulfillment across accounts in the Organization, while DMFs continuously validate product data quality."
+  },
+  {
+    "id": "cert-ara-73",
+    "domain": "Data Engineering Architecture",
+    "question": "A telemetry platform ingests 80,000 JSON events per second from Apache Kafka into Snowflake, requiring end-to-end latency under 5 seconds while avoiding intermediate S3 file staging costs and S3 LIST latency. Which ingestion architecture should the architect specify?",
+    "options": [
+      "**Snowpipe Streaming** (via Snowflake Connector for Kafka or Ingest SDK) writing rows directly over channels into Snowflake tables.",
+      "Standard Snowpipe (`AUTO_INGEST = TRUE`) reading 80,000 tiny 1 KB S3 files per second.",
+      "Scheduled hourly `COPY INTO` from an internal User Stage.",
+      "An External Table scanned every 5 seconds by an X-Large warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe Streaming ingests rows directly via serverless streaming channels (`openChannel` / `insertRows`) with `offset_token` exactly-once checkpointing, delivering sub-5-second latency and lower cost than creating millions of tiny stage files for classic Snowpipe."
+  },
+  {
+    "id": "cert-ara-74",
+    "domain": "Data Engineering Architecture",
+    "question": "An enterprise needs to ingest data from PostgreSQL CDC logs, Salesforce objects, SharePoint PDFs, and Slack threads into Snowflake using one unified managed/BYOC multimodal pipeline engine without writing custom Glue or Lambda connectors. Which Snowflake capability addresses this?",
+    "options": [
+      "Zero-Copy Database Cloning",
+      "Reader Accounts",
+      "Snowflake Openflow",
+      "Table Stages (`@%tbl`)"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Openflow (powered by Apache NiFi runtime, deployable as Snowflake-managed or BYOC) provides out-of-the-box multimodal connectors for databases/CDC, SaaS APIs, and unstructured collaboration sources (SharePoint, Google Drive, Slack, PDFs)."
+  },
+  {
+    "id": "cert-ara-75",
+    "domain": "Data Engineering Architecture",
+    "question": "A data architect is designing a 3-hop Medallion pipeline (Bronze -> Silver -> Gold) using SQL transformations (`JOIN`, `GROUP BY`, deduplication) that must stay fresh within 5 minutes of new Bronze arrivals without writing custom Stream offset tracking or Task DAG scheduling. Which Snowflake construct is optimal?",
+    "options": [
+      "Three separate Materialized Views chaining joins across five Bronze tables.",
+      "Chained **Dynamic Tables** with `TARGET_LAG = '5 minutes'` on Gold and `TARGET_LAG = DOWNSTREAM` on intermediate Silver Dynamic Tables.",
+      "A single `COPY INTO` command running with `ON_ERROR = CONTINUE`.",
+      "Manual `CREATE OR REPLACE TABLE` worksheets run by analysts."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Tables express transformations declaratively via SQL (`SELECT ...`) with `TARGET_LAG`. Setting `TARGET_LAG = DOWNSTREAM` on Silver lets Snowflake coordinate incremental refreshes automatically based on Gold's 5-minute SLA, unlike Materialized Views (which disallow multi-table joins)."
+  },
+  {
+    "id": "cert-ara-76",
+    "domain": "Data Engineering Architecture",
+    "question": "When must an architect choose **Streams + Tasks** over **Dynamic Tables** in a Snowflake transformation pipeline? (Choose two.)",
+    "options": [
+      "When simple declarative SQL `JOIN` and `GROUP BY` aggregations need incremental refresh.",
+      "When downstream steps require imperative procedural logic—such as calling Stored Procedures, executing `MERGE` with complex custom delete/audit rules, or sending external webhook alerts.",
+      "When querying an External Table once a year.",
+      "When a pipeline needs conditional multi-branch DAG logic, `FINALIZE` cleanup tasks, or consuming a single Stream into multiple independent imperative targets.",
+      "When the team refuses to create any warehouse or serverless compute."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Streams + Tasks excel for imperative workflows—procedural Stored Procedures, custom `MERGE` side-effects, conditional branching, and `FINALIZE` notification tasks—whereas Dynamic Tables excel for declarative SQL transformation graphs."
+  },
+  {
+    "id": "cert-ara-77",
+    "domain": "Data Engineering Architecture",
+    "question": "A pipeline uses a single `STREAM` on `BRONZE_ORDERS`, and two separate `TASK`s (`TASK_BILLING` and `TASK_ANALYTICS`) both consume from that same `STREAM` independently. What critical bug occurs if both tasks read the same `STREAM` object?",
+    "options": [
+      "Whichever task commits DML first advances the stream offset, causing the second task to miss those CDC rows; each independent consumer must have its own dedicated `STREAM` object.",
+      "Both tasks deadlock permanently and drop `BRONZE_ORDERS`.",
+      "Snowflake automatically clones the stream for every task.",
+      "The stream automatically switches to `APPEND_ONLY = TRUE`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A Snowflake Stream maintains a single offset cursor that advances as soon as a DML statement commits using that stream. Multiple independent consumers reading the same table must each create their own Stream (or use a Dynamic Table)."
+  },
+  {
+    "id": "cert-ara-78",
+    "domain": "Data Engineering Architecture",
+    "question": "A Dynamic Table `SILVER_SALES` is defined with a `LEFT JOIN` against `DIM_PRODUCTS`, `WAREHOUSE = TRANSFORM_WH`, and `REFRESH_MODE = AUTO`. During deployment, `SHOW DYNAMIC TABLES` reports `REFRESH_MODE = FULL` instead of `INCREMENTAL`. Which SQL constructs force a Dynamic Table into `FULL` refresh mode? (Choose three.)",
+    "options": [
+      "Non-deterministic functions such as `CURRENT_TIMESTAMP()` or `RANDOM()`",
+      "Simple `INNER JOIN` between two native Permanent tables with `CHANGE_TRACKING = TRUE`",
+      "Selecting columns directly from an upstream Dynamic Table",
+      "Referencing External Functions or non-incremental UDFs / non-change-tracked external objects",
+      "Unsupported outer-join / complex window or `ORDER BY ... LIMIT` patterns not eligible for incrementalization",
+      "Basic `WHERE` predicates and `SUM()` / `COUNT()` `GROUP BY` aggregations"
+    ],
+    "correctIndices": [
+      0,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Dynamic Tables fall back to `FULL` refresh when the query uses non-deterministic functions (`CURRENT_TIMESTAMP()`, `RANDOM()`), unsupported SQL patterns (e.g., certain `LIMIT`s or unsupported joins), or sources without change tracking. Explicitly specifying `REFRESH_MODE = INCREMENTAL` at creation validates compatibility up front."
+  },
+  {
+    "id": "cert-ara-79",
+    "domain": "Data Engineering Architecture",
+    "question": "An engineering team builds a Python data pipeline that fetches enrichment data from an external REST API for 50,000 customer rows using a Python UDF inside Snowflake. How should the architect design this securely without exporting tables to AWS Lambda?",
+    "options": [
+      "Install `curl` inside Snowsight worksheets.",
+      "Disable all account Network Policies and embed API keys in plaintext SQL comments.",
+      "Define an Egress **Network Rule**, store API keys in a Snowflake **Secret** object, bind both to an **External Access Integration**, and attach it to a **Vectorized Python UDF** or Stored Procedure.",
+      "Use a Reader Account to proxy outbound REST calls."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "External Network Access lets UDFs, UDTFs, and Stored Procedures make secure outbound HTTPS calls using an External Access Integration backed by a scoped Egress Network Rule (`MODE = EGRESS`) and encrypted `SECRET` objects—keeping all data processing inside Snowflake."
+  },
+  {
+    "id": "cert-ara-80",
+    "domain": "Data Engineering Architecture",
+    "question": "A Python data science team wants to execute existing pandas workflows on 500 million rows stored in Snowflake without rewriting hundreds of lines into Snowpark DataFrame syntax or pulling data into laptop RAM. Which Snowflake library translates pandas operations into pushed-down Snowflake SQL?",
+    "options": [
+      "SnowSQL CLI",
+      "Snowpipe Auto-Ingest",
+      "Query Acceleration Service",
+      "Pandas on Snowflake (Snowpark pandas API powered by Modin)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Pandas on Snowflake (Snowpark pandas API via Modin) provides a drop-in pandas interface that lazily compiles and pushes DataFrame operations directly down to distributed Snowflake SQL execution on virtual warehouses."
+  },
+  {
+    "id": "cert-ara-81",
+    "domain": "Data Engineering Architecture",
+    "question": "An ingestion pipeline loads messy vendor CSVs whose columns occasionally gain new fields upstream. The architect wants Snowflake to add new columns to the target table automatically during `COPY INTO` or Snowpipe without failing loads. Which configuration enables this?",
+    "options": [
+      "Convert the table into a `TEMPORARY` table.",
+      "Set `ON_ERROR = ABORT_STATEMENT` on the `COPY INTO` command.",
+      "Create the table with `ENABLE_SCHEMA_EVOLUTION = TRUE` (and use `MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE` with `PARSE_HEADER = TRUE` or semi-structured formats), ensuring the ingestion role holds `EVOLVE SCHEMA` / `OWNERSHIP`.",
+      "Use `VALIDATION_MODE = 'RETURN_ALL_ERRORS'`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Schema Evolution (`ENABLE_SCHEMA_EVOLUTION = TRUE` on the target table, combined with `MATCH_BY_COLUMN_NAME` and `EVOLVE SCHEMA` privilege on the loading role) automatically adds new columns (and relaxes `NOT NULL` on omitted columns) during `COPY INTO` and Snowpipe loads."
+  },
+  {
+    "id": "cert-ara-82",
+    "domain": "Data Engineering Architecture",
+    "question": "A Task DAG runs every 15 minutes (`TASK_ROOT -> TASK_SILVER -> TASK_GOLD`). `TASK_SILVER` uses `WHEN SYSTEM$STREAM_HAS_DATA('RAW_STREAM')`. If `RAW_STREAM` is empty at 02:15 AM, what happens to warehouse compute credits?",
+    "options": [
+      "The Virtual Warehouse starts for 60 seconds, runs a blank query, and then checks the stream.",
+      "The Task DAG permanently suspends itself and requires `ACCOUNTADMIN` to resume.",
+      "Snowflake charges a 10-credit idle penalty.",
+      "Cloud Services evaluates `SYSTEM$STREAM_HAS_DATA` before resuming the warehouse; because it returns `FALSE`, `TASK_SILVER` and downstream tasks skip execution without starting the Virtual Warehouse."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Evaluating `WHEN SYSTEM$STREAM_HAS_DATA(...)` happens in the Cloud Services layer before spinning up any warehouse compute. If the stream has no new CDC data, the task run is skipped at zero warehouse compute cost."
+  },
+  {
+    "id": "cert-ara-83",
+    "domain": "Data Engineering Architecture",
+    "question": "Which two patterns improve performance and lower credit consumption when writing Python UDFs in Snowflake? (Choose two.)",
+    "options": [
+      "Push deterministic filtering, joins, and aggregations into native Snowpark DataFrame / SQL expressions before invoking Python UDFs on remaining columns.",
+      "Use **Vectorized Python UDFs** (`@vectorized(input=pandas.DataFrame)`) so Snowflake passes batches of rows via Apache Arrow instead of row-by-row serialization.",
+      "Create one giant Python UDF that opens a new JDBC connection back into Snowflake for each row.",
+      "Force `WAREHOUSE_SIZE = '4X-LARGE'` for single-threaded scalar loops.",
+      "Store intermediate Python lists inside a `FILE FORMAT` object."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Vectorized Python UDFs process batches using pandas DataFrames over Arrow, drastically cutting Python interpreter overhead, and pushing relational work into Snowflake's native SQL optimizer avoids unnecessary serialization."
+  },
+  {
+    "id": "cert-ara-84",
+    "domain": "Data Engineering Architecture",
+    "question": "An engineering organization adopts GitOps CI/CD for Snowflake DDL, Stored Procedures, Snowpark Python code, and Streamlit apps. Which Snowflake features natively integrate Git repositories and automated deployments without custom shell wrappers?",
+    "options": [
+      "Using Reader Accounts to store `.git` directories.",
+      "**Snowflake Git Repository Integration** (`CREATE GIT REPOSITORY`) paired with `EXECUTE IMMEDIATE FROM` and **Snowflake CLI (`snow`)**.",
+      "Uploading `git.exe` into a Table Stage.",
+      "Manually pasting SQL into Snowsight tabs on Friday evenings."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's native Git Integration clones/fetches branches and tags directly into a Snowflake Git Repository stage (`EXECUTE IMMEDIATE FROM @repo/branches/main/deploy.sql`), pairing seamlessly with Snowflake CLI (`snow`) for automated CI/CD."
+  },
+  {
+    "id": "cert-ara-85",
+    "domain": "Data Engineering Architecture",
+    "question": "A pipeline processes 10 TB of historical log data stored as GZIP CSVs in an S3 bucket where filenames follow `/year=2026/month=05/day=01/`. Why might an architect ingest these into native Snowflake Permanent tables (or Iceberg) instead of leaving them permanently as **External Tables**?",
+    "options": [
+      "External Tables cannot read files stored in Amazon S3.",
+      "External Tables cannot be queried with `SELECT` statements.",
+      "External Tables cost 10x more per TB of Snowflake storage than Permanent tables.",
+      "External Tables suffer higher query latency due to remote cloud object reads, lack native micro-partition compression/pruning efficiency (unless partitioned + materialized), and cannot support DML updates or Time Travel."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "External Tables incur remote object-store I/O latency and lack native Snowflake micro-partition min/max pruning and DML capabilities. Frequently queried analytical datasets belong in native Permanent tables or Apache Iceberg tables."
+  },
+  {
+    "id": "cert-ara-86",
+    "domain": "Data Engineering Architecture",
+    "question": "When using **Serverless Tasks** (`USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE` / omitting `WAREHOUSE`), how does Snowflake manage compute sizing and billing compared to user-managed warehouses?",
+    "options": [
+      "Snowflake automatically provisions, scales, and tunes serverless compute resources based on observed task execution history and bills per-second serverless compute credits without idle `AUTO_SUSPEND` waste.",
+      "Serverless Tasks require manually running `ALTER WAREHOUSE RESUME` before every run.",
+      "Serverless Tasks run inside the Cloud Services layer completely free of charge.",
+      "Serverless Tasks always allocate a fixed 6X-Large cluster."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Serverless Tasks automatically right-size compute per run and eliminate warehouse idle time between short scheduled jobs, billing exact compute used (checkable in `SERVERLESS_TASK_HISTORY`)."
+  },
+  {
+    "id": "cert-ara-87",
+    "domain": "Data Engineering Architecture",
+    "question": "A streaming pipeline uses **Snowpipe Streaming** with the Snowflake Ingest SDK. After a sudden JVM crash on the producer client, the pipeline restarts and must guarantee zero duplicate rows and zero missed rows. Which mechanism enables exactly-once recovery?",
+    "options": [
+      "Turning off ACID transactions in Cloud Services.",
+      "Persisting and querying the Snowflake channel's `offset_token` (`getLatestCommittedOffsetToken`) so the restarted producer resumes from the exact last committed offset.",
+      "Running `TRUNCATE TABLE` automatically on every JVM startup.",
+      "Relying on Snowpipe's 64-day S3 filename deduplication cache."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Every Snowpipe Streaming channel tracks a caller-supplied `offset_token` atomically with committed row batches. On restart, the producer reads `getLatestCommittedOffsetToken` from Snowflake and replays from the next unacknowledged offset."
+  },
+  {
+    "id": "cert-ara-88",
+    "domain": "Data Engineering Architecture",
+    "question": "An architect needs a **Task DAG** to automatically send a Slack/email summary and truncate a temporary scratch table regardless of whether upstream parallel child tasks succeeded or failed. Which Task DAG feature guarantees this cleanup step runs after all tasks in the DAG finish?",
+    "options": [
+      "A `VALIDATION_MODE` Stage",
+      "A **Finalizer Task** (`FINALIZE = <root_task_name>`)",
+      "A `TEMPORARY` Dynamic Table",
+      "Setting `SUSPEND_TASK_AFTER_NUM_FAILURES = 0`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "A Finalizer Task (`CREATE TASK cleanup_task ... FINALIZE = root_task`) executes deterministically after all predecessors in the DAG complete (whether succeeded, failed, or skipped), ideal for cleanup, audit logging, and run-completion notifications."
+  },
+  {
+    "id": "cert-ara-89",
+    "domain": "Data Engineering Architecture",
+    "question": "Which two best practices apply when designing **Streams** and **Change Tracking** on large high-churn production tables? (Choose two.)",
+    "options": [
+      "Consume Streams within the table's `DATA_RETENTION_TIME_IN_DAYS` window (and enable `MAX_DATA_EXTENSION_TIME_IN_DAYS` safely) so the stream does not go `STALE`.",
+      "Disable Time Travel (`DATA_RETENTION_TIME_IN_DAYS = 0`) on all tables monitored by Streams.",
+      "Wait 120 days between task runs on a table with a 1-day retention window.",
+      "Create 50 duplicate standard streams on a 100-row lookup table.",
+      "Prefer `APPEND_ONLY = TRUE` streams on insert-only Bronze tables to reduce tracking overhead compared to standard delta streams."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Streams rely on underlying table change-tracking metadata tied to Time Travel retention; if unconsumed past the retention + extension window, the stream becomes `STALE` and requires recreation. Insert-only pipelines benefit from `APPEND_ONLY = TRUE` streams."
+  },
+  {
+    "id": "cert-ara-90",
+    "domain": "Data Engineering Architecture",
+    "question": "A data engineering team loads nested telemetry JSON where each file is 50 MB and contains a single top-level JSON array of 100,000 objects. `COPY INTO` fails with a maximum `VARIANT` size error (16 MB compressed limit). Which `FILE FORMAT` option fixes this during ingestion?",
+    "options": [
+      "Change the column type from `VARIANT` to `BOOLEAN`.",
+      "Increase `MAX_FILE_SIZE` to 500 GB.",
+      "Set `STRIP_OUTER_ARRAY = TRUE` on the JSON File Format so each array element loads as an individual row.",
+      "Set `SKIP_HEADER = 1` on the JSON File Format."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "A single `VARIANT` value cannot exceed 16 MB compressed. Setting `STRIP_OUTER_ARRAY = TRUE` strips the outer `[...]` array wrapper during `COPY INTO` or Snowpipe, loading each inner JSON object into its own table row."
+  },
+  {
+    "id": "cert-ara-91",
+    "domain": "Data Engineering Architecture",
+    "question": "An AI pipeline extracts structured invoice fields (`vendor_name`, `invoice_total`, `line_items`) from scanned PDFs staged in `@INVOICES_STG` inside SQL. Which two Snowflake capabilities are purpose-built for automated unstructured document parsing and structured extraction? (Choose two.)",
+    "options": [
+      "`INFER_SCHEMA()` directly over binary `.pdf` files",
+      "`SEARCH OPTIMIZATION` on binary blobs",
+      "**Snowflake Document AI** (`!PREDICT` models trained/fine-tuned visually on invoices and forms)",
+      "**Cortex `AI_PARSE_DOCUMENT` / `PARSE_DOCUMENT`** paired with **`AI_COMPLETE` / `COMPLETE` Structured Outputs (JSON Schema)**",
+      "`UNLOAD` to CSV via `GET`"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Document AI extracts structured fields and tables from PDFs/images using a visual LLM model, while `PARSE_DOCUMENT`/`AI_PARSE_DOCUMENT` extracts OCR/layout text that `COMPLETE`/`AI_COMPLETE` (with JSON schema structured outputs) turns into typed JSON."
+  },
+  {
+    "id": "cert-ara-92",
+    "domain": "Data Engineering Architecture",
+    "question": "A Snowpark Python Stored Procedure processes 2 TB of sales data. A developer accidentally calls `.to_pandas()` or `.collect()` in the middle of the pipeline before filtering, causing an Out-Of-Memory (OOM) failure inside the warehouse Python sandbox. What is the architectural fix?",
+    "options": [
+      "Downgrade the warehouse from Large to X-Small.",
+      "Keep transformations lazy on Snowpark `DataFrame` APIs (`filter`, `group_by`, `agg`, `write.save_as_table`) so execution pushes down into Snowflake's distributed SQL engine, calling `.collect()` only on small aggregated outputs if needed.",
+      "Convert all `DataFrame` operations into local CSV reads.",
+      "Move the `.collect()` call inside a nested `for` loop."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Calling `.collect()` or `.to_pandas()` materializes the entire dataset into the single-node Python driver memory. Keeping logic lazy in Snowpark DataFrames pushes distributed joins/aggregations into Snowflake's parallel SQL engine."
+  },
+  {
+    "id": "cert-ara-93",
+    "domain": "Data Engineering Architecture",
+    "question": "When architecting a multi-hop **Dynamic Tables** DAG, an engineer wants to guarantee that if an upstream Dynamic Table fails to refresh or lags, downstream metrics do not mix inconsistent timestamps across two upstream sources. How do Dynamic Tables handle transactional consistency across a DAG?",
+    "options": [
+      "Developers must manually pause all BI queries during Dynamic Table refreshes.",
+      "Dynamic Tables lock the entire account with `ACCOUNTADMIN` during every refresh.",
+      "Snowflake aligns refresh timestamps across the Dynamic Table graph (`INITIALIZE`, `TARGET_LAG`) so downstream tables process consistent snapshots of upstream tables without partial/dirty reads.",
+      "Dynamic Tables always read uncommitted dirty rows."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's Dynamic Table scheduler tracks snapshot timestamps across the entire DAG so dependent Dynamic Tables compute consistent point-in-time snapshots across multiple upstream Dynamic Tables automatically."
+  },
+  {
+    "id": "cert-ara-94",
+    "domain": "Data Engineering Architecture",
+    "question": "An analytics engineer needs to correlate irregularly timestamped sensor readings (`SENSOR_EVENTS`) with the most recent preceding calibration threshold (`CALIBRATION_LOG`) without writing complex correlated `AS` subqueries or `LEAD`/`LAG` range joins. Which Snowflake SQL join simplifies and optimizes this time-series lookup?",
+    "options": [
+      "`CROSS JOIN` followed by `DISTINCT`",
+      "`ASOF JOIN ... MATCH_CONDITION (s.ts >= c.ts)`",
+      "`NATURAL FULL OUTER JOIN`",
+      "`LATERAL FLATTEN`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`ASOF JOIN` matches each row from the left table to the single closest row (before or after, per `MATCH_CONDITION`) in the right table within each partition key, running orders of magnitude faster and cleaner than inequality joins + `QUALIFY`."
+  },
+  {
+    "id": "cert-ara-95",
+    "domain": "Data Engineering Architecture",
+    "question": "A pipeline needs to load 500 GB of historical Parquet files in S3 into Snowflake once, and then continuously load daily arrivals. Which `COPY INTO` design choice minimizes compute waste and maximizes parallelism?",
+    "options": [
+      "Concatenate all 500 GB into one single 500 GB Parquet file and load on an X-Small warehouse.",
+      "Split source files into ~100–250 MB compressed Parquet chunks, size a dedicated Load Warehouse (e.g., Medium/Large) for the 500 GB backfill, then downsize or switch to Snowpipe/Small warehouse for incremental daily loads.",
+      "Enable `FORCE = TRUE` on every daily scheduled `COPY INTO`.",
+      "Load one 10 KB row-by-row file per second using `PUT` from a laptop."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "100–250 MB compressed files allow all warehouse worker threads to load in parallel cleanly; right-sizing a temporary larger warehouse for historical backfill and downsizing (or switching to Snowpipe) for incremental loads balances speed and credits."
+  },
+  {
+    "id": "cert-ara-96",
+    "domain": "Data Engineering Architecture",
+    "question": "Which two Snowflake features enable automated operational alerting when data pipelines fail, credit consumption spikes, or DMF quality thresholds breach? (Choose two.)",
+    "options": [
+      "**Task Error Notifications** (`ERROR_INTEGRATION` bound to SNS/Event Grid/PubSub on Task DAGs)",
+      "**Snowflake Alerts** (`CREATE ALERT ... IF (EXISTS (...)) THEN CALL SYSTEM$SEND_EMAIL(...)` / Webhook Notification Integration)",
+      "Creating a `TEMPORARY` File Format",
+      "Setting `DATA_RETENTION_TIME_IN_DAYS = 90`",
+      "Enabling `USE SECONDARY ROLES ALL`"
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Alerts poll SQL conditions (such as DMF failure tables, `TASK_HISTORY`, or `METERING_HISTORY`) and invoke Notification Integrations (`SYSTEM$SEND_EMAIL` or webhooks), while Task `ERROR_INTEGRATION` pushes immediate failure events to cloud messaging queues."
+  },
+  {
+    "id": "cert-ara-97",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A 40 TB `EVENTS` table is appended continuously in timestamp order, yet most BI dashboards filter by `TENANT_ID` (which has 50,000 distinct values) and `EVENT_DATE`, causing queries to scan 85% of micro-partitions. Which clustering design maximizes pruning while controlling Automatic Clustering maintenance cost?",
+    "options": [
+      "Cluster by `(EVENT_UUID, EVENT_TIMESTAMP_NANOSECONDS)` with unique UUIDs first.",
+      "Define a **Clustering Key** `CLUSTER BY (EVENT_DATE, TENANT_ID)` (lowest-cardinality range column first, high-cardinality lookup second—or evaluate **Search Optimization** if queries are strictly point lookups on `TENANT_ID`).",
+      "Disable micro-partitioning completely.",
+      "Create 50,000 separate Materialized Views, one per `TENANT_ID`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In multi-column clustering keys, place lower-cardinality / range-filtered columns (`EVENT_DATE` or truncated timestamp) before higher-cardinality equality columns (`TENANT_ID`). Never cluster on high-cardinality unique UUIDs/nanoseconds; for pure selective point lookups on `TENANT_ID`, Search Optimization Service is an effective complement or alternative."
+  },
+  {
+    "id": "cert-ara-98",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A security log table (120 TB) receives point-lookup queries like `WHERE SRC_IP = '192.0.2.44'` and `WHERE PAYLOAD:trace_id = 'abc-991'`, returning 5–10 rows out of billions. Clustering on `SRC_IP` would conflict with existing `EVENT_DATE` clustering and trigger heavy reclustering bills. Which Snowflake feature accelerates these selective equality/VARIANT/substring lookups without altering table sort order?",
+    "options": [
+      "**Search Optimization Service (`ALTER TABLE ... ADD SEARCH OPTIMIZATION ON EQUALITY(SRC_IP), SUBSTRING(...)`)**",
+      "Enabling `ECONOMY` multi-cluster scaling",
+      "Converting the table into a `TRANSIENT` table",
+      "Increasing `AUTO_SUSPEND` to 3600 seconds"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Search Optimization Service (Enterprise Edition+) builds an asynchronous serverless search access path supporting equality (`=`, `IN`), substring/regex (`LIKE`, `RLIKE`), `VARIANT`, and geospatial predicates on specific columns—accelerating selective point lookups without changing the table's physical clustering order."
+  },
+  {
+    "id": "cert-ara-99",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "Inspecting Query Profile for a slow nightly ETL join on a `MEDIUM` warehouse reveals **Bytes spilled to local storage: 180 GB** and **Bytes spilled to remote storage: 420 GB**. What is the most effective architectural remediation?",
+    "options": [
+      "Enable `USE_CACHED_RESULT = FALSE`.",
+      "**Scale UP** the ETL warehouse (e.g., to `LARGE` or `X-LARGE`, or use a **Snowpark-Optimized Warehouse** if memory-bound in Python/ML) and verify join predicates to eliminate accidental many-to-many exploding joins.",
+      "**Scale OUT** a multi-cluster warehouse from 1 to 5 X-Small clusters.",
+      "Add a Resource Monitor with `NOTIFY` at 50%."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Remote and local disk spilling means intermediate hash/sort buffers exceeded a cluster node's RAM. Scaling OUT adds more identical small clusters (which helps concurrency, NOT single-query RAM), whereas scaling UP provides larger memory/SSD per query—and fixing exploding joins reduces intermediate row explosion."
+  },
+  {
+    "id": "cert-ara-100",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A FinOps team notices a warehouse runs 10-second ad-hoc queries once every 15 minutes during business hours (`AUTO_SUSPEND = 600`). Why is this configuration wasting substantial compute credits, and how should it be tuned?",
+    "options": [
+      "Because `AUTO_SUSPEND = 600` triggers 10 multi-clusters automatically.",
+      "Because `AUTO_SUSPEND` must be set to `0` to stop billing.",
+      "Because Snowflake bills double credits whenever `AUTO_SUSPEND` is under 1 hour.",
+      "Because `AUTO_SUSPEND = 600` keeps the warehouse running idle for 10 full minutes after every 10-second query; lowering `AUTO_SUSPEND` to `60` seconds cuts idle billing dramatically (for ad-hoc SQL where warm SSD cache is less critical than idle spend)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Each resume incurs a 60-second minimum, after which billing is per-second while active. Keeping `AUTO_SUSPEND = 600` on sporadic 10-second queries bills 610 seconds per burst instead of ~70 seconds (`AUTO_SUSPEND = 60`), wasting nearly 9x credits (though heavily used BI warehouses may retain 120–300s to preserve local SSD cache)."
+  },
+  {
+    "id": "cert-ara-101",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An ad-hoc analytics warehouse runs mostly 5-second metadata/light queries on an `X-SMALL` cluster, except twice an hour when an analyst scans 8 TB of raw logs. Upgrading the whole warehouse permanently to `2X-LARGE` would waste credits on small queries. Which feature dynamically offloads only outlier large scans to serverless compute?",
+    "options": [
+      "Attaching a Row Access Policy",
+      "Creating a `TRANSIENT` schema",
+      "**Query Acceleration Service (`ENABLE_QUERY_ACCELERATION = TRUE`)**",
+      "Setting `SCALING_POLICY = ECONOMY` on the X-Small warehouse"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Query Acceleration Service (QAS, Enterprise Edition+) detects queries with large scan/filter workloads that exceed a threshold and transparently offloads portions of the scan to Snowflake-managed serverless compute pools (bounded by `QUERY_ACCELERATION_MAX_SCALE_FACTOR`) without upsizing the base warehouse for small queries."
+  },
+  {
+    "id": "cert-ara-102",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "Which two differences separate **Snowflake Budgets** from **Resource Monitors** in an enterprise FinOps architecture? (Choose two.)",
+    "options": [
+      "**Resource Monitors** track storage bytes in S3 buckets and delete tables when budgets exceed.",
+      "**Snowflake Budgets** automatically terminate running SQL queries with `SUSPEND_IMMEDIATE`.",
+      "**Resource Monitors** enforce hard credit quotas on warehouses/accounts and can automatically `SUSPEND` or `SUSPEND_IMMEDIATE` compute, whereas **Snowflake Budgets** provide soft spending thresholds and email/notification alerts across broader groupings without hard compute shutoffs.",
+      "**Snowflake Budgets** can track spend across specific databases, schemas, tables, tasks, and serverless features (not just entire warehouses), using custom or account budgets.",
+      "Only Standard Edition supports Resource Monitors, while Budgets require VPS."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Resource Monitors operate strictly on virtual warehouse / account credit quotas with `NOTIFY`, `SUSPEND`, and `SUSPEND_IMMEDIATE` enforcement. Snowflake Budgets monitor and alert on holistic spend (warehouses + serverless + storage across tagged/grouped objects) without halting production workloads."
+  },
+  {
+    "id": "cert-ara-103",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A company runs two workloads on one shared `LARGE` warehouse: (1) thousands of sub-second BI dashboard queries, and (2) long-running 2-hour Snowpark ML training jobs. Both workloads suffer unpredictably. How should an architect redesign the compute tier?",
+    "options": [
+      "Force BI dashboards to run inside `ACCOUNTADMIN` worksheets with Result Cache disabled.",
+      "Combine all workloads onto a single `6X-LARGE` warehouse with `AUTO_SUSPEND = 0`.",
+      "Isolate workloads onto dedicated warehouses: a **Multi-Cluster Gen 2 / Standard Warehouse** (e.g., `MEDIUM`, `MIN=1, MAX=4`) for high-concurrency BI dashboards, and a dedicated **Snowpark-Optimized Warehouse** for memory-intensive ML training—each with its own Resource Monitor.",
+      "Run ML training inside `INFORMATION_SCHEMA`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Workload isolation via separate virtual warehouses matches hardware profiles and concurrency scaling to each workload (multi-cluster for concurrent BI, high-memory Snowpark-Optimized for ML) while enabling clean FinOps cost attribution and Resource Monitor boundaries."
+  },
+  {
+    "id": "cert-ara-104",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A FinOps audit reveals that Cloud Services billing suddenly jumped from 0 extra credits to 15% of daily compute spend. Which query patterns commonly cause Cloud Services credits to exceed the free 10% daily warehouse allowance? (Choose three.)",
+    "options": [
+      "Running a single 2-hour scan on a `2X-LARGE` virtual warehouse",
+      "Heavy `INFORMATION_SCHEMA` / `SHOW` metadata polling loops from external monitoring scripts",
+      "Storing 50 TB in compressed Permanent tables",
+      "Using `RESULT_SCAN()` once per day",
+      "Excessive `COPY INTO` calls polling empty cloud buckets or tiny 1-row loads",
+      "Thousands of rapid-fire single-row `INSERT`/`UPDATE` statements or `SELECT 1` health checks hitting Cloud Services metadata without significant warehouse runtime"
+    ],
+    "correctIndices": [
+      1,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Cloud Services compute is free up to 10% of daily warehouse compute. Tiny high-frequency single-row DMLs, frequent `SHOW`/`INFORMATION_SCHEMA` polling, cloning/DDL churn, or high-frequency empty `COPY INTO` checks consume Cloud Services while consuming almost zero warehouse credits, pushing Cloud Services above 10%."
+  },
+  {
+    "id": "cert-ara-105",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An architect wants to allocate monthly virtual warehouse costs across 12 different business teams sharing a single central BI Multi-Cluster Warehouse. Which `SNOWFLAKE.ACCOUNT_USAGE` view attributes warehouse credits down to individual queries, users, and `QUERY_TAG`s?",
+    "options": [
+      "`QUERY_ATTRIBUTION_HISTORY`",
+      "`TABLE_STORAGE_METRICS`",
+      "`PASSWORD_POLICIES`",
+      "`LOGIN_HISTORY`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_ATTRIBUTION_HISTORY` computes per-query credit attribution (apportioning shared warehouse runtime fairly across concurrent queries, users, roles, and `QUERY_TAG`s), solving shared-warehouse chargeback."
+  },
+  {
+    "id": "cert-ara-106",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "When reviewing a **Gen 2 Virtual Warehouse** (`RESOURCE_CONSTRAINT = STANDARD_GEN_2`) vs a **Gen 1** warehouse for heavy analytics and `MERGE`/`DELETE` DML workloads, what architectural benefit does Gen 2 provide?",
+    "options": [
+      "Replacing cloud storage with local tape drives.",
+      "Unlimited free compute credits with zero billing.",
+      "Upgraded CPU/memory hardware and optimized execution delivering substantially faster table scans, joins, and DML mutations (up to ~2x+ throughput on analytics/DML) with higher per-credit throughput.",
+      "Eliminating the need for SQL compilation in Cloud Services."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Generation 2 Standard Warehouses (`STANDARD_GEN_2`) run on newer-generation compute hardware with execution engine improvements for scans, joins, and heavy DML (`MERGE`/`UPDATE`/`DELETE`), finishing workloads significantly faster."
+  },
+  {
+    "id": "cert-ara-107",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A 100 TB staging schema truncates and reloads 20 TB of intermediate tables every 4 hours using Permanent tables (`DATA_RETENTION_TIME_IN_DAYS = 14`), causing huge monthly `FAILSAFE_BYTES` and `TIME_TRAVEL_BYTES` bills. Which change cuts this wasted storage cost without breaking cross-session ETL pipelines?",
+    "options": [
+      "Increase `DATA_RETENTION_TIME_IN_DAYS` to `90`.",
+      "Recreate the staging tables (or staging schema/database) as **TRANSIENT** with `DATA_RETENTION_TIME_IN_DAYS = 0` (eliminating 7-day Fail-safe and Time Travel history).",
+      "Enable Search Optimization Service on every staging column.",
+      "Switch the tables to `TEMPORARY` tables inside a single worksheet."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "High-churn ETL staging tables do not need 14-day Time Travel or 7-day Fail-safe because they can be re-ingested from Bronze/stages. Defining them as `TRANSIENT` with `DATA_RETENTION_TIME_IN_DAYS = 0` eliminates both Time Travel and 7-day Fail-safe storage charges while persisting across sessions."
+  },
+  {
+    "id": "cert-ara-108",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A query profile shows **Partitions scanned: 12,400 / 12,400 (0% pruned)** on a clustered table `ORDERS` (`CLUSTER BY (ORDER_DATE)`), even though the query filters `WHERE TO_CHAR(ORDER_DATE, 'YYYY-MM') = '2026-05'`. Why did micro-partition pruning fail completely?",
+    "options": [
+      "Wrapping the clustered column `ORDER_DATE` in a function (`TO_CHAR(...)`) prevents Snowflake's metadata pruning from matching micro-partition min/max bounds; rewriting the predicate as a direct range (`ORDER_DATE >= '2026-05-01' AND ORDER_DATE < '2026-06-01'`) restores full pruning.",
+      "Because clustering keys only work when `WAREHOUSE_SIZE = '4X-LARGE'`.",
+      "Because `TO_CHAR` automatically disables the Cloud Services layer.",
+      "Because `ORDERS` has fewer than 100,000 rows."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake stores min/max statistics on raw column values (`ORDER_DATE`). Applying non-sargable transformations (`TO_CHAR`, `DATE_TRUNC` in some contexts, arithmetic) around the column in `WHERE` prevents static pruning unless rewritten as direct column comparisons (or clustered on the expression itself)."
+  },
+  {
+    "id": "cert-ara-109",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An executive dashboard fires an identical summary query (`SELECT REGION, SUM(REVENUE) FROM SALES GROUP BY 1`) 400 times per hour, yet Query Profile shows a full warehouse scan every single time. Which reasons prevent the **24-hour Result Cache** from serving these queries? (Choose three.)",
+    "options": [
+      "The underlying `SALES` table is updated by a streaming micro-batch every 10 seconds, invalidating micro-partition state.",
+      "The dashboard executes on a `SMALL` virtual warehouse instead of `X-LARGE`.",
+      "The query references a non-deterministic function such as `CURRENT_TIMESTAMP()` or `RANDOM()`.",
+      "The query uses a `GROUP BY` clause.",
+      "The BI session sets `ALTER SESSION SET USE_CACHED_RESULT = FALSE` (or queries an External Table / dynamic policy evaluating volatile context).",
+      "More than 5 analysts belong to the `BI_READER` role."
+    ],
+    "correctIndices": [
+      0,
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "The Cloud Services Result Cache requires identical SQL, unchanged underlying micro-partitions, `USE_CACHED_RESULT = TRUE`, and deterministic expressions (no `CURRENT_TIMESTAMP()`, `RANDOM()`, or External Tables). Frequent micro-batch writes or volatile functions force recomputation."
+  },
+  {
+    "id": "cert-ara-110",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An architect must decide between a **Materialized View (MV)** and a **Dynamic Table (DT)** to pre-aggregate a 20 TB fact table joined with a 10 GB dimension table (`DIM_STORE`). Why is a Materialized View rejected by Snowflake here?",
+    "options": [
+      "Materialized Views only support querying a **single base table** and forbid `JOIN`s, whereas Dynamic Tables support multi-table `JOIN`s, CTEs, and `TARGET_LAG` incrementalization.",
+      "Materialized Views cannot perform `SUM()` or `COUNT()` aggregations.",
+      "Dynamic Tables cannot join dimension tables.",
+      "Materialized Views are limited to Standard Edition only."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Materialized Views are strictly restricted to a single base table (no joins, no subqueries, no UDFs, no HAVING/LIMIT). Dynamic Tables support arbitrary multi-table SQL joins and DAG pipelines with declarative `TARGET_LAG`."
+  },
+  {
+    "id": "cert-ara-111",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "During peak hours, a single-cluster `LARGE` BI warehouse develops a 45-second query queue. The architect enables Multi-Cluster (`MIN=1, MAX=4`) with `SCALING_POLICY = STANDARD`. What happens to query concurrency and `MAX_CONCURRENCY_LEVEL`?",
+    "options": [
+      "Multi-Cluster scaling only works if `AUTO_RESUME = FALSE`.",
+      "Each added cluster splits the `LARGE` warehouse down into `X-SMALL` nodes.",
+      "As soon as queries begin queuing (exceeding default `MAX_CONCURRENCY_LEVEL = 8` or available slots), `STANDARD` policy immediately starts cluster #2 (and up to 4) to drain concurrency queues, shutting extra clusters down after 2–3 consecutive checks of low load.",
+      "`STANDARD` policy waits 6 minutes before starting cluster #2."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SCALING_POLICY = STANDARD` prioritizes minimizing queuing by spinning up an additional full-sized (`LARGE`) cluster immediately when queries queue or capacity is exceeded, then scales back down gradually when consecutive 1-minute checks show extra clusters aren't needed."
+  },
+  {
+    "id": "cert-ara-112",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "Which Query Profile symptom most strongly indicates an **Exploding Join** rather than simply needing a larger warehouse?",
+    "options": [
+      "The query returned instantaneously from Cloud Services Metadata Cache.",
+      "The `Join` operator outputs orders of magnitude more rows than the sum of its left and right input rows (e.g., 1M input rows producing 50B output rows) due to missing/duplicate join keys or accidental cross-product conditions.",
+      "The `Result` operator emits 10 aggregated rows.",
+      "100% of micro-partitions were pruned at `TableScan`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "An exploding join occurs when non-unique join keys or missing join predicates multiply output cardinality far beyond input row counts (visible in Query Profile arrows/row counts), causing severe spilling and timeouts that must be fixed in SQL logic rather than throwing larger warehouses at it."
+  },
+  {
+    "id": "cert-ara-113",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A table `CLICKSTREAM` receives heavy concurrent `INSERT`s from Snowpipe Streaming and has `CLUSTER BY (COUNTRY, EVENT_DATE)`. `SNOWFLAKE.ACCOUNT_USAGE.AUTOMATIC_CLUSTERING_HISTORY` reveals excessive reclustering credits consuming 40% of the team's monthly budget. How can the architect evaluate and reduce this reclustering burn? (Choose two.)",
+    "options": [
+      "Set `AUTO_SUSPEND = 0` on all BI warehouses.",
+      "Check whether incoming micro-batches already arrive sorted by `EVENT_DATE`, or suspend Automatic Clustering temporarily during massive bulk backfills and resume once settled.",
+      "Run `SYSTEM$CLUSTERING_INFORMATION('CLICKSTREAM')` and `SYSTEM$ESTIMATE_AUTOMATIC_CLUSTERING_COSTS(...)` to verify whether `AVERAGE_DEPTH` actually needs reclustering or if `EVENT_DATE` alone (or coarse `DATE_TRUNC('DAY', ...)` instead of raw timestamps) suffices.",
+      "Add 5 more high-cardinality UUID columns to the `CLUSTER BY` key.",
+      "Convert `CLICKSTREAM` to a `TEMPORARY` table."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Over-clustering on fine-grained timestamps or unnecessary columns while streaming causes continuous background micro-partition rewrites. Inspecting `SYSTEM$CLUSTERING_INFORMATION` and simplifying keys (e.g., `DATE_TRUNC('DAY', ts)` or removing redundant keys) cuts Automatic Clustering serverless credits."
+  },
+  {
+    "id": "cert-ara-114",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A runaway BI user accidentally submits an unconstrained cross-join query on a `2X-LARGE` warehouse that runs for 6 hours before anyone notices. Which parameter caps maximum single-query execution duration automatically at the warehouse, session, or account level?",
+    "options": [
+      "`DATA_RETENTION_TIME_IN_DAYS`",
+      "`STATEMENT_TIMEOUT_IN_SECONDS`",
+      "`AUTO_SUSPEND`",
+      "`MAX_CONCURRENCY_LEVEL`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`STATEMENT_TIMEOUT_IN_SECONDS` (default 172,800 seconds = 48 hours) can be lowered (e.g., `1800` = 30 minutes) on interactive BI warehouses or user sessions to automatically abort runaway queries before they burn excessive compute credits."
+  },
+  {
+    "id": "cert-ara-115",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An engineer notices that `SELECT DISTINCT USER_ID FROM BIG_EVENTS` takes 45 seconds across 10 billion rows, whereas the product dashboard only needs a fast ~98% accurate unique visitor estimate. Which SQL function replaces exact `COUNT(DISTINCT ...)` with HyperLogLog estimation for massive speedups?",
+    "options": [
+      "`APPROX_COUNT_DISTINCT(USER_ID)` (or `HLL(USER_ID)`)",
+      "`CORR(USER_ID, USER_ID)`",
+      "`MODE(USER_ID)`",
+      "`LISTAGG(USER_ID)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`APPROX_COUNT_DISTINCT()` (powered by HyperLogLog) estimates cardinality in a single distributed pass with tiny memory footprint and ~1–2% error margin, avoiding costly global hash/sort shuffling required by exact `COUNT(DISTINCT)`."
+  },
+  {
+    "id": "cert-ara-116",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "Which two warehouse configurations help optimize **Local Disk (SSD) Cache** hit rates for an interactive BI team executing repeated slice-and-dice queries over the same hot 500 GB dataset? (Choose two.)",
+    "options": [
+      "Run `ALTER WAREHOUSE SUSPEND` after every single SQL statement.",
+      "Set a balanced `AUTO_SUSPEND` (such as `300` seconds during peak BI hours) rather than `10` seconds, avoiding premature SSD cache eviction between user clicks.",
+      "Route those BI queries consistently to the **same dedicated virtual warehouse** (rather than scattering randomly across 5 separate warehouses) so queries share a warm local SSD cache.",
+      "Set `USE_CACHED_RESULT = FALSE` globally at the account level.",
+      "Use `MAX_CLUSTER_COUNT = 10` with random routing even when concurrency is 2 users."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Local SSD cache lives inside a running warehouse's compute nodes and is wiped on suspend. Routing related analytical teams to one dedicated warehouse with a moderate `AUTO_SUSPEND` (e.g., 3–5 minutes during active hours) maximizes SSD cache reuse."
+  },
+  {
+    "id": "cert-ara-117",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A company stores 80 TB in Snowflake and notices `TABLE_STORAGE_METRICS` shows `TIME_TRAVEL_BYTES` and `CLONE` retained bytes unexpectedly high on a `PROD_DB` where nightly ETL runs `CREATE OR REPLACE TABLE` on 10 TB tables. Why does `CREATE OR REPLACE TABLE` inflate storage bills compared to `TRUNCATE` + `INSERT` or `MERGE`?",
+    "options": [
+      "`CREATE OR REPLACE TABLE` drops the previous version of the table into Time Travel + 7-day Fail-safe every single night, preserving all old micro-partitions for the full retention + Fail-safe lifecycle alongside the newly written 10 TB.",
+      "`TRUNCATE` creates 7 copies of Fail-safe automatically.",
+      "`CREATE OR REPLACE` converts Permanent tables into External Tables.",
+      "`CREATE OR REPLACE TABLE` turns off AES-256 compression."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`CREATE OR REPLACE TABLE` creates a brand-new table ID and moves the entire old table into Time Travel (e.g., 1–90 days) followed by 7 days of Fail-safe. Overwriting nightly multiplies active + historical storage dramatically unless using `TRANSIENT` tables with 0 retention or incremental `MERGE`."
+  },
+  {
+    "id": "cert-ara-118",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An architect investigates why `SELECT * FROM WIDE_TABLE` (which has 450 columns) runs 10x slower than `SELECT ORDER_ID, TOTAL_AMOUNT FROM WIDE_TABLE` on the exact same `MEDIUM` warehouse. What storage property explains this?",
+    "options": [
+      "`SELECT *` bypasses micro-partition pruning automatically.",
+      "Snowflake stores micro-partitions in **columnar format**, so selecting only 2 columns reads only 2 column chunks per micro-partition from storage, whereas `SELECT *` must decompress, transfer, and scan all 450 columns.",
+      "Wide tables are stored row-by-row on User Stages.",
+      "Snowflake charges an extra 10x penalty for `SELECT *` queries in Cloud Services."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Because Snowflake micro-partitions are columnar, column projection (`SELECT col1, col2`) avoids reading and decompressing unreferenced columns entirely, slashing I/O, network transfer, and warehouse memory pressure compared to `SELECT *`."
+  },
+  {
+    "id": "cert-ara-119",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "An enterprise uses **Snowsight Cost Management** and `ORGANIZATION_USAGE` views to implement FinOps governance. Which three actions directly reduce unnecessary Snowflake spend across a multi-account organization? (Choose three.)",
+    "options": [
+      "Setting `DATA_RETENTION_TIME_IN_DAYS = 90` on every temporary staging table",
+      "Identifying and suspending or downsizing over-provisioned warehouses with low average utilization (`WAREHOUSE_LOAD_HISTORY`)",
+      "Disabling Result Cache across all BI warehouses",
+      "Running `SELECT COUNT(*)` in a loop every second on an X-Large warehouse",
+      "Replacing `AUTO_SUSPEND = 0` or overly long idle timeouts on ad-hoc/ETL warehouses with right-sized `AUTO_SUSPEND` (e.g., `60` seconds)",
+      "Moving high-churn intermediate ETL tables to `TRANSIENT` with `DATA_RETENTION_TIME_IN_DAYS = 0` to eliminate 7-day Fail-safe storage bloat"
+    ],
+    "correctIndices": [
+      1,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Right-sizing underutilized warehouses, enforcing tight `AUTO_SUSPEND` on batch/ad-hoc compute, and eliminating Fail-safe/Time Travel bloat on high-churn staging tables via `TRANSIENT` tables are core high-impact Snowflake FinOps levers."
+  },
+  {
+    "id": "cert-ara-120",
+    "domain": "Performance Optimization & Cost Controls",
+    "question": "A query joins a 50-billion-row `FACT_SALES` table with a 5,000-row `DIM_STORE` table (`FACT_SALES.STORE_ID = DIM_STORE.STORE_ID`), and `DIM_STORE` is filtered to 12 stores (`WHERE REGION = 'WEST'`). Without clustering `FACT_SALES` on `STORE_ID`, Query Profile still shows Snowflake pruned 80% of `FACT_SALES` micro-partitions at runtime. Which optimizer mechanism achieved this?",
+    "options": [
+      "**Dynamic Pruning (Runtime Join Filtering)**, where Snowflake passes the matching `STORE_ID` range/filter collected from `DIM_STORE` back into the `TableScan` of `FACT_SALES` during execution.",
+      "Zero-copy cloning duplicated `DIM_STORE` onto every row.",
+      "The Cloud Services Metadata Cache returned `FACT_SALES` without reading storage.",
+      "The Query Acceleration Service automatically created a Materialized View."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's Dynamic Partition Pruning inspects join keys built from the smaller probe/build side (`DIM_STORE`) at runtime and pushes min/max/set filters down into the `FACT_SALES` micro-partition scan, skipping irrelevant partitions dynamically."
+  }
+]

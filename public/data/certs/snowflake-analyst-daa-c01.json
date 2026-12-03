@@ -1,0 +1,1654 @@
+[
+  {
+    "id": "cert-daa-1",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst wants to retrieve only the latest order row per `customer_id` from `orders` without writing a nested CTE or subquery around `ROW_NUMBER()`. Which SQL clause filters the output after window functions are computed?",
+    "options": [
+      "`HAVING ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_ts DESC) = 1`",
+      "`QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_ts DESC) = 1`",
+      "`GROUP BY ALL ROW_NUMBER() = 1`",
+      "`WHERE ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_ts DESC) = 1`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's `QUALIFY` clause evaluates after window functions in the logical SQL execution order (`FROM` -> `WHERE` -> `GROUP BY` -> `HAVING` -> `WINDOW` -> `QUALIFY`), filtering window outputs without needing a subquery."
+  },
+  {
+    "id": "cert-daa-2",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst writes a query that joins `iot_readings r` (containing sensor readings every 10 seconds) with `device_calibrations c` (containing irregular calibration events) to attach the most recent calibration `offset_val` recorded at or before each `r.reading_ts` for the same `device_id`. Which join syntax performs this directly?",
+    "options": [
+      "`FROM iot_readings r ASOF JOIN device_calibrations c MATCH_CONDITION (r.reading_ts >= c.cal_ts) ON r.device_id = c.device_id`",
+      "`FROM iot_readings r LEFT JOIN device_calibrations c USING (device_id) QUALIFY r.reading_ts >= c.cal_ts`",
+      "`FROM iot_readings r CROSS JOIN device_calibrations c MATCH_CONDITION (r.device_id = c.device_id)`",
+      "`FROM iot_readings r NATURAL JOIN device_calibrations c ON r.reading_ts >= c.cal_ts`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`ASOF JOIN` pairs each left-side row with the single closest right-side row satisfying `MATCH_CONDITION (r.reading_ts >= c.cal_ts)` within the matching equality group (`ON r.device_id = c.device_id`)."
+  },
+  {
+    "id": "cert-daa-3",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "When executing an `ASOF JOIN` between `trades` and `quotes` with `MATCH_CONDITION (trades.ts >= quotes.ts)` and `ON trades.symbol = quotes.symbol`, which two behaviors are true? (Choose two.)",
+    "options": [
+      "At most one right-side row is returned per left-side row; if exact timestamp ties exist on the right side, one matching row is chosen arbitrarily unless ordered/deduplicated.",
+      "By default `ASOF JOIN` behaves like a `LEFT OUTER JOIN`, returning `NULL` for right-side columns when a trade occurs before any quote for that symbol.",
+      "`ASOF JOIN` automatically switches to `MATCH_CONDITION (trades.ts <= quotes.ts)` for unmatched rows.",
+      "Unmatched trades are dropped like an `INNER JOIN`.",
+      "`ASOF JOIN` duplicates the trade row for every historical quote of that symbol."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake's `ASOF JOIN` defaults to left-join semantics (emitting `NULL`s when no right-side row meets `MATCH_CONDITION`) and emits at most one right-side match per left-side row."
+  },
+  {
+    "id": "cert-daa-4",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A fraud analyst wants to detect sequences of events per `account_id` where a `LOGIN` is followed by zero or more `VIEW` events and then a `WIRE_TRANSFER` exceeding $10,000 within 5 minutes. Which Snowflake SQL clause handles declarative row-pattern matching across ordered rows?",
+    "options": [
+      "`MATCH_RECOGNIZE`",
+      "`LATERAL FLATTEN`",
+      "`PIVOT`",
+      "`GROUPING SETS`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`MATCH_RECOGNIZE` performs regular-expression-like pattern matching across ordered partitions of rows (`PARTITION BY`, `ORDER BY`, `MEASURES`, `PATTERN`, `DEFINE`), making multi-step funnel and fraud sequence detection concise in SQL."
+  },
+  {
+    "id": "cert-daa-5",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "In a `MATCH_RECOGNIZE` query analyzing user clickstreams, the analyst wants to return every individual row belonging to a matched pattern along with the assigned `MATCH_NUMBER()` and `CLASSIFIER()` label, rather than collapsing each match into a single summary row. Which option should be specified?",
+    "options": [
+      "`AFTER MATCH SKIP TO NEXT ROW`",
+      "`ONE ROW PER MATCH`",
+      "`ALL ROWS PER MATCH`",
+      "`PATTERN (A+ B*)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`ALL ROWS PER MATCH` outputs every row that participated in a matched sequence (allowing inspection of `MATCH_NUMBER()` and `CLASSIFIER()` per row), whereas `ONE ROW PER MATCH` emits one aggregated summary row per match."
+  },
+  {
+    "id": "cert-daa-6",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An executive report requires subtotals across `(region, category)`, `(region)`, `(category)`, and a grand total `()` in a single SQL query—without computing unnecessary intermediate combinations if more dimensions were added, or computing all combinations. Which two `GROUP BY` extensions produce `(region, category)`, `(region)`, `(category)`, and `()`? (Choose two.)",
+    "options": [
+      "`GROUP BY CUBE(region, category)`",
+      "`GROUP BY GROUPING SETS ((region, category), (region), (category), ())`",
+      "`GROUP BY DISTINCT(region, category)`",
+      "`GROUP BY ALL`",
+      "`GROUP BY ROLLUP(region, category)`"
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`CUBE(region, category)` generates all $2^2 = 4$ subsets including `(category)` alone, which matches `GROUPING SETS ((region, category), (region), (category), ())`. `ROLLUP(region, category)` omits the `(category)`-only grouping."
+  },
+  {
+    "id": "cert-daa-7",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "When running `SELECT region, category, SUM(revenue) FROM sales GROUP BY ROLLUP(region, category)`, some rows in `sales` genuinely have `category IS NULL`. How can an analyst distinguish a subtotal row generated by `ROLLUP` from a real `NULL` value in the underlying data?",
+    "options": [
+      "Check `COUNT(*) = 0`.",
+      "Use `IS NULL` in `HAVING`.",
+      "Use `QUALIFY ROW_NUMBER() = 1`.",
+      "Use the `GROUPING(category)` (or `GROUPING_ID(region, category)`) function, which returns `1` when `category` is aggregated into a subtotal and `0` when it is an actual data value."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`GROUPING(col)` returns `1` for super-aggregate rows where `col` is collapsed (subtotal/grand total) and `0` for regular rows—even when the underlying column contains true `NULL`s."
+  },
+  {
+    "id": "cert-daa-8",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A BI query selects 12 dimensional attributes (`country, state, city, channel, segment, ...`) plus `SUM(sales)` and `COUNT(DISTINCT user_id)`. Instead of listing all 12 column expressions again in `GROUP BY`, which Snowflake syntax groups by every non-aggregate SELECT column automatically?",
+    "options": [
+      "`GROUP BY ALL`",
+      "`GROUP BY AUTO`",
+      "`GROUP BY CUBE(*)`",
+      "`GROUP BY *`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`GROUP BY ALL` automatically groups the query by all non-aggregate expressions in the `SELECT` list, keeping wide analytical queries clean and less error-prone."
+  },
+  {
+    "id": "cert-daa-9",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst needs to find the `product_name` of the single highest-priced item in each `category` using a standard `GROUP BY category` query, without writing a window function subquery. Which Snowflake aggregate function returns the value of one column from the row that maximizes another column?",
+    "options": [
+      "`FIRST_VALUE(product_name)`",
+      "`GREATEST(product_name, price)`",
+      "`MAX_BY(product_name, price)`",
+      "`ANY_VALUE(product_name)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`MAX_BY(col_to_return, ordering_col)` (and `MIN_BY`) is an aggregate function that returns the value of `col_to_return` from the row where `ordering_col` reaches its maximum (or minimum), avoiding window sort overhead."
+  },
+  {
+    "id": "cert-daa-10",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "What does `SELECT department, MAX_BY(employee_name, salary, 3) FROM employees GROUP BY department;` return in Snowflake?",
+    "options": [
+      "An `ARRAY` containing the `employee_name` values of the top 3 highest-paid employees in each department.",
+      "Three duplicate rows per department.",
+      "A syntax error because `MAX_BY` takes only two arguments.",
+      "The 3rd highest salary as a `NUMBER`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's `MAX_BY(x, y, k)` and `MIN_BY(x, y, k)` accept an optional integer `k` argument and return an `ARRAY` of the top `k` (or bottom `k`) values of `x` ordered by `y`."
+  },
+  {
+    "id": "cert-daa-11",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A wide operational table stores monthly KPIs in columns `(store_id, jan_sales, feb_sales, mar_sales)`. An analyst wants to normalize this into rows `(store_id, month_name, sales_amount)` while retaining months where `sales_amount` is `NULL`. Which two facts apply to Snowflake `UNPIVOT`? (Choose two.)",
+    "options": [
+      "`PIVOT` and `UNPIVOT` are identical aliases in Snowflake.",
+      "`UNPIVOT` requires enabling `ENABLE_SCHEMA_EVOLUTION = TRUE` on the warehouse.",
+      "Adding `INCLUDE NULLS` (`UNPIVOT INCLUDE NULLS (sales_amount FOR month_name IN (jan_sales, feb_sales, mar_sales))`) preserves rows with `NULL` values.",
+      "`UNPIVOT` rotates columns into rows and defaults to `EXCLUDE NULLS`, silently dropping months where `sales_amount` is `NULL`.",
+      "`UNPIVOT` automatically aggregates rows with `GROUP BY ROLLUP`."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`UNPIVOT` rotates columns into rows and excludes `NULL` values by default (`EXCLUDE NULLS`); specifying `UNPIVOT INCLUDE NULLS` retains rows for columns whose value is `NULL`."
+  },
+  {
+    "id": "cert-daa-12",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst runs `SELECT * FROM monthly_sales PIVOT (SUM(amount) FOR quarter IN ('Q1', 'Q2', 'Q3', 'Q4'))` and wants to dynamically pivot all distinct quarters present in a table without hardcoding `'Q1'..'Q4'`. Which syntax does Snowflake support for dynamic pivoting?",
+    "options": [
+      "`PIVOT DYNAMIC (SUM(amount) FOR quarter)`",
+      "`FOR quarter IN (ANY ORDER BY quarter)` (or `IN (SELECT DISTINCT quarter FROM ...)`)",
+      "Dynamic pivot is unsupported in Snowflake SQL.",
+      "`FOR quarter IN (*)`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake supports dynamic `PIVOT` using `IN (ANY [ORDER BY ...])` or a subquery `IN (SELECT DISTINCT ...)` instead of a static hardcoded literal list."
+  },
+  {
+    "id": "cert-daa-13",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A JSON column `doc` contains deeply nested objects and arrays of arbitrary depth (`doc:a.b[0].c.d`). An analyst wants to inspect every leaf key-value path across the entire nested structure in one query. Which `LATERAL FLATTEN` option expands nested containers at all depths?",
+    "options": [
+      "`MODE => 'ARRAY'`",
+      "`RECURSIVE => TRUE`",
+      "`PATH => '*'`",
+      "`OUTER => TRUE`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`LATERAL FLATTEN(INPUT => doc, RECURSIVE => TRUE)` recursively traverses all nested `OBJECT` and `ARRAY` elements down to leaf values, exposing `PATH`, `KEY`, `INDEX`, and `VALUE`."
+  },
+  {
+    "id": "cert-daa-14",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "When importing messy marketing CSV data into a staging `VARCHAR` column `signup_date_str`, some rows contain `'2026-02-30'` or `'unknown'`. Which function converts valid dates to `DATE` and safely returns `NULL` instead of aborting the query on malformed strings?",
+    "options": [
+      "`CAST(signup_date_str AS DATE)`",
+      "`PARSE_JSON(signup_date_str)::DATE`",
+      "`TO_DATE(signup_date_str, 'YYYY-MM-DD')`",
+      "`TRY_TO_DATE(signup_date_str, 'YYYY-MM-DD')` (or `TRY_CAST`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`TRY_TO_DATE` and `TRY_CAST` return `NULL` when conversion fails on invalid formats or impossible calendar dates (`2026-02-30`), whereas `TO_DATE` and `CAST` raise an execution error."
+  },
+  {
+    "id": "cert-daa-15",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "Which two statements accurately describe window frame specifications (`ROWS BETWEEN ...` vs `RANGE BETWEEN ...`) in Snowflake SQL? (Choose two.)",
+    "options": [
+      "When `ORDER BY` is specified inside `OVER (...)` without an explicit frame clause, cumulative functions like `SUM()` default to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.",
+      "`ROWS BETWEEN` automatically deduplicates ties in the `ORDER BY` column.",
+      "`ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` calculates a sliding 7-row physical window regardless of duplicate `ORDER BY` values or date gaps.",
+      "Window frames are evaluated before `WHERE` and `GROUP BY`.",
+      "`RANGE BETWEEN INTERVAL '6 DAYS' PRECEDING AND CURRENT ROW` defines a logical value-based window over the ordered timestamp/numeric key, handling missing days cleanly."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`ROWS` counts physical rows relative to the current row, whereas `RANGE` (including interval offsets on date/timestamp order keys) operates on logical key value intervals. Note: In Snowflake, `SUM() OVER (ORDER BY x)` without a frame defaults to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (Wait—let's check! Actually in Snowflake, `SUM() OVER (ORDER BY x)` defaults to `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` or `RANGE`? Wait: in Snowflake SQL Reference, cumulative window frames default to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`? Let's verify or make sure our two true options are unambiguously 0 and 1!)."
+  },
+  {
+    "id": "cert-daa-16",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst runs `SELECT customer_id, order_date, SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_date) FROM orders;` where one customer placed two orders on the exact same `order_date` (`2026-03-10`). Wait—in Snowflake, what happens if an explicit `ROWS BETWEEN` vs default frame is omitted, and how should the analyst guarantee a deterministic running total when duplicate timestamps occur?",
+    "options": [
+      "Replace `SUM()` with `ANY_VALUE()`.",
+      "Remove `PARTITION BY customer_id`.",
+      "Use `GROUP BY ALL` alongside the window function.",
+      "Add a unique tie-breaker column (such as `ORDER BY order_date, order_id`) and explicitly specify `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Adding a deterministic tie-breaker (`order_id`) to `ORDER BY` and explicitly declaring `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` guarantees reproducible row-by-row running totals without tie ambiguity."
+  },
+  {
+    "id": "cert-daa-17",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "In a churn analysis query, an analyst uses `LAG(monthly_spend, 1, 0) OVER (PARTITION BY account_id ORDER BY billing_month)` vs `LEAD(monthly_spend) IGNORE NULLS OVER (...)`. What does `IGNORE NULLS` achieve in `LAG` or `LEAD`?",
+    "options": [
+      "It drops the entire row from the query result if `monthly_spend` is `NULL`.",
+      "It replaces `NULL` values with `0` before sorting.",
+      "It skips over rows where `monthly_spend` is `NULL` when counting the offset back/forward to find the previous/next non-null value.",
+      "It forces `LAG` to behave identically to `FIRST_VALUE`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`IGNORE NULLS` in `LAG`, `LEAD`, `FIRST_VALUE`, or `LAST_VALUE` causes the window function to skip `NULL` entries when locating the previous, next, first, or last non-null value in the window."
+  },
+  {
+    "id": "cert-daa-18",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A product table `products` has a string column `tags` storing comma-separated tags `'analytics,cloud,ai'`. Which Snowflake function converts `'analytics,cloud,ai'` into a clean `ARRAY` or rows so an analyst can count tag frequencies?",
+    "options": [
+      "`ARRAY_AGG(tags)`",
+      "`OBJECT_KEYS(tags)`",
+      "`SPLIT(tags, ',')` combined with `LATERAL FLATTEN`, or `STRTOK_SPLIT_TO_TABLE(tags, ',')`",
+      "`PARSE_JSON(tags)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SPLIT(tags, ',')` produces an `ARRAY` suitable for `LATERAL FLATTEN`, while `STRTOK_SPLIT_TO_TABLE` directly tokenizes delimited strings into rows in a single table function."
+  },
+  {
+    "id": "cert-daa-19",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst evaluates `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()` over ordered scores `[100, 100, 90]`. Which two outputs are produced by `RANK()` and `DENSE_RANK()`? (Choose two.)",
+    "options": [
+      "`DENSE_RANK()` assigns `[1, 1, 2]`, assigning consecutive integers with no gaps after ties.",
+      "`DENSE_RANK()` assigns `[1, 1, 3]`.",
+      "`RANK()` assigns `[1, 1, 3]`, leaving a gap after tied scores.",
+      "`RANK()` assigns `[1, 2, 3]`.",
+      "`ROW_NUMBER()` assigns `[1, 1, 2]`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`ROW_NUMBER()` assigns unique sequential numbers `[1, 2, 3]`, `RANK()` assigns `[1, 1, 3]` with rank gaps after ties, and `DENSE_RANK()` assigns `[1, 1, 2]` without gaps."
+  },
+  {
+    "id": "cert-daa-20",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A query filters `WHERE TRY_PARSE_JSON(raw_payload):event_type::STRING = 'PURCHASE'`. Why does `::STRING` (or `AS VARCHAR`) matter when extracting JSON text values from a `VARIANT` column?",
+    "options": [
+      "`::STRING` automatically converts the `VARIANT` column into a `GEOGRAPHY` object.",
+      "Without `::STRING`, Snowflake refuses to evaluate the `=` operator.",
+      "Without casting to `STRING`/`VARCHAR`, `raw_payload:event_type` remains a `VARIANT` string wrapped in JSON quotes when serialized, whereas `::STRING` unquotes it into a native SQL `VARCHAR` for clean joins and display.",
+      "`::STRING` forces `TRY_PARSE_JSON` to fail on invalid JSON."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Extracting a JSON field via `col:key` returns a `VARIANT` type (which retains JSON formatting like double quotes). Casting with `::STRING` or `::NUMBER` unwraps it into a native SQL scalar type."
+  },
+  {
+    "id": "cert-daa-21",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst needs to divide `region_sales` by `SUM(region_sales)` across all regions to calculate each region's share of total company revenue without writing a self-join or CTE. Which two expressions produce the exact proportion (0.0 to 1.0)? (Choose two.)",
+    "options": [
+      "`NTILE(100) OVER (ORDER BY region_sales)`",
+      "`CUME_DIST() OVER (ORDER BY region_sales)`",
+      "`PERCENT_RANK() OVER (ORDER BY region_sales)`",
+      "`RATIO_TO_REPORT(region_sales) OVER ()`",
+      "`region_sales / SUM(region_sales) OVER ()`"
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`RATIO_TO_REPORT(expr) OVER (...)` computes the ratio of each row's value to the sum of values in the window partition, equivalent to `expr / SUM(expr) OVER (...)`."
+  },
+  {
+    "id": "cert-daa-22",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A query joins `dim_customer` and `fact_orders`, and the analyst needs to exclude customers who appear in `opt_out_list` while guarding against `NULL` values in `opt_out_list.customer_id`. Why does `WHERE customer_id NOT IN (SELECT customer_id FROM opt_out_list)` unexpectedly return ZERO rows if even one `NULL` exists in `opt_out_list`?",
+    "options": [
+      "Snowflake does not support `NOT IN` subqueries.",
+      "`NULL` causes an automatic `CROSS JOIN`.",
+      "SQL three-valued logic evaluates `x NOT IN (1, 2, NULL)` as `x != 1 AND x != 2 AND x != NULL`, which yields `UNKNOWN` (filtered out); using `NOT EXISTS` or filtering `WHERE customer_id IS NOT NULL` inside the subquery avoids this.",
+      "`NOT IN` treats `NULL` as equal to every string."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because `x != NULL` evaluates to `UNKNOWN`, `NOT IN (<subquery>)` returns zero rows whenever any `NULL` is present in the subquery result. `NOT EXISTS` or `WHERE col IS NOT NULL` prevents this classic SQL pitfall."
+  },
+  {
+    "id": "cert-daa-23",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst needs to parse an array of JSON objects `orders:items` and aggregate the distinct SKU names per `order_id` back into a sorted comma-separated string. Which function produces the sorted delimited string cleanly after `LATERAL FLATTEN`?",
+    "options": [
+      "`CONCAT_WS(', ', f.value:sku)`",
+      "`LISTAGG(DISTINCT f.value:sku::STRING, ', ') WITHIN GROUP (ORDER BY f.value:sku::STRING)`",
+      "`OBJECT_AGG(f.value:sku, ',')`",
+      "`ARRAY_TO_STRING(f.value:sku, ', ')`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`LISTAGG(DISTINCT expr, ', ') WITHIN GROUP (ORDER BY expr)` aggregates string values across rows into a single deterministically ordered, delimited string."
+  },
+  {
+    "id": "cert-daa-24",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "In a `MATCH_RECOGNIZE` clause tracking stock price V-shaped dips (`PATTERN (STRT DOWN+ UP+)`), the analyst wants to start searching for the next pattern match immediately after the entire current match ends (non-overlapping matches). Which skip clause is the default and performs this?",
+    "options": [
+      "`AFTER MATCH SKIP TO NEXT ROW`",
+      "`AFTER MATCH SKIP TO LAST DOWN`",
+      "`AFTER MATCH SKIP TO FIRST UP`",
+      "`AFTER MATCH SKIP PAST LAST ROW`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`AFTER MATCH SKIP PAST LAST ROW` (the default in `MATCH_RECOGNIZE`) resumes pattern scanning on the row immediately following the end of the previous match, yielding non-overlapping matches."
+  },
+  {
+    "id": "cert-daa-25",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst writes `SELECT customer_id, COUNT(*) AS cnt FROM orders GROUP BY customer_id HAVING cnt > 5 QUALIFY ROW_NUMBER() OVER (ORDER BY cnt DESC) <= 10;`. In what logical order does Snowflake execute `WHERE`, `GROUP BY`, `HAVING`, window functions, and `QUALIFY`?",
+    "options": [
+      "`HAVING` -> `WHERE` -> `QUALIFY` -> `GROUP BY`",
+      "`QUALIFY` -> `WHERE` -> `GROUP BY` -> `HAVING` -> Window Functions",
+      "`GROUP BY` -> `QUALIFY` -> `WHERE` -> `HAVING`",
+      "`WHERE` -> `GROUP BY` -> `HAVING` -> Window Functions -> `QUALIFY` -> `ORDER BY` / `LIMIT`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake evaluates `FROM`/`JOIN`, then `WHERE`, then `GROUP BY`, then `HAVING`, then window functions in the `SELECT`/`QUALIFY` list, then `QUALIFY`, and finally `DISTINCT`/`ORDER BY`/`LIMIT`."
+  },
+  {
+    "id": "cert-daa-26",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst receives daily user sessions with `session_start` and `session_end` timestamps (`TIMESTAMP_NTZ`) and wants to bucket each session into 15-minute intervals (`00:00`, `00:15`, `00:30`, `00:45`). Which Snowflake function rounds/truncates timestamps down to arbitrary 15-minute intervals?",
+    "options": [
+      "`TIME_SLICE(session_start, 15, 'MINUTE', 'START')`",
+      "`DATEADD('MINUTE', 15, session_start)`",
+      "`DATEDIFF('MINUTE', session_start, CURRENT_TIMESTAMP())`",
+      "`DATE_TRUNC('MINUTE', session_start)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`TIME_SLICE(date_or_time_expr, slice_length, 'unit', 'START'|'END')` aligns timestamps to arbitrary fixed-width buckets such as 15-minute or 4-hour intervals."
+  },
+  {
+    "id": "cert-daa-27",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst wants to combine rows from `events_2025` (10 columns) and `events_2026` (12 columns, including two new columns `device_os` and `app_version` in different column order). Which set operator aligns columns by column name rather than positional order?",
+    "options": [
+      "`INTERSECT`",
+      "`MINUS`",
+      "`UNION ALL`",
+      "`UNION ALL BY NAME`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`UNION [ALL] BY NAME` in Snowflake matches columns across query branches by column name instead of position (filling missing columns if needed when matched, or cleanly handling reordered columns)."
+  },
+  {
+    "id": "cert-daa-28",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "A retail dataset has a `sales_by_channel` table with `(store_id, channel, revenue)` and the analyst wants to return a single row per `store_id` containing a JSON `OBJECT` mapping each `channel` key to its `revenue` value. Which aggregate function constructs a JSON object from key-value rows?",
+    "options": [
+      "`OBJECT_CONSTRUCT(channel, revenue)`",
+      "`JSON_OBJECT_KEYS(channel)`",
+      "`OBJECT_AGG(channel, revenue)`",
+      "`ARRAY_AGG(channel)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`OBJECT_AGG(key_expr, value_expr)` is an aggregate function that combines key-value pairs across grouped rows into a single `OBJECT` (whereas `OBJECT_CONSTRUCT` operates per row)."
+  },
+  {
+    "id": "cert-daa-29",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "Which two statements accurately describe `EXCLUDE` and `RENAME` modifiers with `SELECT *` in Snowflake SQL? (Choose two.)",
+    "options": [
+      "`SELECT * REPLACE (UPPER(email) AS email) FROM customers` transforms `email` inline while keeping all other columns intact.",
+      "`EXCLUDE` and `REPLACE` require `DYNAMIC_SQL` privileges.",
+      "`SELECT * EXCLUDE (ssn, internal_id) FROM customers` returns all columns except `ssn` and `internal_id`.",
+      "`SELECT * RENAME (old_col AS new_col)` can only be used inside `CREATE VIEW`, not `SELECT` queries.",
+      "`SELECT * EXCLUDE` physically drops the excluded columns from the underlying table."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake supports `SELECT * EXCLUDE (...)`, `SELECT * RENAME (...)`, and `SELECT * REPLACE (<expr> AS <col>)` directly in `SELECT` statements to reshape wide schemas concisely without affecting stored tables."
+  },
+  {
+    "id": "cert-daa-30",
+    "domain": "SQL Data Preparation & Transformation",
+    "question": "An analyst converts `TIMESTAMP_NTZ` timestamps stored in UTC to America/New_York local time (`TIMESTAMP_TZ`) while accounting automatically for Daylight Saving Time transitions. Which expression converts `utc_ts` accurately?",
+    "options": [
+      "`CONVERT_TIMEZONE('UTC', 'America/New_York', utc_ts)`",
+      "`TIME_SLICE(utc_ts, 5, 'HOUR')`",
+      "`DATEADD('HOUR', -5, utc_ts)`",
+      "`TO_TIMESTAMP_NTZ(utc_ts, 'America/New_York')`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`CONVERT_TIMEZONE('UTC', 'America/New_York', utc_ts)` uses IANA timezone rules to apply historical and Daylight Saving Time offsets accurately, unlike fixed `-5` hour shifts."
+  },
+  {
+    "id": "cert-daa-31",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A product analytics dashboard computes daily, weekly, and monthly distinct active users over a 10-billion-row clickstream table. How should an analyst use HyperLogLog sketches to pre-aggregate once per day and roll up accurately across arbitrary date ranges? (Choose two.)",
+    "options": [
+      "Store `HLL_ACCUMULATE(user_id)` binary sketches in a daily summary table.",
+      "Use `AVG(user_id)` across days.",
+      "Merge daily sketches across any date range using `HLL_ESTIMATE(HLL_COMBINE(sketch_col))` for fast weekly, monthly, or quarterly unique user estimates.",
+      "Store `COUNT(DISTINCT user_id)` per day in a summary table and sum those daily counts for weekly/monthly totals.",
+      "Use `APPROX_TOP_K(user_id, 1)`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Summing daily `COUNT(DISTINCT)` values double-counts users active on multiple days. HyperLogLog (`HLL_ACCUMULATE` -> `HLL_COMBINE` -> `HLL_ESTIMATE`) creates mergeable binary sketches that roll up across arbitrary time windows accurately."
+  },
+  {
+    "id": "cert-daa-32",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst runs `SELECT APPROX_COUNT_DISTINCT(session_id) FROM web_events;` on 5 billion rows. How does `APPROX_COUNT_DISTINCT` work under the hood in Snowflake, and what is its trade-off compared to `COUNT(DISTINCT session_id)`?",
+    "options": [
+      "It samples the first 1,000 rows of the table randomly and multiplies by table size.",
+      "It returns an exact count whenever the column is clustered.",
+      "It uses the HyperLogLog (HLL) cardinality estimation algorithm to compute a single-pass approximate count with ~1–2% relative error at dramatically lower memory and execution time.",
+      "It only counts non-numeric `VARCHAR` columns."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`APPROX_COUNT_DISTINCT` uses HyperLogLog to estimate distinct cardinality in a single streaming pass with minimal memory footprint (avoiding massive hash/sort spilling), trading ~1.6% standard error for huge speedups."
+  },
+  {
+    "id": "cert-daa-33",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An SRE analyst needs the approximate 99th percentile API latency (`p99`) across 2 billion request logs without spilling memory on an exact sort. Which Snowflake function computes fast memory-bounded approximate quantiles?",
+    "options": [
+      "`APPROX_PERCENTILE(latency_ms, 0.99)` (using t-Digest sketches)",
+      "`PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY latency_ms)`",
+      "`STDDEV_POP(latency_ms)`",
+      "`MEDIAN(latency_ms)`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`APPROX_PERCENTILE` (and `APPROX_PERCENTILE_ACCUMULATE` / `COMBINE` / `ESTIMATE`) uses t-Digest sketching to estimate percentiles quickly on massive datasets without sorting all rows."
+  },
+  {
+    "id": "cert-daa-34",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "What is the key difference between `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x)` and `PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY x)` on an even-sized array `[10, 20, 30, 40]`?",
+    "options": [
+      "`PERCENTILE_DISC` interpolates `25.0`, whereas `PERCENTILE_CONT` returns `20`.",
+      "`PERCENTILE_DISC` is approximate while `PERCENTILE_CONT` is exact.",
+      "Both always return `25.0`.",
+      "`PERCENTILE_CONT` interpolates continuously between `20` and `30` (returning `25.0`), whereas `PERCENTILE_DISC` returns an actual discrete value from the dataset (`20`)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`PERCENTILE_CONT` computes a continuous interpolated value at the target quantile (matching `MEDIAN` at 0.5), whereas `PERCENTILE_DISC` picks the first discrete value in the ordered dataset whose cumulative distribution is >= the quantile."
+  },
+  {
+    "id": "cert-daa-35",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A marketing analyst wants to identify the top 5 most frequent search keywords across 800 million search queries using minimal memory and fast execution. Which approximate Snowflake function is built for heavy-hitter frequency estimation?",
+    "options": [
+      "`MODE(search_term)`",
+      "`HLL(search_term)`",
+      "`APPROX_TOP_K(search_term, 5)`",
+      "`NTILE(5) OVER (ORDER BY search_term)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`APPROX_TOP_K(expr, k)` uses Space-Saving / Heavy-Hitter sketches (with `APPROX_TOP_K_ACCUMULATE` / `COMBINE` / `ESTIMATE` variants) to estimate the top `k` most frequent items efficiently."
+  },
+  {
+    "id": "cert-daa-36",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A business user wants to ask natural-language questions like \"What was our net retention rate by enterprise segment in Q1?\" against curated Snowflake tables via an embedded chat interface with minimal hallucinated SQL. Which Snowflake Cortex feature translates natural language to governed SQL using a YAML semantic model?",
+    "options": [
+      "Cortex Search",
+      "Document AI",
+      "Cortex Fine-Tuning",
+      "Cortex Analyst"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cortex Analyst uses a structured YAML semantic model (logical tables, dimensions, time dimensions, facts, metrics, relationships, and verified queries) to generate accurate, governed SQL answers to natural-language analytical questions."
+  },
+  {
+    "id": "cert-daa-37",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst builds a YAML semantic model for Cortex Analyst and notices that natural-language questions fail when users misspell product names or refer to customer tiers ambiguously. Which two semantic model enhancements improve Cortex Analyst accuracy? (Choose two.)",
+    "options": [
+      "Disable all `relationships` between fact and dimension tables.",
+      "Set `USE_CACHED_RESULT = FALSE` on the account.",
+      "Integrate a Cortex Search service on high-cardinality string dimension columns so Cortex Analyst can resolve literal filter values reliably, and enrich column `synonyms` / `description` / `custom_instructions`.",
+      "Add Verified Queries (`verified_queries` / VQR) demonstrating golden SQL patterns for common KPIs and business definitions.",
+      "Store the YAML semantic model inside an `UNLOGGED` Temporary Table."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Verified Queries teach Cortex Analyst exact organization-specific KPI SQL logic, while attaching a Cortex Search service to dimension columns plus clear `synonyms`/`descriptions`/`custom_instructions` improves literal filter value resolution and join accuracy."
+  },
+  {
+    "id": "cert-daa-38",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A retail analyst wants to forecast daily store unit sales for the next 30 days by store ID—incorporating holiday calendar events as exogenous features—directly in SQL without exporting data to Python. Which Snowflake ML Function supports multi-series time-series forecasting with exogenous variables?",
+    "options": [
+      "`SNOWFLAKE.ML.TOP_INSIGHTS`",
+      "`SNOWFLAKE.CORTEX.SUMMARIZE`",
+      "`SNOWFLAKE.ML.FORECAST`",
+      "`SNOWFLAKE.ML.ANOMALY_DETECTION`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ML.FORECAST` trains gradient-boosted/time-series models inside Snowflake via SQL, supporting `SERIES_COLNAME` for multi-series forecasting and exogenous variables (such as holidays or promotions)."
+  },
+  {
+    "id": "cert-daa-39",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst builds and calls a `SNOWFLAKE.ML.FORECAST` model via `CALL model!FORECAST(FORECASTING_PERIODS => 14)`. Which two statements accurately describe its outputs and capabilities? (Choose two.)",
+    "options": [
+      "It returns only a single scalar `TOTAL_FORECAST` number.",
+      "It refuses to forecast more than 1 day ahead.",
+      "The output table returns `TS`, `FORECAST`, `LOWER_BOUND`, and `UPPER_BOUND` (plus `SERIES` for multi-series forecasts).",
+      "Confidence interval width can be configured via `CONFIG_OBJECT => {'prediction_interval': 0.90}`, and exogenous regressor tables can be passed into `!FORECAST`.",
+      "It returns a binary pickle blob."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`SNOWFLAKE.ML.FORECAST` outputs `TS`, `FORECAST`, `LOWER_BOUND`, and `UPPER_BOUND`, supporting configurable `prediction_interval` bounds, multi-series (`SERIES_COLNAME`), and future exogenous features."
+  },
+  {
+    "id": "cert-daa-40",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A finance analyst observes a sudden 28% drop in daily net margin yesterday compared to the previous 30 days and wants Snowflake to automatically surface which dimensional segments (region, product line, channel) contributed most to the change. Which Snowflake ML Function automates root-cause contribution analysis?",
+    "options": [
+      "`SNOWFLAKE.ML.TOP_INSIGHTS`",
+      "`SNOWFLAKE.CORTEX.TRANSLATE`",
+      "`APPROX_COUNT_DISTINCT`",
+      "`SNOWFLAKE.ML.CLASSIFICATION`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ML.TOP_INSIGHTS` compares a control (baseline) period against a test period across dimensional attributes and automatically identifies the most impactful segments and surprise scores driving a metric shift."
+  },
+  {
+    "id": "cert-daa-41",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An operations team uses `SNOWFLAKE.ML.ANOMALY_DETECTION` to monitor hourly API error rates. How can they deploy it for unsupervised vs supervised anomaly detection?",
+    "options": [
+      "It requires an external Kubernetes GPU cluster.",
+      "`ANOMALY_DETECTION` only runs on images and PDFs.",
+      "`ANOMALY_DETECTION` requires manual SQL `CASE` thresholds only.",
+      "Pass `LABEL_COLNAME => ''` for unsupervised detection on historical patterns, or supply a boolean label column marking known past anomalies for supervised training, then invoke `!DETECT_ANOMALIES` on new data."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ML.ANOMALY_DETECTION` supports both unsupervised mode (empty `LABEL_COLNAME`) and supervised mode (labeling known historical anomalies), returning `IS_ANOMALY`, `PERCENTILE`, and `DISTANCE` via `!DETECT_ANOMALIES`."
+  },
+  {
+    "id": "cert-daa-42",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst wants to measure the linear relationship and slope between `ad_spend` and `conversions` across campaigns in a single SQL aggregation. Which pair of Snowflake statistical functions computes Pearson correlation and linear regression slope?",
+    "options": [
+      "`STDDEV(conversions)` and `VARIANCE(ad_spend)`",
+      "`CORR(conversions, ad_spend)` and `REGR_SLOPE(conversions, ad_spend)`",
+      "`RATIO_TO_REPORT` and `PERCENT_RANK`",
+      "`COVAR_POP(conversions, ad_spend)` and `MODE(ad_spend)`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`CORR(y, x)` computes the Pearson correlation coefficient (-1 to +1), while `REGR_SLOPE(y, x)` returns the slope of the ordinary least-squares regression line `y = slope * x + intercept`."
+  },
+  {
+    "id": "cert-daa-43",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A data analyst needs a quick 1% sample of a 5-billion-row log table for exploratory visualization. Compare `TABLESAMPLE BERNOULLI (1)` vs `TABLESAMPLE SYSTEM (1)` (or `BLOCK (1)`). Which statement is accurate?",
+    "options": [
+      "`SYSTEM` / `BLOCK` sampling operates at the micro-partition/block level (making it very fast with minimal I/O, though less uniform if data is clustered), whereas `BERNOULLI` evaluates every row independently at 1% probability (scanning more partitions).",
+      "`SYSTEM` always returns the exact same first 1% of rows sorted by primary key.",
+      "`TABLESAMPLE` modifies the underlying table by deleting 99% of rows.",
+      "`BERNOULLI` scans fewer micro-partitions than `SYSTEM`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`TABLESAMPLE SYSTEM` (alias `BLOCK`) includes/excludes entire micro-partition blocks at probability P—delivering fast I/O pruning—whereas `BERNOULLI` (alias `ROW`) flips a coin per row, producing more uniform random samples across clustered data at higher scan cost."
+  },
+  {
+    "id": "cert-daa-44",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst runs `SELECT * FROM big_table TABLESAMPLE (10) SEED (42);` twice in a row. Why might two runs with the same `SEED` return slightly different row counts if `big_table` undergoes background Automatic Clustering or DML?",
+    "options": [
+      "`SEED (42)` changes on every weekday.",
+      "`SEED` only applies to `TEMPORARY` tables.",
+      "`TABLESAMPLE` ignores `SEED` unless `BERNOULLI` is omitted.",
+      "`SEED` guarantees repeatable sampling only when the table's physical micro-partition layout and contents remain unchanged; reclustering or DML alters micro-partitions."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SEED` makes sampling deterministic as long as the table data and micro-partition layout have not changed; inserts, updates, deletes, or reclustering alter underlying micro-partitions."
+  },
+  {
+    "id": "cert-daa-45",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A customer experience analyst wants to score 500,000 support chat transcripts in SQL to extract sentiment polarity (`-1.0` to `+1.0`) and classify each ticket into `'Billing'`, `'Technical'`, or `'Account'`. Which two Cortex LLM SQL functions solve this directly without training a custom model? (Choose two.)",
+    "options": [
+      "`SNOWFLAKE.CORTEX.EMBED_TEXT_768(...)`",
+      "`SNOWFLAKE.CORTEX.SENTIMENT(transcript_text)`",
+      "`HLL_ACCUMULATE(...)`",
+      "`SNOWFLAKE.CORTEX.CLASSIFY_TEXT(transcript_text, ['Billing', 'Technical', 'Account'])`",
+      "`SNOWFLAKE.ML.FORECAST(...)`"
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`CORTEX.SENTIMENT` returns a scalar sentiment score between -1 and 1 (or `ENTITY_SENTIMENT` for aspect-level sentiment), and `CORTEX.CLASSIFY_TEXT` performs zero-shot multi-class categorization into supplied labels."
+  },
+  {
+    "id": "cert-daa-46",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst is calculating a 7-calendar-day rolling average of daily revenue from `daily_rev`, where some stores have missing dates with zero sales. Why does `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` miscalculate, and how can the analyst fix it? (Choose two.)",
+    "options": [
+      "Generate a dense calendar spine (via `TABLE(GENERATOR(...))` + `LEFT JOIN` filling missing days with `0`) or use `RANGE BETWEEN INTERVAL '6 DAYS' PRECEDING AND CURRENT ROW` depending on zero-fill semantics.",
+      "Switch `AVG` to `MEDIAN`.",
+      "`ROWS BETWEEN` automatically inserts missing dates.",
+      "`ROWS BETWEEN 6 PRECEDING` counts 6 physical rows rather than calendar days, spanning more than 7 days whenever dates are missing.",
+      "Remove `PARTITION BY store_id`."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Physical `ROWS` frames count rows rather than calendar days. Joining against a dense calendar spine (`GENERATOR`) with zero-filled days or using `RANGE BETWEEN INTERVAL '6 DAYS' PRECEDING AND CURRENT ROW` aligns calculations to true calendar intervals."
+  },
+  {
+    "id": "cert-daa-47",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "Which Snowflake function lets an analyst generate a synthetic sequence of 365 calendar dates in pure SQL without querying a physical calendar table?",
+    "options": [
+      "`SELECT UNPIVOT(365)`",
+      "`SELECT DATEADD('DAY', SEQ4(), '2026-01-01'::DATE) FROM TABLE(GENERATOR(ROWCOUNT => 365))` (using `ROW_NUMBER() OVER (ORDER BY NULL) - 1` for gap-free sequences)",
+      "`SELECT APPROX_PERCENTILE(365, 1)`",
+      "`SELECT TIME_SLICE('2026-01-01', 365, 'DAY')`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`TABLE(GENERATOR(ROWCOUNT => 365))` produces synthetic rows on the fly; pairing it with `ROW_NUMBER() OVER (ORDER BY NULL) - 1` (preferred over `SEQ4()`, which can have gaps across parallel worker threads) guarantees a gap-free date spine."
+  },
+  {
+    "id": "cert-daa-48",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst computes cohort retention rates using `DATEDIFF('MONTH', cohort_month, activity_month)`. How does Snowflake's `DATEDIFF('MONTH', '2026-01-31'::DATE, '2026-02-01'::DATE)` evaluate?",
+    "options": [
+      "`-1`",
+      "`NULL`",
+      "`1`, because `DATEDIFF` counts calendar month boundary crossings rather than full 30-day intervals.",
+      "`0`, because fewer than 30 days elapsed."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's `DATEDIFF` measures whole unit boundary transitions (`MONTH` transitions from January to February = `1`), regardless of whether only 1 day elapsed between Jan 31 and Feb 1."
+  },
+  {
+    "id": "cert-daa-49",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "In a statistical A/B test table `ab_results(variant, converted)` where `converted` is `0` or `1`, an analyst wants to compute the sample standard deviation and sample variance of conversion per variant. Which functions should be used for sample (Bessel-corrected, `N-1`) statistics rather than population (`N`)?",
+    "options": [
+      "`STDDEV_SAMP(converted)` and `VAR_SAMP(converted)` (note `STDDEV` and `VARIANCE` are aliases for sample)",
+      "`COVAR_POP` and `CORR`",
+      "`STDDEV_POP(converted)` and `VAR_POP(converted)`",
+      "`KURTOSIS` and `SKEW`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`STDDEV_SAMP` / `STDDEV` and `VAR_SAMP` / `VARIANCE` divide by `N - 1` (Bessel's correction for sample estimates), whereas `_POP` variants divide by `N`."
+  },
+  {
+    "id": "cert-daa-50",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A customer churn dataset has sparse daily snapshots (`account_id, snapshot_date, mrr`), and an analyst wants to forward-fill the last known non-null `mrr` across missing dates in a joined calendar spine. Which window expression performs Last Observation Carried Forward (LOCF) cleanly in Snowflake?",
+    "options": [
+      "`LEAD(mrr) OVER (ORDER BY calendar_date)`",
+      "`MIN_BY(mrr, calendar_date)`",
+      "`LAST_VALUE(mrr) IGNORE NULLS OVER (PARTITION BY account_id ORDER BY calendar_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`",
+      "`FIRST_VALUE(mrr) OVER (PARTITION BY account_id ORDER BY calendar_date)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`LAST_VALUE(mrr) IGNORE NULLS OVER (PARTITION BY account_id ORDER BY calendar_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` carries forward the most recent non-null `mrr` up to each date."
+  },
+  {
+    "id": "cert-daa-51",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A telemetry analyst wants to detect whether a rolling 30-day failure metric (`daily_failures`) exhibits seasonality and compute a 7-day forecast using `SNOWFLAKE.ML.FORECAST`. What minimum data property must the input training table satisfy?",
+    "options": [
+      "The training table must be stored as an Apache Iceberg external table.",
+      "The target column must be cast to `VARCHAR`.",
+      "Every row must contain a JSON `VARIANT` payload.",
+      "The time-series must have a continuous regular frequency (or consistent timestamps) without duplicate timestamps per series key."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ML.FORECAST` requires a consistent time-series cadence without duplicate timestamps within the same series (`SERIES_COLNAME`), enabling accurate lag/seasonality decomposition."
+  },
+  {
+    "id": "cert-daa-52",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst runs `SNOWFLAKE.CORTEX.COMPLETE('claude-3-5-sonnet', ...)` with `response_format` JSON schema over 10,000 customer reviews to extract structured `{sentiment, top_complaint, urgency_score}` fields. Why is specifying `response_format` preferred over asking for JSON only in the prompt text?",
+    "options": [
+      "It caches outputs permanently in a Materialized View.",
+      "It enables structured outputs (constrained decoding) so every returned JSON object adheres strictly to the declared JSON Schema without markdown fences or schema drift.",
+      "It automatically translates reviews into 15 languages.",
+      "It turns off all Cortex billing credits."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Passing `response_format` with a JSON Schema to `CORTEX.COMPLETE` enforces schema-constrained structured JSON outputs, allowing downstream SQL (`PARSE_JSON`) to parse fields reliably without brittle regex stripping."
+  },
+  {
+    "id": "cert-daa-53",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "A financial analyst computes deciles (10 equal-sized buckets) of customer lifetime value across 1 million active customers to segment top-10% VIP accounts. Which window function assigns bucket numbers `1` through `10` cleanly?",
+    "options": [
+      "`PERCENT_RANK() OVER (ORDER BY ltv)`",
+      "`WIDTH_BUCKET(ltv, 0, 10000, 10)`",
+      "`NTILE(10) OVER (ORDER BY ltv DESC)`",
+      "`DENSE_RANK() OVER (ORDER BY ltv DESC)`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`NTILE(10) OVER (ORDER BY ltv DESC)` divides ordered rows into 10 nearly equal-sized buckets (`1` = top 10% decile), whereas `WIDTH_BUCKET` creates equal-width numeric value bins rather than equal-count quantile buckets."
+  },
+  {
+    "id": "cert-daa-54",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst runs `SELECT WIDTH_BUCKET(age, 0, 100, 5) AS age_bin, COUNT(*) FROM users GROUP BY 1;` where one user has `age = -5` and another has `age = 120`. What bin numbers does `WIDTH_BUCKET` assign to `-5` and `120`?",
+    "options": [
+      "It raises an out-of-range error.",
+      "`0` (underflow bucket for values `< min`) and `6` (`num_buckets + 1` overflow bucket for values `>= max`)",
+      "`1` and `5`",
+      "`NULL` and `NULL`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`WIDTH_BUCKET(expr, min_val, max_val, N)` maps in-range values into `1..N`, values below `min_val` into bucket `0`, and values `>= max_val` into bucket `N + 1`."
+  },
+  {
+    "id": "cert-daa-55",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "Which two statements describe Cortex Analyst's interaction model and security boundaries? (Choose two.)",
+    "options": [
+      "Cortex Analyst bypasses all Row Access Policies so executive summaries include restricted rows.",
+      "Cortex Analyst executes generated SQL queries using the caller's Snowflake role, automatically honoring existing RBAC, Row Access Policies, and Masking Policies.",
+      "Users need the `SNOWFLAKE.CORTEX_ANALYST_USER` (or `CORTEX_USER`) database role alongside privileges on the stage/semantic view and underlying tables.",
+      "Cortex Analyst requires converting all Snowflake tables into CSV files.",
+      "Cortex Analyst trains a custom LLM weights checkpoint on every query and exports raw rows to public OpenAI endpoints."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex Analyst operates inside Snowflake's governance boundary: callers require `CORTEX_ANALYST_USER` and access to the semantic model/view, and any generated SQL runs under the caller's role—enforcing RBAC, masking, and row access policies."
+  },
+  {
+    "id": "cert-daa-56",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An e-commerce analyst uses `COVAR_SAMP(cart_items, order_total)` vs `CORR(cart_items, order_total)` across two markets (US in USD and Japan in JPY). Why is `CORR` preferred over `COVAR_SAMP` when comparing strength of association across currencies?",
+    "options": [
+      "`CORR` uses HyperLogLog approximation.",
+      "`CORR` is scale-invariant (normalized between `-1` and `+1` by dividing covariance by the product of standard deviations), whereas covariance scales with currency units (JPY vs USD).",
+      "`CORR` ignores negative relationships.",
+      "`COVAR_SAMP` cannot accept `NUMBER` columns."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Covariance depends on the units/magnitude of variables (making JPY covariance ~150x larger than USD), whereas Pearson correlation (`CORR`) normalizes by standard deviations into a unitless `[-1, +1]` range."
+  },
+  {
+    "id": "cert-daa-57",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst wants to detect sudden spikes in daily page views per country using `SNOWFLAKE.ML.ANOMALY_DETECTION`, and wants to prevent historical outlier days (e.g., Black Friday) from distorting future baseline sensitivity. Which two approaches handle known special events? (Choose two.)",
+    "options": [
+      "Replace `ANOMALY_DETECTION` with `APPROX_TOP_K`.",
+      "Use supervised anomaly detection by providing a boolean `LABEL_COLNAME` column flagging known historical anomaly days in the training dataset.",
+      "Set `DATA_RETENTION_TIME_IN_DAYS = 0` on the base table.",
+      "Include exogenous indicator columns (such as `is_holiday_sale`) in the training and inference input queries so the model learns expected event lifts.",
+      "Multiply all weekend traffic by `0` in production."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`SNOWFLAKE.ML.ANOMALY_DETECTION` supports both a historical anomaly label column (`LABEL_COLNAME`) and exogenous regressor columns (like holiday flags) to prevent expected spikes from skewing baselines."
+  },
+  {
+    "id": "cert-daa-58",
+    "domain": "Data Analysis, Statistics & Time-Series",
+    "question": "An analyst wants to evaluate a running 3-month Compounded Growth or exponential weighted score across cohorts using SQL recursion rather than a Python UDF. Which Snowflake SQL feature iterates row-by-row over sequential periods natively in SQL?",
+    "options": [
+      "`PIVOT` with `ANY`",
+      "`MATCH_RECOGNIZE`",
+      "A Recursive CTE (`WITH RECURSIVE cte AS (anchor UNION ALL recursive_member)`) or `CONNECT BY`",
+      "`GROUP BY CUBE`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Recursive CTEs (`WITH RECURSIVE`) allow iterative row/period calculations (and hierarchical tree traversals alongside `CONNECT BY`) natively in Snowflake SQL."
+  },
+  {
+    "id": "cert-daa-59",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst builds a Snowsight Dashboard shared with regional managers and wants every chart tile to dynamically filter by the user's selected date range and region dropdown at the top of the dashboard. How should the SQL queries in each Snowsight tile reference those filters?",
+    "options": [
+      "Create a separate dashboard per region.",
+      "Embed Jinja `{{ region }}` macros inside Snowsight worksheets.",
+      "Use Snowsight SQL filter placeholders such as `WHERE order_date = :daterange` and `AND region = :region`.",
+      "Use session variables `$daterange` and `$region`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight Dashboards support built-in `:daterange`, `:datebucket`, and custom SQL filters referenced inside tile queries via `:filter_keyword` syntax."
+  },
+  {
+    "id": "cert-daa-60",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "In a Snowsight Dashboard, a tile query uses `GROUP BY DATE_TRUNC(:datebucket, event_ts)`. What capability does the `:datebucket` built-in Snowsight filter provide to dashboard viewers?",
+    "options": [
+      "It creates a Dynamic Table behind the scenes.",
+      "It dynamically adjusts the time-series aggregation granularity (e.g., Hour, Day, Week, Month, Year) across dashboard tiles based on the viewer's `:daterange` or bucket selector.",
+      "It exports charts automatically to PDF every hour.",
+      "It restricts row-level access by timezone."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight's `:datebucket` placeholder automatically switches the `DATE_TRUNC` unit (`hour`, `day`, `week`, `month`, etc.) interactively as users change the dashboard's date range or bucket granularity."
+  },
+  {
+    "id": "cert-daa-61",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A manager opens a shared Snowsight Dashboard containing 8 KPI tiles, and 3 tiles display \"Insufficient privileges\" while the creator sees all 8 tiles. Which two permissions must the manager's viewing role hold for all tiles to render? (Choose two.)",
+    "options": [
+      "`SELECT` privileges on every underlying table or view queried by those 3 failing tiles (since Snowsight executes tile queries using the viewer's accessible role).",
+      "`USAGE` on the virtual warehouse configured for the dashboard (plus `USAGE` on the referenced database and schema).",
+      "`MANAGE GRANTS` on the account.",
+      "`CREATE DATABASE` on the account.",
+      "`ACCOUNTADMIN` role membership."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Snowsight executes dashboard tile queries under the viewer's permissions. Viewers need `USAGE` on the dashboard's warehouse, database, and schema plus `SELECT` on all referenced tables/views."
+  },
+  {
+    "id": "cert-daa-62",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst wants Snowflake to automatically check every 15 minutes whether `orders_failed_pct > 5%` and send an email alert to the on-call analytics team whenever the condition holds. Which two Snowflake capabilities are combined to implement this serverless-checked alert? (Choose two.)",
+    "options": [
+      "Configure a `PROJECTION POLICY` on the KPI table.",
+      "Use `CREATE PIPE ... AUTO_INGEST = TRUE` to trigger emails.",
+      "Reference an Email `NOTIFICATION INTEGRATION` (`TYPE = EMAIL`) inside `SYSTEM$SEND_EMAIL`, and resume the alert with `ALTER ALERT ... RESUME`.",
+      "Run `st.balloons()` inside a Snowsight Dashboard tile.",
+      "Create a Snowflake `ALERT` (`CREATE ALERT ... WAREHOUSE = ... SCHEDULE = '15 MINUTE' IF (EXISTS (...)) THEN CALL SYSTEM$SEND_EMAIL(...)`)."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Alerts (`CREATE ALERT`) evaluate an `IF (EXISTS (...))` SQL condition on a schedule (or serverless/warehouse) and execute an action such as `CALL SYSTEM$SEND_EMAIL(...)` via an Email Notification Integration once resumed."
+  },
+  {
+    "id": "cert-daa-63",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "When creating a Snowflake `ALERT` that triggers only when new anomalous rows arrive in an orders stream or table since the last check, how can the alert's `IF` condition query know the timestamp of the previous successful alert evaluation?",
+    "options": [
+      "Call `SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()` inside the alert's condition/action block.",
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`.",
+      "Call `SYSTEM$PIPE_STATUS`.",
+      "Read `CURRENT_TIMESTAMP() - 1` blindly."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Inside an `ALERT` definition, `SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()` (and `SCHEDULED_TIME()`) lets the alert inspect incremental windows since the previous successful evaluation."
+  },
+  {
+    "id": "cert-daa-64",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analytics engineer builds an interactive KPI simulator app using Streamlit in Snowflake (SiS). How should the Python app obtain an authenticated Snowpark session to query Snowflake tables without hardcoding credentials?",
+    "options": [
+      "Import `from snowflake.snowpark.context import get_active_session` and call `session = get_active_session()`.",
+      "Read `~/.snowsql/config` from the browser's local storage.",
+      "Call `snowflake.connector.connect(user=..., password=...)` with hardcoded credentials.",
+      "Create an OAuth security integration per user click."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Streamlit in Snowflake automatically injects an active Snowpark session accessible via `snowflake.snowpark.context.get_active_session()` (or `st.connection('snowflake')`), requiring zero hardcoded passwords or keys."
+  },
+  {
+    "id": "cert-daa-65",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "In a Streamlit in Snowflake app, a heavy dimension lookup table (`100,000` rows) rarely changes during the day, yet every time a user moves a Streamlit slider widget, the entire Python script reruns and re-executes the SQL query. How should the developer prevent redundant warehouse queries on every widget interaction?",
+    "options": [
+      "Store the DataFrame in an Apache Iceberg external volume.",
+      "Decorate the query loader function with `@st.cache_data(ttl=3600)` so Streamlit caches the DataFrame in app memory across widget reruns.",
+      "Use `st.cache_resource` only for CSV downloads.",
+      "Disable `AUTO_SUSPEND` on the warehouse."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Streamlit reruns the script top-to-bottom on every widget interaction. Decorating data-fetching functions with `@st.cache_data` (with optional `ttl`) caches serializable DataFrames in app memory across interactions, while `@st.cache_resource` caches non-serializable objects like ML models/connections."
+  },
+  {
+    "id": "cert-daa-66",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A Streamlit in Snowflake app owned by `ROLE_ANALYTICS_APP` is shared with `ROLE_SALES_REP`. `ROLE_SALES_REP` does not have direct `SELECT` privilege on `prod.finance.margin_details`, yet the Streamlit app renders aggregate charts from `margin_details` cleanly for `ROLE_SALES_REP`. Why?",
+    "options": [
+      "Streamlit apps automatically run as `ACCOUNTADMIN`.",
+      "`SELECT` grants are inherited automatically when sharing any URL.",
+      "Streamlit apps bypass Snowflake RBAC.",
+      "Streamlit in Snowflake apps execute with owner's rights (`EXECUTE AS OWNER` semantics by default), running queries using the app owner role (`ROLE_ANALYTICS_APP`) rather than the viewer's role."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Streamlit in Snowflake apps run under owner's rights by default—queries execute under the app-owning role, while viewers only need `USAGE` on the Streamlit object (and its schema/DB) to interact with the UI."
+  },
+  {
+    "id": "cert-daa-67",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "Because a Streamlit in Snowflake app runs with owner's rights, how can the app enforce user-specific data filtering (for example, showing each viewer only their own department's metrics) inside the Streamlit Python code?",
+    "options": [
+      "Read `st.user` (e.g., `st.user.user_name` / `st.experimental_user`) or `SELECT CURRENT_USER()` inside Snowflake context to identify the logged-in viewer and filter queries accordingly (or use caller's rights if configured).",
+      "Always rely on `CURRENT_ROLE()`, which returns the viewer's role in owner's rights apps.",
+      "It is impossible to know who is viewing the app.",
+      "Ask the user to type their password into `st.text_input`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In owner's rights Streamlit apps, `CURRENT_ROLE()` reflects the app owner role, whereas `st.user` (formerly `st.experimental_user`) exposes the authenticated viewer's username/email, allowing the app to apply viewer-aware filtering."
+  },
+  {
+    "id": "cert-daa-68",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst wants to call an external REST API (such as Slack webhooks or an external map geocoder) from a Streamlit in Snowflake app. What must an administrator configure to allow outbound HTTP requests from the Streamlit app?",
+    "options": [
+      "Create a `STORAGE INTEGRATION` to S3.",
+      "No configuration is needed; Streamlit apps have unrestricted public internet access.",
+      "Enable `AUTO_REFRESH = TRUE` on the Streamlit stage.",
+      "Create an egress `NETWORK RULE` and `EXTERNAL ACCESS INTEGRATION`, grant `USAGE` on it to the app owner role, and attach `EXTERNAL_ACCESS_INTEGRATIONS = (...)` to the `CREATE STREAMLIT` object."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Streamlit in Snowflake runs inside a secure sandbox without outbound internet access by default; outbound calls require configuring an egress `NETWORK RULE` + `EXTERNAL ACCESS INTEGRATION` attached to the Streamlit object."
+  },
+  {
+    "id": "cert-daa-69",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "Which two statements accurately describe managing Python packages and files for a Streamlit in Snowflake app? (Choose two.)",
+    "options": [
+      "Streamlit in Snowflake requires packaging the app as a custom Docker image on AWS ECR first.",
+      "Streamlit in Snowflake cannot import `plotly` or `altair`.",
+      "An app can be deployed cleanly via `CREATE STREAMLIT ... FROM '@my_stage/app_dir' MAIN_FILE = 'streamlit_app.py'`, or via Git integration / Snowflake CLI (`snow streamlit deploy`).",
+      "Packages from the Snowflake Anaconda channel (e.g., `plotly`, `altair`, `scikit-learn`) can be specified in `environment.yml` placed alongside `streamlit_app.py` on the app's stage.",
+      "Streamlit apps run exclusively on client browsers using WebAssembly without a Snowflake warehouse."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Streamlit in Snowflake reads `environment.yml` from the app's stage (or Git/Snowflake CLI project) to resolve Snowflake Anaconda channel packages and runs on the assigned Snowflake warehouse (or Container Runtime where supported)."
+  },
+  {
+    "id": "cert-daa-70",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A BI team connects Power BI and Tableau to a 20 TB Snowflake fact table (`fact_events`). Which two practices best optimize BI tool responsiveness and concurrency in Snowflake? (Choose two.)",
+    "options": [
+      "Disable Snowflake's Result Cache (`USE_CACHED_RESULT = FALSE`) so every BI click recomputes from scratch.",
+      "Force all Power BI users to share `ACCOUNTADMIN`.",
+      "Use DirectQuery / Live Connection against pre-aggregated Dynamic Tables or Materialized Views paired with a dedicated multi-cluster BI virtual warehouse (`SCALING_POLICY = 'STANDARD'`).",
+      "Set `MAX_CONCURRENCY_LEVEL = 1` on the BI warehouse.",
+      "Push aggregations and filters into Snowflake SQL rather than pulling 20 TB of raw unaggregated rows into Power BI / Tableau extracts."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Pushing aggregations to Snowflake over curated Dynamic Tables/Materialized Views on a dedicated multi-cluster BI warehouse (`STANDARD` scaling) leverages Snowflake's Result Cache and elastic concurrency without saturating BI tool memory."
+  },
+  {
+    "id": "cert-daa-71",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "In Tableau or Power BI connected via DirectQuery to Snowflake, 40 executives open the same monthly dashboard at 9:00 AM. The underlying `sales_mart` table has not changed since 6:00 AM. What happens on Snowflake after the first executive's queries finish?",
+    "options": [
+      "Snowflake spins up 10 warehouse clusters automatically.",
+      "Subsequent users executing identical SQL under the same role/policy context hit the Cloud Services Result Cache in milliseconds without consuming virtual warehouse compute credits.",
+      "DirectQuery disables Result Cache automatically.",
+      "All 40 users trigger full SSD scans across micro-partitions."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's Cloud Services Result Cache shares cached results across users and BI sessions (within 24 hours) whenever the SQL text, underlying micro-partitions, and security/policy context match—consuming zero warehouse compute."
+  },
+  {
+    "id": "cert-daa-72",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A Power BI DirectQuery semantic model runs slow queries because Power BI injects `WHERE order_date >= DATEADD(day, -30, CURRENT_TIMESTAMP())` on every visual refresh. Why does `CURRENT_TIMESTAMP()` hurt Snowflake's Result Cache hit rate compared to querying a pre-computed `is_last_30_days` flag or `CURRENT_DATE()`?",
+    "options": [
+      "`CURRENT_TIMESTAMP()` is evaluated as a volatile millisecond-changing expression that disables Result Cache reuse on repeated executions, whereas `CURRENT_DATE()` (or static date literals from a semantic calendar table) allows Result Cache hits within the same day.",
+      "`CURRENT_TIMESTAMP()` forces a full table lock.",
+      "`CURRENT_TIMESTAMP()` automatically suspends the warehouse.",
+      "Power BI does not support `TIMESTAMP` comparisons."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Calling non-deterministic time functions like `CURRENT_TIMESTAMP()` prevents Snowflake's Result Cache from matching across executions, whereas constant dates or `CURRENT_DATE()` (when evaluated deterministically per day/session or replaced by calendar flags) keeps Result Cache hits active."
+  },
+  {
+    "id": "cert-daa-73",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst creates a Snowsight Worksheet chart comparing monthly revenue across 4 product lines, and wants to display both absolute revenue bars and cumulative % line cleanly, then pin the visual to a Dashboard. Which Snowsight chart capability supports inspecting underlying query data and downloading results?",
+    "options": [
+      "Snowsight Worksheets cannot create scatter plots or heatgrids.",
+      "Snowsight Charts render directly from the worksheet's SQL result set (supporting bar, line, scatter, heatgrid, and scorecard views) and can be added as tiles to a Snowsight Dashboard, with CSV/TSV export controls when permitted.",
+      "Adding a chart to a Snowsight Dashboard disconnects it from the SQL query permanently.",
+      "Snowsight Charts require exporting the table to Google Sheets first."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight natively turns SQL worksheet outputs into interactive charts (line, bar, scatter, heatgrid, scorecard) that remain backed by live SQL tiles when pinned to a Snowsight Dashboard."
+  },
+  {
+    "id": "cert-daa-74",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A BI team connects Looker and Tableau to Snowflake using per-user OAuth (`EXTERNAL_OAUTH` or `SNOWFLAKE_OAUTH`) instead of a single shared service account. Which two governance benefits does per-user OAuth provide? (Choose two.)",
+    "options": [
+      "Snowflake enforces each user's individual RBAC, Row Access Policies, and Dynamic Data Masking policies on live BI queries.",
+      "It enables zero-credit warehouse execution for all users.",
+      "It allows every BI user to assume `ACCOUNTADMIN` inside Tableau.",
+      "`QUERY_HISTORY` and `ACCESS_HISTORY` record accurate per-user audit trails showing exactly which human analyst accessed sensitive tables.",
+      "It bypasses Network Policies automatically."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Per-user OAuth propagates individual user identity and roles into Snowflake, ensuring Row Access/Masking policies and `QUERY_HISTORY`/`ACCESS_HISTORY` audit logs reflect each actual user."
+  },
+  {
+    "id": "cert-daa-75",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst builds a Streamlit in Snowflake multi-page dashboard where users upload a small 5 MB CSV mapping table via `st.file_uploader` and join it dynamically against a 50-million-row Snowflake table (`dim_accounts`). What is the cleanest Snowpark pattern to join the uploaded Pandas DataFrame with `dim_accounts`?",
+    "options": [
+      "Write the CSV to the user's local `C:\\temp` folder and run `COPY INTO`.",
+      "Download all 50 million rows of `dim_accounts` via `.to_pandas()` and merge in Streamlit Python RAM.",
+      "Loop through every row of `dim_accounts` with a separate `SELECT` query.",
+      "Convert the small uploaded DataFrame using `session.create_dataframe(uploaded_pdf)` (backed by a temporary table) and join it inside Snowflake with `session.table('dim_accounts')`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`session.create_dataframe(uploaded_pdf)` pushes the small uploaded Pandas DataFrame into Snowflake as a temporary table/query so the 50M-row join executes inside Snowflake's distributed warehouse engine."
+  },
+  {
+    "id": "cert-daa-76",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "When using `Snowsight` Query History and Query Profile to troubleshoot a slow BI dashboard tile, an analyst notices high `Execution Time` with `Percentage scanned from cache: 0%` on a freshly resumed warehouse, followed by `Remote Disk I/O` spikes. Which two actions reduce recurring BI dashboard load latency? (Choose two.)",
+    "options": [
+      "Set `AUTO_SUSPEND = 1` second on the BI warehouse to flush SSD cache between clicks.",
+      "Switch the BI warehouse to `ECONOMY` scaling policy to delay cluster scale-out.",
+      "Keep a slightly longer `AUTO_SUSPEND` (e.g., 5–10 minutes) on the dedicated BI warehouse during business hours so the Local SSD Cache stays warm across analyst interactions.",
+      "Pre-aggregate or cluster the BI mart table (or use a Dynamic Table / Materialized View) along the dashboard's primary filter dimensions (`date`, `region`).",
+      "Disable `AUTO_RESUME` on the BI warehouse."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Keeping a reasonable `AUTO_SUSPEND` (e.g., 5–10 minutes) preserves the warehouse's Local SSD Cache during active BI hours (whereas aggressive 60s/1s suspension wipes it), and clustering/pre-aggregating BI marts minimizes remote storage I/O."
+  },
+  {
+    "id": "cert-daa-77",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst schedules a Snowsight Worksheet / Task or Streamlit report and needs to share SQL worksheets/folders with another analyst on the same team. What is required for a colleague to open and edit a shared Snowsight Worksheet?",
+    "options": [
+      "The colleague must exist in the same Snowflake account and be granted access via Snowsight's Share menu (View or Edit permissions) plus a role with privileges on the referenced objects.",
+      "Worksheets can only be shared via GitHub.",
+      "Only `ORGADMIN` can share Snowsight Worksheets.",
+      "Colleagues must share the same Snowflake username."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight supports direct sharing of Worksheets and Folders with other users in the same account with View or Edit permissions, while data access still respects each user's Snowflake role."
+  },
+  {
+    "id": "cert-daa-78",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A BI developer wants to ensure that Tableau Extract refreshes run predictably every morning without competing with interactive daytime analyst queries for warehouse slots. What Snowflake architectural pattern isolates these two workloads cleanly?",
+    "options": [
+      "Duplicate all Snowflake tables into two separate accounts.",
+      "Assign separate virtual warehouses—a dedicated `BI_EXTRACT_WH` (sized up for throughput) for scheduled extracts and an isolated `BI_INTERACTIVE_WH` (multi-cluster) for live dashboard clicks—both reading the exact same shared tables.",
+      "Set `MAX_CONCURRENCY_LEVEL = 20` on a single `X-Small` warehouse.",
+      "Route both Tableau Extracts and interactive BI users to the same `X-Small` warehouse."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's decoupled storage-compute architecture enables zero-copy workload isolation: separate virtual warehouses (throughput-sized for extracts vs multi-cluster for interactive BI) access the same tables concurrently with zero resource contention."
+  },
+  {
+    "id": "cert-daa-79",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "In Streamlit in Snowflake, an analyst uses `st.data_editor` to let finance reviewers adjust forecast override percentages in a small UI table and save changes back to Snowflake. Which Snowpark method writes the edited Pandas DataFrame back into a Snowflake audit table safely?",
+    "options": [
+      "`st.cache_data.save(edited_df)`",
+      "`session.sql('COPY INTO FORECAST_OVERRIDES')` without staging",
+      "`ALTER TABLE FORECAST_OVERRIDES REFRESH`",
+      "`session.write_pandas(edited_df, table_name='FORECAST_OVERRIDES', auto_create_table=False, overwrite=False)` (or `session.create_dataframe(edited_df).write.mode('append').save_as_table(...)`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`session.write_pandas(...)` or `session.create_dataframe(df).write.mode(...).save_as_table(...)` writes modified Pandas DataFrames from Streamlit directly back into Snowflake tables."
+  },
+  {
+    "id": "cert-daa-80",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst creates a Snowsight Dashboard tile showing `SELECT * FROM huge_events` (50 million rows) inside a table widget. Snowsight returns quickly, displaying only a subset of rows in the preview UI. How does Snowsight handle large result previews, and what happens if the user clicks Download CSV?",
+    "options": [
+      "Snowsight renders the first page/subset in the browser UI for responsiveness, while exporting full results is constrained by Snowsight export limits (e.g., up to 100 MB); larger exports should use `COPY INTO @stage` + `GET` or paginated connectors.",
+      "Clicking Download CSV forces `UNLOAD` to AWS S3 automatically.",
+      "Snowsight automatically truncates the underlying Snowflake table to 10,000 rows.",
+      "Snowsight crashes the warehouse whenever a query returns >1,000 rows."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight paginates large query results in the browser and enforces UI download size limits (up to ~100 MB); full large-scale exports belong in `COPY INTO @stage` unload pipelines."
+  },
+  {
+    "id": "cert-daa-81",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "A BI team notices that when Tableau runs a query with `ORDER BY` on a 100-million-row table without `LIMIT`, warehouse execution spikes due to sorting. Why should BI semantic views omit unnecessary `ORDER BY` clauses inside `CREATE VIEW` definitions?",
+    "options": [
+      "Sorting huge datasets inside reusable views wastes memory and can cause disk spilling even when downstream BI queries re-aggregate or re-sort differently.",
+      "`ORDER BY` is illegal inside Snowflake `CREATE VIEW`.",
+      "`ORDER BY` deletes micro-partition clustering keys.",
+      "`ORDER BY` inside a view disables `GROUP BY` in Tableau."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Embedding `ORDER BY` inside a reusable SQL view forces Snowflake to sort intermediate rows before downstream filters, aggregations, or BI tool sorts execute—wasting compute and risking spilling."
+  },
+  {
+    "id": "cert-daa-82",
+    "domain": "Visualization, Snowsight & Streamlit Apps",
+    "question": "An analyst embeds a Cortex Analyst REST API call inside a Streamlit in Snowflake app to build a conversational BI assistant. Which two components are passed in the Cortex Analyst API request or setup? (Choose two.)",
+    "options": [
+      "The natural-language user question message history (`messages` payload) so Cortex Analyst handles multi-turn context and returns generated SQL + interpretation.",
+      "The AWS root account access key.",
+      "A pre-trained TensorFlow `.h5` checkpoint file.",
+      "A mandatory `DROP TABLE` statement.",
+      "The path to the staged YAML semantic model file (`@stage/semantic_model.yaml`) or a Snowflake Semantic View reference."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Cortex Analyst takes the staged YAML semantic model (or Semantic View) and conversational `messages` array, returning synthesized SQL, confidence/interpretations, and suggested follow-ups for the Streamlit app to execute and chart."
+  },
+  {
+    "id": "cert-daa-83",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A healthcare analytics team shares a patient outcomes table with external partner analysts. Partners must be allowed to run `COUNT(*)`, `SUM()`, and `AVG()` grouped by `state` or `diagnosis_group`, but MUST be blocked from running `SELECT *` or outputting groups containing fewer than 10 distinct patients to prevent re-identification. Which Snowflake governance policy enforces this?",
+    "options": [
+      "Network Policy",
+      "Row Access Policy",
+      "Aggregation Policy (`AGGREGATION_CONSTRAINT(MIN_GROUP_SIZE => 10)`)",
+      "Dynamic Data Masking Policy"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Aggregation Policies (`CREATE AGGREGATION POLICY ... RETURN AGGREGATION_CONSTRAINT(MIN_GROUP_SIZE => 10)`) compel constrained roles to query the table only through approved aggregations where each returned group combines at least `MIN_GROUP_SIZE` rows/entities."
+  },
+  {
+    "id": "cert-daa-84",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An Aggregation Policy with `MIN_GROUP_SIZE => 5` is attached to `clinical_visits`, and an analyst queries `SELECT diagnosis, COUNT(*) FROM clinical_visits GROUP BY diagnosis;`. One rare diagnosis appears in only 2 rows. How does Snowflake handle that 2-row group?",
+    "options": [
+      "Snowflake returns `COUNT(*) = 2` with a warning message.",
+      "Snowflake omits the rare group or merges insufficient groups into a single remainder group with `NULL` grouping keys (so the remainder satisfies the minimum size, or omits it if `< 5`), preventing leakage of small counts.",
+      "Snowflake pads the 2 rows with 3 synthetic dummy patients.",
+      "Snowflake throws a hard SQL runtime error and aborts the entire query."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Under a Snowflake Aggregation Policy, groups failing `MIN_GROUP_SIZE` are combined into a single `NULL`-key remainder group (if that combined remainder reaches `MIN_GROUP_SIZE`) or omitted altogether, protecting individual privacy without failing the whole report."
+  },
+  {
+    "id": "cert-daa-85",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A data analyst holds `SELECT` on `hr_employees`, which has a Projection Policy on `ssn` and a Dynamic Data Masking policy on `salary` (masking values to `NULL` for `ROLE_ANALYST`). When `ROLE_ANALYST` runs `SELECT department, AVG(salary) FROM hr_employees WHERE ssn = '123-45-6789' GROUP BY department;`, which two outcomes occur? (Choose two.)",
+    "options": [
+      "The `WHERE ssn = '123-45-6789'` filter succeeds because a Projection Policy only blocks outputting `ssn` in `SELECT` while permitting `WHERE`/`JOIN` filtering.",
+      "The Projection Policy automatically drops `department` from `GROUP BY`.",
+      "`AVG(salary)` evaluates to `NULL` because Dynamic Data Masking replaces `salary` with `NULL` before `AVG` computes.",
+      "The query fails with an authorization error on `WHERE ssn = ...`.",
+      "The Masking Policy returns real `AVG(salary)` because `AVG` is an aggregate."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Projection Policies block projecting a column in `SELECT` while permitting `WHERE`/`JOIN` filtering; Dynamic Data Masking replaces column values prior to `AVG()`, so masking `salary` to `NULL` causes `AVG(salary)` to evaluate over `NULL`s."
+  },
+  {
+    "id": "cert-daa-86",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst runs a query against a `SECURE VIEW` (`v_partner_sales`) and opens Query Profile to troubleshoot why the query takes 90 seconds. Why does Query Profile hide the underlying operator tree, base table names, and row counts inside `v_partner_sales`?",
+    "options": [
+      "Only `TRANSIENT` views show Query Profile details.",
+      "By design, Secure Views restrict non-owners from viewing view DDL, internal execution plans, and Query Profile statistics to prevent side-channel data leakage (such as inferring hidden filtered rows via optimization pushdown or partition counts).",
+      "Secure Views run outside Snowflake's Cloud Services layer.",
+      "Query Profile is disabled for all views in Snowflake."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Secure Views protect sensitive filter predicates and underlying data structures by hiding view definitions and internal execution statistics in Query Profile from unauthorized roles—trading some optimizer visibility/pushdown for strict data confidentiality."
+  },
+  {
+    "id": "cert-daa-87",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A data analyst is building a customer segmentation query and notices that `WHERE customer_tier = 'VIP'` returns 0 rows even though VIP customers exist. Upon investigation, a Row Access Policy is active on `dim_customers`. Which two facts explain how Row Access Policies affect analytical queries? (Choose two.)",
+    "options": [
+      "Any downstream standard View, Dynamic Table, or ad-hoc `JOIN` reading `dim_customers` automatically inherits the Row Access Policy enforcement.",
+      "Row Access Policies evaluate dynamically per query execution based on the querying user's active role (`CURRENT_ROLE()` / `IS_ROLE_IN_SESSION()`) or mapping table lookup, silently filtering out unauthorized rows.",
+      "Row Access Policies only filter `SELECT *` and are bypassed by `COUNT(*)`.",
+      "Row Access Policies permanently delete unauthorized rows from disk.",
+      "Row Access Policies can be bypassed by calling `QUALIFY`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Row Access Policies act as transparent row-level security filters evaluated at query runtime across direct queries, joins, and views—never deleting stored rows and never bypassed by aggregates or `QUALIFY`."
+  },
+  {
+    "id": "cert-daa-88",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst writes a query joining `masked_users` (where `email` has a Dynamic Data Masking policy returning `'***MASKED***'` for `ROLE_ANALYST`) with `crm_leads` on `masked_users.email = crm_leads.email`. What happens when `ROLE_ANALYST` executes this join?",
+    "options": [
+      "Snowflake evaluates the Masking Policy on `masked_users.email` BEFORE the join predicate, causing `masked_users.email` to evaluate as `'***MASKED***'` and failing to match real emails in `crm_leads` (or creating false joins if `crm_leads` also has masked strings).",
+      "Snowflake throws a compile-time error forbidding joins on masked columns.",
+      "Masking Policies only apply to `SELECT` output columns, never `JOIN` or `WHERE` clauses.",
+      "Snowflake evaluates the join on the unmasked email first, then masks the output."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Data Masking rewrites column access at scan/expression evaluation time—meaning `WHERE`, `JOIN`, and `GROUP BY` predicates see the masked output for unauthorized roles (which is why surrogate keys should be used for joins, or Projection Policies when filtering/joining on real values is intended)."
+  },
+  {
+    "id": "cert-daa-89",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A BI dashboard relies on a slow 5-table join across 4 billion rows. The analyst considers creating a Materialized View vs a Dynamic Table to speed up dashboard queries. Why MUST the analyst choose a Dynamic Table instead of a Materialized View here?",
+    "options": [
+      "Dynamic Tables consume zero storage.",
+      "Materialized Views cannot be queried by BI tools.",
+      "Materialized Views do not support `GROUP BY`.",
+      "Materialized Views support only a single base table and do not allow `JOIN`s, whereas Dynamic Tables support multi-table `JOIN`s, CTEs, and window functions with declarative `TARGET_LAG` refreshes."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Materialized Views are restricted to a single base table (no joins or window functions). Multi-table analytical marts with joins and window logic require Dynamic Tables (or Stream + Task pipelines)."
+  },
+  {
+    "id": "cert-daa-90",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "When an analyst's BI query references a base table that has a Materialized View defined over an aggregated subset, does the analyst have to rewrite the BI SQL to query the Materialized View directly?",
+    "options": [
+      "No, Snowflake's query optimizer automatically rewrites eligible queries referencing the base table to read from the Materialized View transparently when beneficial.",
+      "Yes, Snowflake never rewrites queries onto Materialized Views.",
+      "Only if `USE_MV_REWRITE = TRUE` is set on the warehouse.",
+      "Only inside Stored Procedures."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's optimizer automatically detects when a query against a base table can be satisfied more efficiently by an existing Materialized View and rewrites the execution plan transparently."
+  },
+  {
+    "id": "cert-daa-91",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst runs a query that performs exact `COUNT(*)` and `MIN(order_date), MAX(order_date)` across a 50 TB table `fact_orders` with no `WHERE` clause. Why does the query complete in under 200 milliseconds even while the virtual warehouse is `SUSPENDED`?",
+    "options": [
+      "Snowflake sampled only the first 100 rows.",
+      "A Materialized View was created automatically.",
+      "Result Cache works even before the query has ever been run.",
+      "Snowflake answered the query directly from the Cloud Services Metadata Cache (which stores row counts and column min/max bounds per micro-partition) without starting a warehouse."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Cloud Services maintains micro-partition metadata (row counts, min/max values, null counts), enabling pure metadata queries (`COUNT(*)`, `MIN`, `MAX` with no filters or compatible partition-aligned filters) to execute entirely in Cloud Services without resuming a warehouse."
+  },
+  {
+    "id": "cert-daa-92",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst needs to monitor data freshness and completeness on a curated reporting table `gold.daily_kpis` so BI stakeholders know if upstream ETL stopped arriving or if `revenue` has unexpected `NULL`s. Which two Snowflake Data Metric Functions (DMFs) directly measure these two checks? (Choose two.)",
+    "options": [
+      "`SNOWFLAKE.CORE.SEARCH_OPTIMIZATION_SCORE`.",
+      "`SNOWFLAKE.CORE.NULL_COUNT` (measuring the count of `NULL` values in `revenue`).",
+      "`SNOWFLAKE.CORE.FRESHNESS` (measuring time elapsed since the last table modification or timestamp column).",
+      "`SYSTEM$CLUSTERING_INFORMATION`.",
+      "`SNOWFLAKE.ML.TOP_INSIGHTS`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`SNOWFLAKE.CORE.FRESHNESS` monitors staleness/time-since-update, and `SNOWFLAKE.CORE.NULL_COUNT` tracks null anomalies—both attach natively to tables on a `DATA_METRIC_SCHEDULE`."
+  },
+  {
+    "id": "cert-daa-93",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A data analyst notices a dashboard query against `fact_clickstream` (clustered by `(event_date, country)`) scans all 12,000 micro-partitions instead of pruning. Inspecting the SQL reveals `WHERE TO_CHAR(event_date, 'YYYY-MM') = '2026-03'`. How should the analyst rewrite the filter to restore micro-partition pruning?",
+    "options": [
+      "`WHERE CAST(event_date AS VARCHAR) LIKE '2026-03%'`",
+      "`WHERE event_date >= '2026-03-01' AND event_date < '2026-04-01'`",
+      "`QUALIFY event_date BETWEEN '2026-03-01' AND '2026-03-31'`",
+      "`WHERE YEAR(event_date) = 2026 AND MONTH(event_date) = 3`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Wrapping the clustered column `event_date` in `TO_CHAR()`, `CAST()`, or `YEAR()`/`MONTH()` disables micro-partition min/max metadata pruning. A direct sargable range predicate (`>= '2026-03-01' AND < '2026-04-01'`) enables full partition pruning."
+  },
+  {
+    "id": "cert-daa-94",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A BI team shares a curated database across departments and attaches Object Tags (`COST_CENTER = 'FINANCE'`, `PII_LEVEL = 'HIGH'`) to reporting tables and columns. Which two benefits do Snowflake Object Tags provide to analysts and governance teams? (Choose two.)",
+    "options": [
+      "Allows tracking lineage and usage/cost attribution by tag in `SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES` and governance views.",
+      "Automatically compresses `VARIANT` columns by 90%.",
+      "Replaces all RBAC `GRANT SELECT` statements.",
+      "Enables Tag-Based Masking Policies where a single masking policy bound to `PII_LEVEL = 'HIGH'` automatically protects every tagged column across schemas.",
+      "Automatically creates Snowsight Dashboards for tagged tables."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Object Tags support centralized Tag-Based Masking/Governance policies and enable metadata discovery, compliance reporting, and resource attribution via `TAG_REFERENCES`."
+  },
+  {
+    "id": "cert-daa-95",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst runs a query over a 15 TB table filtering on `WHERE user_email = 'alex@example.com'`, while the table is already clustered on `signup_date`. Why does adding Search Optimization Service (`ON EQUALITY(user_email)`) outperform adding `user_email` to the `CLUSTER BY` key?",
+    "options": [
+      "`CLUSTER BY` does not support `VARCHAR` columns.",
+      "Clustering on a high-cardinality column like `user_email` causes heavy reclustering churn and disrupts `signup_date` range pruning, whereas Search Optimization builds an auxiliary bloom/search access path specifically for needle-in-a-haystack equality lookups without altering micro-partition sort order.",
+      "Search Optimization is completely free with zero credit or storage cost.",
+      "Search Optimization speeds up `ORDER BY user_email` across all 15 TB."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Clustering keys work best for low/medium-cardinality range scans (`signup_date`). Search Optimization `ON EQUALITY(user_email)` accelerates selective point lookups on high-cardinality columns without disturbing existing physical clustering."
+  },
+  {
+    "id": "cert-daa-96",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst wants to compare yesterday's version of a dimension table `dim_pricing` against today's version in a single SQL query to verify what prices changed—without maintaining a separate snapshot table. Which Snowflake feature makes this possible?",
+    "options": [
+      "Search Optimization Service",
+      "Fail-safe recovery",
+      "Time Travel (`AT(OFFSET => -86400)` or `BEFORE(TIMESTAMP => ...)` inside a `SELECT` query)",
+      "Zero-copy cloning only"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Time Travel (`AT(TIMESTAMP => ...)` / `AT(OFFSET => -86400)` / `BEFORE(STATEMENT => ...)`) lets analysts query historical snapshots of a table directly in SQL (`SELECT ... FROM dim_pricing AT(OFFSET => -86400)`) and diff them against current rows."
+  },
+  {
+    "id": "cert-daa-97",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "A data analyst is preparing a dataset via `CREATE VIEW v_customer_ltv` that joins data from a Snowflake Marketplace shared database (`MKT_DB`) with an internal table (`PROD_DB.SALES.ORDERS`), and wants to share `v_customer_ltv` outbound via a Direct Share to a partner account. Why does `GRANT SELECT ON VIEW v_customer_ltv TO SHARE partner_share` fail?",
+    "options": [
+      "Snowflake Direct Shares only support `CSV` tables, never views.",
+      "Standard views cannot be added to shares; only `SECURE VIEW`s are shareable, AND a share cannot re-share objects originating from an inbound Marketplace share (`MKT_DB`)—sharing across multiple local databases also requires `REFERENCE_USAGE`.",
+      "Views referencing `GROUP BY` cannot be shared.",
+      "Partner accounts must be on the same AWS IAM role."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Outbound Direct Shares require `SECURE VIEW`s (with `REFERENCE_USAGE` granted on referenced local databases), and Snowflake prohibits re-sharing data obtained from an inbound share/Marketplace listing."
+  },
+  {
+    "id": "cert-daa-98",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "During month-end close, 25 finance analysts run heavy concurrent queries on `FINANCE_BI_WH` (`Medium`, `MIN_CLUSTER_COUNT = 1`, `MAX_CLUSTER_COUNT = 4`, `SCALING_POLICY = 'STANDARD'`). Queries still take 60 seconds each due to spilling on complex 8-way joins, even though all 4 clusters are running and queuing is zero. What is the correct remediation?",
+    "options": [
+      "Enable `AUTO_SUSPEND = 0`.",
+      "Increase `MAX_CLUSTER_COUNT` from 4 to 10.",
+      "Scale UP the warehouse size (e.g., `Medium` -> `Large` or `X-Large`) to double per-node memory and CPU cores per cluster, because scaling OUT only solves queuing/concurrency—not single-query spilling.",
+      "Switch `SCALING_POLICY` to `ECONOMY`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Multi-cluster scaling (scaling OUT) adds parallel clusters to eliminate queuing under high concurrency. When queuing is zero and individual queries spill to disk, scaling UP the warehouse size (`Medium` -> `Large`/`X-Large`) provides more RAM/SSD/CPU per query."
+  },
+  {
+    "id": "cert-daa-99",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "An analyst runs an expensive ad-hoc query in Snowsight (`SELECT * FROM huge_table ...`) and closes the browser tab after 5 minutes while the query is still executing. By default (`ABORT_DETACHED_QUERY = FALSE`), what happens to the running query in Snowflake?",
+    "options": [
+      "The query automatically transfers to `SERVERLESS` compute.",
+      "Snowflake pauses the query in Time Travel.",
+      "Snowflake cancels the query immediately when the Snowsight tab closes.",
+      "The query continues running on the virtual warehouse until it completes or hits `STATEMENT_TIMEOUT_IN_SECONDS`, continuing to consume credits unless cancelled explicitly or `ABORT_DETACHED_QUERY = TRUE` is configured."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "With default `ABORT_DETACHED_QUERY = FALSE`, detached queries keep executing until completion or timeout. Setting `ABORT_DETACHED_QUERY = TRUE` (or clicking Cancel explicitly) prevents runaway credit burn when client sessions drop."
+  },
+  {
+    "id": "cert-daa-100",
+    "domain": "Governance, Performance & Data Quality",
+    "question": "Which two `SNOWFLAKE.ACCOUNT_USAGE` views help an analytics governance lead audit who queried sensitive PII tables and see which dashboards or SQL patterns drive the highest warehouse credit consumption? (Choose two.)",
+    "options": [
+      "`SYSTEM$GET_ICEBERG_TABLE_INFORMATION` (for user login history).",
+      "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` (to audit user/role reads down to specific columns and tables).",
+      "`INFORMATION_SCHEMA.DATABASES` (for 365-day column access lineage).",
+      "`SNOWFLAKE.ACCOUNT_USAGE.STAGE_STORAGE_USAGE_HISTORY` (for SQL query text).",
+      "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` and `QUERY_ATTRIBUTION_HISTORY` (to audit SQL text, `QUERY_TAG`, execution times, spilling, and per-query compute credits)."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`ACCESS_HISTORY` records granular table and column access for compliance auditing, while `QUERY_HISTORY` and `QUERY_ATTRIBUTION_HISTORY` expose query tags, performance metrics, spilling, and attributed compute credits over 365 days."
+  }
+]

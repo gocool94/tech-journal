@@ -1,0 +1,1844 @@
+[
+  {
+    "id": "cert-sol-1",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A retail analytics team notices that running BI dashboards on Monday mornings never slows down overnight ETL ingestion jobs running on the same tables. Which Snowflake architectural characteristic enables this workload isolation?",
+    "options": [
+      "Virtual warehouses operate as independent compute clusters sharing centralized cloud storage without resource contention.",
+      "Snowflake automatically copies each table into separate physical cloud buckets for every SQL worksheet.",
+      "Snowflake requires analysts and data engineers to store duplicate tables in separate databases.",
+      "The Cloud Services layer executes all SELECT and INSERT queries on the same shared CPU pool."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's multi-cluster shared-data architecture separates centralized Storage from independent Virtual Warehouse compute clusters. Separate warehouses read the same micro-partitions without competing for CPU or memory, whereas Snowflake does not duplicate buckets per worksheet or execute user SQL inside Cloud Services."
+  },
+  {
+    "id": "cert-sol-2",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which three core layers make up Snowflake's cloud-native architecture? (Choose three.)",
+    "options": [
+      "Client-Side Browser Engine",
+      "Cloud Services",
+      "Local Hadoop Distributed File System (HDFS)",
+      "Database Storage",
+      "Query Processing (Virtual Warehouses)",
+      "On-Premises SAN Storage Array"
+    ],
+    "correctIndices": [
+      1,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake consists of three decoupled layers: Database Storage (cloud object storage in columnar micro-partitions), Query Processing (elastic Virtual Warehouses), and Cloud Services (metadata, optimizer, authentication, and transaction management). HDFS, SAN arrays, and browser engines are not Snowflake architectural layers."
+  },
+  {
+    "id": "cert-sol-3",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A data analyst executes a complex aggregation query on a Medium virtual warehouse, then immediately runs the exact same SQL statement again from a different worksheet while the underlying table remains unchanged. How does Snowflake fulfill the second execution?",
+    "options": [
+      "It returns the persisted output directly from the Cloud Services Result Cache without consuming virtual warehouse credits.",
+      "It reads only the local SSD cache on the warehouse nodes, billing another 60-second minimum.",
+      "It scales the Medium warehouse to Large to recompute the aggregation faster.",
+      "It queries Fail-safe storage to verify historical row versions before returning results."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "When an identical SQL query is re-executed on unchanged underlying data with USE_CACHED_RESULT enabled and no volatile functions, Snowflake serves the output from the 24-hour Cloud Services Result Cache at zero warehouse compute cost. Local SSD cache still requires an active warehouse, and Fail-safe is only for disaster recovery."
+  },
+  {
+    "id": "cert-sol-4",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "An operations engineer sets a virtual warehouse to AUTO_SUSPEND = 300 and AUTO_RESUME = TRUE. A user runs a 12-second query on the suspended warehouse, and no further queries arrive. How many seconds of compute credits are billed for that warehouse activation?",
+    "options": [
+      "312 seconds, combining the 12-second query and 300-second suspension threshold before billing stops.",
+      "300 seconds, because Snowflake bills for the entire AUTO_SUSPEND idle window even after suspension.",
+      "60 seconds, because per-second billing applies only after a 1-minute minimum upon resume.",
+      "12 seconds, because Snowflake bills strictly to the exact millisecond."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "When a warehouse resumes, it stays active for 12 seconds running the query and remains running idle for 300 seconds until AUTO_SUSPEND triggers (312 seconds total, well above the 60-second minimum). Credits accrue for the entire active period until the warehouse suspends; setting a shorter AUTO_SUSPEND like 60 seconds reduces idle billing."
+  },
+  {
+    "id": "cert-sol-5",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A developer accidentally closes their browser tab after populating a TEMPORARY table with intermediate calculations in Snowsight. When they reopen Snowsight and start a new session, what happens to that TEMPORARY table?",
+    "options": [
+      "It persists across sessions for 24 hours until the user runs DROP TABLE.",
+      "It remains accessible for 7 days in Fail-safe for recovery by ACCOUNTADMIN.",
+      "It automatically converts into a TRANSIENT table owned by SYSADMIN.",
+      "It is permanently purged when the original session ends and cannot be accessed from a new session."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "TEMPORARY tables exist solely for the duration of the session in which they were created and are automatically dropped once the session ends. Unlike permanent tables, they have 0 days of Fail-safe and do not convert to transient tables."
+  },
+  {
+    "id": "cert-sol-6",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which statements accurately describe Snowflake micro-partitions? (Choose two.)",
+    "options": [
+      "Micro-partitions are stored on ephemeral local SSD disks attached to virtual warehouses.",
+      "Once created, individual rows inside a micro-partition are updated in place without creating new partitions.",
+      "Data in tables is automatically divided into contiguous units of 50 MB to 500 MB of uncompressed data.",
+      "Users must manually declare partition keys before inserting rows into any Snowflake table.",
+      "Data within each micro-partition is stored in a compressed, columnar format."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake automatically organizes table data into immutable micro-partitions (50–500 MB uncompressed) stored in compressed columnar format on cloud object storage. Manual partitioning is not required, local SSDs only cache data temporarily, and DML operations write new micro-partitions rather than updating in place."
+  },
+  {
+    "id": "cert-sol-7",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A finance team needs to run an ad-hoc query scanning 200 GB of historical transactions. A single X-Small warehouse takes 8 minutes to complete the query. Scaling up from X-Small to Large (8x compute nodes) typically changes execution time and credit cost in what way?",
+    "options": [
+      "Execution time increases because larger warehouses introduce multi-cluster queuing.",
+      "Execution time drops dramatically while total credits consumed remain roughly similar because larger warehouses finish proportionally faster.",
+      "A Large warehouse uses the same single compute node as X-Small but adds more Cloud Services memory.",
+      "Total credit cost drops by 8x while execution time stays at 8 minutes."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Scaling up (resizing a warehouse from X-Small to Large) multiplies servers per cluster (1 to 8). For scalable analytical scans, execution time decreases roughly proportionally while total credits (credits/hour x runtime) remain approximately the same, assuming I/O and parallelism scale well."
+  },
+  {
+    "id": "cert-sol-8",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which Snowflake feature allows a business user in Snowsight to generate SQL queries or receive explanations of platform concepts using natural language?",
+    "options": [
+      "Snowflake Copilot",
+      "Snowpipe Auto-Ingest",
+      "Snowflake Replication Group",
+      "Storage Integration"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Copilot is the LLM-powered assistant embedded in Snowsight that translates natural language prompts into SQL queries, refines SQL, and answers Snowflake documentation questions. Replication Groups, Snowpipe, and Storage Integrations handle DR, ingestion, and cloud credentials respectively."
+  },
+  {
+    "id": "cert-sol-9",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A startup plans to deploy Snowflake across multiple cloud regions while keeping all data governance unified. Which cloud platforms are supported for hosting Snowflake accounts? (Choose three.)",
+    "options": [
+      "Amazon Web Services (AWS)",
+      "IBM Z Mainframe On-Premises",
+      "DigitalOcean Bare Metal",
+      "Oracle Solaris Private Cloud",
+      "Microsoft Azure",
+      "Google Cloud Platform (GCP)"
+    ],
+    "correctIndices": [
+      0,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake operates natively as a managed service on AWS, Microsoft Azure, and Google Cloud Platform (GCP). Snowflake does not deploy on on-premises mainframes, DigitalOcean, or Oracle Solaris."
+  },
+  {
+    "id": "cert-sol-10",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which Snowflake Cloud Services responsibility ensures that multiple concurrent DML operations never leave a table in a partially updated, inconsistent state?",
+    "options": [
+      "Local SSD Caching",
+      "ACID Transaction Management",
+      "Automatic Micro-Partition Compression",
+      "Snowsight Chart Rendering"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The Cloud Services layer coordinates ACID-compliant transaction management and metadata locks so concurrent reads and writes remain isolated and atomic. SSD caching, compression, and Snowsight rendering do not enforce transactional atomicity."
+  },
+  {
+    "id": "cert-sol-11",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A data engineer creates an ETL staging table that must remain accessible across multiple separate batch jobs and sessions, but the company wants to avoid paying for the 7-day Fail-safe storage overhead. Which table type should they create?",
+    "options": [
+      "PERMANENT table",
+      "EXTERNAL table",
+      "TEMPORARY table",
+      "TRANSIENT table"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "TRANSIENT tables persist across sessions like permanent tables, support 0 or 1 day of Time Travel, and incur 0 days of Fail-safe storage—making them ideal for high-churn ETL staging. Permanent tables have 7 days of Fail-safe, temporary tables disappear at session end, and external tables are read-only."
+  },
+  {
+    "id": "cert-sol-12",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "How does Snowflake organize objects hierarchically inside an account?",
+    "options": [
+      "Account -> Database -> Schema -> Tables, Views, Stages, and Functions",
+      "Organization -> Virtual Warehouse -> Schema -> Account",
+      "Virtual Warehouse -> Database -> Table -> Schema",
+      "Schema -> Database -> Account -> Table"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Inside a Snowflake account, databases act as top-level containers holding schemas, and schemas contain database objects such as tables, views, stages, file formats, and UDFs. Virtual warehouses are separate compute objects at the account level, not containers for databases."
+  },
+  {
+    "id": "cert-sol-13",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which activities are performed inside the Cloud Services layer rather than inside a Virtual Warehouse? (Choose two.)",
+    "options": [
+      "Writing temporary spilled hash tables to local SSD storage",
+      "User authentication and access control validation",
+      "Running Python UDF execution across worker nodes",
+      "Scanning millions of table rows for a large JOIN query",
+      "Query parsing, optimization, and metadata pruning plan generation"
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Cloud Services handles authentication, RBAC validation, SQL parsing, query optimization, and metadata-based pruning. Heavy table scans, SSD spilling, and Python UDF compute run on Virtual Warehouse worker nodes."
+  },
+  {
+    "id": "cert-sol-14",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A team runs `SELECT COUNT(*) FROM SALES_ORDERS;` with no WHERE clause on a 5-billion-row permanent table while their virtual warehouse is suspended. What happens?",
+    "options": [
+      "Snowflake creates a temporary warehouse and bills 10 credits.",
+      "Snowflake automatically resumes the warehouse and scans every micro-partition.",
+      "The query fails with an error because no warehouse is running.",
+      "The Cloud Services layer answers the query instantaneously from table metadata without resuming the virtual warehouse."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Metadata-only queries such as unadorned `SELECT COUNT(*)`, `MIN(col)`, or `MAX(col)` over micro-partition metadata are satisfied directly by the Cloud Services Metadata Cache without starting a virtual warehouse or incurring warehouse compute credits."
+  },
+  {
+    "id": "cert-sol-15",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which scenario best warrants switching from scaling UP a single virtual warehouse to scaling OUT a multi-cluster virtual warehouse?",
+    "options": [
+      "A single overnight batch job needs more local SSD cache for one massive sort.",
+      "Fifty BI analysts run simultaneous short queries every morning, causing query queuing.",
+      "A table has grown from 10 GB to 500 GB and needs faster single-query scan throughput.",
+      "A single complex query is spilling intermediate data to remote storage."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Scaling OUT (adding clusters in a multi-cluster warehouse, Enterprise Edition+) resolves high user concurrency and query queuing. Scaling UP (increasing warehouse size) speeds up individual complex or memory-intensive queries experiencing spills."
+  },
+  {
+    "id": "cert-sol-16",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A product analyst wants to run sentiment analysis and summarize customer support tickets directly inside SQL without deploying an external ML server. Which Snowflake capability provides these pre-built serverless LLM functions?",
+    "options": [
+      "Query Acceleration Service",
+      "Snowflake Cortex AI Functions",
+      "External Stage Storage Integrations",
+      "Snowflake Reader Accounts"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Cortex AI provides managed SQL and Python functions such as SENTIMENT, SUMMARIZE, TRANSLATE, and COMPLETE directly inside Snowflake without external infrastructure. Reader Accounts, Storage Integrations, and QAS serve sharing, storage auth, and scan acceleration."
+  },
+  {
+    "id": "cert-sol-17",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which Snowflake features are available in Snowsight for day-to-day data exploration and administration? (Choose three.)",
+    "options": [
+      "Shareable Dashboards built directly from worksheet query results",
+      "Monitoring credit consumption and warehouse activity under Admin",
+      "Direct SSH terminal access into Snowflake Cloud Services hosts",
+      "Compiling custom Linux kernel drivers for virtual warehouses",
+      "Editing raw AWS S3 hardware firmware settings",
+      "Interactive SQL Worksheets with autocomplete and Query Profile visualization"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Snowsight is Snowflake's unified web UI supporting SQL worksheets, Query Profile inspection, visual dashboards, and Admin usage/cost monitoring. Users never get SSH, kernel, or underlying cloud hardware access in Snowflake's SaaS model."
+  },
+  {
+    "id": "cert-sol-18",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A developer sets a virtual warehouse's `AUTO_SUSPEND` parameter to `0`. What is the immediate billing and operational impact?",
+    "options": [
+      "The warehouse suspends instantaneously after every single query finishes.",
+      "The warehouse never automatically suspends and continues consuming credits until manually suspended.",
+      "The warehouse automatically drops itself after 24 hours of inactivity.",
+      "The warehouse runs in serverless mode with zero credit charges."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `AUTO_SUSPEND = 0` or `NULL` disables automatic suspension, leaving the virtual warehouse running continuously and consuming credits even when idle. To suspend promptly after queries, use a positive integer in seconds (such as `60`)."
+  },
+  {
+    "id": "cert-sol-19",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "What happens to a virtual warehouse's local SSD data cache when the warehouse is suspended?",
+    "options": [
+      "It is compressed and saved permanently inside the Cloud Services layer.",
+      "It converts into a Permanent table in the PUBLIC schema.",
+      "It is cleared because the compute cluster nodes are released upon suspension.",
+      "It is automatically replicated to all other warehouses in the account."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The local disk (SSD) cache lives on the active virtual warehouse's compute nodes. When the warehouse suspends, those compute nodes are released and the local SSD cache is discarded, though the 24-hour Cloud Services Result Cache remains intact."
+  },
+  {
+    "id": "cert-sol-20",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which Snowflake edition is the lowest tier required to use Multi-Cluster Virtual Warehouses and up to 90 days of Time Travel?",
+    "options": [
+      "Standard Edition",
+      "Virtual Private Snowflake (VPS) is mandatory for both features",
+      "Enterprise Edition",
+      "Developer Trial Only"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Edition limits Time Travel to 0–1 day and does not support multi-cluster warehouses. Enterprise Edition unlocks multi-cluster warehouses, up to 90 days of Time Travel, materialized views, and dynamic data masking; Business Critical and VPS build on Enterprise."
+  },
+  {
+    "id": "cert-sol-21",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A data science team wants to combine SQL, Python, Markdown documentation, and interactive charts inside a single Snowflake workspace without setting up local Jupyter infrastructure. Which Snowflake feature fits this requirement?",
+    "options": [
+      "Snowpipe REST Endpoints",
+      "Snowflake Network Rules",
+      "Resource Monitors",
+      "Snowflake Notebooks"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Notebooks provide an interactive cell-based development environment directly inside Snowsight combining SQL, Python (Snowpark), Markdown, and visualizations. Network Rules, Snowpipe, and Resource Monitors serve security, ingestion, and cost caps."
+  },
+  {
+    "id": "cert-sol-22",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "How are Cloud Services layer compute credits billed in Snowflake?",
+    "options": [
+      "Cloud Services usage is completely unmonitored and never appears on any billing view.",
+      "Users must manually provision and resize Cloud Services virtual machines.",
+      "Cloud Services credits are billed at 10x the rate of an X-Large warehouse on every query.",
+      "Cloud Services credits are billed only to the extent they exceed 10% of daily Virtual Warehouse compute usage."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake includes Cloud Services compute up to 10% of daily virtual warehouse compute consumption at no extra charge; only usage exceeding that 10% daily threshold is billed. Cloud Services scaling is fully managed by Snowflake."
+  },
+  {
+    "id": "cert-sol-23",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which two statements are true regarding Snowflake External Tables? (Choose two.)",
+    "options": [
+      "They automatically include 90 days of Snowflake Time Travel and 7 days of Fail-safe.",
+      "They allow querying data files stored in an external cloud stage without loading the data into Snowflake storage.",
+      "They store compressed micro-partitions inside Snowflake's managed storage layer.",
+      "They execute queries exclusively inside the Cloud Services layer without a virtual warehouse.",
+      "They are read-only from Snowflake and cannot be modified using INSERT, UPDATE, or DELETE."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "External Tables expose metadata pointers over files in external stages (S3, GCS, Azure Blob) for read-only querying without ingesting into Snowflake storage. They do not support DML writes, Snowflake Time Travel/Fail-safe, or warehouse-free large scans."
+  },
+  {
+    "id": "cert-sol-24",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A multi-cluster warehouse is configured with `MIN_CLUSTER_COUNT = 1`, `MAX_CLUSTER_COUNT = 4`, and `SCALING_POLICY = ECONOMY`. When does Snowflake spin up an additional cluster?",
+    "options": [
+      "Only when a user with ACCOUNTADMIN manually executes ALTER WAREHOUSE RESUME.",
+      "Immediately as soon as a single query enters the queue.",
+      "Every hour on the hour regardless of query concurrency.",
+      "Only when Snowflake estimates enough queued load to keep an added cluster busy for at least 6 minutes."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "With SCALING_POLICY = ECONOMY, Snowflake conserves credits by favoring keeping running clusters fully utilized and spinning up another cluster only when estimated queued workload will keep it busy for at least 6 minutes. STANDARD policy starts clusters immediately upon queuing."
+  },
+  {
+    "id": "cert-sol-25",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "An analyst runs a query in a Snowsight worksheet and sees `100%` of micro-partitions pruned except 3 out of 4,000 partitions. What caused Snowflake to skip scanning the other 3,997 micro-partitions?",
+    "options": [
+      "The warehouse deleted the other 3,997 micro-partitions after the first scan.",
+      "Snowflake stores min/max column metadata for each micro-partition in Cloud Services and skipped partitions outside the query's WHERE filter range.",
+      "The analyst's role lacked SELECT privileges on the remaining micro-partitions.",
+      "Snowsight always caps table scans at 3 micro-partitions per worksheet."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake records min/max values and distinct counts for columns inside each micro-partition in Cloud Services metadata. During query compilation, static and dynamic pruning skips partitions that cannot match the query predicate, dramatically speeding up queries."
+  },
+  {
+    "id": "cert-sol-26",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which Snowflake table option is specifically built for OLTP-style transactional workloads requiring row-level locking, single-row lookups, and enforced PRIMARY KEY / FOREIGN KEY constraints?",
+    "options": [
+      "External Table",
+      "Transient Table",
+      "Hybrid Table (Unistore)",
+      "Temporary Table"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Hybrid Tables (part of Snowflake Unistore) use a row-oriented store alongside columnar capabilities to provide low-latency point lookups, row-level locking, and enforced unique/primary/foreign key constraints. Standard Snowflake constraints on analytical tables are informational only (except NOT NULL)."
+  },
+  {
+    "id": "cert-sol-27",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A user runs `ALTER WAREHOUSE ANALYTICS_WH SET WAREHOUSE_SIZE = 'LARGE';` while `ANALYTICS_WH` is currently running queries as a `SMALL` warehouse. What happens to the in-flight queries?",
+    "options": [
+      "The command fails because a warehouse must be suspended before resizing.",
+      "Snowflake automatically converts the warehouse into a Serverless task.",
+      "In-flight queries continue finishing on the SMALL resources while newly queued or submitted queries use the LARGE cluster.",
+      "All currently running queries are immediately aborted and rolled back."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Virtual warehouses can be resized dynamically while running without aborting active queries. Existing queries finish on the previous compute nodes while new queries execute on the resized cluster."
+  },
+  {
+    "id": "cert-sol-28",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which Snowflake capability lets an organization store open Parquet data in its own cloud object storage bucket using the Apache Iceberg open table format while querying it with Snowflake compute?",
+    "options": [
+      "Reader Accounts",
+      "Snowflake Result Cache",
+      "Table Stages (@%table)",
+      "Apache Iceberg Tables"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Apache Iceberg Tables allow Snowflake to manage or query open Apache Iceberg tables backed by Parquet files in customer-managed cloud storage (via an External Volume), offering open interoperability without duplicating data."
+  },
+  {
+    "id": "cert-sol-29",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which two statements accurately compare Snowflake Standard Views and Materialized Views? (Choose two.)",
+    "options": [
+      "Standard Views cannot reference tables in different schemas within the same database.",
+      "Materialized Views pre-compute and persist query results, consuming background serverless maintenance credits and storage.",
+      "Standard Views store only the SQL query definition and execute dynamically when queried.",
+      "Standard Views require Enterprise Edition or higher.",
+      "Materialized Views support arbitrary multi-table JOINs and non-deterministic functions like CURRENT_TIMESTAMP()."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Standard Views store no data and run their SQL dynamically on every query (available on Standard Edition+, and able to join across schemas/databases). Materialized Views persist pre-computed results for a single base table (Enterprise Edition+), incurring storage and serverless refresh costs, and forbid multi-table joins or volatile functions."
+  },
+  {
+    "id": "cert-sol-30",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "How many virtual warehouse credits per hour does a single-cluster `MEDIUM` standard virtual warehouse consume while actively running?",
+    "options": [
+      "2 credits per hour",
+      "1 credit per hour",
+      "4 credits per hour",
+      "8 credits per hour"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Standard virtual warehouse credit rates double with each t-shirt size step: X-Small = 1, Small = 2, Medium = 4, Large = 8, X-Large = 16, 2X-Large = 32 credits per hour."
+  },
+  {
+    "id": "cert-sol-31",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A healthcare company needs HIPAA compliance, AWS PrivateLink connectivity, and customer-managed key combination via Tri-Secret Secure. Which minimum Snowflake Edition is required?",
+    "options": [
+      "Standard Edition",
+      "Enterprise Edition",
+      "Business Critical Edition",
+      "Sandbox Trial Edition"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Business Critical Edition (and VPS) is required for PrivateLink/Private Service Connect, Tri-Secret Secure (customer-managed keys combined with Snowflake keys), and HIPAA/PCI compliance attestations. Enterprise Edition includes multi-cluster warehouses and 90-day Time Travel, but not PrivateLink or Tri-Secret Secure."
+  },
+  {
+    "id": "cert-sol-32",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "Which client tools and connectors are officially supported to connect and execute queries against Snowflake? (Choose three.)",
+    "options": [
+      "Direct PostgreSQL pg_wire raw disk driver",
+      "SNMP network trap client",
+      "Python Connector for Snowflake and Snowpark",
+      "Snowflake CLI (snow) and SnowSQL",
+      "JDBC and ODBC drivers",
+      "FTP plain-text socket driver"
+    ],
+    "correctIndices": [
+      2,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake provides official CLI tools (Snowflake CLI, SnowSQL), language connectors (Python, Snowpark, Node.js, Go, .NET), and standard JDBC/ODBC drivers over HTTPS. FTP, SNMP, and raw disk drivers are not Snowflake client interfaces."
+  },
+  {
+    "id": "cert-sol-33",
+    "domain": "Cloud Platform & AI Architecture Basics",
+    "question": "A BI team wants to build an interactive internal data application in Python directly inside Snowflake without hosting a separate web server. Which Snowflake feature enables this?",
+    "options": [
+      "Zero-Copy Clone",
+      "Storage Integration",
+      "Snowpipe Auto-Ingest",
+      "Streamlit in Snowflake"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Streamlit in Snowflake lets developers build, host, and share interactive Python data and AI web apps directly inside Snowflake's governed environment using Snowflake warehouses and RBAC."
+  },
+  {
+    "id": "cert-sol-34",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which system-defined role is responsible for creating and managing users and roles, without holding the global MANAGE GRANTS privilege?",
+    "options": [
+      "USERADMIN",
+      "PUBLIC",
+      "ACCOUNTADMIN",
+      "SYSADMIN"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "USERADMIN is dedicated to user and role creation/management (holding CREATE USER and CREATE ROLE). SECURITYADMIN inherits USERADMIN and adds the global MANAGE GRANTS privilege; SYSADMIN manages objects/warehouses; PUBLIC is granted to all users."
+  },
+  {
+    "id": "cert-sol-35",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A junior analyst is granted `SELECT` on `PROD_DB.FINANCE.LEDGER`, yet running `SELECT * FROM PROD_DB.FINANCE.LEDGER` fails with an object does not exist or insufficient privileges error. Which additional grants must the role also have to query the table? (Choose two.)",
+    "options": [
+      "CREATE WAREHOUSE privilege on the account",
+      "ACCOUNTADMIN role membership",
+      "USAGE privilege on schema PROD_DB.FINANCE",
+      "USAGE privilege on database PROD_DB",
+      "OWNERSHIP privilege on the table"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "In Snowflake RBAC, privileges do not cascade down automatically from database to table. To query a table, a role needs USAGE on the parent database, USAGE on the parent schema, SELECT on the table, and USAGE on an active virtual warehouse."
+  },
+  {
+    "id": "cert-sol-36",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "According to Snowflake security best practices, why should custom roles ultimately roll up to the `SYSADMIN` role?",
+    "options": [
+      "Because only SYSADMIN can create users and assign passwords.",
+      "Because Snowflake prohibits querying tables unless SYSADMIN is the user's default role.",
+      "So custom roles automatically inherit ACCOUNTADMIN billing controls.",
+      "So system administrators can manage and maintain all database objects and warehouses created by custom roles."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Granting custom functional/access roles to SYSADMIN ensures SYSADMIN retains visibility and administrative control over warehouses, databases, and schemas created by lower roles, preventing orphaned objects. USERADMIN creates users, and SYSADMIN does not inherit ACCOUNTADMIN."
+  },
+  {
+    "id": "cert-sol-37",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "An engineer accidentally runs `DROP TABLE CUSTOMERS;` on a production Permanent table configured with a 14-day Time Travel retention period. Which command restores the table and its data?",
+    "options": [
+      "ROLLBACK TABLE CUSTOMERS;",
+      "UNDROP TABLE CUSTOMERS;",
+      "RECOVER TABLE CUSTOMERS;",
+      "RESTORE TABLE CUSTOMERS FROM FAILSAFE;"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Within the configured Time Travel retention period, `UNDROP TABLE CUSTOMERS;` immediately restores a dropped table along with its metadata and data. Fail-safe is non-user-accessible disaster recovery requiring Snowflake Support, and ROLLBACK/RECOVER are invalid for dropped tables."
+  },
+  {
+    "id": "cert-sol-38",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which Snowflake security best practices apply to the `ACCOUNTADMIN` role? (Choose three.)",
+    "options": [
+      "Assign ACCOUNTADMIN to at least two trusted individuals for redundancy, but limit it to very few users.",
+      "Grant ACCOUNTADMIN to all data analysts so they never encounter permission errors.",
+      "Share a single generic ACCOUNTADMIN username and password across the IT department.",
+      "Avoid using ACCOUNTADMIN for routine data engineering, table creation, or day-to-day BI queries.",
+      "Require Multi-Factor Authentication (MFA) for every user holding ACCOUNTADMIN.",
+      "Assign ACCOUNTADMIN as the default role for automated ETL service accounts."
+    ],
+    "correctIndices": [
+      0,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake recommends limiting ACCOUNTADMIN to a small number of named users (at least two for backup), enforcing MFA on all of them, and reserving ACCOUNTADMIN strictly for account-level tasks rather than daily ETL or analytics."
+  },
+  {
+    "id": "cert-sol-39",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A data engineer creates a zero-copy clone of a 10 TB production database (`CREATE DATABASE DEV_DB CLONE PROD_DB;`). How much additional storage is immediately consumed when the clone is created?",
+    "options": [
+      "Zero additional storage initially, because the clone shares pointers to existing micro-partitions until changes are made.",
+      "1 TB fixed overhead per cloned database regardless of size.",
+      "10 TB, because Snowflake physically copies every micro-partition to the new database.",
+      "5 TB, because clones store half-size compressed backups."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Zero-copy cloning duplicates only metadata pointers referencing the source micro-partitions, consuming zero extra storage initially. New storage is charged only when rows are inserted, updated, or deleted independently in either the source or the clone."
+  },
+  {
+    "id": "cert-sol-40",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "What happens to a Permanent table's data after its configured Time Travel retention period expires?",
+    "options": [
+      "It stays queryable by users via AT/BEFORE syntax for an additional 30 days.",
+      "Historical data enters a 7-day Fail-safe period, during which only Snowflake Support can attempt emergency recovery.",
+      "It moves automatically into the user's local download folder.",
+      "It is immediately and irreversibly erased with no recovery mechanism."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "For Permanent tables, historical micro-partitions move from Time Travel into a fixed 7-day Fail-safe period. Users cannot query Fail-safe data via SQL; it exists strictly for emergency recovery coordinated with Snowflake Support."
+  },
+  {
+    "id": "cert-sol-41",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which Snowflake access control model combines both Role-Based Access Control (RBAC) and Discretionary Access Control (DAC)?",
+    "options": [
+      "Only Linux OS file permissions inside virtual warehouses govern SQL table reads.",
+      "Permissions are granted directly to individual usernames without using roles.",
+      "Every table in Snowflake is world-readable by the PUBLIC role by default.",
+      "Privileges are assigned to roles, roles are assigned to users, and each object has an owner who can grant access to that object."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake merges RBAC (privileges granted to roles, roles assigned to users/other roles) with DAC (every object has a single owning role that can grant privileges on that object). Snowflake never grants privileges directly to users or defaults tables to PUBLIC."
+  },
+  {
+    "id": "cert-sol-42",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A user belongs to roles `ANALYST` and `FINANCE_VIEWER`, with `ANALYST` active as their primary role. They want to query tables accessible via `FINANCE_VIEWER` simultaneously without losing `ANALYST` privileges. Which command enables all granted roles in the session?",
+    "options": [
+      "USE SECONDARY ROLES ALL;",
+      "ALTER SESSION SET ROLE_UNION = FALSE;",
+      "GRANT ALL PRIVILEGES TO USER;",
+      "SET PRIMARY_ROLE = MULTIPLE;"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`USE SECONDARY ROLES ALL;` activates every role granted to the current user as secondary roles for query authorization (reading/using objects), while the primary role still determines ownership of newly created objects."
+  },
+  {
+    "id": "cert-sol-43",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which authentication methods does Snowflake support for human users and automated service accounts? (Choose three.)",
+    "options": [
+      "Key-pair authentication (RSA public/private keys) for automated clients and connectors",
+      "Anonymous unauthenticated SQL guest sessions",
+      "SAML 2.0 Single Sign-On (SSO) with identity providers like Okta or Microsoft Entra ID",
+      "Unencrypted HTTP Basic Auth without TLS",
+      "Hardcoded Windows NTLM v1 broadcast tokens",
+      "Multi-Factor Authentication (MFA) / Passkeys"
+    ],
+    "correctIndices": [
+      0,
+      2,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake supports SAML 2.0 federated SSO, RSA key-pair authentication (recommended over passwords for service accounts), OAuth, PATs, and MFA/Passkeys. All connections require TLS encryption and authenticated identities."
+  },
+  {
+    "id": "cert-sol-44",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "An administrator wants to restrict Snowflake account logins so connections are accepted only from the corporate VPN CIDR block and rejected from public home IPs. Which Snowflake feature enforces IP allowlists and blocklists?",
+    "options": [
+      "Dynamic Data Masking Policy",
+      "Resource Monitor",
+      "Network Policy (with Network Rules)",
+      "Row Access Policy"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Network Policies (backed by Network Rules) restrict network access by IP address CIDR ranges or private endpoint identifiers at the account, security integration, or user level. Masking, Row Access, and Resource Monitors do not control IP connectivity."
+  },
+  {
+    "id": "cert-sol-45",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A query runs `SELECT * FROM ORDERS AT(OFFSET => -60*5);`. What does this Time Travel clause return?",
+    "options": [
+      "Only the last 5 rows inserted into the ORDERS table.",
+      "The ORDERS table shifted ahead by 5 hours.",
+      "Every dropped column from the last 60 days.",
+      "The state of the ORDERS table exactly 5 minutes ago."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `AT(OFFSET => -300)` syntax specifies a relative time offset in seconds (-300 seconds = 5 minutes ago), returning the historical snapshot of the table at that exact point within its Time Travel retention period."
+  },
+  {
+    "id": "cert-sol-46",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "What is the default Time Travel retention period (`DATA_RETENTION_TIME_IN_DAYS`) for newly created Permanent tables across all Snowflake editions unless changed?",
+    "options": [
+      "7 days",
+      "0 days",
+      "90 days",
+      "1 day"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "By default, Snowflake sets `DATA_RETENTION_TIME_IN_DAYS = 1` (24 hours) for Permanent tables across all editions. Standard Edition supports 0–1 day, whereas Enterprise Edition and higher allow increasing Permanent table retention up to 90 days."
+  },
+  {
+    "id": "cert-sol-47",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which statements are true about Snowflake's `PUBLIC` system role? (Choose two.)",
+    "options": [
+      "It is automatically granted to every user and every role in the account.",
+      "It cannot be granted SELECT on any user table.",
+      "Objects granted to PUBLIC become accessible to every user in the account.",
+      "It is the parent role of ACCOUNTADMIN.",
+      "It holds the privilege to create new databases and virtual warehouses by default."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "PUBLIC is a pseudo-role automatically granted to every user and role in the account; anything granted to PUBLIC is available to everyone, so sensitive privileges should never be granted to PUBLIC. It cannot create databases/warehouses by default and sits at the bottom of the role hierarchy."
+  },
+  {
+    "id": "cert-sol-48",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A FinOps lead wants Snowflake to send an email notification when a virtual warehouse hits 80% of its monthly 500-credit quota and automatically suspend the warehouse at 100%. Which Snowflake object fulfills this?",
+    "options": [
+      "Resource Monitor",
+      "Dynamic Table",
+      "Network Policy",
+      "Search Optimization Service"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Resource Monitors track credit consumption against a defined quota for an account or assigned warehouses and trigger `NOTIFY`, `SUSPEND`, or `SUSPEND_IMMEDIATE` actions at configured percentage thresholds."
+  },
+  {
+    "id": "cert-sol-49",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "How does Snowflake encrypt customer data stored inside Snowflake-managed micro-partitions?",
+    "options": [
+      "Only Business Critical Edition encrypts data at rest; Standard Edition stores plain-text CSVs.",
+      "Encryption is optional and disabled by default to optimize query speed.",
+      "All customer data is automatically encrypted at rest (AES-256) and in transit (TLS) by default across all editions.",
+      "Users must manually run ENCRYPT_TABLE() after every COPY INTO load."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake automatically encrypts all data at rest using strong AES-256 hierarchical keys and encrypts all network traffic in transit with TLS across every edition. Business Critical adds Tri-Secret Secure (customer-managed key combination)."
+  },
+  {
+    "id": "cert-sol-50",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which Snowflake role exists at the Organization level (above individual Snowflake accounts) to create new accounts, enable replication across regions, and view organization-wide billing?",
+    "options": [
+      "ORGADMIN",
+      "SYSADMIN",
+      "SECURITYADMIN",
+      "USERADMIN"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "ORGADMIN operates at the Snowflake Organization level to create accounts, rename/drop accounts, enable organization-level replication, and access `ORGANIZATION_USAGE` billing/metering views."
+  },
+  {
+    "id": "cert-sol-51",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A compliance team wants `SSN` values in `EMPLOYEES` to appear as `'***-**-1234'` for HR analysts while showing the full value to Payroll admins, without maintaining two separate copies of the table. Which feature solves this?",
+    "options": [
+      "Resource Monitor",
+      "Dynamic Data Masking Policy",
+      "Zero-Copy Cloning",
+      "External Stage"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Data Masking Policies (Enterprise Edition+) are column-level schema objects that mask or redact column values dynamically at query time based on the querying user's active role (`CURRENT_ROLE()` / `IS_ROLE_IN_SESSION()`), without duplicating data."
+  },
+  {
+    "id": "cert-sol-52",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which two statements describe Snowflake `INFORMATION_SCHEMA` versus `SNOWFLAKE.ACCOUNT_USAGE` views? (Choose two.)",
+    "options": [
+      "INFORMATION_SCHEMA displays credit metering across all accounts in an Organization.",
+      "INFORMATION_SCHEMA retains dropped object metadata for 365 days.",
+      "INFORMATION_SCHEMA exists in every database and returns real-time metadata with zero latency.",
+      "SNOWFLAKE.ACCOUNT_USAGE is accessible by the PUBLIC role without any grants.",
+      "SNOWFLAKE.ACCOUNT_USAGE retains up to 365 days of account-wide historical telemetry with 45 minutes to 3 hours of latency."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "INFORMATION_SCHEMA provides real-time, database-scoped metadata with 7–14 days of history. SNOWFLAKE.ACCOUNT_USAGE retains 365 days of account-wide usage, login, access, and query history with 45 min–3 hr latency and requires explicit `IMPORTED PRIVILEGES` (or governance roles)."
+  },
+  {
+    "id": "cert-sol-53",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which Snowflake Horizon feature scans an account against CIS Snowflake Benchmarks and highlights security posture risks such as users missing MFA or overly permissive roles?",
+    "options": [
+      "Time Travel AT Clause",
+      "Snowflake Trust Center",
+      "Query Acceleration Service",
+      "Snowpipe Streaming"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Trust Center evaluates account security posture continuously using scanners (including the CIS Snowflake Foundations Benchmark) to surface risks like missing MFA, stale users, and network gaps."
+  },
+  {
+    "id": "cert-sol-54",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "An admin wants to attach metadata labels such as `COST_CENTER = 'MARKETING'` and `PII = 'HIGH'` to databases, schemas, tables, and warehouses for cost attribution and governance. Which Snowflake feature should they use?",
+    "options": [
+      "Temporary Stages",
+      "Clustering Keys",
+      "File Formats",
+      "Object Tagging (`CREATE TAG` / `SET TAG`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Object Tagging lets administrators create key-value tags and assign them to accounts, warehouses, databases, tables, and columns to support cost attribution, sensitive data classification, and tag-based masking policies."
+  },
+  {
+    "id": "cert-sol-55",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A data engineer wants to clone a schema (`CREATE SCHEMA TEST_SCHEMA CLONE PROD_SCHEMA;`) while preserving existing non-ownership grants on the tables inside. Which clause should they examine or consider?",
+    "options": [
+      "COPY GRANTS",
+      "ON_ERROR = CONTINUE",
+      "FORCE = TRUE",
+      "PURGE = TRUE"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Adding `COPY GRANTS` to `CREATE ... CLONE` copies explicit object privileges onto the cloned objects (supported on tables and views; for schemas/databases, note child object privilege behavior). `FORCE`, `ON_ERROR`, and `PURGE` are `COPY INTO` load options."
+  },
+  {
+    "id": "cert-sol-56",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which command lets an administrator delegate the ability to grant privileges on all tables created in the future inside schema `RAW_DATA` to role `BI_READER`?",
+    "options": [
+      "ALTER TABLE RAW_DATA ADD FUTURE ROLE BI_READER;",
+      "GRANT ALL ON PAST TABLES IN SCHEMA RAW_DATA TO USER BI_READER;",
+      "GRANT SELECT ON FUTURE TABLES IN SCHEMA RAW_DATA TO ROLE BI_READER;",
+      "CREATE FUTURE SHARE BI_READER ON RAW_DATA;"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Future grants (`GRANT <privilege> ON FUTURE <object_type>S IN SCHEMA/DATABASE ... TO ROLE ...`) automatically apply privileges to newly created objects matching that type in the schema or database."
+  },
+  {
+    "id": "cert-sol-57",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which three statements correctly describe Snowflake Row Access Policies? (Choose three.)",
+    "options": [
+      "They can only be evaluated if the user has ACCOUNTADMIN.",
+      "They physically delete unauthorized rows from cloud storage.",
+      "They require Enterprise Edition or higher.",
+      "They filter which rows a query returns based on the querying user's role or mapping table.",
+      "A single Row Access Policy can be attached to multiple tables or views.",
+      "They are supported only on Temporary tables."
+    ],
+    "correctIndices": [
+      2,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Row Access Policies (Enterprise Edition+) are schema-level policies reusable across multiple tables/views that filter returned rows dynamically at query time without deleting underlying data. They apply to queries regardless of role (including non-admin roles)."
+  },
+  {
+    "id": "cert-sol-58",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "An admin wants to prevent schema object owners from granting access to their tables independently, centralizing all object privilege grants under the schema owner or `MANAGE GRANTS` role. What schema setting enforces this?",
+    "options": [
+      "External Volume Schema",
+      "Transient Schema (`CREATE TRANSIENT SCHEMA`)",
+      "Managed Access Schema (`CREATE SCHEMA ... WITH MANAGED ACCESS`)",
+      "Public Schema"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In a Managed Access Schema, object owners lose the ability to make discretionary grants on objects they own; only the schema owner (or a role with MANAGE GRANTS) can grant privileges on objects inside that schema."
+  },
+  {
+    "id": "cert-sol-59",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "Which Snowflake system role inherits all privileges of both `SECURITYADMIN` and `SYSADMIN`?",
+    "options": [
+      "PUBLIC",
+      "USERADMIN",
+      "ACCOUNTADMIN",
+      "ORGADMIN"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "ACCOUNTADMIN sits at the top of an account's RBAC hierarchy and inherits both SECURITYADMIN (which inherits USERADMIN) and SYSADMIN. ORGADMIN is a separate organization-level role and does not automatically inherit account-level SYSADMIN data privileges."
+  },
+  {
+    "id": "cert-sol-60",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "How can a data steward automatically scan tables in Snowflake to discover columns containing personal data such as emails, phone numbers, and credit card numbers?",
+    "options": [
+      "Snowflake Sensitive Data Classification (`SYSTEM$CLASSIFY` / Snowsight Classification)",
+      "Table Stage Listing",
+      "Query Acceleration Service",
+      "Zero-Copy Clone"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Data Classification (part of Snowflake Horizon, via Snowsight or `SYSTEM$CLASSIFY` / classification profiles) analyzes column names and sampled values to tag semantic and privacy categories such as PII."
+  },
+  {
+    "id": "cert-sol-61",
+    "domain": "Account, Role & Data Governance Fundamentals",
+    "question": "A user runs `ALTER TABLE FINANCE_TXNS SET DATA_RETENTION_TIME_IN_DAYS = 0;` on a Permanent table. What is the consequence of this setting?",
+    "options": [
+      "Time Travel is disabled for new changes on that table, so accidental drops or updates cannot be recovered via Time Travel.",
+      "The 7-day Fail-safe period is also eliminated.",
+      "The table converts into a Temporary table and disappears on logout.",
+      "All existing rows in the table are immediately truncated."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `DATA_RETENTION_TIME_IN_DAYS = 0` disables Time Travel for a table (so `UNDROP` and `AT`/`BEFORE` queries won't work for subsequent changes), though a Permanent table still retains its 7-day Fail-safe period and persists across sessions."
+  },
+  {
+    "id": "cert-sol-62",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A data analyst needs to upload a small 15 MB local CSV file into a Snowflake table quickly from the browser without installing SnowSQL or configuring cloud storage buckets. Which approach is the simplest built-in workflow?",
+    "options": [
+      "Use Snowsight's Load Data UI wizard to upload the file and load it into the target table.",
+      "Provision an AWS PrivateLink endpoint and configure Snowpipe Streaming SDK.",
+      "Run a PUT command directly inside a Snowsight SQL worksheet.",
+      "Create an External Table pointing to the analyst's laptop hard drive."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight provides a graphical Load Data wizard for uploading local files (up to browser/Snowsight size limits) directly into a table or internal stage. The `PUT` command is not supported in Snowsight worksheets (it requires SnowSQL or Snowflake CLI), and External Tables only reference cloud object storage."
+  },
+  {
+    "id": "cert-sol-63",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which three types of internal stages exist in Snowflake? (Choose three.)",
+    "options": [
+      "Named Internal Stage (`@stage_name`)",
+      "Session Cache Stage (`@cache`)",
+      "Role Stage (`@role_name`)",
+      "Warehouse Stage (`@wh_name`)",
+      "Table Stage (`@%table_name`)",
+      "User Stage (`@~`)"
+    ],
+    "correctIndices": [
+      0,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake supports three internal stage types: User stages (`@~`, private to each user), Table stages (`@%table_name`, tied to a specific table), and Named Internal stages (`@stage_name`, schema objects shareable across roles and tables). Warehouses, roles, and caches do not have stages."
+  },
+  {
+    "id": "cert-sol-64",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "An engineer runs `COPY INTO RAW_EVENTS FROM @MY_EXT_STAGE;` on Monday, and re-runs the exact same `COPY INTO` command on Tuesday after new files arrive in the stage. What happens to Monday's already-loaded files?",
+    "options": [
+      "The command fails unless `TRUNCATE_TABLE = TRUE` is specified.",
+      "Monday's files are loaded a second time, duplicating all rows.",
+      "Monday's files are automatically deleted from S3 even without `PURGE = TRUE`.",
+      "Snowflake skips Monday's files automatically using 64-day load metadata and loads only the newly arrived files."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`COPY INTO <table>` tracks load history metadata for 64 days and skips files with matching names and checksums that were already loaded, preventing duplicate ingestion unless `FORCE = TRUE` is explicitly added."
+  },
+  {
+    "id": "cert-sol-65",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which two statements are true about validating staged files with `COPY INTO ... VALIDATION_MODE` before loading rows? (Choose two.)",
+    "options": [
+      "`VALIDATION_MODE = 'RETURN_ERRORS'` parses staged files and reports formatting or type errors without inserting rows into the target table.",
+      "`VALIDATION_MODE` works only on `TEMPORARY` tables.",
+      "`VALIDATION_MODE` requires an `X-LARGE` warehouse even for a 10 KB CSV file.",
+      "`VALIDATION_MODE = 'RETURN_10_ROWS'` returns the first 10 valid parsed rows (or stops at the first error) to preview schema alignment without writing data.",
+      "`VALIDATION_MODE` automatically deletes invalid files from S3 after checking them."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Specifying `VALIDATION_MODE = 'RETURN_ERRORS'`, `'RETURN_ALL_ERRORS'`, or `'RETURN_n_ROWS'` on `COPY INTO` tests file parsing and data types without modifying the target table or deleting staged files."
+  },
+  {
+    "id": "cert-sol-66",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A pipeline needs to load JSON files arriving continuously every 30 seconds in an Amazon S3 bucket without keeping a virtual warehouse running 24/7. Which Snowflake ingestion feature is designed for this pattern?",
+    "options": [
+      "Batch COPY INTO run manually every week",
+      "Snowpipe with cloud event notifications (`AUTO_INGEST = TRUE`)",
+      "Zero-Copy Cloning",
+      "Reader Account Sharing"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe uses Snowflake-managed serverless compute triggered by cloud event notifications (SQS/SNS/Event Grid/PubSub) to load micro-batches of files within seconds to minutes without requiring a user-managed virtual warehouse."
+  },
+  {
+    "id": "cert-sol-67",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which semi-structured file formats can Snowflake ingest directly into a `VARIANT` column (or structured columns via schema detection)? (Choose three.)",
+    "options": [
+      "Apache Parquet",
+      "JSON",
+      "Compiled Windows .exe executables",
+      "Raw BMP bitmap pixel images",
+      "Apache Avro",
+      "Microsoft Word (.docx) binary layout"
+    ],
+    "correctIndices": [
+      0,
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake natively supports loading semi-structured data formats including JSON, Avro, ORC, Parquet, and XML into VARIANT columns or typed columns. Word documents, executables, and BMPs are unstructured files, not semi-structured COPY INTO formats."
+  },
+  {
+    "id": "cert-sol-68",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "An engineer stores JSON payloads in a `VARIANT` column named `PAYLOAD` on table `EVENTS`, where each JSON object contains `{\"customer\": {\"tier\": \"Gold\"}}`. How do they extract `\"Gold\"` as a clean `VARCHAR` without surrounding quotes?",
+    "options": [
+      "PAYLOAD.customer.tier AS RAW_JSON",
+      "PAYLOAD:customer:tier::VARCHAR",
+      "SELECT TIER FROM PAYLOAD;",
+      "UNNEST(PAYLOAD.customer.tier)"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake SQL, colon (`:`) traverses top-level and nested JSON keys (subsequent levels can use `.` or `:`), returning a VARIANT value. Casting with `::VARCHAR` (or `::STRING`) removes JSON string quotes and returns a standard text string."
+  },
+  {
+    "id": "cert-sol-69",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A table contains a `VARIANT` column `ORDER_ITEMS` holding a JSON array of purchased products for each order. Which SQL construct expands each array element into its own row alongside the parent order ID?",
+    "options": [
+      "COPY INTO @STAGE",
+      "GROUP BY ALL",
+      "LATERAL FLATTEN(input => ORDER_ITEMS)",
+      "QUALIFY ROW_NUMBER() = 1"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`LATERAL FLATTEN(input => ...)` unnests semi-structured JSON/VARIANT arrays or objects into separate relational rows (exposing `VALUE`, `INDEX`, `KEY`, and `PATH`), enabling standard SQL filtering and aggregation."
+  },
+  {
+    "id": "cert-sol-70",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which command moves data out of a Snowflake query result or table into files on an internal or external stage?",
+    "options": [
+      "COPY INTO @my_stage/export/ FROM my_table;",
+      "PUT my_table @my_stage;",
+      "EXPORT TABLE ... TO LOCAL;",
+      "UNLOAD DATA FROM my_table;"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Data unloading in Snowflake uses `COPY INTO <stage_location> FROM <table_or_select_query>`, writing compressed CSV, JSON, or Parquet files to an internal or external stage. If unloaded to an internal stage, `GET` downloads them locally."
+  },
+  {
+    "id": "cert-sol-71",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which Snowflake SQL clause filters rows *after* window functions such as `ROW_NUMBER()` or `RANK()` are evaluated, avoiding the need for an extra CTE or subquery wrapper?",
+    "options": [
+      "WHERE",
+      "PIVOT",
+      "HAVING",
+      "QUALIFY"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's `QUALIFY` clause filters query results after window functions are computed (just as `HAVING` filters after `GROUP BY`), allowing expressions like `QUALIFY ROW_NUMBER() OVER (PARTITION BY acct ORDER BY ts DESC) = 1`."
+  },
+  {
+    "id": "cert-sol-72",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which two differences distinguish a `User Stage (@~)` from a `Named Internal Stage (@my_stage)`? (Choose two.)",
+    "options": [
+      "A Named Internal Stage is a schema object whose access privileges can be granted to multiple roles.",
+      "User Stages support storing only Parquet files, never CSV.",
+      "A User Stage is required for all Snowpipe auto-ingest pipelines.",
+      "A Named Internal Stage automatically deletes all files after 5 minutes.",
+      "A User Stage is accessible only to the single owning user and cannot be shared with other roles."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Every user automatically gets a private User Stage (`@~`) that cannot be shared across roles. Named Internal Stages (`@my_stage`) are explicit schema objects supporting RBAC grants across roles and teams; neither auto-deletes files in 5 minutes or restricts file types."
+  },
+  {
+    "id": "cert-sol-73",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A developer has staged compressed `.csv.gz` files in `@MY_INT_STAGE`. Before running `COPY INTO`, they want to inspect the list of files currently inside that stage using SQL. Which command shows the staged files?",
+    "options": [
+      "SELECT * FROM INFORMATION_SCHEMA.STAGE_FILES;",
+      "GET @MY_INT_STAGE;",
+      "LIST @MY_INT_STAGE;",
+      "SHOW TABLES IN @MY_INT_STAGE;"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`LIST @stage_name;` (or `LS @stage_name;`) lists all files currently stored in an internal or external stage along with their size, MD5 hash, and last-modified timestamp."
+  },
+  {
+    "id": "cert-sol-74",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "When unloading a Snowflake table to a stage with `COPY INTO @stage/out/`, what is the default behavior if `SINGLE = TRUE` is NOT specified?",
+    "options": [
+      "Snowflake always writes one single uncompressed 50 GB file.",
+      "Snowflake exports data in parallel across multiple smaller files up to `MAX_FILE_SIZE` (16 MB default) for high throughput.",
+      "Snowflake refuses to unload unless a Storage Integration is named `SINGLE`.",
+      "Snowflake writes only the first 1,000 rows and truncates the rest."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "By default (`SINGLE = FALSE`), `COPY INTO <stage>` unloads data in parallel across multiple worker threads, creating multiple files (default `MAX_FILE_SIZE = 16 MB`, gzip-compressed) for optimal performance."
+  },
+  {
+    "id": "cert-sol-75",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A data engineer wants Snowflake to securely access a private Amazon S3 bucket without embedding long-lived AWS IAM Access Keys inside `CREATE STAGE` SQL scripts. Which two capabilities describe using a **Storage Integration**? (Choose two.)",
+    "options": [
+      "A Storage Integration stores a generated Snowflake IAM entity so AWS IAM trust policies authorize access without static access/secret keys.",
+      "Storage Integrations can only be used with `@~` User Stages.",
+      "Once created by an admin, `USAGE` on the Storage Integration can be granted to developer roles to create external stages over allowed bucket paths (`STORAGE_ALLOWED_LOCATIONS`).",
+      "A Storage Integration automatically creates a new AWS account and VPC.",
+      "Storage Integrations bypass TLS encryption when reading from S3."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Storage Integrations eliminate hardcoded cloud credentials by delegating IAM trust via a Snowflake-managed service principal and restricting allowed cloud paths via `STORAGE_ALLOWED_LOCATIONS`."
+  },
+  {
+    "id": "cert-sol-76",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which `COPY INTO` option ensures that loaded source files are automatically removed from an internal or external stage immediately after successful ingestion?",
+    "options": [
+      "FORCE = TRUE",
+      "PURGE = TRUE",
+      "ON_ERROR = CONTINUE",
+      "TRUNCATECOLUMNS = TRUE"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `PURGE = TRUE` in `COPY INTO` automatically deletes source files from the stage after they have been successfully loaded into the target table, preventing redundant stage storage charges."
+  },
+  {
+    "id": "cert-sol-77",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "What happens when a developer runs `COPY INTO SALES FROM @STG ON_ERROR = 'SKIP_FILE';` and one of five staged CSV files has a malformed numeric value on row 42?",
+    "options": [
+      "Snowflake skips the single malformed file completely and loads all rows from the other four valid files.",
+      "Snowflake replaces the malformed value with `NULL` and loads all five files.",
+      "Snowflake skips only row 42 and loads the remaining rows from that malformed file.",
+      "Snowflake aborts the entire `COPY INTO` statement and loads zero rows from all five files."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`ON_ERROR = 'SKIP_FILE'` skips any file that encounters an error and proceeds to load the remaining valid files. `CONTINUE` skips only bad rows, while the default `ABORT_STATEMENT` cancels the entire load."
+  },
+  {
+    "id": "cert-sol-78",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which two statements accurately describe `PUT` and `GET` commands in Snowflake? (Choose two.)",
+    "options": [
+      "`PUT` uploads local files from a client machine to an internal Snowflake stage.",
+      "`PUT` and `GET` can be executed inside Snowsight browser SQL worksheets.",
+      "`PUT` and `GET` work directly on external AWS S3 stages.",
+      "`GET` downloads files from an internal Snowflake stage to a local directory.",
+      "`PUT` compresses files with gzip automatically by default unless `AUTO_COMPRESS = FALSE` is set."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`PUT` uploads local files to internal stages (compressing with gzip by default unless disabled) and `GET` downloads from internal stages to local disk. Both require a CLI/connector client (SnowSQL, Snowflake CLI, Python Connector) and cannot be run in Snowsight worksheets or on external stages."
+  },
+  {
+    "id": "cert-sol-79",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which function converts a raw JSON text string (type `VARCHAR`) into a Snowflake `VARIANT` value inside a SQL `INSERT` or `SELECT` statement?",
+    "options": [
+      "LISTAGG()",
+      "PARSE_JSON()",
+      "TO_DECIMAL()",
+      "FLATTEN()"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`PARSE_JSON(string_expr)` parses a valid JSON-formatted `VARCHAR` into a Snowflake `VARIANT` object or array. (`TRY_PARSE_JSON()` returns `NULL` instead of an error on malformed JSON.)"
+  },
+  {
+    "id": "cert-sol-80",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "For optimal loading throughput and micro-partition efficiency with `COPY INTO`, what is Snowflake's recommended compressed file size range per staged file?",
+    "options": [
+      "100 MB to 250 MB compressed per file",
+      "1 KB to 5 KB per file",
+      "Exactly 1 row per file",
+      "10 GB to 50 GB in a single uncompressed file"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake recommends splitting large datasets into multiple compressed files sized roughly between 100 MB and 250 MB each so virtual warehouse threads can load them in parallel without excessive per-file metadata overhead or single-thread bottlenecks."
+  },
+  {
+    "id": "cert-sol-81",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A user creates a named CSV `FILE FORMAT` (`MY_CSV_FMT`) with `SKIP_HEADER = 1` and `FIELD_OPTIONALLY_ENCLOSED_BY = '\"'`. Which two advantages do named `FILE FORMAT` objects provide? (Choose two.)",
+    "options": [
+      "Named File Formats support centralized schema-level RBAC management and consistent parsing options (delimiters, null strings, compression).",
+      "Named File Formats can be reused consistently across multiple stages, `COPY INTO` statements, and Snowpipe definitions.",
+      "Snowflake requires a named File Format before any `SELECT` query can run on a table.",
+      "Named File Formats double the size of the virtual warehouse automatically.",
+      "Named File Formats encrypt data with Customer-Managed Keys."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Named File Format schema objects centralize parsing rules (delimiter, header skipping, compression, null handling, quote escaping) under schema RBAC so multiple `COPY INTO` commands, stages, and pipes share identical configurations."
+  },
+  {
+    "id": "cert-sol-82",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which SQL feature lets an engineer run a `SELECT` transformation directly inside `COPY INTO` (such as reordering columns, casting dates, or extracting stage metadata like `METADATA$FILENAME`) during load?",
+    "options": [
+      "ALTER STAGE SET TRANSFORM = TRUE",
+      "SELECT INTO @stage FROM table",
+      "COPY INTO table FROM (SELECT $1, $2, METADATA$FILENAME FROM @stage)",
+      "PUT file://data.csv TRANSFORM"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`COPY INTO <table> FROM (SELECT ... FROM @stage)` supports inline column reordering, data type casts, SQL expressions, and stage metadata columns (`METADATA$FILENAME`, `METADATA$FILE_ROW_NUMBER`) during ingestion."
+  },
+  {
+    "id": "cert-sol-83",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A developer needs to query a `SELECT` result set in Snowflake and see how long each operator (TableScan, Aggregate, Join) took and whether memory spilled to disk. Which Snowsight tool provides this visual breakdown?",
+    "options": [
+      "Trust Center",
+      "Query Profile",
+      "Storage Integration Inspector",
+      "Marketplace Listing Preview"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowsight's Query Profile displays the execution DAG for any executed query, including operator execution percentages, partitions scanned vs total, bytes spilled to local/remote storage, and network transfer."
+  },
+  {
+    "id": "cert-sol-84",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which three Snowflake SQL features help handle semi-structured or malformed data cleanly during querying? (Choose three.)",
+    "options": [
+      "`GET` command inside a WHERE clause",
+      "`TYPEOF()` to inspect the underlying data type of a value inside a VARIANT column",
+      "`DROP DATABASE` to fix column type mismatches",
+      "`ALTER WAREHOUSE SUSPEND` to coerce strings to dates",
+      "`TRY_CAST()` / `TRY_TO_NUMBER()` to return NULL instead of failing on bad input strings",
+      "`STRIP_NULL_VALUE()` to convert JSON `null` values inside VARIANT into SQL `NULL`"
+    ],
+    "correctIndices": [
+      1,
+      4,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "`TRY_*` conversion functions safely return SQL NULL on invalid casts, `TYPEOF()` inspects dynamic VARIANT types, and `STRIP_NULL_VALUE()` converts JSON `null` literals into true SQL `NULL` values."
+  },
+  {
+    "id": "cert-sol-85",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "An analyst runs a `SELECT * FROM TRANSACTIONS WHERE TXN_DATE = '2026-05-01' LIMIT 100;` query without `ORDER BY`. What is true about the 100 rows returned?",
+    "options": [
+      "Snowflake always returns the 100 newest inserted rows.",
+      "The query fails because `LIMIT` cannot be used without `QUALIFY`.",
+      "They are guaranteed to be sorted chronologically by `TXN_DATE` and `TXN_ID`.",
+      "Without an `ORDER BY` clause, `LIMIT 100` returns an arbitrary 100 matching rows in non-deterministic order."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake SQL, `LIMIT` without `ORDER BY` returns an arbitrary subset of rows matching the query because parallel worker threads read micro-partitions asynchronously. Always pair `LIMIT` with `ORDER BY` when deterministic ordering is needed."
+  },
+  {
+    "id": "cert-sol-86",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "A pipeline needs to infer column names and data types automatically from staged Parquet files to create a target Snowflake table without manually typing 150 column definitions. Which function inspects staged files to output schema metadata?",
+    "options": [
+      "`CURRENT_WAREHOUSE()`",
+      "`SYSTEM$WHITELIST()`",
+      "`INFER_SCHEMA()`",
+      "`PARSE_XML()`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`INFER_SCHEMA()` inspects staged semi-structured files (Parquet, Avro, ORC, JSON, CSV) and returns column names and inferred Snowflake data types, often paired with `CREATE TABLE ... USING TEMPLATE (SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*)) FROM TABLE(INFER_SCHEMA(...)))`."
+  },
+  {
+    "id": "cert-sol-87",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "Which Snowflake command creates a new table and populates it immediately from the result of a `SELECT` query in one step?",
+    "options": [
+      "`COPY INTO NEW_SALES CREATE = TRUE;`",
+      "`INSERT NEW_SALES FROM SELECT *;`",
+      "`STAGE TABLE NEW_SALES AS SELECT *;`",
+      "`CREATE TABLE NEW_SALES AS SELECT * FROM RAW_SALES WHERE YEAR = 2026;`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "CTAS (`CREATE TABLE <name> AS SELECT ...`) creates a table whose column names and types match the `SELECT` projection and populates it atomically in a single statement."
+  },
+  {
+    "id": "cert-sol-88",
+    "domain": "Data Loading, Unloading & SQL Querying",
+    "question": "When is `COPY INTO <table>` generally preferred over `Snowpipe` for ingesting files from cloud storage?",
+    "options": [
+      "When sub-minute event-driven continuous loading is needed with zero warehouse management.",
+      "When ingesting large scheduled hourly or daily bulk batches where user-controlled warehouse sizing and synchronous execution status are desired.",
+      "When querying data in place without loading any bytes into Snowflake.",
+      "When streaming individual JSON events directly from Kafka without creating stage files."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Bulk `COPY INTO` runs synchronously on a user-managed virtual warehouse, giving full control over warehouse size and timing for scheduled batch loads. Snowpipe fits continuous event-driven micro-batches, Snowpipe Streaming skips stage files, and External Tables query in place."
+  },
+  {
+    "id": "cert-sol-89",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A data provider shares a 5 TB database with a partner company in the same cloud region using Snowflake Secure Data Sharing. Which statement accurately describes storage and compute billing?",
+    "options": [
+      "The consumer pays for a full 5 TB copy of storage plus their own compute.",
+      "Neither account pays any storage or compute credits for shared tables.",
+      "The provider pays for both the storage and all queries executed by the consumer's Snowflake account.",
+      "No data is copied; the provider pays for the 5 TB of storage while the consumer pays only for the virtual warehouse compute credits used to query the shared data."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Secure Data Sharing shares live metadata pointers without copying physical storage in the same region. The provider continues paying storage costs for the underlying tables, and a full Snowflake consumer account pays compute credits for its own queries."
+  },
+  {
+    "id": "cert-sol-90",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A financial data vendor wants to share curated datasets with a client that does NOT currently own a Snowflake account. Which Snowflake collaboration feature enables the client to query the shared data via Snowsight or BI connectors?",
+    "options": [
+      "Reader Account",
+      "Table Stage",
+      "Transient Schema",
+      "Snowpark-Optimized Warehouse"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A Reader Account is a provider-managed Snowflake account created specifically for non-Snowflake consumers. The provider creates users, warehouses, and pays for both storage and compute credits consumed by the Reader Account."
+  },
+  {
+    "id": "cert-sol-91",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Which three types of objects can be added to a Snowflake Direct Share? (Choose three.)",
+    "options": [
+      "Users and Network Policies",
+      "Virtual Warehouses",
+      "Tables and Dynamic Tables",
+      "Secure Views and Secure UDFs",
+      "Resource Monitors",
+      "External Tables and Apache Iceberg Tables"
+    ],
+    "correctIndices": [
+      2,
+      3,
+      5
+    ],
+    "multiSelect": true,
+    "explanation": "Direct Shares share read-only data objects (tables, dynamic tables, external/Iceberg tables, secure views, secure UDFs). Account-level objects such as virtual warehouses, users, network policies, and resource monitors cannot be shared."
+  },
+  {
+    "id": "cert-sol-92",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "When a consumer queries a shared database created from a provider's Direct Share, which modifications can the consumer perform on the shared tables?",
+    "options": [
+      "Running `Time Travel UNDROP` on the provider's database.",
+      "Dropping columns from the provider's shared table.",
+      "Read-only `SELECT` queries (including joining shared tables with the consumer's own local tables).",
+      "Running `UPDATE` and `DELETE` to clean rows directly inside the provider's shared table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Shared databases are strictly read-only on the consumer side. Consumers can query them with `SELECT` and join them against their own local tables, but cannot perform DML writes, DDL alterations, or Time Travel management on shared objects."
+  },
+  {
+    "id": "cert-sol-93",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A provider creates a view that joins internal raw tables and shares it with external customers. Why must the provider define it as a `SECURE VIEW` rather than a standard view? (Choose two.)",
+    "options": [
+      "Standard views cannot be added to a Share; Snowflake requires shared views to be `SECURE VIEW`s.",
+      "Standard views charge consumers double storage fees.",
+      "Secure Views convert read-only shares into read-write tables for consumers.",
+      "Secure Views automatically run without using any virtual warehouse.",
+      "A `SECURE VIEW` hides the underlying SQL definition (`GET_DDL`) from consumers and restricts optimizer pushdowns that could leak hidden rows via errors."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake requires shared views to be `SECURE VIEW`s. Secure Views hide the view DDL/definition from consumers and restrict internal query optimizations that could otherwise infer hidden rows via error messages or timing."
+  },
+  {
+    "id": "cert-sol-94",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "What is the primary purpose of the Snowflake Marketplace?",
+    "options": [
+      "A central hub for discovering, accessing, and monetizing live data products, Snowflake Native Apps, and AI datasets across providers and consumers.",
+      "An online store for purchasing physical SSD servers for virtual warehouses.",
+      "A local desktop IDE for editing Python scripts offline.",
+      "A replacement for SAML 2.0 Single Sign-On."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Marketplace connects data/app providers and consumers, offering free, personalized, and paid live data listings and Snowflake Native Apps without ETL pipelines."
+  },
+  {
+    "id": "cert-sol-95",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A consumer in `AWS us-west-2` wants to subscribe to a Snowflake Marketplace listing published by a provider hosted in `Azure East US 2`. How does Snowflake make this cross-cloud listing accessible seamlessly?",
+    "options": [
+      "Direct zero-copy shares span AWS and Azure networks natively without any replication.",
+      "The consumer must convert their account into a Reader Account.",
+      "The consumer must download CSV files manually over SFTP and reload them.",
+      "Cross-Cloud Auto-Fulfillment automatically replicates the data product to the consumer's cloud region on a defined schedule."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Direct Shares only work within the same cloud provider and region. For cross-region or cross-cloud listings on Snowflake Marketplace or Organizational Listings, Snowflake uses Cross-Cloud Auto-Fulfillment to replicate data transparently into the target region."
+  },
+  {
+    "id": "cert-sol-96",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Two competing retail brands want to analyze audience overlap for a joint advertising campaign without ever exposing raw customer email addresses or PII rows to each other. Which Snowflake collaboration feature enables this?",
+    "options": [
+      "Snowflake Data Clean Rooms",
+      "Zero-Copy Database Cloning",
+      "Snowflake Table Stages",
+      "Resource Monitors"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Data Clean Rooms provide a privacy-preserving collaboration environment with enforced query templates, aggregation thresholds, and differential privacy controls so parties can compute joint insights without seeing each other's raw records."
+  },
+  {
+    "id": "cert-sol-97",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A provider updates rows in a shared table using an `INSERT` or `MERGE` statement in their own account (same region). When do consumer accounts querying the Direct Share see the updated data?",
+    "options": [
+      "Never; shared tables are static point-in-time snapshots.",
+      "Only after the consumer manually runs `ALTER DATABASE REFRESH;`.",
+      "Immediately after the provider's transaction commits, because both accounts point to the same live micro-partitions.",
+      "After a mandatory 24-hour Cloud Services replication delay."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In a same-region Direct Share, consumers read live metadata pointers to the provider's underlying micro-partitions, so committed inserts, updates, and deletes appear instantaneously without manual refresh."
+  },
+  {
+    "id": "cert-sol-98",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Which two statements accurately describe the difference between a Direct Share consumer (full Snowflake account) and a Reader Account consumer? (Choose two.)",
+    "options": [
+      "A Reader Account allows the consumer to pay Snowflake directly using their own AWS Marketplace contract.",
+      "Full Snowflake consumer accounts can run `UPDATE` and `DELETE` on shared provider tables.",
+      "A full Snowflake consumer account pays its own compute credits and can join shared data with its own local tables.",
+      "A Reader Account is created and paid for by the provider, and cannot load or store its own independent tables.",
+      "Reader Accounts are exclusively for loading data into Apache Iceberg external volumes."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Full consumer accounts pay for their own compute and can combine shared data with their own tables. Reader Accounts are owned and billed to the provider, restricting consumers to querying shared data without loading their own independent data."
+  },
+  {
+    "id": "cert-sol-99",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A provider builds a `SECURE VIEW` in `DB_A` that references a lookup table in `DB_B`, and wants to add that view to a Share. Which grant must the provider execute on `DB_B` before adding the view to the Share?",
+    "options": [
+      "`GRANT ACCOUNTADMIN ON DATABASE DB_B TO SHARE my_share;`",
+      "`GRANT REFERENCE_USAGE ON DATABASE DB_B TO SHARE my_share;`",
+      "`GRANT CREATE STAGE ON DATABASE DB_B TO SHARE my_share;`",
+      "`GRANT WRITE ON DATABASE DB_B TO PUBLIC;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When a shared Secure View references objects across multiple databases, the provider must grant `REFERENCE_USAGE` on each referenced secondary database (`DB_B`) to the Share so Snowflake authorizes cross-database resolution."
+  },
+  {
+    "id": "cert-sol-100",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "What are the two ways a provider can distribute data products privately to specific external partners or internal business units via Snowflake Listings? (Choose two.)",
+    "options": [
+      "Sharing root `ACCOUNTADMIN` passwords with partners",
+      "Private Listings targeting specific Snowflake organization/account identifiers",
+      "Exporting unencrypted database backups via public HTTP links",
+      "Adding `PUBLIC` role privileges across different customer organizations",
+      "Internal Marketplace / Organizational Listings shared across accounts within the same organization"
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Listings support Private Listings (targeted to specific external Snowflake accounts) and Organizational/Internal Listings (discoverable internally across accounts in the same organization), both governed by RBAC and auto-fulfillment."
+  },
+  {
+    "id": "cert-sol-101",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Which Snowflake feature allows a provider to package application logic, stored procedures, Streamlit UI, and reference datasets into an installable product listed on the Snowflake Marketplace?",
+    "options": [
+      "Table Time Travel",
+      "User Stage (`@~`)",
+      "Snowflake Native App Framework",
+      "Query Acceleration Service"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The Snowflake Native App Framework enables providers to package data, SQL/Snowpark logic, and Streamlit interfaces into an application package distributed via Listings and installed directly inside a consumer's Snowflake account."
+  },
+  {
+    "id": "cert-sol-102",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A consumer creates a database from a Marketplace listing (`CREATE DATABASE WEATHER_DB FROM SHARE ...` or via Snowsight 'Get'). Which privilege does a consumer's `ACCOUNTADMIN` grant to analyst roles so they can query `WEATHER_DB`?",
+    "options": [
+      "`GRANT OWNERSHIP ON DATABASE WEATHER_DB TO ROLE ANALYST;`",
+      "`GRANT IMPORTED PRIVILEGES ON DATABASE WEATHER_DB TO ROLE ANALYST;`",
+      "`GRANT CREATE TABLE ON DATABASE WEATHER_DB TO ROLE ANALYST;`",
+      "`GRANT REPLICATE ON DATABASE WEATHER_DB TO ROLE PUBLIC;`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "On a shared database created from a share or listing, standard object-level `SELECT` grants cannot be applied directly by the consumer; instead, `GRANT IMPORTED PRIVILEGES ON DATABASE <shared_db> TO ROLE <role>` grants read access."
+  },
+  {
+    "id": "cert-sol-103",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Which two restrictions apply to a database that a consumer creates from a provider's Direct Share? (Choose two.)",
+    "options": [
+      "The consumer cannot join shared tables with their own local tables.",
+      "The consumer cannot assign a Virtual Warehouse to query the shared database.",
+      "The consumer is prohibited from creating a local dashboard on top of the shared data.",
+      "The consumer cannot re-share the received shared database or its tables to a third Snowflake account.",
+      "The consumer cannot clone (`CREATE CLONE`) or run `INSERT`/`UPDATE`/`DELETE` against objects inside the shared database."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Objects accessed through a Share are read-only on the consumer side and cannot be cloned, modified via DML, or re-shared to another account—though consumers can freely query, join with local tables, and build dashboards using their own warehouses."
+  },
+  {
+    "id": "cert-sol-104",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Which system-level privilege is required (typically held by `ACCOUNTADMIN` or explicitly delegated) to create a `SHARE` object and add consumer accounts to it?",
+    "options": [
+      "`MONITOR EXECUTION`",
+      "`MANAGE PASSWORDS`",
+      "`CREATE SHARE` (and `IMPORT SHARE` on the consumer side)",
+      "`CREATE WAREHOUSE`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Creating outbound shares requires the `CREATE SHARE` account-level privilege, while creating a local database from an inbound share requires `IMPORT SHARE` (both held by `ACCOUNTADMIN` by default and delegable to custom roles)."
+  },
+  {
+    "id": "cert-sol-105",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A company has 12 regional Snowflake accounts within one Snowflake Organization and wants internal analytics teams to browse certified finance and HR datasets in a single catalog. Which capability addresses this?",
+    "options": [
+      "Public FTP staging",
+      "Reader Accounts for internal employees",
+      "External Table Replication",
+      "Internal Marketplace (Organizational Listings)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake's Internal Marketplace (Organizational Listings) lets organizations publish internal data products discoverable only by accounts within their own Snowflake Organization, with optional Cross-Cloud Auto-Fulfillment."
+  },
+  {
+    "id": "cert-sol-106",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "When reviewing a dataset on Snowflake Marketplace before clicking 'Get', which details can a prospective consumer inspect on the listing page? (Choose three.)",
+    "options": [
+      "Unshared private HR tables inside the provider's account",
+      "The provider's internal `ACCOUNTADMIN` MFA recovery codes",
+      "Pricing model (free, usage-based, or subscription) and sample data preview",
+      "Sample SQL queries and data dictionary / schema documentation",
+      "Data refresh frequency and provider profile details",
+      "Raw AWS IAM secret keys for the provider's underlying S3 buckets"
+    ],
+    "correctIndices": [
+      2,
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Marketplace listing pages display schema documentation, sample queries, update frequency, provider information, and pricing terms. Provider credentials and unshared private tables are completely isolated."
+  },
+  {
+    "id": "cert-sol-107",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A provider removes a consumer account from a Direct Share (`ALTER SHARE my_share REMOVE ACCOUNTS = consumer_acct;`). What happens in the consumer's account?",
+    "options": [
+      "All of the consumer's virtual warehouses are dropped.",
+      "The provider is charged a penalty fee by Snowflake.",
+      "The consumer loses access to query objects in the shared database immediately.",
+      "The consumer keeps a local permanent copy of all tables automatically."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because Direct Sharing uses zero-copy metadata pointers rather than physical copies, revoking an account from a share (or dropping the share) immediately cuts off the consumer's ability to query the shared objects."
+  },
+  {
+    "id": "cert-sol-108",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "Which Snowflake collaboration pattern avoids copying data via ETL pipelines, eliminates stale FTP extracts, and provides real-time access to live provider tables?",
+    "options": [
+      "Creating Temporary tables on a consumer laptop",
+      "Zero-Copy Secure Data Sharing",
+      "Manual S3 bucket syncing with cron scripts",
+      "Weekly CSV unloading via `COPY INTO` and email attachments"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Zero-Copy Secure Data Sharing eliminates legacy ETL/FTP file transfers by giving consumers live, governed, read-only SQL access to the provider's data directly through Snowflake metadata."
+  },
+  {
+    "id": "cert-sol-109",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A data provider wants to share a single table across multiple external customers while ensuring Customer A only sees rows where `TENANT_ID = 'A'` and Customer B only sees `TENANT_ID = 'B'`. Which two mechanisms support multi-tenant row filtering in a single share? (Choose two.)",
+    "options": [
+      "Granting `ACCOUNTADMIN` to both Customer A and Customer B",
+      "A `ROW ACCESS POLICY` referencing `CURRENT_ACCOUNT()` attached to the shared table",
+      "A `SECURE VIEW` using `CURRENT_ACCOUNT()` to filter rows dynamically",
+      "Setting `AUTO_SUSPEND = 0` on the provider's warehouse",
+      "Creating a `TEMPORARY` table inside the provider's worksheet"
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Providers implement multi-tenant filtering in a single share using either a `SECURE VIEW` with `CURRENT_ACCOUNT()` filtering or a `ROW ACCESS POLICY` inspecting `CURRENT_ACCOUNT()` (or mapping tables) on the shared table."
+  },
+  {
+    "id": "cert-sol-110",
+    "domain": "Data Collaboration & Marketplace Basics",
+    "question": "A consumer installs a paid dataset from Snowflake Marketplace. How can the consumer track query compute credits spent specifically when querying that shared database?",
+    "options": [
+      "Assign a dedicated Virtual Warehouse for Marketplace queries and monitor it via `WAREHOUSE_METERING_HISTORY` or Snowsight Admin.",
+      "Run `SHOW SHARES` to view dollar amounts.",
+      "Ask the data provider to email their internal storage bill.",
+      "Check the local browser history cache."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Consumers pay compute credits for the Virtual Warehouses they use to query shared data. Dedicating a warehouse (or tagging queries) and monitoring `SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY` or `QUERY_ATTRIBUTION_HISTORY` cleanly isolates compute spend."
+  }
+]

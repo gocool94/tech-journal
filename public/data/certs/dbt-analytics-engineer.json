@@ -1,0 +1,1654 @@
+[
+  {
+    "id": "cert-dbt-1",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An analytics team has an intermediate model `int_order_line_items` that joins three staging views and is referenced by only one downstream fact model `fct_orders`. To avoid creating any table or view in the warehouse while keeping SQL modular, the engineer configures `materialized='ephemeral'`. Which two limitations or behaviors should the team expect with this materialization? (Choose two.)",
+    "options": [
+      "Unit tests cannot be defined against ephemeral models in dbt.",
+      "Ephemeral models automatically trigger a full table rebuild of all downstream incremental models.",
+      "Schema tests (`unique`, `not_null`) defined on ephemeral models fail to compile.",
+      "The model is injected as a Common Table Expression (CTE) into `fct_orders` at compile time rather than materialized in the warehouse.",
+      "Downstream BI dashboards cannot query `int_order_line_items` directly in the warehouse."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Ephemeral models are compiled as CTEs inside models that `ref()` them, so no object exists in the database for BI tools to query directly. Generic schema tests and unit tests work on ephemeral models."
+  },
+  {
+    "id": "cert-dbt-2",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A large event table `fct_clickstream` receives 80 million new rows daily and occasional late-arriving updates to sessions from the prior 48 hours. The model uses `materialized='incremental'`, `unique_key='event_id'`, and `incremental_strategy='merge'` on Snowflake. Why does wrapping the lookback filter inside `{% if is_incremental() %}` reduce warehouse compute costs?",
+    "options": [
+      "It skips executing all downstream schema tests on `fct_clickstream` unless `--full-refresh` is used.",
+      "It forces dbt to materialize `fct_clickstream` as a database view during incremental runs.",
+      "It restricts the `SELECT` scan on upstream sources to recent records only when the target table already exists and `--full-refresh` is not passed.",
+      "It disables the `MERGE` statement and converts the run into an append-only `INSERT`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`is_incremental()` evaluates to `true` only when the target table already exists in the warehouse, the model is configured as `incremental`, and `--full-refresh` was not supplied, allowing a smaller date-filtered source scan."
+  },
+  {
+    "id": "cert-dbt-3",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A dbt engineer adds a new `discount_reason` column to an existing incremental model `fct_sales` in production without changing the `materialized='incremental'` configuration. By default (`on_schema_change='ignore'`), what happens on the next scheduled `dbt run`?",
+    "options": [
+      "dbt fails immediately with a schema mismatch compilation error.",
+      "dbt drops and recreates `fct_sales` automatically whenever the column list changes.",
+      "dbt automatically runs `ALTER TABLE ADD COLUMN` and populates `discount_reason` for new rows.",
+      "dbt ignores the new column and inserts/merges only the columns that already exist on the target table until `--full-refresh` or `on_schema_change` is configured."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The default `on_schema_change='ignore'` ignores newly added columns in the target table. To evolve the schema without a `--full-refresh`, set `on_schema_change='append_new_columns'` or `'sync_all_columns'`."
+  },
+  {
+    "id": "cert-dbt-4",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer sets `on_schema_change='sync_all_columns'` on an incremental model `dim_customers`. After adding `segment`, removing two deprecated columns, and changing `lifetime_value` from `INT` to `NUMERIC(18,2)` in the SQL `SELECT` list, which two behaviors describe what `sync_all_columns` will do on the next incremental run? (Choose two.)",
+    "options": [
+      "Automatically backfill historical rows for `segment` across the entire existing table.",
+      "Add `segment`, drop the two removed columns, and alter `lifetime_value` data type in the target table.",
+      "Leave historical rows populated with `NULL` for the newly added `segment` column (unless `--full-refresh` is run).",
+      "Drop the entire table and perform a full refresh automatically.",
+      "Ignore data type changes on existing columns and only add/drop columns."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`sync_all_columns` reconciles added, removed, and type-changed columns in the target schema automatically, though historical rows remain `NULL` for newly added columns until backfilled via `--full-refresh`."
+  },
+  {
+    "id": "cert-dbt-5",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "Which configuration in `fct_ledger_entries.sql` guarantees that an accidental `dbt run --full-refresh` command in production will NOT drop and rebuild this immutable 10-year append-only audit table?",
+    "options": [
+      "`{{ config(materialized='incremental', incremental_strategy='append') }}`",
+      "`{{ config(materialized='incremental', on_schema_change='fail') }}`",
+      "`{{ config(materialized='incremental', full_refresh=false) }}`",
+      "`{{ config(materialized='table', persist_docs={'relation': true}) }}`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `full_refresh=false` in the model config (or `dbt_project.yml`) overrides the CLI `--full-refresh` flag so dbt never drops and recreates that model."
+  },
+  {
+    "id": "cert-dbt-6",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A team uses BigQuery and partitions `fct_web_sessions` by `session_date`. They want to replace entire modified date partitions atomically on each incremental run without scanning or locking unrelated historical partitions via row-level `MERGE`. Which incremental strategy should they configure?",
+    "options": [
+      "`append`",
+      "`delete+insert`",
+      "`microbatch`",
+      "`insert_overwrite`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "On BigQuery (and Spark/Databricks), `insert_overwrite` paired with `partition_by` replaces only the partitions present in the incremental query output, avoiding expensive row-level `MERGE` scans."
+  },
+  {
+    "id": "cert-dbt-7",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An incremental model `fct_subscription_events` uses `unique_key=['account_id', 'event_date']` with `incremental_strategy='delete+insert'` on Postgres. What SQL operations does dbt execute during an incremental run?",
+    "options": [
+      "It runs a `TRUNCATE TABLE` followed by an `INSERT INTO` from the full source query.",
+      "It creates a temporary table of new rows, deletes matching composite keys from the target table, and inserts all rows from the temporary table.",
+      "It appends all incoming rows without checking for existing keys.",
+      "It executes a single atomic `MERGE INTO` statement matching both `account_id` and `event_date`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The `delete+insert` strategy stages the incremental result in a temporary relation, deletes rows in the target matching `unique_key`, and inserts the staged rows—useful on warehouses without native `MERGE` or for partition-scoped replacements."
+  },
+  {
+    "id": "cert-dbt-8",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A team maintains a multi-tenant dataset where a single `stg_events` model is queried frequently by downstream dashboards, and the underlying raw table updates continuously. They want the warehouse engine itself to keep the derived result precomputed and automatically refreshed incrementally without running scheduled `dbt run` jobs on that model. Which materialization meets this requirement on supported warehouses like Snowflake or Postgres?",
+    "options": [
+      "`view`",
+      "`incremental`",
+      "`ephemeral`",
+      "`materialized_view`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The `materialized_view` materialization creates a database-native materialized view (e.g., Snowflake Dynamic Table / Materialized View, Postgres Materialized View) whose refresh lifecycle is managed by the warehouse."
+  },
+  {
+    "id": "cert-dbt-9",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A model `int_daily_revenue` executes a `SELECT` against `{{ this }}` inside an `{% if is_incremental() %}` block to find `MAX(updated_at)`. When the engineer runs `dbt compile` before the table has ever been built in their personal dev schema, why does the compiled SQL NOT contain the `WHERE updated_at > ...` clause?",
+    "options": [
+      "`is_incremental()` only evaluates to `true` when executed in a `prod` target.",
+      "Macros referencing `{{ this }}` require `dbt run --defer` to compile.",
+      "`{{ this }}` does not yet exist in the dev target schema, so `is_incremental()` evaluates to `false`.",
+      "`dbt compile` always strips `{% if %}` Jinja blocks from SQL files."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`is_incremental()` checks whether the target relation (`{{ this }}`) already exists in the configured target schema as a non-ephemeral table. In a fresh dev schema where the table does not exist yet, `is_incremental()` returns `false`."
+  },
+  {
+    "id": "cert-dbt-10",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "During a `dbt compile` or `dbt docs generate` command, a custom macro calls `run_query('select distinct region from raw.regions')` to dynamically pivot columns. On `dbt compile`, dbt raises an error because `results` is `None` or empty when iterating over `results.columns[0].values()`. Which Jinja guard fixes this during parse time?",
+    "options": [
+      "Wrap the `run_query` processing inside `{% if execute %}` and provide a fallback default list when `execute` is `false`.",
+      "Replace `run_query()` with `var('regions')` without querying the warehouse.",
+      "Wrap the `run_query` iteration inside `{% if is_incremental() %}`.",
+      "Add `{% do adapter.commit() %}` before calling `run_query()`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "During dbt's parse phase, `execute` is `false` and `run_query()` does not hit the warehouse (returning `None`). Guarding database-dependent loops with `{% if execute %}` prevents parse-time errors."
+  },
+  {
+    "id": "cert-dbt-11",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "Which two statements accurately describe differences between `ref()` and `source()` in dbt models? (Choose two.)",
+    "options": [
+      "`source()` references raw tables declared in YAML `sources:` blocks and enables source freshness checks.",
+      "`ref()` can only reference models located inside the same subdirectory.",
+      "`ref()` creates lineage edges between dbt models, seeds, or snapshots within the DAG.",
+      "`source()` bypasses target schema resolution and always queries the `dev` database.",
+      "`source()` compiles directly into a CTE, whereas `ref()` always materializes a physical table."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`source()` points to external raw tables defined in `sources:` YAML (supporting `dbt source freshness`), while `ref()` links dbt-managed nodes (models, seeds, snapshots) to construct the execution DAG."
+  },
+  {
+    "id": "cert-dbt-12",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A project defines `vars: { start_date: '2024-01-01' }` in `dbt_project.yml`. An engineer runs `dbt run --select fct_orders --vars '{start_date: 2025-01-01}'` where `fct_orders.sql` uses `{{ var('start_date', '2020-01-01') }}`. Which value is compiled into `fct_orders.sql`?",
+    "options": [
+      "dbt throws a duplicate variable conflict error.",
+      "`2020-01-01`",
+      "`2024-01-01`",
+      "`2025-01-01`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "CLI `--vars` overrides project-level `vars:` defined in `dbt_project.yml`, which in turn overrides the inline default fallback in `var('start_date', '2020-01-01')`."
+  },
+  {
+    "id": "cert-dbt-13",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer writes a Jinja `for` loop in a model to select 20 metric columns, but the compiled SQL contains excessive blank lines and trailing commas that cause a SQL syntax error on the last column. Which two Jinja techniques resolve these issues? (Choose two.)",
+    "options": [
+      "Check `{% if not loop.last %},{% endif %}` to omit the comma after the final iteration.",
+      "Wrap the entire SQL file in `{% raw %} ... {% endraw %}`.",
+      "Set `materialized='ephemeral'` so the warehouse ignores trailing commas.",
+      "Replace `for` with `{{ adapter.dispatch() }}`.",
+      "Use `{%-` and `-%}` whitespace-control tags around Jinja statements."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`{%- ... -%}` strips surrounding whitespace/newlines for clean compiled SQL, and `{% if not loop.last %},{% endif %}` prevents trailing commas before `FROM`."
+  },
+  {
+    "id": "cert-dbt-14",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A company builds an internal dbt package `company_utils` that must support both Snowflake and BigQuery projects. A macro `cents_to_dollars` requires slightly different casting syntax on BigQuery (`NUMERIC`) versus Snowflake (`NUMBER(18,2)`). Which two implementation steps follow dbt's cross-adapter dispatch pattern? (Choose two.)",
+    "options": [
+      "Install two separate copies of `company_utils` in `packages.yml` with different git branches.",
+      "Implement `default__cents_to_dollars` as the fallback alongside adapter-prefixed `bigquery__cents_to_dollars` (and optionally `snowflake__cents_to_dollars`).",
+      "Use `on-run-start` hooks to alter warehouse SQL syntax globally.",
+      "Create `cents_to_dollars` calling `adapter.dispatch('cents_to_dollars', 'company_utils')` to route dynamically to the active warehouse adapter.",
+      "Hardcode `{% if env_var('DBT_TARGET') == 'bigquery' %}` inside every model."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`adapter.dispatch('macro_name', 'package_name')` automatically resolves `<adapter>__<macro_name>` (e.g., `bigquery__cents_to_dollars`) and falls back to `default__<macro_name>` when no adapter-specific override exists."
+  },
+  {
+    "id": "cert-dbt-15",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A team configures a `post-hook` on a finance mart table: `GRANT SELECT ON {{ this }} TO ROLE bi_reader`. On a warehouse requiring explicit transactions (like Redshift or Postgres), the `GRANT` fails to persist or blocks concurrent queries if not committed, or needs to run outside the model transaction. How does dbt handle hooks, and what does `post-hook` guarantee?",
+    "options": [
+      "`post-hook` executes inside the same session after the model's `CREATE`/`MERGE` statement finishes, and `{{ this }}` resolves to the newly built relation.",
+      "`post-hook` runs once per `dbt run` invocation regardless of how many models are selected.",
+      "`post-hook` cannot reference `{{ this }}`; it only accepts static SQL strings.",
+      "`post-hook` executes before `pre-hook` if `materialized='table'`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A model's `post-hook` runs immediately after that specific model's DDL/DML completes, with `{{ this }}` bound to the target relation. (For whole-run actions, use `on-run-end`.)"
+  },
+  {
+    "id": "cert-dbt-16",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A security requirement states that every `dbt run` must set a warehouse query tag or session-level role at the start of the run, and log run metadata to an audit table once all models finish. Which `dbt_project.yml` hooks fulfill these two requirements?",
+    "options": [
+      "`on-run-start` for the session setup and `on-run-end` (iterating over `results`) for the run-level audit log.",
+      "`pre-hook` for the start of the run and `post-hook` for logging all models together.",
+      "`dispatch-start` and `dispatch-end` inside `profiles.yml`.",
+      "`setup-hook` and `teardown-hook` inside `packages.yml`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`on-run-start` and `on-run-end` execute once per dbt invocation (at the beginning and end of the run), and `on-run-end` has access to the `results` context variable summarizing every executed node."
+  },
+  {
+    "id": "cert-dbt-17",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer adds `dbt-labs/dbt_utils` to `packages.yml`: `version: [\">=1.1.0\", \"<1.2.0\"]`. After running `dbt deps`, a teammate clones the repo two weeks later and wants exact reproducible package versions even if `1.1.5` is released. What artifact ensures deterministic package installation when committed to Git?",
+    "options": [
+      "`dbt_packages/` directory committed directly",
+      "`profiles.yml`",
+      "`package-lock.yml` generated by `dbt deps`",
+      "`target/manifest.json`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In modern dbt, `dbt deps` generates `package-lock.yml` containing the exact pinned versions and SHA hashes of resolved packages, ensuring reproducible installs across machines and CI."
+  },
+  {
+    "id": "cert-dbt-18",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer needs to generate a deterministic surrogate primary key across `tenant_id`, `order_id`, and `line_number`—where `line_number` may occasionally be `NULL`—using `dbt_utils`. Which macro call handles `NULL` values safely so two rows with `(10, 99, NULL)` and `(10, NULL, 99)` never collide?",
+    "options": [
+      "`{{ dbt_utils.star(from=ref('stg_orders')) }}`",
+      "`{{ dbt_utils.surrogate_key(['tenant_id', 'order_id', 'line_number']) }}`",
+      "`{{ dbt_utils.generate_surrogate_key(['tenant_id', 'order_id', 'line_number']) }}`",
+      "`{{ dbt_utils.safe_divide('order_id', 'line_number') }}`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt_utils.generate_surrogate_key()` (replacing the deprecated `surrogate_key()` in 1.0+) coalesces NULLs with a sentinel string and delimits fields before MD5 hashing so NULL positions cannot cause collisions."
+  },
+  {
+    "id": "cert-dbt-19",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A mart model `fct_daily_active_users` currently skips calendar days when zero signups occurred, breaking rolling 7-day window averages in Looker. Which `dbt_utils` macro creates a continuous calendar table between two dates to left-join activity onto?",
+    "options": [
+      "`dbt_utils.unpivot`",
+      "`dbt_utils.get_column_values`",
+      "`dbt_utils.deduplicate`",
+      "`dbt_utils.date_spine`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt_utils.date_spine(datepart='day', start_date=..., end_date=...)` generates an unbroken sequence of dates/timestamps so missing activity days appear with zero metrics."
+  },
+  {
+    "id": "cert-dbt-20",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A staging model `stg_crm_accounts` must select 60 columns from a raw table except for two PII fields (`ssn`, `bank_account_number`), and also prefix the remaining columns with `crm_`. Which `dbt_utils` macro simplifies this without manually listing 58 columns?",
+    "options": [
+      "`dbt_utils.union_relations`",
+      "`dbt_utils.safe_add`",
+      "`dbt_utils.star(from=source('crm', 'accounts'), except=['ssn', 'bank_account_number'], prefix='crm_')`",
+      "`dbt_utils.pivot`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt_utils.star()` inspects the relation's columns at compile/execute time and emits a comma-separated column list supporting `except`, `prefix`, `suffix`, and `quote_identifiers`."
+  },
+  {
+    "id": "cert-dbt-21",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer writes a `generate_schema_name` macro to override dbt's default `<target_schema>_<custom_schema>` concatenation so that in `prod`, models with `+schema: finance` land strictly in the `FINANCE` schema, while in `dev`, they land in `dev_alice_finance`. Which context variables should the custom macro inspect?",
+    "options": [
+      "`var('schema')` and `this.database`",
+      "`env_var('HOME')` and `model.alias`",
+      "`target.name` and `custom_schema_name` (and `node.schema` / `target.schema`)",
+      "`invocation_id` and `run_started_at`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "dbt's `generate_schema_name(custom_schema_name, node)` macro receives `custom_schema_name` and `node` and typically branches on `target.name == 'prod'` using `target.schema`."
+  },
+  {
+    "id": "cert-dbt-22",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A dbt project sets `+materialized: view` under `models.my_project.staging` in `dbt_project.yml`. Inside `models/staging/stg_payments.sql`, an engineer adds `{{ config(materialized='table') }}`. What happens when `dbt run` executes `stg_payments`?",
+    "options": [
+      "dbt throws a configuration collision error because both files specify `materialized`.",
+      "`dbt_project.yml` takes precedence, so `stg_payments` is built as a `view`.",
+      "The in-file `config()` block takes precedence, so `stg_payments` is built as a `table`.",
+      "dbt builds both a view and a table in separate schemas."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "dbt configuration precedence is: CLI/schema properties < `dbt_project.yml` < in-model `{{ config(...) }}` block. Thus the model file's `config()` overrides `dbt_project.yml`."
+  },
+  {
+    "id": "cert-dbt-23",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "Which two statements accurately describe `table` vs `view` materializations in dbt? (Choose two.)",
+    "options": [
+      "`table` models persist query results via `CREATE TABLE AS`, accelerating downstream reads at the cost of build time and stale data between runs.",
+      "`view` models store no duplicated data and always reflect the latest upstream state, though complex joins run at query time.",
+      "`view` models require `--full-refresh` whenever a new column is added to the `SELECT` list.",
+      "`view` models support `unique_key` and `incremental_strategy='merge'`.",
+      "`table` models cannot be referenced by downstream `ephemeral` models."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Views are lightweight pointers executing SQL at read time (ideal for staging), whereas tables physically store transformed rows for fast BI/downstream reads until the next `dbt run`."
+  },
+  {
+    "id": "cert-dbt-24",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer converts a model from `materialized='table'` to `materialized='view'` and runs `dbt run --select my_model`. In Snowflake/Postgres, how does dbt handle the existing physical table with the same name?",
+    "options": [
+      "dbt renames the old table to `my_model__backup` and leaves it permanently.",
+      "dbt's materialization logic detects the relation type mismatch and drops/replaces the existing table with the new view.",
+      "dbt silently keeps the table and skips creating the view.",
+      "dbt fails with `Object already exists as a TABLE` unless the engineer drops it manually."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "dbt's built-in materializations inspect `adapter.get_relation(...)` and automatically drop or swap an existing relation whose type (`table` vs `view`) differs from the configured materialization."
+  },
+  {
+    "id": "cert-dbt-25",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A model `fct_orders_hourly` uses `materialized='incremental'` with `incremental_strategy='microbatch'` (introduced in dbt 1.9). Which two configuration parameters are required or central to how `microbatch` processes historical and incremental slices? (Choose two.)",
+    "options": [
+      "`check_cols='all'` to compute row hashes.",
+      "`strategy='timestamp'` inside `snapshots/`.",
+      "`event_time` defining the timestamp column used to filter each batch window.",
+      "`batch_size` (e.g., `'hour'`, `'day'`, `'month'`) and `begin` specifying how far back initial batches start.",
+      "`post_hook='VACUUM FULL'` on every batch."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "dbt's `microbatch` incremental strategy splits large time-series workloads into independent bounded queries using `event_time`, `batch_size`, `begin`, and optional `lookback`."
+  },
+  {
+    "id": "cert-dbt-26",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer notices that an incremental model `fct_payments` occasionally duplicates rows when `unique_key` is omitted on a `merge` or `append` run, or when the source batch itself contains two records with the same `payment_id`. How does dbt behave if `unique_key` is set on `merge` and the incoming batch contains duplicate `payment_id` values?",
+    "options": [
+      "dbt silently discards all duplicate rows and keeps the first alphabetically.",
+      "dbt automatically deduplicates the incoming batch using `QUALIFY ROW_NUMBER() = 1`.",
+      "dbt switches automatically from `merge` to `append`.",
+      "The warehouse `MERGE` statement typically fails with a nondeterministic/duplicate row merge error because `MERGE` cannot match multiple source rows to one target row."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "dbt does not automatically deduplicate incoming rows before issuing a `MERGE`; if the incremental query returns duplicate `unique_key` rows, Snowflake/BigQuery/Databricks `MERGE` raises an error. Engineers must deduplicate in SQL first."
+  },
+  {
+    "id": "cert-dbt-27",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A project uses a Python model (`fct_churn_scores.py`) in dbt alongside SQL models on Snowflake Snowpark. Which two statements are true about dbt Python models? (Choose two.)",
+    "options": [
+      "They do not appear in `manifest.json` or `dbt docs`.",
+      "They execute inside the local dbt CLI Python process on the engineer's laptop.",
+      "They can use `materialized='ephemeral'` to compile into a SQL CTE.",
+      "They define a `def model(dbt, session):` function returning a Snowpark/PySpark/DataFrame object.",
+      "They call `dbt.ref('upstream_model')` and `dbt.source('raw', 'table')` to preserve DAG lineage."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "dbt Python models define `def model(dbt, session):`, use `dbt.ref()`/`dbt.source()` for lineage, and execute remotely inside the data platform (e.g., Snowpark, Databricks, BigQuery Dataproc). They only support `table` and `incremental`, not `ephemeral` or `view`."
+  },
+  {
+    "id": "cert-dbt-28",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer wants to load a small, static lookup mapping of ISO country codes (`country_codes.csv`, 250 rows) into the warehouse via dbt. Which two statements accurately describe dbt Seeds for this use case? (Choose two.)",
+    "options": [
+      "Place the CSV in `snapshots/` and run `dbt snapshot`.",
+      "Place the CSV in `seeds/` and load it into the warehouse using `dbt seed` (or `dbt build`).",
+      "Seeds are ideal for loading 500 GB raw event exports from production databases.",
+      "Downstream models reference the seeded table using `{{ ref('country_codes') }}` so it participates in DAG lineage.",
+      "Place the CSV in `analyses/` and run `dbt compile`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Static lookup CSV files live in `seeds/`, load via `dbt seed` (or `dbt build`), and are referenced via `ref()`. Large raw production tables should be ingested via ELT tools and declared as `sources:` rather than seeds."
+  },
+  {
+    "id": "cert-dbt-29",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A seed file `zip_codes.csv` contains leading zeros (e.g., `02139`), which dbt infers as an integer `2139` when running `dbt seed`. How do you preserve the leading zeros in the warehouse table?",
+    "options": [
+      "Add `column_types: { zip_code: varchar(10) }` under the seed's config in YAML or `dbt_project.yml` and re-run `dbt seed --full-refresh`.",
+      "Wrap every value in Jinja `{{ '02139' }}` inside the CSV.",
+      "Rename the file to `zip_codes.string.csv`.",
+      "Add `quote_columns: false` in `dbt_project.yml`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Configuring `column_types` for the seed overrides dbt's automatic type inference; `--full-refresh` ensures the table schema is recreated with the string/varchar column type."
+  },
+  {
+    "id": "cert-dbt-30",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "What is the purpose of SQL files placed in the `analyses/` directory?",
+    "options": [
+      "They are automatically materialized as views during `dbt run`.",
+      "They act as singular data tests executed during `dbt test`.",
+      "They are compiled with `ref()` and `source()` resolved during `dbt compile` (into `target/compiled/`), but are NOT executed or materialized by `dbt run`.",
+      "They define reusable Jinja macros."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Files in `analyses/` hold ad-hoc or audit SQL queries that benefit from `ref()`/`source()` compilation via `dbt compile` without creating database relations during `dbt run`."
+  },
+  {
+    "id": "cert-dbt-31",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer runs `dbt run` and notices that a model `dim_users` is materialized with the table name `users_gold` instead of `dim_users` in the warehouse. Which model configuration produces this behavior?",
+    "options": [
+      "`{{ config(alias='users_gold') }}`",
+      "`{{ config(group='users_gold') }}`",
+      "`{{ config(tags=['users_gold']) }}`",
+      "`{{ config(schema='users_gold') }}`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`alias` changes the database relation name created in the warehouse while keeping the dbt node name (`dim_users`) for `ref('dim_users')`."
+  },
+  {
+    "id": "cert-dbt-32",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "Which two statements accurately describe `env_var()` inside a dbt project? (Choose two.)",
+    "options": [
+      "Using `env_var()` inside `profiles.yml` automatically commits the secret value to `target/manifest.json` in plaintext.",
+      "`env_var()` is only valid inside `macros/` and fails in `profiles.yml`.",
+      "`env_var()` automatically writes values back to `.env` on disk.",
+      "It can be used in `profiles.yml`, `packages.yml`, `dbt_project.yml`, and SQL models to inject environment-specific values or secrets.",
+      "Using `env_var('DBT_API_KEY')` without a default raises a compilation error if that environment variable is not set."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`env_var(name, default)` works across YAML configs (`profiles.yml`, `packages.yml`, `dbt_project.yml`) and SQL models; omitting a default causes dbt to raise a compilation error when the variable is unset."
+  },
+  {
+    "id": "cert-dbt-33",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A model `fct_orders` runs a `SELECT` containing 40 columns. In Snowflake, the team wants to store the table as a `TRANSIENT` table to avoid Fail-safe storage costs, and cluster it by `order_date`. Which `config()` block achieves this?",
+    "options": [
+      "`{{ config(materialized='ephemeral', transient=true, partition_by='order_date') }}`",
+      "`{{ config(materialized='view', cluster_by=['order_date']) }}`",
+      "`{{ config(materialized='incremental', unique_key='order_date', transient=false) }}`",
+      "`{{ config(materialized='table', transient=true, cluster_by=['order_date']) }}`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "On Snowflake, dbt's `transient=true` and `cluster_by=['order_date']` adapter configs create a `TRANSIENT TABLE` with an automatic clustering key on `order_date`."
+  },
+  {
+    "id": "cert-dbt-34",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "A company has a package in a private GitHub repository that CI needs to pull during `dbt deps` without storing a static personal access token in `packages.yml`. What is the recommended way to specify the private Git package in `packages.yml`?",
+    "options": [
+      "Place the URL inside `profiles.yml` under `outputs.prod`.",
+      "Commit the entire `dbt_packages/` folder and delete `packages.yml`.",
+      "Use `git: \"https://{{ env_var('DBT_ENV_SECRET_GIT_TOKEN') }}@github.com/org/private-dbt-pkg.git\"` with `revision: v1.2.0`.",
+      "Use `package: org/private-dbt-pkg` which pulls from dbt Hub without authentication."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`packages.yml` supports `env_var()` with the `DBT_ENV_SECRET_` prefix so tokens are injected at `dbt deps` time and scrubbed from dbt logs, combined with a pinned `revision` tag/commit."
+  },
+  {
+    "id": "cert-dbt-35",
+    "domain": "Developing & Optimizing dbt Models",
+    "question": "An engineer creates a macro `get_payment_methods()` that calls `dbt_utils.get_column_values(table=ref('stg_payments'), column='payment_method')` to dynamically build `SUM(CASE WHEN ...)` columns in `fct_order_payments`. Which issue occurs if `fct_order_payments` runs before `stg_payments` exists in a fresh schema?",
+    "options": [
+      "dbt automatically runs `stg_payments` during the parse phase before compiling any models.",
+      "`get_column_values` always returns an empty list on `view` models.",
+      "dbt ignores `ref()` inside `macros/` so no dependency edge is created.",
+      "`dbt_utils.get_column_values` fails at runtime unless `stg_payments` is already built, though referencing `ref('stg_payments')` ensures dbt builds `stg_payments` before `fct_order_payments` executes."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Using `ref('stg_payments')` establishes the DAG edge so `stg_payments` runs first; however, during `dbt compile` in an empty schema (or parse phase without `execute`), querying an unbuilt relation fails unless guarded or built first."
+  },
+  {
+    "id": "cert-dbt-36",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "Which four generic data tests ship out-of-the-box with dbt Core without requiring external packages?",
+    "options": [
+      "`unique`, `not_null`, `accepted_values`, and `relationships`",
+      "`unique_combination_of_columns`, `not_null`, `expression_is_true`, and `relationships`",
+      "`unique`, `not_null`, `expect_column_values_to_be_between`, and `recency`",
+      "`primary_key`, `foreign_key`, `not_empty`, and `regex_match`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "dbt Core includes exactly four built-in generic tests: `unique`, `not_null`, `accepted_values`, and `relationships` (referential integrity). Tests like `expression_is_true` and `unique_combination_of_columns` come from `dbt_utils`."
+  },
+  {
+    "id": "cert-dbt-37",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A `not_null` test on `fct_orders.shipping_address_id` occasionally sees 2–5 legacy rows out of 10 million fail, and the team wants dbt to emit a warning when 1–10 rows fail, fail hard only if more than 10 rows fail, and persist the failing row IDs to a table for triage. Which test configuration accomplishes this?",
+    "options": [
+      "`config: { severity: ignore, store_failures: false, warn_if: '=0' }`",
+      "`config: { severity: warn, error_if: '>10', warn_if: '>0', store_failures: true }`",
+      "`config: { severity: error, error_if: '>10', warn_if: '>0', store_failures: true }`",
+      "`config: { fail_calc: 'count(*)', limit: 10, materialized: 'table' }`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In dbt, `error_if` is evaluated first only when `severity: error` (the default). If `severity` is set to `warn`, dbt never elevates to an error regardless of `error_if`! With `severity: error`, `error_if: '>10'`, and `warn_if: '>0'`, 1–10 failures warn and >10 fail, while `store_failures: true` saves failing records in the test audit schema."
+  },
+  {
+    "id": "cert-dbt-38",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer adds `where: \"order_date >= current_date - 7\"` and `limit: 100` under a `relationships` test in `models/marts/schema.yml`. What is the effect of these two test configs?",
+    "options": [
+      "`limit: 100` passes the test automatically as long as fewer than 100 rows exist in the table.",
+      "`where` filters the tested relation before running the test query, and `limit` caps how many failing rows are returned/stored.",
+      "Both `where` and `limit` are ignored by built-in generic tests and apply only to singular tests.",
+      "`where` filters the parent referenced table only, and `limit` deletes rows exceeding 100."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`where` wraps the tested model in a filtered subquery (`SELECT * FROM model WHERE ...`) to reduce test scan cost, and `limit` bounds the number of failing rows returned/stored when `store_failures` is enabled."
+  },
+  {
+    "id": "cert-dbt-39",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "When writing a singular test in `tests/assert_total_payment_amount_positive.sql`, what SQL result causes `dbt test` to mark the test as PASSED?",
+    "options": [
+      "The query returns a single row with integer `0`.",
+      "The query raises a SQL `ASSERT` statement.",
+      "The query returns a single row with boolean `TRUE`.",
+      "The query returns exactly zero rows."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "All dbt data tests (both singular and generic) follow the convention that returning 0 rows means PASS, while returning 1 or more failing rows means FAIL (or WARN)."
+  },
+  {
+    "id": "cert-dbt-40",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer wants to create a reusable custom generic test named `is_even` that can be attached to any integer column in YAML (`data_tests: [is_even]`). Where should the SQL macro be saved and how must its signature be declared?",
+    "options": [
+      "Save in `analyses/is_even.sql` with `{% config(type='generic') %}`.",
+      "Save in `models/tests/is_even.sql` with `{% test is_even(ref) %}`.",
+      "Save in `tests/is_even.sql` with `{% macro is_even(table) %}`.",
+      "Save in `tests/generic/test_is_even.sql` with `{% test is_even(model, column_name) %}`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Custom generic tests live in `tests/generic/` (or `macros/`) and are defined using `{% test <name>(model, column_name, ...) %}` ... `{% endtest %}`."
+  },
+  {
+    "id": "cert-dbt-41",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "Which two scenarios are best served by dbt Unit Tests (`unit_tests:` in YAML) rather than traditional data tests (`data_tests:`)? (Choose two.)",
+    "options": [
+      "Testing the incremental `{% if is_incremental() %}` merge behavior by mocking `this` alongside new input rows.",
+      "Verifying complex `CASE` / regex / window-function SQL logic against mocked edge-case inputs before touching production warehouse data.",
+      "Checking whether an upstream raw source table received new records within the last 2 hours.",
+      "Monitoring whether yesterday's production ingestion pipeline loaded duplicate primary keys.",
+      "Enforcing column `data_type` constraints at DDL creation time."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "dbt Unit Tests validate SQL transformation logic in isolation using mocked `given` inputs (including `this` for incremental models) and `expect` outputs, whereas data tests and freshness checks validate actual warehouse data."
+  },
+  {
+    "id": "cert-dbt-42",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer writes a dbt unit test for `int_customer_tiers` which references two upstream models (`stg_customers` and `stg_orders`) plus a macro `get_vip_threshold()` that uses `var()`. When running `dbt test --select test_type:unit`, dbt errors complaining that `stg_orders` is missing from `given:`. Why?",
+    "options": [
+      "Unit tests do not support models using `var()`.",
+      "Unit tests require `stg_orders` to be materialized as a physical table in production first.",
+      "Unit tests require mocking every direct `ref()` and `source()` dependency of the model under test in the `given:` list.",
+      "Unit tests cannot test models that reference more than one upstream `ref()`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "In dbt unit tests, every `ref()` and `source()` referenced by the model under test must be declared in `given:` (even if empty `rows: []`) so dbt can inject the mocked CTEs."
+  },
+  {
+    "id": "cert-dbt-43",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A data team configures `dbt build` in production. Model `stg_orders` has a `unique` test (`severity: error`), and `fct_orders` depends on `stg_orders`. Which two behaviors describe `dbt build` when the `unique` test on `stg_orders` fails? (Choose two.)",
+    "options": [
+      "dbt executes `stg_orders`, immediately runs its tests before moving downstream, and skips building/testing `fct_orders` once `unique` fails.",
+      "Because `dbt build` interleaves models, seeds, snapshots, and tests in topological DAG order, bad upstream data is blocked from propagating downstream.",
+      "dbt rolls back `stg_orders` using `DROP TABLE`.",
+      "dbt retries `stg_orders` three times automatically.",
+      "`fct_orders` still runs normally, and dbt reports a warning at the end."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`dbt build` executes nodes and their tests in topological DAG order; when an error-severity test on an upstream node fails, all downstream dependent nodes are skipped."
+  },
+  {
+    "id": "cert-dbt-44",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An upstream raw table `raw.stripe.charges` has an `updated_at` timestamp column, and the team wants `dbt source freshness` to warn after 6 hours and fail after 12 hours, ignoring historical test records where `is_test = true`. Which YAML configuration under the source table is correct?",
+    "options": [
+      "Use `strategy: timestamp` and `updated_at: updated_at` inside `sources.yml`.",
+      "Configure `freshness_column: updated_at` and `warn_if: '>6h'` under `data_tests:`.",
+      "Configure `loaded_at_field: updated_at` inside `dbt_project.yml` under `models:`.",
+      "Configure `loaded_at_field: updated_at` and `freshness: { warn_after: {count: 6, period: hour}, error_after: {count: 12, period: hour}, filter: \"is_test = false\" }`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "dbt source freshness uses `loaded_at_field` (or `loaded_at_query` in newer versions) plus `freshness` with `warn_after`, `error_after`, and an optional `filter` predicate."
+  },
+  {
+    "id": "cert-dbt-45",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A source table `raw.events.pageviews` has no timestamp column, only integer `year`, `month`, and `day` partition columns. How can the team still run `dbt source freshness` on this table in modern dbt Core?",
+    "options": [
+      "It is impossible; dbt source freshness strictly requires a single `TIMESTAMP` column.",
+      "Convert the source into an ephemeral model.",
+      "Set `materialized: incremental` on the source definition.",
+      "Specify `loaded_at_query: \"SELECT max(to_date(year || '-' || month || '-' || day)) FROM {{ this }}\"` on the source table instead of `loaded_at_field`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`loaded_at_query` allows a custom SQL expression or query returning the latest loaded timestamp when a single `loaded_at_field` column does not exist or needs partition pruning."
+  },
+  {
+    "id": "cert-dbt-46",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A data platform team enforces a Model Contract (`contract: { enforced: true }`) on a public mart table `fct_revenue`. Which two behaviors occur when `dbt run` builds `fct_revenue`? (Choose two.)",
+    "options": [
+      "Data contracts automatically infer column descriptions into `manifest.json` without YAML entries.",
+      "Column-level `constraints` (such as `not_null` or `primary_key`) are compiled directly into the warehouse `CREATE TABLE` DDL where supported.",
+      "dbt verifies that the SQL query output columns and data types match the YAML `columns:` specification before/during DDL execution and fails the build if they diverge.",
+      "dbt automatically creates a `relationships` data test for every column in the model.",
+      "Enforced contracts work identically on `ephemeral` models."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Enforcing a model contract guarantees schema/type fidelity at build time (failing if query columns/types don't match YAML) and materializes supported DDL constraints (`not_null`, `primary_key`, `check`, etc.). Contracts are not supported on `ephemeral` models."
+  },
+  {
+    "id": "cert-dbt-47",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "Which configuration combination fails dbt's contract validation check during `dbt parse` or `dbt run`?",
+    "options": [
+      "Configuring `contract: { enforced: true }` on a `materialized='incremental'` model with `on_schema_change='append_new_columns'` (when schema matches YAML).",
+      "Configuring `contract: { enforced: true }` on a `materialized='view'` model with all column names and `data_type` values explicitly declared.",
+      "Configuring `contract: { enforced: true }` on a `materialized='table'` model while omitting `data_type` on one of its declared `columns:`.",
+      "Adding a `not_null` constraint alongside a `not_null` data test."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When `contract: { enforced: true }` is enabled, every column returned by the model must be declared in YAML with an explicit `data_type`; omitting `data_type` causes contract validation to fail."
+  },
+  {
+    "id": "cert-dbt-48",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "In dbt model governance, a team organizes models into `groups:` (`marketing`, `finance`). Model `int_margin_calc` belongs to `finance` and has `access: private`. Which model is permitted to `ref('int_margin_calc')`?",
+    "options": [
+      "Only models that also belong to the `finance` group.",
+      "Any model in the `marketing` group if it passes `v=1`.",
+      "Any downstream project in dbt Mesh using cross-project `ref()`.",
+      "Only `exposures` defined in YAML."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`access: private` restricts `ref()` usage exclusively to models within the same `group`. `protected` allows any model within the same dbt project, and `public` allows cross-project `ref()`."
+  },
+  {
+    "id": "cert-dbt-49",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer needs to share a curated mart `dim_customers` across multiple separate dbt projects in a dbt Mesh architecture. Which two configurations are required or recommended on `dim_customers`? (Choose two.)",
+    "options": [
+      "Move `dim_customers.sql` into `macros/`.",
+      "Set `materialized: ephemeral` so downstream projects inline the SQL.",
+      "Assign `dim_customers` to a defined `group` and enforce a `contract` (recommended/best practice for public API stability).",
+      "Set `access: public` on `dim_customers`.",
+      "Rename the file to `public_dim_customers.sql`."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Cross-project `ref()` in dbt Mesh requires `access: public` (which requires the model to belong to a `group` or have public access explicitly configured, and pairs with `contract: { enforced: true }` for stable schemas)."
+  },
+  {
+    "id": "cert-dbt-50",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "What is the key difference between a dbt `constraint` (`constraints: [{ type: not_null }]`) and a dbt `data_test` (`data_tests: [not_null]`)?",
+    "options": [
+      "`constraints` are enforced by the warehouse DDL/DML when building the model (preventing bad rows from ever landing), whereas `data_tests` run as `SELECT` queries after the model is built.",
+      "`constraints` can execute arbitrary Jinja macros, whereas `data_tests` cannot.",
+      "`data_tests` block `CREATE TABLE` DDL at compile time, whereas `constraints` run afterward.",
+      "`constraints` run only in `dev`, whereas `data_tests` run only in `prod`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Model contract `constraints` are compiled into `CREATE TABLE` DDL (or checked by the database engine during load), while `data_tests` execute validation queries against the materialized relation after `run`."
+  },
+  {
+    "id": "cert-dbt-51",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A `relationships` test on `fct_orders.customer_id` pointing to `ref('dim_customers')` fails because orders created in the last hour appear before the hourly `dim_customers` sync completes. The team wants to temporarily relax the test to only check orders older than 2 hours without modifying `fct_orders` itself. How should they update the YAML test?",
+    "options": [
+      "Add `config: { where: \"created_at < current_timestamp - interval '2 hours'\" }` to the `relationships` test definition.",
+      "Set `materialized: ephemeral` on `fct_orders`.",
+      "Add `severity: ignore` on `dim_customers`.",
+      "Move the `relationships` test into `analyses/`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `where:` inside the test's `config:` block filters `fct_orders` prior to evaluating the `relationships` check without altering the underlying model SQL."
+  },
+  {
+    "id": "cert-dbt-52",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer adds a `dbt_utils.unique_combination_of_columns` test on `fct_order_lines` (`combination_of_columns: ['order_id', 'line_number']`). At what YAML level must this test be attached?",
+    "options": [
+      "Under the model's `data_tests:` key (model-level), because it spans multiple columns rather than a single column.",
+      "Inside `dbt_project.yml` under `seeds:`.",
+      "Under the `order_id` column's `data_tests:` key only.",
+      "Inside `sources.yml` under `freshness:`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Tests that evaluate relationships or uniqueness across multiple columns of a model are configured at the model level (`models -> data_tests:`), not under a single column."
+  },
+  {
+    "id": "cert-dbt-53",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A test `not_null_fct_events_user_id` is configured with `store_failures: true` and `schema: test_audits`. After `dbt test` runs and finds 14 null rows, what does dbt create in the warehouse?",
+    "options": [
+      "A CSV file inside `target/failures/` on the local disk only.",
+      "A new `snapshot` table recording SCD Type 2 history of nulls.",
+      "An automated Slack message without creating any database object.",
+      "A table in the `test_audits` schema containing the 14 failing records returned by the test query."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`store_failures: true` saves the failing rows returned by a test query into a database table (by default in `<target_schema>_dbt_test__audit`, or a custom `schema`) so analysts can query and inspect bad rows."
+  },
+  {
+    "id": "cert-dbt-54",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "Which two statements accurately describe `source` properties and testing in dbt? (Choose two.)",
+    "options": [
+      "Sources must always reside in the same database as `target.database`.",
+      "Source freshness runs automatically whenever `dbt compile` is executed.",
+      "Generic data tests (`unique`, `not_null`, etc.) can be attached directly to source tables and columns in YAML.",
+      "Sources are materialized as physical views in the warehouse whenever `dbt run` executes.",
+      "Source `quoting:` overrides database, schema, or identifier case-sensitivity quoting per source or table."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "You can attach `data_tests:` directly to sources/source columns and configure `quoting:` for case-sensitive identifiers. Sources are external raw tables (never materialized by `dbt run`) and can live in any database accessible to the warehouse role."
+  },
+  {
+    "id": "cert-dbt-55",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer writes a unit test with `given:` rows using `format: dict`, where one input column `metadata_json` is a complex struct/JSON string and one column should be omitted (defaulting to `NULL`). What happens to columns present in the upstream model that are omitted from a `dict` row in `given:`?",
+    "options": [
+      "dbt fails with a missing column error unless every single column of the upstream model is listed in every mocked row.",
+      "Omitted columns automatically default to `NULL` in the generated mocked CTE, keeping unit test fixtures concise.",
+      "Omitted columns are populated with empty strings `''` regardless of data type.",
+      "dbt queries the production warehouse table to fill in omitted columns."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In dbt unit tests (`format: dict`), you only need to specify the columns relevant to the test scenario; any other columns on the mocked `ref`/`source` automatically default to `NULL`."
+  },
+  {
+    "id": "cert-dbt-56",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A model `fct_orders` uses `accepted_values` on `status` with `values: ['placed', 'shipped', 'completed', 'returned']`. Why might an engineer add `quote: false` to an `accepted_values` test?",
+    "options": [
+      "To enforce case-insensitive string matching on Postgres.",
+      "To disable SQL compilation for the test.",
+      "To convert the test into a unit test.",
+      "When the tested column contains numeric or boolean literals (e.g., `[1, 2, 3]`) rather than string literals."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "By default `accepted_values` quotes each entry as a SQL string (`'1'`). Setting `quote: false` emits unquoted literals (`1, 2, 3`), which is required for integer or boolean columns."
+  },
+  {
+    "id": "cert-dbt-57",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "In `dbt source freshness`, what exit code / status behavior distinguishes `warn_after` from `error_after`?",
+    "options": [
+      "Both `warn_after` and `error_after` exit with code 1.",
+      "Exceeding `warn_after` (without exceeding `error_after`) emits a WARN status and exits 0; exceeding `error_after` emits an ERROR status and exits non-zero.",
+      "`warn_after` only applies to views, while `error_after` applies to tables.",
+      "Exceeding `error_after` automatically triggers `dbt run` on downstream models."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In `dbt source freshness`, breaching `warn_after` logs a warning while keeping exit code 0, whereas breaching `error_after` fails the command with a non-zero exit code (useful for blocking downstream orchestration)."
+  },
+  {
+    "id": "cert-dbt-58",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A `not_null` test is failing due to 3 legacy records from 2019, and the team wants to keep running the test in `dbt build` without blocking downstream models while still alerting in CI/prod logs. Which setting achieves this?",
+    "options": [
+      "Set `severity: warn` in the test's `config:` block.",
+      "Set `enabled: false` in the test's `config:` block.",
+      "Move the test into `analyses/`.",
+      "Set `fail_calc: '0'` on the model."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "With `severity: warn`, `dbt build` logs a warning if rows fail but returns a non-blocking status so downstream models continue to execute."
+  },
+  {
+    "id": "cert-dbt-59",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "An engineer defines a model contract on `dim_products` with `access: public`. Later, another engineer tries to remove a column `sku_legacy` from `dim_products.sql` without removing it from `schema.yml`. What happens during `dbt build`?",
+    "options": [
+      "`dbt build` succeeds and silently drops `sku_legacy` from the contract.",
+      "`dbt build` fails because the model's SQL output columns no longer match the enforced contract definition in YAML.",
+      "dbt downgrades `access: public` to `access: protected`.",
+      "dbt automatically adds `sku_legacy` as `NULL` in SQL."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "An enforced contract guarantees that the model's actual query schema matches the YAML contract (column names, order/presence, and data types), failing the build on accidental breaking changes."
+  },
+  {
+    "id": "cert-dbt-60",
+    "domain": "Implementing Tests & Data Contracts",
+    "question": "A team has two data tests on `fct_invoices`: `unique` on `invoice_id` and a custom singular test `assert_invoice_totals_match_lines.sql`. If they run `dbt test --select fct_invoices`, which tests execute?",
+    "options": [
+      "Both the `unique` generic test on `fct_invoices` AND the singular test `assert_invoice_totals_match_lines` (because it uses `ref('fct_invoices')`).",
+      "Neither test runs unless `--indirect-selection=empty` is passed.",
+      "Only tests tagged with `fct_invoices`.",
+      "Only the generic tests defined under `fct_invoices` in YAML; singular tests are never selected by model name."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "By default (`--indirect-selection=eager`), selecting a model for `dbt test` runs all tests—both generic and singular—that reference that model (or any combination of selected models)."
+  },
+  {
+    "id": "cert-dbt-61",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "Consider the DAG: `stg_a -> int_x -> fct_1`, and `stg_b -> int_x`, and `int_x -> rpt_2`. What nodes are selected by the command `dbt run --select @int_x`?",
+    "options": [
+      "`int_x`, its ancestors (`stg_a`, `stg_b`), its descendants (`fct_1`, `rpt_2`), AND any ancestors of those descendants (all nodes needed to build `int_x` and its downstream subtree).",
+      "Only `int_x`, `stg_a`, and `stg_b`.",
+      "Only `int_x` and its immediate children (`fct_1`, `rpt_2`).",
+      "Every node in the project EXCEPT `int_x`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The `@` operator (`@model`) selects the model, all its descendants (`model+`), and all ancestors of both the model and all of its descendants—ensuring every dependency required to test/run the entire downstream impact of `model` is built."
+  },
+  {
+    "id": "cert-dbt-62",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "An engineer wants to run `fct_orders` plus ONLY its immediate upstream parents (1 hop) and immediate downstream children (1 hop), OR run `fct_orders` plus all ancestors up to 2 hops away. Which two selector expressions match these bounded traversals? (Choose two.)",
+    "options": [
+      "`dbt run --select fct_orders,1`",
+      "`dbt run --select +fct_orders+` (bounded to 1 hop only)",
+      "`dbt run --select 1+fct_orders+1` (1 hop upstream and 1 hop downstream)",
+      "`dbt run --select @fct_orders` (bounded to 1 hop only)",
+      "`dbt run --select 2+fct_orders` (up to 2 hops upstream plus `fct_orders`)"
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Prefixing `+` with an integer `N+` limits ancestor traversal to `N` degrees (`1+model`, `2+model`), and suffixing `+N` limits descendant traversal to `N` degrees (`model+1`)."
+  },
+  {
+    "id": "cert-dbt-63",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "In dbt node selection, what is the difference between passing space-separated selectors (`--select tag:nightly tag:finance`) versus comma-separated selectors (`--select tag:nightly,tag:finance`)?",
+    "options": [
+      "Comma-separated raises a syntax error in dbt CLI.",
+      "Space-separated performs a UNION (models with either tag), while comma-separated performs an INTERSECTION (models with both tags).",
+      "Both perform a UNION, but comma-separated forces sequential execution.",
+      "Space-separated performs an INTERSECTION, while comma-separated performs a UNION."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In dbt selector syntax, space acts as set UNION (OR) and comma acts as set INTERSECTION (AND), enabling precise selection like `path:models/marts,config.materialized:incremental`."
+  },
+  {
+    "id": "cert-dbt-64",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "Which command runs all models in `models/marts/` EXCEPT those configured as `incremental`?",
+    "options": [
+      "`dbt run --select path:models/marts,!incremental`",
+      "`dbt run --select path:models/marts --exclude config.materialized:incremental`",
+      "`dbt run --select marts.* -incremental`",
+      "`dbt run --exclude path:models/marts,config.materialized:incremental`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Combining `--select path:models/marts` with `--exclude config.materialized:incremental` selects the `marts` directory and subtracts incremental models."
+  },
+  {
+    "id": "cert-dbt-65",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "After running `dbt build`, a CI pipeline needs to inspect which models failed, how long each node took, and the exact row count/status returned by the warehouse. Which file in `target/` contains execution outcomes and timings?",
+    "options": [
+      "`target/sources.json`",
+      "`target/run_results.json`",
+      "`target/catalog.json`",
+      "`target/manifest.json`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`run_results.json` records per-node execution status (`success`, `error`, `fail`, `warn`, `skipped`), timing, and adapter responses from a `run`/`test`/`build`, whereas `manifest.json` holds the full project DAG and definitions."
+  },
+  {
+    "id": "cert-dbt-66",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "Which two artifacts are combined by `dbt docs serve` to display both the project DAG/descriptions AND actual warehouse column data types/row counts? (Choose two.)",
+    "options": [
+      "`target/catalog.json` (warehouse `INFORMATION_SCHEMA` column types and table stats)",
+      "`target/semantic_manifest.json` (MetricFlow definitions)",
+      "`target/run_results.json` (runtime metrics)",
+      "`package-lock.yml` (package checksums)",
+      "`target/manifest.json` (project graph, SQL, descriptions, tests, exposures)"
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`dbt docs generate` builds `manifest.json` (project metadata/DAG) and queries the warehouse to write `catalog.json` (physical schema metadata and table statistics), which the docs UI combines."
+  },
+  {
+    "id": "cert-dbt-67",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A Jinja macro produces an unexpected SQL error when executing `dbt run --select fct_kpis`. Where can the engineer inspect the exact rendered SQL sent to the warehouse without executing it first?",
+    "options": [
+      "Check `dbt_packages/compiled.sql`.",
+      "Run `dbt compile --select fct_kpis` and inspect the file under `target/compiled/`.",
+      "Run `dbt parse` and inspect `profiles.yml`.",
+      "Inspect `target/run/` before running `dbt compile`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt compile` renders all Jinja and `ref()`/`source()` calls into `target/compiled/<project>/...` without executing DDL/DML (note: `dbt show` can also preview query output rows)."
+  },
+  {
+    "id": "cert-dbt-68",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "An engineer wants to quickly preview the first 10 rows of a newly authored staging model `stg_stripe_refunds` directly in the terminal—without materializing it or opening a warehouse SQL worksheet. Which command does this?",
+    "options": [
+      "`dbt run --select stg_stripe_refunds --dry-run`",
+      "`dbt compile --select stg_stripe_refunds --limit 10`",
+      "`dbt docs generate --preview stg_stripe_refunds`",
+      "`dbt show --select stg_stripe_refunds --limit 10`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt show` executes the compiled query (with `--limit` defaulting to 5) against the warehouse and prints a tabular preview in stdout without creating/replacing the target relation."
+  },
+  {
+    "id": "cert-dbt-69",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A model `fct_revenue` fails with a database permission error, and the engineer needs full stack traces, adapter HTTP/SQL debug statements, and timing details to open a support ticket. Which flag or log file provides verbose diagnostics?",
+    "options": [
+      "Run with `--debug` (or `-d`) and inspect `logs/dbt.log`.",
+      "Run with `--quiet` and inspect `target/catalog.json`.",
+      "Run `dbt clean` before checking `target/compiled/`.",
+      "Pass `--store-failures` to `dbt compile`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Passing `--debug` (`-d`) prints full debug logging to stdout and `logs/dbt.log` (which always captures debug-level detail for the command)."
+  },
+  {
+    "id": "cert-dbt-70",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A long-running `dbt build` in CI keeps running other branches of the DAG for 25 minutes after an early critical model fails. Which CLI flag stops execution immediately upon the first error?",
+    "options": [
+      "`--partial-parse`",
+      "`--warn-error`",
+      "`--defer`",
+      "`--fail-fast` (`-x`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`--fail-fast` (`-x`) instructs dbt to halt and exit immediately after the first node error instead of continuing unrelated parallel DAG branches."
+  },
+  {
+    "id": "cert-dbt-71",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A strict governance policy in CI requires treating all dbt warnings (such as deprecation notices or `severity: warn` test failures) as build-breaking errors. Which CLI flag enforces this?",
+    "options": [
+      "`--fail-fast`",
+      "`--strict-contracts`",
+      "`--warn-error` (or `--warn-error-options`)",
+      "`--no-partial-parse`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`--warn-error` promotes all dbt warnings to errors (and `--warn-error-options` lets you include/exclude specific warning classes)."
+  },
+  {
+    "id": "cert-dbt-72",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A team maintains a multi-paragraph markdown explanation of their attribution methodology that needs to be reused across five different model descriptions in `schema.yml`. What dbt feature avoids duplicating the text in YAML?",
+    "options": [
+      "Use `persist_docs: true` inside `packages.yml`.",
+      "Define a macro in `macros/` and call `{{ ref('attribution_methodology') }}` in YAML.",
+      "Define a `{% docs attribution_methodology %} ... {% enddocs %}` block in a `.md` file and reference it in YAML via `description: '{{ doc(\"attribution_methodology\") }}'`.",
+      "Put the markdown inside `analyses/` and run `dbt docs generate --embed`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Docs blocks (`{% docs name %} ... {% enddocs %}` in `.md` files) can be referenced across YAML files using `{{ doc('name') }}`."
+  },
+  {
+    "id": "cert-dbt-73",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "Which two statements accurately describe configuring `persist_docs: { relation: true, columns: true }` in `dbt_project.yml`? (Choose two.)",
+    "options": [
+      "It pushes model and column `description` strings from YAML directly into the warehouse table/view/column `COMMENT` metadata.",
+      "It saves `target/catalog.json` to an S3 bucket automatically.",
+      "It enables BI tools and SQL warehouse browsers to read dbt documentation natively from `INFORMATION_SCHEMA` without opening `dbt docs`.",
+      "It forces `dbt docs serve` to run as a background daemon.",
+      "It encrypts descriptions inside `manifest.json`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`persist_docs` persists YAML model and column descriptions into the underlying data platform as native table/view/column comments, making metadata visible directly in warehouse catalogs and BI tools."
+  },
+  {
+    "id": "cert-dbt-74",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "An analytics engineer wants executive Tableau dashboards and a Python churn-scoring ML pipeline to show up as terminal nodes in the dbt lineage graph so everyone knows which models power business-critical downstream consumers. Which dbt resource type models these downstream consumers?",
+    "options": [
+      "`metrics:`",
+      "`exposures:` (with `type: dashboard` or `type: ml`, `depends_on:`, and `owner:`)",
+      "`sources:`",
+      "`groups:`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`exposures:` declare downstream consumers (dashboards, notebooks, ML models, applications) in YAML with `depends_on` references (`ref`/`source`), `maturity`, `url`, and `owner`."
+  },
+  {
+    "id": "cert-dbt-75",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "An executive dashboard `exec_arr_dashboard` is declared as an exposure depending on `fct_arr` and `dim_accounts`. How can an engineer run/test ONLY the upstream models that feed that dashboard before an executive meeting?",
+    "options": [
+      "`dbt run --select @exec_arr_dashboard`",
+      "`dbt build --select +exposure:exec_arr_dashboard`",
+      "`dbt build --select exposure:exec_arr_dashboard+`",
+      "`dbt docs generate --exposure exec_arr_dashboard`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`+exposure:<name>` selects the exposure and all of its upstream ancestor nodes (`ref`/`source` dependencies). Exposures themselves are not materialized, so dbt runs/tests all upstream models feeding them."
+  },
+  {
+    "id": "cert-dbt-76",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "In a dbt Mesh architecture, a downstream `marketing_analytics` dbt project needs to query the public `dim_customers` model owned by the upstream `core_data` dbt project. Which two configurations are required in `marketing_analytics`? (Choose two.)",
+    "options": [
+      "Reference the model in SQL using two-argument `{{ ref('core_data', 'dim_customers') }}`.",
+      "Copy `dim_customers.sql` into `marketing_analytics/models/`.",
+      "Install `core_data` as a raw `source:` in `sources.yml` instead of `ref()`.",
+      "Declare `core_data` under `projects:` in `dependencies.yml`.",
+      "Disable `manifest.json` generation in `core_data`."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "dbt Mesh cross-project dependencies are declared in `dependencies.yml` (under `projects:`) and invoked via two-argument `ref('<project_name>', '<model_name>')`, preserving cross-project lineage and contracts."
+  },
+  {
+    "id": "cert-dbt-77",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A central team needs to make a breaking column rename in a `public` model `dim_users` without immediately breaking 15 downstream teams. They create `dim_users_v1.sql` and `dim_users_v2.sql` with `versions:` configured in YAML (`latest_version: 2`, `v: 1` with `deprecation_date: '2026-06-01'`). What happens when a downstream model calls `{{ ref('dim_users') }}` without specifying `v`?",
+    "options": [
+      "dbt automatically unions `v1` and `v2` together.",
+      "dbt routes to `v1` until `deprecation_date` passes, regardless of `latest_version`.",
+      "dbt raises an ambiguous reference error unless `v=` is always provided.",
+      "dbt resolves `{{ ref('dim_users') }}` to `latest_version` (v2), while explicit `{{ ref('dim_users', v=1) }}` continues targeting v1 (emitting a deprecation warning)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Unversioned `ref('model')` resolves to `latest_version` (or the highest version if omitted), while consumers needing stability pin `ref('model', v=1)` (or `version=1`) during the migration window."
+  },
+  {
+    "id": "cert-dbt-78",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "An engineer inspects `target/compiled/` and notices an unreferenced model is missing, or runs `dbt run` after renaming a macro and encounters stale Jinja caching behavior. Which command clears `target/` and `dbt_packages/`, and which flag disables incremental manifest caching for a single run?",
+    "options": [
+      "`dbt purge` removes `target/`, while `--full-refresh` resets partial parsing.",
+      "`dbt deps --clean` clears compiled SQL.",
+      "`dbt reset` deletes `manifest.json`, while `--skip-parse` reloads macros.",
+      "`dbt clean` removes `target/` and `dbt_packages/`, while `--no-partial-parse` forces a full re-parse for that command."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt clean` deletes directories listed in `clean-targets` (typically `target` and `dbt_packages`), and `--no-partial-parse` bypasses `partial_parse.msgpack` for a clean full parse."
+  },
+  {
+    "id": "cert-dbt-79",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "Which two selector methods allow running only models that failed in the previous invocation, or all downstream models impacted by a failed node? (Choose two.)",
+    "options": [
+      "`--select manifest:error`",
+      "`--select status:failed` without `--state`",
+      "`--select catalog:failed`",
+      "`--select result:error` (referencing `--state path/to/previous/target`)",
+      "`--select result:error+` (referencing `--state path/to/previous/target`)"
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Using `--state` pointing to a directory containing `run_results.json`, `result:error` (and `result:fail` for failed tests) selects nodes from the prior run's failures, and `+` includes downstream dependents."
+  },
+  {
+    "id": "cert-dbt-80",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "A project uses `selector:` definitions in a `selectors.yml` file at the project root. Why would an analytics team define named YAML selectors instead of passing long CLI strings in every job?",
+    "options": [
+      "`selectors.yml` is required in order to use `ref()` across subdirectories.",
+      "Named YAML selectors (`--selector nightly_core`) support complex reusable boolean logic (`union`, `intersection`, `exclude`) checked into Git and version-controlled across CI and production jobs.",
+      "Named YAML selectors run models 10x faster by bypassing SQL compilation.",
+      "`selectors.yml` replaces `dbt_project.yml`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`selectors.yml` lets teams codify complex multi-criteria selection graphs in version-controlled YAML and invoke them cleanly via `dbt build --selector <name>`."
+  },
+  {
+    "id": "cert-dbt-81",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "An engineer adds `{{ ref('stg_orders') }}` inside a comment `-- select * from {{ ref('stg_orders') }}` in `fct_summary.sql` while troubleshooting, and is surprised when `dbt ls --select +fct_summary` still shows `stg_orders` as an upstream dependency. Why?",
+    "options": [
+      "SQL `--` comments are ignored by Jinja; Jinja still evaluates `{{ ref('stg_orders') }}` unless commented with Jinja `{# ... #}` tags.",
+      "`stg_orders` is automatically added to every model's lineage.",
+      "`dbt ls` ignores `ref()` and reads table names from warehouse query history.",
+      "dbt parses SQL comments as lineage hints intentionally."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Jinja executes before SQL is sent to the database, so SQL `--` or `/* */` comments do not stop `{{ ref(...) }}` from being evaluated and recorded in the DAG. Always use Jinja comments `{# ... #}` to comment out Jinja calls."
+  },
+  {
+    "id": "cert-dbt-82",
+    "domain": "Debugging, Lineage & Project Governance",
+    "question": "Which command lists the exact set of dbt resources that a selector expression resolves to (paths, names, or JSON metadata) WITHOUT connecting to the warehouse to run SQL?",
+    "options": [
+      "`dbt docs generate --list`",
+      "`dbt show`",
+      "`dbt ls` (or `dbt list`)",
+      "`dbt build --dry-run`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt ls` (`dbt list`) parses the project and outputs matching nodes for any `--select`/`--exclude` expression without executing queries against the warehouse."
+  },
+  {
+    "id": "cert-dbt-83",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "A source table `raw.crm.customers` includes a reliable `updated_at` timestamp column that updates whenever any attribute changes. The team wants to track historical Slowly Changing Dimension (SCD) Type 2 changes in dbt. Which snapshot strategy is recommended and why?",
+    "options": [
+      "`incremental_strategy='merge'` inside `models/` instead of `snapshots/`.",
+      "`strategy='timestamp'` with `updated_at='updated_at'`, because comparing a single timestamp column avoids hashing/comparing every column and handles late or unchanged updates cleanly.",
+      "`strategy='check'` with `check_cols='all'`, because `timestamp` does not populate `dbt_valid_to`.",
+      "`strategy='append'`, because snapshots never update `dbt_valid_to`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "dbt recommends `strategy='timestamp'` whenever a reliable `updated_at` column exists; it only inserts a new SCD Type 2 version (and closes the previous `dbt_valid_to`) when `updated_at` advances."
+  },
+  {
+    "id": "cert-dbt-84",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "An upstream source table `raw.erp.warehouses` has NO `updated_at` column, and rows are overwritten in place by an ingestion tool (including volatile `last_synced_at`). Which two snapshot configuration choices accurately track changes to `manager_name` and `region`? (Choose two.)",
+    "options": [
+      "Configure `strategy='check'` with `check_cols=['manager_name', 'region']` so `last_synced_at` is ignored.",
+      "Configure `strategy='timestamp'` with `updated_at='last_synced_at'`.",
+      "Specify a `unique_key` (e.g., `warehouse_id`) and target `schema` (or YAML snapshot definition) so dbt matches each entity reliably.",
+      "Snapshots cannot track SCD Type 2 history without an `updated_at` column.",
+      "Configure `strategy='check'` with `check_cols='all'`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`strategy='check'` with an explicit `check_cols` list compares only meaningful attributes (avoiding spurious history rows from `last_synced_at` compared to `'all'`), paired with a stable `unique_key`."
+  },
+  {
+    "id": "cert-dbt-85",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "Which four metadata columns does dbt automatically generate and maintain in every snapshot table?",
+    "options": [
+      "`dbt_scd_id`, `dbt_updated_at`, `dbt_valid_from`, and `dbt_valid_to`",
+      "`dbt_valid_from`, `dbt_valid_to`, `dbt_run_id`, and `dbt_schema_version`",
+      "`scd_id`, `effective_from`, `effective_to`, and `unique_key`",
+      "`dbt_row_hash`, `dbt_created_at`, `dbt_is_current`, and `dbt_deleted_at`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "dbt snapshots automatically manage four columns: `dbt_scd_id` (unique version ID), `dbt_updated_at`, `dbt_valid_from`, and `dbt_valid_to` (`NULL` for the currently active record, or configurable via `dbt_valid_to_current`)."
+  },
+  {
+    "id": "cert-dbt-86",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "An upstream source deletes cancelled account rows completely (`DELETE FROM raw.accounts`) rather than setting an `is_deleted` flag. A team wants their dbt snapshot to close out (`dbt_valid_to = current_timestamp`) any active snapshot record whose `unique_key` disappears from the source query. Which config enables this?",
+    "options": [
+      "`invalidate_hard_deletes: true`",
+      "`full_refresh: true`",
+      "`on_schema_change: 'sync_all_columns'`",
+      "`hard_deletes: 'ignore'`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `invalidate_hard_deletes: true` (or `hard_deletes: 'invalidate'` in dbt 1.9+) instructs `dbt snapshot` to detect keys missing from the source query and set `dbt_valid_to` on their previously active snapshot rows."
+  },
+  {
+    "id": "cert-dbt-87",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "Which two statements accurately describe snapshot configuration and execution in dbt? (Choose two.)",
+    "options": [
+      "Snapshots should be run with `--full-refresh` nightly to keep history clean.",
+      "Downstream models should reference snapshots via `{{ ref('my_snapshot') }}` rather than `source()`.",
+      "Snapshots cannot be executed by `dbt build`; only `dbt snapshot` executes them.",
+      "Snapshots support `materialized='ephemeral'`.",
+      "Running `dbt snapshot` (or `dbt build`) twice in a row when source data has not changed performs no new version inserts (idempotent)."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snapshots are idempotent when source rows haven't changed and are referenced downstream via `ref()`. Running `--full-refresh` on a snapshot is destructive (destroys historical versions) and `dbt build` includes snapshots."
+  },
+  {
+    "id": "cert-dbt-88",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "A pull request modifies SQL logic in `int_order_items.sql`. The project has 450 models, including a massive upstream `stg_clickstream` view/table that was NOT modified. How does Slim CI (`dbt build --select state:modified+ --defer --state ./prod-artifacts`) avoid rebuilding `stg_clickstream` while still building `int_order_items` and its downstream models?",
+    "options": [
+      "`--state` automatically commits changes back to the `main` branch.",
+      "`state:modified+` skips running tests on `int_order_items`.",
+      "`state:modified+` selects only `int_order_items` and its downstream children, and `--defer` resolves `ref()` calls to untouched upstream models (like `stg_clickstream`) to their existing production relations recorded in `./prod-artifacts/manifest.json`.",
+      "`--defer` creates empty mock tables in the PR schema for every upstream model."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Slim CI compares the PR's manifest against production's `manifest.json` (`--state`), runs only `state:modified+` (changed nodes and downstream dependents), and uses `--defer` so `ref()` to unmodified parents points to production tables instead of failing in an empty PR schema."
+  },
+  {
+    "id": "cert-dbt-89",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "Suppose an engineer runs `dbt build --select state:modified+ --defer --state ./prod-artifacts` in a PR schema `pr_104`, where `stg_orders` was modified in an earlier commit and already built in `pr_104`, AND also exists in `prod`. In a subsequent run, `stg_orders` is NOT modified relative to `prod` (Wait: it WAS modified, or another model `dim_customers` already exists in `pr_104` from an earlier test). What is the difference between `--defer` and `--defer --favor-state`?",
+    "options": [
+      "`--favor-state` deletes the PR schema before running.",
+      "There is no difference; `--favor-state` is a deprecated alias for `--state`.",
+      "`--favor-state` forces modified models to also write into `prod`.",
+      "With `--defer` alone, dbt points to `prod` ONLY if the relation does not already exist in the PR target schema (`pr_104`); with `--favor-state`, dbt resolves unmodified parents to `prod` even if a stale copy exists in `pr_104`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Standard `--defer` checks the current target schema first and falls back to the `--state` schema if absent; adding `--favor-state` always prefers the state schema for unselected upstream nodes, avoiding stale dev/PR tables."
+  },
+  {
+    "id": "cert-dbt-90",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "In dbt state comparison (`state:modified`), which two changes will cause a model to be flagged by `state:modified`? (Choose two.)",
+    "options": [
+      "Changing the raw SQL query body of the model (`state:modified.body`).",
+      "Switching the CLI `--threads` count from 4 to 8.",
+      "Changing the model's `materialized` config or `post-hook` (`state:modified.configs`), or modifying a macro it calls (`state:modified.macros`).",
+      "Adding a new SQL file under `analyses/` that references the model.",
+      "Running `dbt docs generate` without modifying any SQL or YAML files."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`state:modified` detects changes to model SQL/Python bodies (`.body`), model configs/hooks (`.configs`), called macros (`.macros`), relation names, and enforced contracts—whereas thread counts, docs generation, or unreferenced analyses do not alter the model node."
+  },
+  {
+    "id": "cert-dbt-91",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "A production `dbt build` job runs 200 models and fails at node #175 (`fct_billing`) due to a transient warehouse network timeout. The team fixes the warehouse issue and wants to re-run ONLY the failed node and the remaining skipped downstream nodes without re-running the 174 models that already succeeded. Which command introduced in dbt 1.6 accomplishes this cleanly?",
+    "options": [
+      "`dbt snapshot --retry`",
+      "`dbt run --resume-from fct_billing`",
+      "`dbt build --select state:modified`",
+      "`dbt retry` (reading `target/run_results.json` from the failed invocation)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt retry` inspects `target/run_results.json` from the last executed command and re-runs only the nodes that errored, failed, or were skipped."
+  },
+  {
+    "id": "cert-dbt-92",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "A PR modifies a single column in `fct_huge_events` (5 TB incremental table) and adds a new downstream view `rpt_events_kpi`. Running `dbt build --select state:modified+` in CI would run a full initial load of `fct_huge_events` into the empty PR schema, taking 90 minutes. How can `dbt clone` speed up this CI workflow on warehouses supporting zero-copy clones (e.g., Snowflake, Databricks)?",
+    "options": [
+      "`dbt clone` converts incremental models into `ephemeral` models during CI.",
+      "`dbt clone` downloads the 5 TB table to the CI runner's local disk.",
+      "Run `dbt clone --state ./prod-artifacts --select state:modified+` before `dbt build` to create instant zero-copy clones of the existing production tables in the PR schema so `is_incremental()` runs incrementally on the PR branch.",
+      "`dbt clone` copies `target/manifest.json` into `dbt_packages/`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt clone` issues zero-copy `CREATE TABLE ... CLONE` statements from the `--state` production relations into the target dev/CI schema, letting incremental models start from a production baseline in seconds."
+  },
+  {
+    "id": "cert-dbt-93",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "Which sub-selector of `state:modified` allows a CI pipeline to detect ONLY models whose SQL code changed (`body`) while ignoring changes to `schema.yml` descriptions or tags?",
+    "options": [
+      "`state:new`",
+      "`state:modified.configs`",
+      "`state:modified.relation`",
+      "`state:modified.body`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "dbt provides granular `state:modified.*` sub-selectors: `.body` (raw SQL/Python body), `.configs`, `.relation`, `.persisted_descriptions`, `.macros`, and `.contract`."
+  },
+  {
+    "id": "cert-dbt-94",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "What does the selector `state:new` select when compared against `--state ./prod-artifacts`?",
+    "options": [
+      "Nodes present in the current project that did not exist at all in the comparison `manifest.json`.",
+      "Only newly added rows inside incremental tables.",
+      "All nodes whose materialization changed from `view` to `table`.",
+      "Only models modified in the last 24 hours by `git log`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`state:new` selects nodes whose `unique_id` is absent from the `--state` `manifest.json` (whereas `state:modified` is a superset that includes both `state:new` and changed existing nodes)."
+  },
+  {
+    "id": "cert-dbt-95",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "A Slim CI job runs `dbt build --select state:modified+ --defer --state ./prod-artifacts` and unexpectedly rebuilds ALL 300 models in the project even though only 1 model changed in the PR. Which two misconfigurations commonly cause this false-positive `state:modified` explosion? (Choose two.)",
+    "options": [
+      "Running `dbt deps` before `dbt build`.",
+      "Modifying a global `vars:` or `dbt_project.yml` config applied to all models (or editing a widely-used base staging model / macro).",
+      "Using `--defer` without `--fail-fast`.",
+      "Generating the comparison `./prod-artifacts/manifest.json` with a different dbt target/env_var configuration that alters every model's rendered config/relation.",
+      "Using `materialized='view'` on staging models."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "If a PR edits a root staging model/shared macro (`+` pulls in all 300 descendants), alters a global `dbt_project.yml` config, or compares against a `manifest.json` compiled under mismatched env/target rules, `state:modified+` selects the entire graph."
+  },
+  {
+    "id": "cert-dbt-96",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "In a dbt Cloud (or orchestrator) deployment pipeline, why must the Production job save and expose its `manifest.json` artifact for Slim CI PR jobs? (Choose two.)",
+    "options": [
+      "dbt Cloud refuses to clone Git repositories unless `manifest.json` is committed to `main`.",
+      "Without `manifest.json`, `dbt deps` cannot install `dbt_utils`.",
+      "`--defer` reads the production `manifest.json` to resolve `ref()` calls for untouched upstream models to their production schemas/relations.",
+      "Slim CI uses `--state` pointing to the production `manifest.json` to detect which nodes were added or modified (`state:modified+`).",
+      "Production `manifest.json` stores warehouse user passwords."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Both state comparison (`state:modified+`) and deferral (`--defer`) depend on the baseline `manifest.json` produced by the production environment (`--state`)."
+  },
+  {
+    "id": "cert-dbt-97",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "An engineer adds a `dbt_valid_to_current: \"to_date('9999-12-31')\"` config to a snapshot instead of leaving `dbt_valid_to` as `NULL` for active records. How must downstream models filter for current records?",
+    "options": [
+      "`WHERE dbt_is_current = TRUE`",
+      "`WHERE dbt_valid_from = current_date`",
+      "`WHERE dbt_valid_to = to_date('9999-12-31')`",
+      "`WHERE dbt_valid_to IS NULL`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "By default active snapshot rows have `dbt_valid_to IS NULL`; when `dbt_valid_to_current` is configured (e.g., `'9999-12-31'`), active rows carry that sentinel value instead of `NULL`."
+  },
+  {
+    "id": "cert-dbt-98",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "If a source table receives multiple updates to the same `unique_key` *between* two runs of `dbt snapshot`, what does `dbt snapshot` capture?",
+    "options": [
+      "It creates a separate table per intermediate change.",
+      "Only the latest state visible in the source table at the moment `dbt snapshot` executes (intermediate unseen states are not captured unless CDC/event logs are snapshotted).",
+      "Every intermediate historical update automatically by reading warehouse transaction logs.",
+      "It fails with a multiple-updates-per-key error."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`dbt snapshot` inspects the current state of the source query at execution time; if a row changed three times between hourly snapshot runs, only the state present when `dbt snapshot` runs is recorded."
+  },
+  {
+    "id": "cert-dbt-99",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "An engineer wants to test a Slim CI deferral workflow locally against a downloaded production `target/` folder at `./prod_state` using environment variables rather than repeating CLI flags on every command. Which two environment variables configure state path and deferral? (Choose two.)",
+    "options": [
+      "`DBT_PROD_MANIFEST=./prod_state`",
+      "`DBT_TARGET_DEFER=prod`",
+      "`DBT_STATE=./prod_state`",
+      "`DBT_DEFER=true`",
+      "`DBT_SLIM_CI=1`"
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "dbt CLI flags map cleanly to environment variables: `DBT_STATE` sets `--state` and `DBT_DEFER=true` sets `--defer` (similarly `DBT_FAVOR_STATE=true` sets `--favor-state`)."
+  },
+  {
+    "id": "cert-dbt-100",
+    "domain": "State Operations, Snapshots & Slim CI",
+    "question": "During a `dbt build --select state:modified+ --defer --state ./prod-artifacts` run on a PR, an engineer modifies `dim_products` and runs a `relationships` test on an *unmodified* downstream `fct_sales` model (`fct_sales` is downstream of `dim_products`, so `state:modified+` selects `fct_sales` too). Which copy of `fct_sales` and `dim_products` does the `relationships` test query?",
+    "options": [
+      "Production `fct_sales` against production `dim_products`.",
+      "dbt skips all `relationships` tests when `--defer` is active.",
+      "Both the newly built `dim_products` and newly built `fct_sales` in the PR schema, because `state:modified+` included and rebuilt `fct_sales` in the PR schema.",
+      "PR `dim_products` against production `fct_sales`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Because `state:modified+` selects `dim_products` AND all its downstream dependents (`fct_sales`), both are built in the PR target schema; `--defer` only redirects `ref()` calls to *unselected* upstream parents."
+  }
+]

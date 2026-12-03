@@ -11,6 +11,7 @@ const urls = new Set([
   '/roadmap',
   '/practice',
   '/quiz',
+  '/certifications',
   '/snowflake-exam',
   '/blogs',
   '/trainings',
@@ -40,6 +41,12 @@ for (const filePath of trackFiles) {
 const roadmaps = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/roadmaps.json'), 'utf8'));
 for (const r of roadmaps) {
   if (r?.id) urls.add(`/roadmap/${r.id}`);
+}
+
+// 2b. Certifications
+const certsSrc = fs.readFileSync(path.join(ROOT, 'src/data/certifications.ts'), 'utf8');
+for (const m of certsSrc.matchAll(/slug:\s*'([^']+)'/g)) {
+  urls.add(`/certifications/${m[1]}`);
 }
 
 // 3. Classic + 300 Python Problems

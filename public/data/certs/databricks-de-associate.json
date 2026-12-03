@@ -1,0 +1,1988 @@
+[
+  {
+    "id": "cert-dbde-1",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A cloud security architect reviews the Databricks Lakehouse architecture before onboarding sensitive financial datasets on AWS. In a classic Databricks deployment, which two components reside inside the Databricks-managed Control Plane rather than the customer's cloud account Data Plane? (Choose two.)",
+    "options": [
+      "The Databricks web application UI, notebooks, and Lakeflow Job orchestration metadata.",
+      "Unity Catalog governance metadata and Cluster Manager control services.",
+      "The customer's raw S3/ADLS Delta Lake data files and `_delta_log` parquet checkpoints.",
+      "External cloud storage buckets holding Bronze/Silver/Gold tables.",
+      "The customer-deployed classic Spark worker EC2/VM instances processing table rows."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "In Databricks' classic architecture, the Control Plane hosts backend management services (web UI, notebooks, job scheduler, cluster configuration, Unity Catalog metadata), while customer cloud storage and classic Spark compute workers reside in the customer's Data Plane."
+  },
+  {
+    "id": "cert-dbde-2",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A data engineering team schedules a nightly ETL pipeline to transform 4 TB of sales records. Currently, the workflow uses an existing All-Purpose compute cluster that stays idle for hours between runs, inflating DBU costs. Which two compute changes lower DBU spend for this automated pipeline? (Choose two.)",
+    "options": [
+      "Keep the All-Purpose cluster running 24/7 with auto-termination disabled.",
+      "Switch the cluster to Single Node mode with 4 TB of local SSD.",
+      "Configure the Lakeflow Job to use an ephemeral Job Compute (or Serverless Job Compute) cluster that provisions only for the job run and terminates automatically upon completion.",
+      "Create a separate All-Purpose cluster for every individual task in the workflow and disable auto-termination.",
+      "Enable Photon on Job Compute so the transformation finishes faster with lower total cluster-hours."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Job Compute carries a substantially lower DBU rate than All-Purpose Compute and terminates automatically when the job finishes, making it the standard cost-effective choice for scheduled production jobs."
+  },
+  {
+    "id": "cert-dbde-3",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "An analyst runs interactive SQL aggregations and Python DataFrame joins over 500 GB of Delta tables and complains about slow JVM execution overhead on multi-table scans. Enabling which Databricks compute feature accelerates Spark SQL and DataFrame operations using a native C++ vectorized engine?",
+    "options": [
+      "Delta Sharing",
+      "Photon",
+      "Global Temporary Views",
+      "Apache Hive Metastore Legacy Mode"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Photon is Databricks' native vectorized query engine written in C++ that executes Spark SQL and DataFrame API operations significantly faster than the standard JVM Spark engine."
+  },
+  {
+    "id": "cert-dbde-4",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A platform engineer evaluates Serverless Compute versus Classic Job Compute for ad-hoc analyst queries and short micro-batch jobs that suffer from 4-to-6-minute cloud VM startup delays. What is the primary operational benefit of Serverless Compute?",
+    "options": [
+      "Databricks manages compute provisioning, scaling, and runtime patching in the Databricks serverless plane, delivering near-instant startup times and zero idle cluster management.",
+      "Serverless Compute bypasses all Unity Catalog permissions.",
+      "Serverless Compute executes code locally inside the user's browser.",
+      "Serverless Compute stores all Delta tables inside the Databricks Control Plane without using cloud object storage."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Serverless Compute (for Notebooks, Jobs, DLT, and SQL Warehouses) eliminates classic VM boot wait times and manual cluster sizing/patching by pooling and managing compute automatically within Databricks' serverless plane."
+  },
+  {
+    "id": "cert-dbde-5",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A data engineer inspects a Delta table directory in cloud object storage (`s3://lakehouse/silver/orders/`) and sees Parquet data files alongside a `_delta_log/` subdirectory containing `.json` and `.checkpoint.parquet` files. What role does `_delta_log/` serve?",
+    "options": [
+      "It caches user passwords for Databricks SQL Warehouses.",
+      "It acts as the ACID transaction log recording every atomic commit (added/removed files, schema changes, min/max column statistics) so readers see consistent snapshots.",
+      "It stores deleted historical CSV backups only after `VACUUM` runs.",
+      "It contains Python virtual environment wheel files for cluster libraries."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The `_delta_log/` directory is Delta Lake's transaction log. Each commit writes an ordered JSON file (and periodic Parquet checkpoints) tracking active data files, statistics for data skipping, and metadata—providing ACID guarantees and Time Travel."
+  },
+  {
+    "id": "cert-dbde-6",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A pipeline accidentally executes a `DELETE FROM silver.customers` statement without a `WHERE` clause, wiping all rows at commit version 48. The table has not yet been vacuumed. Which SQL command restores `silver.customers` back to its exact state before the accidental delete?",
+    "options": [
+      "OPTIMIZE silver.customers ZORDER BY (customer_id);",
+      "REPAIR TABLE silver.customers SYNC METADATA;",
+      "VACUUM silver.customers RETAIN 0 HOURS;",
+      "RESTORE TABLE silver.customers TO VERSION AS OF 47;"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Lake Time Travel combined with `RESTORE TABLE ... TO VERSION AS OF <n>` (or `TIMESTAMP AS OF`) atomically creates a new commit rolling the table state back to version 47 without rewriting history."
+  },
+  {
+    "id": "cert-dbde-7",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A team uses `DESCRIBE HISTORY prod.sales.transactions;` to audit changes to a Delta table. Which two pieces of information are available in the Delta transaction history output? (Choose two.)",
+    "options": [
+      "`operationMetrics` such as `numOutputRows`, `numTargetRowsUpdated`, and `numAddedFiles`.",
+      "Cloud IAM secret access keys.",
+      "Commit `version`, `timestamp`, `userId`/`userName`, and `operation` (e.g., WRITE, MERGE, DELETE, OPTIMIZE).",
+      "The exact SQL text of every downstream Power BI dashboard visual.",
+      "Every individual user's plaintext browser cookie."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`DESCRIBE HISTORY` reads `_delta_log` and returns version numbers, timestamps, user/principal identity, operation type, operation parameters, and operational metrics (rows/files added, updated, deleted)."
+  },
+  {
+    "id": "cert-dbde-8",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "An IoT ingestion job appends tiny 200 KB Parquet files every minute into a Delta table `bronze.telemetry`, resulting in 80,000 small files and degraded query latency. Which two mechanisms compact small files into optimal ~1 GB files without changing logical table rows? (Choose two.)",
+    "options": [
+      "Run `ANALYZE TABLE bronze.telemetry COMPUTE STATISTICS;`.",
+      "Run `FSCK REPAIR TABLE bronze.telemetry;`.",
+      "Run `OPTIMIZE bronze.telemetry;` manually or on a schedule to bin-pack small files.",
+      "Enable Delta Predictive Optimization (or Optimized Writes) on Unity Catalog managed tables to automate compaction.",
+      "Run `VACUUM bronze.telemetry RETAIN 0 HOURS;`."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`OPTIMIZE` performs bin-packing compaction on Delta Lake tables, coalescing many small files into fewer, appropriately sized Parquet files to eliminate small-file metadata and I/O overhead."
+  },
+  {
+    "id": "cert-dbde-9",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "An engineer wants to accelerate selective queries filtering on `region` and `order_date` in a large Delta table `silver.orders` while avoiding rigid directory partitioning pitfalls and expensive full Z-ORDER rewrites when clustering keys evolve later. Which modern Delta Lake layout feature should they use?",
+    "options": [
+      "Converting the table to CSV format",
+      "Hive-style nested `PARTITIONED BY (region, order_date, customer_id)`",
+      "Liquid Clustering (`CREATE TABLE ... CLUSTER BY (region, order_date)` or `CLUSTER BY AUTO`)",
+      "Setting `RETAIN 0 HOURS` on `VACUUM`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Liquid Clustering (`CLUSTER BY`) replaces static `PARTITIONED BY` and `ZORDER BY`. It clusters data incrementally during `OPTIMIZE`, handles skewed/high-cardinality columns gracefully, and allows changing clustering keys via `ALTER TABLE ... CLUSTER BY` without rewriting historical data."
+  },
+  {
+    "id": "cert-dbde-10",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A data engineer runs `VACUUM gold.daily_metrics;` with default settings after running `OPTIMIZE` and `MERGE` operations over the past month. Which files does `VACUUM` permanently delete from cloud storage?",
+    "options": [
+      "Only JSON files inside `_delta_log/`.",
+      "Unreferenced data files that are no longer needed by the current snapshot AND are older than the default 7-day (168-hour) retention threshold.",
+      "Every file created in the last 24 hours, breaking Time Travel immediately.",
+      "All active Parquet files referenced by the latest table version."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "By default, `VACUUM` retains 7 days (168 hours) of historical unreferenced files so Time Travel and long-running concurrent readers stay safe, deleting only stale unreferenced files older than the retention window."
+  },
+  {
+    "id": "cert-dbde-11",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A developer attempts to run `VACUUM silver.events RETAIN 0 HOURS;` immediately after an `UPDATE` to reclaim storage, and Databricks throws a safety error. Why does Databricks block `RETAIN 0 HOURS` by default, and what happens if the safety check is overridden while jobs are reading?",
+    "options": [
+      "Overriding the check converts the table from Delta to Iceberg.",
+      "`RETAIN 0 HOURS` is blocked only on Saturdays.",
+      "Delta Lake enforces a minimum 7-day retention check (`spark.databricks.delta.retentionDurationCheck.enabled = true`) because running `VACUUM` with 0 hours removes historical files needed for Time Travel and can cause concurrent streaming/batch readers to fail with `FileNotFoundException`.",
+      "`RETAIN 0 HOURS` deletes the Unity Catalog metastore."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Overriding the retention duration check and vacuuming with `RETAIN 0 HOURS` removes older file versions that active concurrent readers or Time Travel queries still reference, leading to `FileNotFoundException` and loss of Time Travel history."
+  },
+  {
+    "id": "cert-dbde-12",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A 5 TB Delta table has Deletion Vectors enabled (`delta.enableDeletionVectors = true`). When a GDPR compliance job runs `DELETE FROM customers WHERE user_id = 12345`, how do Deletion Vectors speed up the operation?",
+    "options": [
+      "Instead of rewriting the entire Parquet file containing row 12345, Delta writes a lightweight deletion vector bitmap marking that row as deleted, deferring physical file rewrites until `OPTIMIZE` or `REORG`.",
+      "They skip writing any entry to `_delta_log`.",
+      "They encrypt the entire 5 TB folder in S3 without touching any metadata.",
+      "They automatically convert the table into an in-memory cache."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Deletion Vectors enable fast row-level `DELETE`, `UPDATE`, and `MERGE` operations (Merge-on-Read) by recording deleted row positions in compact sidecar deletion vector files rather than immediately rewriting large Parquet files."
+  },
+  {
+    "id": "cert-dbde-13",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "An organization wants to enforce governance rules so analysts cannot spin up expensive 32-node GPU clusters for simple SQL notebooks, requiring all interactive clusters to auto-terminate after 30 minutes. Which Databricks feature enforces these guardrails?",
+    "options": [
+      "Auto Loader `_rescued_data`",
+      "Dynamic Views",
+      "Delta Live Tables Expectations",
+      "Cluster Policies (Compute Policies)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Compute Policies (Cluster Policies) allow administrators to restrict available instance types, maximum node counts/DBUs, DBR versions, and enforce `autotermination_minutes` across user groups."
+  },
+  {
+    "id": "cert-dbde-14",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A query against a 10-billion-row Delta table filters on `WHERE transaction_id = 'TX-998811'`, and the engineer notices the query finishes in 1.2 seconds despite scanning only 2 out of 4,000 Parquet files. Which two Delta Lake storage optimizations enable this rapid file skipping? (Choose two.)",
+    "options": [
+      "Running `VACUUM RETAIN 0 HOURS` before every SELECT.",
+      "Per-file min/max column statistics stored inside `_delta_log` for data skipping.",
+      "Storing the entire table in a single uncompressed JSON array.",
+      "Co-locating related values into fewer files via Liquid Clustering (`CLUSTER BY`) or `ZORDER BY`.",
+      "Disabling Photon on the SQL Warehouse."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Delta Lake collects min/max statistics for columns in `_delta_log` (data skipping) and combines that with Liquid Clustering or Z-ORDERing so distinct filter values reside in a minimal subset of Parquet files."
+  },
+  {
+    "id": "cert-dbde-15",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A data engineer queries an older snapshot of a Delta table for an audit comparison (`SELECT * FROM finance.ledger TIMESTAMP AS OF '2026-02-01T00:00:00Z'`), and the query fails even though the table was created six months ago. Which two statements explain why historical Time Travel queries fail after `VACUUM`? (Choose two.)",
+    "options": [
+      "Time Travel does not work on Unity Catalog managed tables.",
+      "The cluster did not have Photon enabled.",
+      "Delta Lake Time Travel only supports `VERSION AS OF`, never `TIMESTAMP AS OF`.",
+      "By default `delta.deletedFileRetentionDuration` is 7 days (168 hours), so querying months-old versions requires configuring longer retention before `VACUUM` runs (or maintaining a `DEEP CLONE` / archive).",
+      "`VACUUM` permanently deletes unreferenced historical Parquet files older than the retention period (default 7 days), making snapshots before that window unqueryable."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Time Travel relies on historical Parquet files remaining in cloud storage. Once `VACUUM` removes unreferenced files older than the retention threshold (default 7 days), querying snapshots prior to that point fails."
+  },
+  {
+    "id": "cert-dbde-16",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "When enabling **Predictive Optimization** on Unity Catalog managed tables in Databricks, what maintenance operations does Databricks automate without requiring manual cron notebooks?",
+    "options": [
+      "Automatically running `OPTIMIZE` (compaction & Liquid Clustering), `VACUUM` (stale file cleanup), and `ANALYZE` (table statistics collection) based on query/write patterns.",
+      "Automatically rewriting PySpark UDFs into Scala.",
+      "Automatically creating Unity Catalog schemas for new employees.",
+      "Automatically converting CSVs in email attachments into PowerPoint decks."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Predictive Optimization monitors Unity Catalog managed tables and automatically triggers `OPTIMIZE`, `VACUUM`, and `ANALYZE` operations when beneficial, reducing manual maintenance overhead and storage waste."
+  },
+  {
+    "id": "cert-dbde-17",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A cluster is configured with **Auto-scaling** (`min_workers = 2, max_workers = 10`) and **Spot / Preemptible instances** for worker nodes, while keeping the Spark Driver on an On-Demand instance. Why should the Spark Driver node ALWAYS stay On-Demand rather than Spot?",
+    "options": [
+      "The Driver node executes 100% of Photon C++ file reads.",
+      "Cloud providers prohibit Spot instances from running Python code.",
+      "Workers cannot communicate with `_delta_log` unless the Driver is On-Demand.",
+      "If the Spark Driver is reclaimed by the cloud provider as a Spot instance, the entire Spark application and cluster state crashes, whereas losing a Spot worker only triggers task recomputation."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The Spark Driver coordinates the DAG, schedules tasks, and holds cluster/notebook state. Keeping the Driver On-Demand prevents catastrophic job aborts from Spot preemption, while Spot workers reduce compute cost safely."
+  },
+  {
+    "id": "cert-dbde-18",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "Two concurrent Spark jobs attempt to write to the same Delta table `silver.inventory` at the exact same moment: Job A appends new shipments for `warehouse_id = 'W1'`, while Job B updates rows for `warehouse_id = 'W2'`. Under Delta Lake's Optimistic Concurrency Control, what happens?",
+    "options": [
+      "Because their modifications affect disjoint partitions/files (or use row-level concurrency with Deletion Vectors), Delta Lake validates non-conflicting commits and allows both jobs to commit cleanly without corrupting the table.",
+      "Both jobs corrupt the Parquet headers and crash the cluster.",
+      "Job B silently overwrites Job A's Parquet files without updating `_delta_log`.",
+      "Delta Lake locks the entire Unity Catalog metastore for 24 hours before Job A starts."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Lake uses Optimistic Concurrency Control (mutual exclusion on `_delta_log` version numbers + conflict validation). Disjoint writes (separate partitions or row-level concurrency with Deletion Vectors) succeed cleanly; conflicting concurrent writes raise a `ConcurrentAppendException`/`ConcurrentDeleteReadException` rather than silently corrupting data."
+  },
+  {
+    "id": "cert-dbde-19",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "Which two statements accurately compare a **Single Node** cluster against a **Multi-Node** cluster in Databricks? (Choose two.)",
+    "options": [
+      "A Single Node cluster runs both the Spark Driver and Spark executors inside a single VM with zero worker nodes, ideal for lightweight pandas/scikit-learn or small SQL prototyping.",
+      "Single Node clusters are required for all 50 TB production ETL jobs.",
+      "Multi-Node clusters cannot read Delta Lake tables.",
+      "A Single Node cluster automatically scales out to 64 worker VMs during large joins.",
+      "A Single Node cluster does not distribute Spark stages across multiple network worker machines."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Single Node clusters have zero worker VMs and run local Spark threads on the driver—ideal for single-machine Python/ML or small-data development—whereas Multi-Node clusters distribute Spark partitions across worker VMs for large-scale parallelism."
+  },
+  {
+    "id": "cert-dbde-20",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A team clones a 10 TB production Delta table `prod.core.orders` into a dev catalog (`CREATE TABLE dev.core.orders SHALLOW CLONE prod.core.orders;`) to test an `UPDATE` script safely. How does `SHALLOW CLONE` work?",
+    "options": [
+      "It duplicates only the `_delta_log` metadata pointing to the source table's existing Parquet files without copying the 10 TB of data; any writes to the clone create new files isolated to the clone.",
+      "It deletes the source production table after cloning.",
+      "It copies all 10 TB of Parquet files physically to a new S3 bucket.",
+      "It creates a read-only view where `UPDATE` statements fail."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SHALLOW CLONE` copies Delta transaction metadata in seconds without duplicating underlying data files, making dev/test isolated edits cheap and fast (whereas `DEEP CLONE` copies both metadata and physical data files)."
+  },
+  {
+    "id": "cert-dbde-21",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A data engineer wants to prevent `SHALLOW CLONE` dependencies from breaking if `VACUUM` runs on the source production table, or wants a completely independent physical copy for disaster recovery in another storage account. Which command should they use?",
+    "options": [
+      "CREATE TABLE backup.core.orders SHALLOW CLONE prod.core.orders;",
+      "ALTER TABLE prod.core.orders SET TBLPROPERTIES ('clone' = 'true');",
+      "CREATE TABLE backup.core.orders DEEP CLONE prod.core.orders;",
+      "CREATE VIEW backup.core.orders AS SELECT * FROM prod.core.orders;"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`DEEP CLONE` copies both the transaction log metadata and the underlying Parquet data files into the target location (incrementally on repeated runs), creating a fully self-contained copy immune to source `VACUUM`."
+  },
+  {
+    "id": "cert-dbde-22",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "What happens in Delta Lake when a batch write fails halfway through writing 50 Parquet files because a worker node loses network connectivity before committing?",
+    "options": [
+      "Readers see the 25 partial files mixed into production queries until a DBA deletes them manually.",
+      "Delta Lake rolls back by wiping the entire table directory.",
+      "Because the commit JSON entry was never written to `_delta_log`, readers never see the partial orphaned Parquet files, preserving atomic all-or-nothing consistency.",
+      "The `_delta_log` marks the table as permanently read-only."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Lake transactions are atomic: readers consult `_delta_log` to determine which files belong to a committed snapshot. Uncommitted files from failed jobs are ignored and eventually cleaned up by `VACUUM`."
+  },
+  {
+    "id": "cert-dbde-23",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A Databricks administrator sets `delta.logRetentionDuration = 'interval 30 days'` and `delta.deletedFileRetentionDuration = 'interval 7 days'` on a Delta table. What do these two table properties control?",
+    "options": [
+      "Both properties automatically delete the entire table after 30 days.",
+      "`logRetentionDuration` controls how long `_delta_log` history entries are kept, while `deletedFileRetentionDuration` sets the minimum age before `VACUUM` can remove unreferenced data files.",
+      "They control how long Databricks SQL Warehouse caches query results.",
+      "They restrict how many columns a Delta table can have."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`delta.logRetentionDuration` governs transaction log history retention (default 30 days), and `delta.deletedFileRetentionDuration` governs the Time Travel / `VACUUM` retention window for unreferenced Parquet files (default 7 days)."
+  },
+  {
+    "id": "cert-dbde-24",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A developer runs `ALTER TABLE prod.events SET TBLPROPERTIES ('delta.columnMapping.mode' = 'name');` before running `ALTER TABLE prod.events DROP COLUMN legacy_flag;`. Why is Column Mapping required to drop or rename columns in Delta Lake without rewriting all Parquet files?",
+    "options": [
+      "Column Mapping is only used to map CSV headers to XML.",
+      "Column Mapping converts all columns into a single JSON string.",
+      "Column Mapping decouples logical SQL column names from physical Parquet field names via internal column IDs in `_delta_log`, allowing instant metadata-only `RENAME COLUMN` and `DROP COLUMN`.",
+      "Column Mapping disables ACID transactions."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Parquet columns are matched by name inside data files. Enabling Delta Column Mapping (`mode = 'name'`) assigns persistent physical names/IDs in metadata so `DROP COLUMN` and `RENAME COLUMN` become fast metadata operations."
+  },
+  {
+    "id": "cert-dbde-25",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "A team uses `Databricks Runtime (DBR) 15.4 LTS` for ETL pipelines versus `DBR 15.4 LTS ML` for model training. What is the advantage of selecting an **LTS (Long Term Support)** Databricks Runtime for production pipelines?",
+    "options": [
+      "LTS runtimes automatically rewrite SQL into Python.",
+      "LTS runtimes are completely free of DBU charges.",
+      "LTS releases receive long-term stability, security patches, and predictable Spark/Delta API compatibility over an extended support lifecycle.",
+      "LTS runtimes disable Unity Catalog."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Databricks LTS (Long Term Support) runtimes provide multi-year support with bug fixes and security updates without breaking Spark/Python library upgrades mid-cycle—making them ideal for stable production ETL."
+  },
+  {
+    "id": "cert-dbde-26",
+    "domain": "Databricks Intelligence Platform & Delta Lake",
+    "question": "Which two statements accurately describe **Databricks Lakehouse** storage format and Delta Lake compatibility? (Choose two.)",
+    "options": [
+      "Delta Lake requires an active Oracle database to track row locks.",
+      "Delta Lake supports ACID transactions, schema enforcement, schema evolution, and unified batch + streaming reads and writes on the same table.",
+      "Delta Lake stores all data in proprietary encrypted binary blobs that no open-source Spark engine can read.",
+      "Delta Lake tables cannot be queried by Databricks SQL Warehouses.",
+      "Delta Lake stores tabular data as open-source Apache Parquet files combined with the `_delta_log` transaction log."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Delta Lake is an open storage layer built on open Parquet files + `_delta_log`, providing ACID guarantees, schema enforcement/evolution, and unified batch and streaming semantics on cloud object storage."
+  },
+  {
+    "id": "cert-dbde-27",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A data engineer must ingest JSON clickstream files arriving continuously in `s3://raw-events/clicks/`, where file volume exceeds 15 million files per month and new nested JSON fields appear unpredictably. Which Databricks ingestion mechanism is purpose-built for this scale?",
+    "options": [
+      "Batch `spark.read.json('s3://raw-events/clicks/')` every 10 minutes with full overwrite.",
+      "Auto Loader (`spark.readStream.format('cloudFiles')`) with schema inference, schema evolution, and `_rescued_data`.",
+      "Manual `dbutils.fs.cp` inside a Single Node loop.",
+      "`COPY INTO` scanning all 15 million files via directory listing."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Auto Loader (`cloudFiles`) incrementally and efficiently discovers millions of new cloud files (using RocksDB checkpoint state and optional file notification queues) and natively supports automatic schema inference, schema evolution, and `_rescued_data`."
+  },
+  {
+    "id": "cert-dbde-28",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "Which two statements explain when `COPY INTO` is preferred over Auto Loader (`cloudFiles`) in a Databricks ingestion pipeline? (Choose two.)",
+    "options": [
+      "When ingesting smaller-to-medium batches (e.g., thousands of files) idempotently using pure SQL.",
+      "When joining two real-time Kafka streams with watermarks.",
+      "When teams want SQL-only batch ingestion without managing a Structured Streaming query or separate checkpoint directory.",
+      "When running Python-only ML inference inside a custom wheel.",
+      "When ingesting 100 million files per day with sub-second file notification queues."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`COPY INTO` is a simple, idempotent SQL command tracking ingested files in Delta table metadata—well suited for pure-SQL batch loads of thousands of files, whereas Auto Loader scales to millions/billions of files and supports streaming + advanced schema rescue."
+  },
+  {
+    "id": "cert-dbde-29",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "In Auto Loader (`spark.readStream.format('cloudFiles')`), what is stored in the `_rescued_data` column by default when incoming JSON/CSV records contain unexpected columns or data types that mismatch the inferred schema?",
+    "options": [
+      "Only the HTTP error code returned by AWS S3.",
+      "A JSON-formatted string containing any unexpected fields, type-mismatch values, and `_file_path`, preventing data loss without crashing the stream.",
+      "Duplicate copies of the `_delta_log` JSON files.",
+      "Null values for the entire row, discarding the record permanently."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Auto Loader's `_rescued_data` column captures columns not present in the target schema or values that fail type casting as a JSON blob so zero upstream data is silently dropped."
+  },
+  {
+    "id": "cert-dbde-30",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A team configures Auto Loader with `.option('cloudFiles.schemaEvolutionMode', 'addNewColumns')` and `.option('mergeSchema', 'true')` on `writeStream`. What happens when a new column `discount_code` appears in newly arriving JSON files?",
+    "options": [
+      "Auto Loader deletes the incoming JSON file from S3.",
+      "Auto Loader ignores `discount_code` and never adds it to the table.",
+      "Auto Loader drops the entire Delta table and reloads from scratch.",
+      "Auto Loader detects `discount_code`, updates the stored schema in `cloudFiles.schemaLocation`, fails the current micro-batch cleanly to evolve the schema, and on automatic job/stream restart ingests the new column into the Delta table."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "With `schemaEvolutionMode = 'addNewColumns'`, Auto Loader updates its inferred schema at `schemaLocation` and raises an `UnknownFieldException` to restart the stream cleanly with the evolved schema (combined with `mergeSchema = true` on the Delta sink)."
+  },
+  {
+    "id": "cert-dbde-31",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "Which two Auto Loader options are mandatory (or essential for reliable production operation) when setting up `spark.readStream.format('cloudFiles')`? (Choose two.)",
+    "options": [
+      "`cloudFiles.disableDeltaLog` set to `true`.",
+      "`cloudFiles.format` (specifying the source file format such as `json`, `csv`, `parquet`, `avro`).",
+      "`cloudFiles.schemaLocation` (for persisting inferred schema and evolution metadata across runs) along with `checkpointLocation` on `writeStream`.",
+      "`cloudFiles.sparkDriverSpot` set to `true`.",
+      "`cloudFiles.vacuumHours` set to `0`."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Auto Loader requires `cloudFiles.format` to parse source files and `cloudFiles.schemaLocation` (when inferring/evolving schemas) plus a `checkpointLocation` on `writeStream` to track processed file offsets."
+  },
+  {
+    "id": "cert-dbde-32",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "An ingestion pipeline uses Structured Streaming with Auto Loader, but business stakeholders only need fresh data every 2 hours and want to avoid paying for an always-on 24/7 streaming cluster. Which `writeStream` trigger processes all newly arrived files incrementally and then shuts down cleanly?",
+    "options": [
+      ".trigger(availableNow=True)",
+      ".trigger(processingTime='0 seconds')",
+      ".outputMode('complete')",
+      ".trigger(continuous='1 second')"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`.trigger(availableNow=True)` (which supersedes deprecated `once=True`) processes all available unprocessed data across well-sized micro-batches using checkpoint tracking and terminates automatically so Job Compute shuts down between scheduled runs."
+  },
+  {
+    "id": "cert-dbde-33",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A Structured Streaming job reads from a Delta table `bronze.orders` and writes to `silver.orders`, and the developer forgets to specify `.option('checkpointLocation', ...)` (or deletes the checkpoint folder between runs). What are the consequences?",
+    "options": [
+      "Unity Catalog automatically recreates the exact missing offsets from `system.billing.usage`.",
+      "Delta Lake automatically stores the streaming offset inside the source CSV filenames.",
+      "Without a persistent checkpoint, Structured Streaming fails or loses offset tracking—restarting after deleting a checkpoint reprocesses already-ingested source data from the beginning, risking duplicate rows.",
+      "The stream runs 10x faster with guaranteed exactly-once deduplication."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The `checkpointLocation` stores RocksDB state, schema metadata, and source offsets for fault-tolerant, exactly-once incremental processing. Removing or omitting it destroys offset progress."
+  },
+  {
+    "id": "cert-dbde-34",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "In Databricks, what happens when an administrator runs `DROP TABLE prod.silver.orders;` on a Unity Catalog **Managed Table** versus a Unity Catalog **External Table**?",
+    "options": [
+      "Both Managed and External tables permanently delete all underlying S3/ADLS files immediately.",
+      "For a Managed Table, `DROP TABLE` deletes both the catalog metadata AND the underlying Parquet/Delta data files (after retention); for an External Table, `DROP TABLE` removes only the Unity Catalog metadata, leaving files intact in cloud storage.",
+      "Neither table type can be dropped via SQL.",
+      "Managed tables never store data in cloud storage; External tables cannot use Delta Lake."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Unity Catalog manages the full lifecycle (metadata + files) of Managed Tables (`DROP TABLE` marks data for deletion), whereas for External Tables (`LOCATION '...'`), UC manages governance metadata while files in external storage remain untouched upon `DROP TABLE`."
+  },
+  {
+    "id": "cert-dbde-35",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A data architect designs a Medallion Architecture (`Bronze` -> `Silver` -> `Gold`) in Unity Catalog. Which two practices correctly characterize the **Bronze** layer? (Choose two.)",
+    "options": [
+      "Store only pre-aggregated monthly KPI totals for executive Power BI dashboards.",
+      "Delete all Bronze records immediately after Silver runs once.",
+      "Enrich raw records with ingestion audit metadata (such as `_ingested_at` timestamp and `_metadata.file_path`) without destructive filtering.",
+      "Store raw, append-only source payloads close to their original structure so downstream Silver/Gold logic can always be replayed.",
+      "Apply aggressive inner joins and drop any row with a null optional field before saving."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "The Bronze layer acts as an immutable, auditable landing zone preserving raw source data + ingestion metadata (`_ingested_at`, `_metadata.file_path`) so Silver/Gold transformations can always be replayed if business logic changes."
+  },
+  {
+    "id": "cert-dbde-36",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "When building a Bronze table in Databricks SQL or PySpark from files in cloud storage, how can an engineer record the exact source file name and modification time of each ingested row?",
+    "options": [
+      "Read `manifest.yml` from `_delta_log`.",
+      "Project the `_metadata` hidden struct column (e.g., `_metadata.file_path`, `_metadata.file_modification_time`) available in Spark/Auto Loader and `read_files`.",
+      "Call `input_file_name()` inside `VACUUM`.",
+      "Query `system.access.audit` inside every row transformation."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Databricks provides the `_metadata` struct column (`_metadata.file_path`, `_metadata.file_name`, `_metadata.file_size`, `_metadata.file_modification_time`) across Spark file readers, Auto Loader, and `read_files()` (replacing deprecated `input_file_name()`)."
+  },
+  {
+    "id": "cert-dbde-37",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "An analytics engineer wants to load CSV files from an External Location into a new Delta table in pure SQL using a single `CREATE TABLE AS SELECT` statement with automatic header and delimiter inference. Which Databricks SQL table-valued function supports this?",
+    "options": [
+      "`SELECT * FROM cloud_files('s3://bucket/landing/orders/')` inside a non-DLT standard SQL table",
+      "`SELECT * FROM read_files('s3://bucket/landing/orders/', format => 'csv', header => true)`",
+      "`SELECT * FROM vacuum_files('s3://bucket/landing/orders/')`",
+      "`SELECT * FROM delta_scan('s3://bucket/landing/orders/')`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The `read_files()` table-valued function in Databricks SQL / PySpark SQL reads CSV, JSON, Parquet, Avro, XML, or binary files directly from Unity Catalog volumes or external locations—and works inside both batch CTAS and DLT `STREAMING TABLE` queries (`STREAM read_files(...)`)."
+  },
+  {
+    "id": "cert-dbde-38",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A Structured Streaming pipeline performs a stateful streaming aggregation (`groupBy(window('event_time', '5 minutes')).count()`) before writing to a Gold Delta table. Why must the engineer configure `.withWatermark('event_time', '10 minutes')`?",
+    "options": [
+      "Watermarking bounds how late events can arrive and allows Spark to evict old expired window state from memory/RocksDB; without a watermark, stateful aggregation memory grows unboundedly.",
+      "Watermarking is required only for stateless `select` projections.",
+      "Watermarking automatically compresses Parquet files using GZIP.",
+      "Watermarking disables checkpointing so the stream runs faster."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Stateful streaming aggregations and deduplications retain state per window/key in memory. `.withWatermark()` defines a lateness threshold so Spark knows when a window is finalized and can safely discard old state."
+  },
+  {
+    "id": "cert-dbde-39",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "Which two statements accurately contrast **Auto Loader Directory Listing mode** vs **Auto Loader File Notification mode**? (Choose two.)",
+    "options": [
+      "File Notification mode disables `_rescued_data`.",
+      "File Notification mode uses cloud storage event notifications and managed queues (e.g., AWS SNS/SQS, Azure Event Grid/Queue) to avoid repeated directory listings across massive nested buckets with tens of millions of files.",
+      "Directory Listing mode deletes old files from S3 automatically after reading.",
+      "File Notification mode cannot be used with `.trigger(availableNow=True)`.",
+      "Directory Listing mode (the default) discovers new files by listing the cloud directory incrementally (and optimizes lexicographically ordered paths), requiring no extra cloud queue setup."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Directory Listing is zero-setup and great for moderate/lexically ordered directories, whereas File Notification mode subscribes to cloud storage events/queues so Auto Loader scales efficiently to billions of deeply nested files without listing overhead."
+  },
+  {
+    "id": "cert-dbde-40",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A Silver streaming job reads from a Bronze Delta table `bronze.clicks` (`spark.readStream.table('bronze.clicks')`), and an upstream backfill job executes a non-append `DELETE` or `UPDATE` on `bronze.clicks`. What happens to the downstream Delta streaming reader by default?",
+    "options": [
+      "Delta Lake converts the stream into a `MATERIALIZED VIEW` automatically.",
+      "The streaming reader silently ignores the entire Bronze table forever.",
+      "The streaming reader throws an error (`Detected a data update in the source table...`) unless `ignoreDeletes` / `ignoreChanges` / `skipChangeCommits` is explicitly configured (or Change Data Feed is used), because standard Delta streams expect append-only sources.",
+      "The streaming reader automatically propagates every `DELETE` into the Silver table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Structured Streaming from a Delta table assumes an append-only source; upstream `UPDATE`/`DELETE` commits halt the stream by default unless handled via `skipChangeCommits`/`ignoreChanges` or `readChangeFeed` (CDF)."
+  },
+  {
+    "id": "cert-dbde-41",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A pipeline reads from an upstream Kafka topic where duplicate messages occasionally occur within a 15-minute window, and writes deduplicated events to `silver.events`. How can Structured Streaming deduplicate rows incrementally without retaining infinite state?",
+    "options": [
+      "Use `.outputMode('complete')` on a non-aggregated stream.",
+      "Combine `.withWatermark('event_timestamp', '15 minutes')` with `.dropDuplicates(['event_id', 'event_timestamp'])`.",
+      "Run `VACUUM` inside `foreachBatch`.",
+      "Call `.distinct()` without any watermark on an unbounded stream."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Using `.withWatermark()` alongside `.dropDuplicates()` (including the watermark column) bounds the state store window so Spark deduplicates arriving keys while expiring keys older than 15 minutes."
+  },
+  {
+    "id": "cert-dbde-42",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A developer uses `foreachBatch` in a Structured Streaming query to perform an idempotent `MERGE INTO` upsert into a Silver Delta table for every micro-batch. Why is `foreachBatch` commonly used with Delta `MERGE INTO`?",
+    "options": [
+      "`foreachBatch` disables ACID transactions on Delta tables.",
+      "`foreachBatch` turns a streaming DataFrame into a CSV file on the driver.",
+      "`foreachBatch` eliminates the need for a `checkpointLocation`.",
+      "`writeStream` natively appends rows or overwrites aggregations, whereas `foreachBatch` exposes each micro-batch as a static DataFrame where arbitrary batch operations like Delta `MERGE INTO` or writing to multiple tables can execute."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`foreachBatch(func)` lets a Structured Streaming query execute batch-only sink logic—most notably Delta `MERGE INTO` upserts or multi-table fan-outs—while still benefiting from streaming offset checkpointing."
+  },
+  {
+    "id": "cert-dbde-43",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "When writing a Structured Streaming query that aggregates live counts (`df.groupBy('region').count()`) into a Delta table, which `outputMode` is valid if you want the full updated aggregate table persisted on each trigger?",
+    "options": [
+      "`outputMode('append')` without a watermark",
+      "`outputMode('upsert_only')`",
+      "`outputMode('truncate')`",
+      "`outputMode('complete')`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Structured Streaming supports `append` (new rows only; aggregations require a watermark to finalize windows), `update` (only changed rows, used with `foreachBatch`/supported sinks), and `complete` (writes the entire updated aggregation result)."
+  },
+  {
+    "id": "cert-dbde-44",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A data engineer ingests semi-structured XML/PDF/binary attachments stored in a cloud bucket governed by Unity Catalog. Which two statements accurately describe **Unity Catalog Volumes**? (Choose two.)",
+    "options": [
+      "UC Volumes provide governed access to non-tabular files (JSON drops, PDFs, ML weights, images) via `/Volumes/<catalog>/<schema>/<volume>/` paths.",
+      "UC Volumes only store structured Delta tables and reject PDFs or images.",
+      "UC Volumes automatically delete files after 24 hours.",
+      "UC Volumes support Managed and External configurations with fine-grained `READ VOLUME` / `WRITE VOLUME` privileges, replacing legacy DBFS mounts.",
+      "UC Volumes store all files on the local browser disk instead of cloud object storage."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Unity Catalog Volumes represent governed non-tabular cloud storage directories accessible via standard POSIX-like `/Volumes/<catalog>/<schema>/<volume>/...` paths in SQL, Spark, and Python—replacing legacy DBFS root mounts."
+  },
+  {
+    "id": "cert-dbde-45",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "In Databricks, why is storing raw ingestion files in legacy DBFS root (`/dbfs/...` or `dbfs:/FileStore`) discouraged in favor of Unity Catalog Volumes and External Locations?",
+    "options": [
+      "DBFS root only supports `.xlsx` files.",
+      "Unity Catalog Volumes run without any cloud object storage.",
+      "Legacy DBFS root lacks fine-grained Unity Catalog RBAC, lineage tracking, and workspace isolation, whereas UC Volumes and External Locations enforce centralized permissions and auditing.",
+      "DBFS root automatically deletes all files every 60 seconds."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "DBFS root is workspace-local and lacks Unity Catalog's fine-grained RBAC and lineage governance; Databricks best practice uses UC External Locations and Volumes."
+  },
+  {
+    "id": "cert-dbde-46",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "An ingestion job runs `COPY INTO prod.bronze.shipments FROM 's3://corp-drop/shipments/' FILEFORMAT = JSON COPY_OPTIONS ('mergeSchema' = 'true');`. If the job runs a second time with no new files added to `s3://corp-drop/shipments/`, what happens?",
+    "options": [
+      "`COPY INTO` raises an error and stops the Lakeflow Job.",
+      "`COPY INTO` re-ingests every JSON file again, doubling the table size.",
+      "`COPY INTO` skips all previously loaded files idempotently and ingests 0 rows without creating duplicates.",
+      "`COPY INTO` deletes the source JSON files from S3."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`COPY INTO` is idempotent by design: it tracks files already loaded into the target Delta table and only processes newly arrived (or modified, unless `force` is set) files."
+  },
+  {
+    "id": "cert-dbde-47",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A data engineer wants Auto Loader to parse a directory of messy CSV files where columns sometimes shift order or contain corrupted rows, and prefers treating all inferred columns initially as `STRING` in Bronze so Silver handles strict type casting cleanly. Which Auto Loader option forces string-only schema inference?",
+    "options": [
+      ".option('mergeSchema', 'false')",
+      ".option('cloudFiles.schemaEvolutionMode', 'failOnNewColumns')",
+      ".option('cloudFiles.inferColumnTypes', 'false')",
+      ".option('cloudFiles.validateOptions', 'false')"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "By default in JSON/CSV Auto Loader, `cloudFiles.inferColumnTypes` is `'false'` (or explicitly set to `'false'`), inferring columns as `STRING` so raw ingestion doesn't break on unexpected type drifts before Silver casting."
+  },
+  {
+    "id": "cert-dbde-48",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A team uses `spark.readStream.format('cloudFiles')` to ingest 2 TB of historical backlog files on initial load, and wants to split the backlog cleanly across multiple micro-batches instead of pulling all 2 TB into a single giant micro-batch. Which two Auto Loader options throttle per-batch volume? (Choose two.)",
+    "options": [
+      "`cloudFiles.maxFilesPerTrigger`",
+      "`cloudFiles.retentionHours`",
+      "`cloudFiles.maxBytesPerTrigger`",
+      "`cloudFiles.maxClustersPerUser`",
+      "`cloudFiles.shufflePartitions`"
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`cloudFiles.maxFilesPerTrigger` and `cloudFiles.maxBytesPerTrigger` cap how many files or bytes Auto Loader reads in each micro-batch, smoothing initial backfill memory usage and enabling incremental checkpointing (even with `availableNow=True`)."
+  },
+  {
+    "id": "cert-dbde-49",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "In a Medallion architecture, which transformations typically belong in the **Silver** layer rather than Bronze or Gold?",
+    "options": [
+      "Dumping raw unparsed binary/JSON blobs without any validation.",
+      "Building department-specific executive revenue rollup tables exclusively for C-suite dashboards.",
+      "Running `VACUUM RETAIN 0 HOURS` every 5 minutes.",
+      "Cleaning nulls, parsing/casting data types, deduplicating records, conforming schemas, and joining/enriching core entities into clean enterprise datasets."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Silver is the cleansed, conformed, deduplicated enterprise integration layer between raw Bronze landing tables and business-aggregated Gold data marts."
+  },
+  {
+    "id": "cert-dbde-50",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A Gold table `gold.monthly_arr` aggregates data from `silver.subscriptions` using `CREATE OR REPLACE TABLE gold.monthly_arr AS SELECT ...`. Why is `CREATE OR REPLACE TABLE` preferred over `DROP TABLE` followed by `CREATE TABLE` for full-refresh Gold tables?",
+    "options": [
+      "`DROP TABLE` followed by `CREATE TABLE` preserves all Time Travel versions automatically.",
+      "`CREATE OR REPLACE TABLE` turns the Gold table into a Temporary View.",
+      "`CREATE OR REPLACE TABLE` prevents any data from being written to cloud storage.",
+      "`CREATE OR REPLACE TABLE` executes atomically as a Delta transaction, preserving table history/Time Travel and keeping existing Unity Catalog grants intact without a window where the table disappears."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`CREATE OR REPLACE TABLE` on a Delta table performs an atomic replacement commit, preserving Unity Catalog table privileges and Time Travel history, whereas `DROP TABLE` destroys permissions and history and leaves readers hitting missing-table errors."
+  },
+  {
+    "id": "cert-dbde-51",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "An ingestion engineer writes a SQL CTAS statement `CREATE TABLE bronze.raw_json AS SELECT * FROM json.`/Volumes/prod/raw/events/`;` and notices that running the same statement a second time fails with `TABLE_OR_VIEW_ALREADY_EXISTS`. What are two ways to handle repeatable loads cleanly in Databricks SQL? (Choose two.)",
+    "options": [
+      "Run `TRUNCATE TABLE` before `CREATE TABLE`.",
+      "Replace `json.` with `csv.` on the second run.",
+      "Use `CREATE TABLE IF NOT EXISTS ... AS SELECT`, which skips loading new files on every subsequent run.",
+      "Use `CREATE OR REFRESH STREAMING TABLE ... AS SELECT * FROM STREAM read_files(...)` inside a Delta Live Tables / Lakeflow Declarative Pipeline.",
+      "Create the target table once and use `COPY INTO` for idempotent incremental loads of new files."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Static `CREATE TABLE AS SELECT` is a one-time creation command. Repeatable incremental file ingestion in SQL uses either `COPY INTO` into an existing Delta table or a DLT `STREAMING TABLE` reading `STREAM read_files(...)`."
+  },
+  {
+    "id": "cert-dbde-52",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "When reading JSON files with Auto Loader, nested fields sometimes vary slightly between events (e.g., `payload.extra_tag` appears only in 2% of rows). If `cloudFiles.schemaHints` is set to `'event_id BIGINT, amount DECIMAL(10,2)'`, what does `schemaHints` accomplish?",
+    "options": [
+      "It disables `_rescued_data` for all tables in the catalog.",
+      "It overrides Auto Loader's inferred data types for specific columns (`event_id`, `amount`) while still letting Auto Loader infer or evolve all remaining columns automatically.",
+      "It turns the JSON stream into an External SQL Warehouse.",
+      "It drops every column not listed in `schemaHints`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`cloudFiles.schemaHints` lets engineers enforce exact types on critical known columns (such as `DECIMAL` or `TIMESTAMP`) without manually writing out a massive schema for hundreds of nested JSON fields."
+  },
+  {
+    "id": "cert-dbde-53",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A streaming job reads from an external Delta table via `spark.readStream.table('prod.silver.orders')` and uses `.option('skipChangeCommits', 'true')`. What behavior does `skipChangeCommits` enable?",
+    "options": [
+      "The stream skips all `INSERT` commits.",
+      "The stream skips source transactions that modified or deleted existing rows (like `UPDATE` or `DELETE` for GDPR compliance) instead of failing, while continuing to process new appended commits.",
+      "The stream skips writing to the checkpoint directory.",
+      "The stream automatically deletes the target Silver table."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`skipChangeCommits = true` allows a downstream Delta stream to gracefully skip non-append source commits (`UPDATE`, `DELETE`, `MERGE`) instead of aborting (note: `ignoreChanges` is the older broader option that re-emits rewritten files)."
+  },
+  {
+    "id": "cert-dbde-54",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "An engineer creates an External Table `CREATE TABLE prod.raw.legacy_logs USING DELTA LOCATION 's3://legacy-bucket/logs/';` in Unity Catalog. Before running this command, what Unity Catalog object and privilege must already exist for `'s3://legacy-bucket/logs/'`?",
+    "options": [
+      "A Personal Access Token stored in `spark.conf`.",
+      "A Databricks SQL Warehouse with Photon disabled.",
+      "A `SHALLOW CLONE` of `system.billing.usage`.",
+      "An External Location covering `s3://legacy-bucket/` (backed by a Storage Credential), and the user must hold `CREATE EXTERNAL TABLE` on that External Location."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Unity Catalog governs direct cloud path access via Storage Credentials + External Locations; creating an external table at `s3://...` requires `CREATE EXTERNAL TABLE` permission on the governing External Location."
+  },
+  {
+    "id": "cert-dbde-55",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A Structured Streaming query writes to a Delta table and fails mid-batch on a transient network glitch. When the Lakeflow Job automatically retries the streaming query using the same `checkpointLocation`, why doesn't Delta Lake end up with duplicate rows from the interrupted micro-batch?",
+    "options": [
+      "The Delta sink stores the streaming `epochId` and query ID inside `_delta_log` (`txn` action); upon restart, Delta skips committing any batch epoch that was already committed and atomically replaces uncommitted attempts.",
+      "S3 object storage automatically deduplicates identical rows across Parquet files.",
+      "Spark deletes the entire target Delta table on every retry.",
+      "The driver keeps all rows in RAM across cluster restarts."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Lake is an idempotent streaming sink: `_delta_log` records the `(appId, version/epochId)` transaction tag per micro-batch so retries never double-commit the same micro-batch."
+  },
+  {
+    "id": "cert-dbde-56",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "A data engineer wants to ingest small parquet files incrementally into a Bronze table in SQL using `CREATE OR REFRESH STREAMING TABLE bronze_orders AS SELECT * FROM STREAM read_files('/Volumes/corp/raw/orders/', format => 'parquet');`. What engine executes this declarative SQL statement?",
+    "options": [
+      "Delta Live Tables (Lakeflow Declarative Pipelines) / Databricks SQL Streaming Tables",
+      "A standard interactive Python `pandas.read_parquet` call",
+      "`VACUUM` background cleaner",
+      "Unity Catalog Lineage Extractor"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`CREATE OR REFRESH STREAMING TABLE ... AS SELECT * FROM STREAM read_files(...)` is the declarative SQL syntax for Delta Live Tables (Lakeflow Declarative Pipelines) and DBSQL streaming tables, automatically wrapping Auto Loader under the hood."
+  },
+  {
+    "id": "cert-dbde-57",
+    "domain": "Data Ingestion & Incremental Processing",
+    "question": "An Auto Loader stream finishes processing a 10 GB CSV drop using `.trigger(availableNow=True)` and then a developer immediately re-runs the job after adding 50 MB of new CSVs to the same folder. Which files will Auto Loader read on the second run?",
+    "options": [
+      "Only the largest CSV file in the directory.",
+      "Zero files unless `checkpointLocation` is deleted first.",
+      "All 10.05 GB of CSV files again.",
+      "Only the newly arrived 50 MB of CSV files, because previously processed filenames are persisted in the RocksDB state inside `checkpointLocation`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Auto Loader persists discovered/ingested file state in its RocksDB checkpoint store, ensuring subsequent `availableNow=True` runs process strictly new files since the previous checkpoint."
+  },
+  {
+    "id": "cert-dbde-58",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A PySpark engineer needs to transform 200 million rows by extracting a nested JSON field and formatting dates. They are deciding between a Python UDF (`@udf(StringType())`) and Spark's built-in `from_json` + `date_format` SQL functions. Which option delivers far better performance and why?",
+    "options": [
+      "Collecting all 200 million rows to the driver with `.collect()` and looping in Python.",
+      "A standard Python `@udf`, because Python executes natively inside Photon C++ memory.",
+      "Built-in Spark SQL functions (`from_json`, `date_format`), because they run natively inside the JVM/Photon Catalyst optimizer without serializing every row out to external Python worker processes.",
+      "Writing rows to CSV and calling `awk`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Standard Python UDFs force Spark to serialize rows across JVM-to-Python IPC per row and block Catalyst/Photon optimizations. Built-in Spark SQL/DataFrame functions run natively in Photon/JVM (and when Python logic is unavoidable, Pandas/Arrow vectorized UDFs vastly outperform row-by-row Python UDFs)."
+  },
+  {
+    "id": "cert-dbde-59",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "An engineer writes a Delta `MERGE INTO` statement to synchronize daily customer profile changes (`updates_df`) into `silver.customers`. If a customer row exists in `silver.customers` and matches a row in `updates_df` where `updates_df.is_deleted = true`, the row should be removed; otherwise updated; and new customers inserted. Which two statements describe valid Delta `MERGE INTO` behavior here? (Choose two.)",
+    "options": [
+      "Delta `MERGE INTO` requires running `DELETE`, `UPDATE`, and `INSERT` in three separate uncoordinated clusters.",
+      "Clauses are evaluated in order, so placing the `DELETE` condition before the catch-all `UPDATE` ensures deleted rows are removed rather than updated.",
+      "`MERGE INTO` cannot delete rows from a target Delta table.",
+      "Use `COPY INTO` with `mergeSchema = true` instead.",
+      "Multiple conditional `WHEN MATCHED` clauses (`WHEN MATCHED AND src.is_deleted = true THEN DELETE` followed by `WHEN MATCHED THEN UPDATE SET *`) and `WHEN NOT MATCHED THEN INSERT *` execute atomically in a single ACID commit."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Delta Lake `MERGE INTO` supports multiple conditional `WHEN MATCHED` clauses evaluated in order, enabling atomic deletes, upserts, and inserts in a single ACID transaction."
+  },
+  {
+    "id": "cert-dbde-60",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A Delta `MERGE INTO` job fails with `UnsupportedOperationException: Cannot perform Merge as multiple source rows matched and attempted to modify the same target row`. What caused this error and how should the engineer fix it?",
+    "options": [
+      "The engineer used `WHEN NOT MATCHED THEN INSERT`.",
+      "The target Delta table has Photon enabled.",
+      "Delta `MERGE INTO` can only update 10 rows per transaction.",
+      "The source DataFrame contains duplicate keys matching the same target row; deduplicate the source DataFrame on the merge key (e.g., via `ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1`) before `MERGE`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "SQL `MERGE` semantics forbid ambiguous updates/deletes where multiple source rows match one target row. Deduplicating the source batch on the join key (keeping the latest timestamp/version) resolves the ambiguity cleanly."
+  },
+  {
+    "id": "cert-dbde-61",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A downstream consumer needs to extract only row-level inserts, updates (pre-image and post-image), and deletes committed to `silver.accounts` between version 10 and version 15 without scanning the whole table. Which Delta Lake feature enables this?",
+    "options": [
+      "Enable Change Data Feed (`delta.enableChangeDataFeed = true`) and query `table_changes('silver.accounts', 10, 15)` (or `.option('readChangeFeed', 'true')`).",
+      "Create a Temporary View over `silver.accounts`.",
+      "Run `VACUUM silver.accounts RETAIN 0 HOURS` and inspect S3 logs.",
+      "Query `DESCRIBE HISTORY silver.accounts` for full row column values."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Lake Change Data Feed (CDF) records row-level change events (`insert`, `update_preimage`, `update_postimage`, `delete` in `_change_type`) so downstream pipelines consume incremental mutations via `table_changes()` or `readChangeFeed`."
+  },
+  {
+    "id": "cert-dbde-62",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A data engineer compares **Standard Views**, **Temporary Views** (`CREATE TEMP VIEW`), and **Global Temporary Views** (`CREATE GLOBAL TEMP VIEW`) in Databricks notebooks. Which two statements are accurate? (Choose two.)",
+    "options": [
+      "Standard Views cannot reference Delta tables.",
+      "A Temporary View exists only within the current Spark session/notebook, whereas a Global Temporary View (`global_temp.<name>`) is shared across all notebooks attached to the same cluster until the cluster terminates.",
+      "A Temporary View is saved permanently inside Unity Catalog across all clusters.",
+      "A Standard View is persisted in Unity Catalog metadata and shared across sessions/clusters, re-evaluating its SQL query on each read.",
+      "Global Temporary Views materialize Parquet files on S3 automatically."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Standard Views persist in Unity Catalog as saved queries; Temp Views are scoped to a single Spark session; Global Temp Views live in the cluster-wide `global_temp` database for the lifetime of the cluster."
+  },
+  {
+    "id": "cert-dbde-63",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In Delta Live Tables (Lakeflow Declarative Pipelines), how do you decide between defining a dataset as a **Streaming Table** (`CREATE OR REFRESH STREAMING TABLE`) versus a **Materialized View** (`CREATE OR REFRESH MATERIALIZED VIEW`)?",
+    "options": [
+      "Both objects are identical aliases in Delta Live Tables.",
+      "Use a Materialized View only for raw Kafka streams and a Streaming Table only for `GROUP BY` monthly executive rollups.",
+      "Streaming Tables never persist data to disk while Materialized Views cannot be queried by SQL.",
+      "Use a Streaming Table for incremental append-only ingestion/transformations where each input row is processed exactly once (e.g., Auto Loader / Kafka), and a Materialized View for batch aggregations, joins, or non-append sources where DLT computes and keeps the derived result up to date."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "DLT Streaming Tables process newly arrived append-only inputs incrementally (ideal for Bronze/Silver ingestion), while Materialized Views handle declarative aggregations, windowing, and multi-table joins (automatically maintained incrementally where supported or recomputed when needed)."
+  },
+  {
+    "id": "cert-dbde-64",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A DLT pipeline defines a data quality expectation on a Silver table: `CONSTRAINT valid_amount EXPECT (amount > 0) ON VIOLATION DROP ROW`. What happens when incoming rows have `amount = -15`?",
+    "options": [
+      "The `amount` column is automatically converted to positive `15`.",
+      "The negative-amount rows are filtered out and NOT written to the Silver table, while DLT records the dropped-row metrics in the pipeline event log without failing the pipeline.",
+      "The negative-amount rows are written to the Silver table anyway with a warning only.",
+      "The entire DLT pipeline aborts immediately with a fatal error."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "DLT expectations support three violation actions: default/warn (keep row, log metric), `ON VIOLATION DROP ROW` / `@dlt.expect_or_drop` (discard invalid row, log metric), and `ON VIOLATION FAIL UPDATE` / `@dlt.expect_or_fail` (abort pipeline update)."
+  },
+  {
+    "id": "cert-dbde-65",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A compliance rule requires that if ANY record in `silver.wire_transfers` has a `NULL` `account_id`, the DLT pipeline must immediately halt before corrupting downstream regulatory reports. Which DLT expectation decorator or SQL clause enforces this?",
+    "options": [
+      "`CREATE TEMPORARY VIEW`",
+      "`@dlt.expect_or_drop('non_null_acct', 'account_id IS NOT NULL')`",
+      "`CONSTRAINT non_null_acct EXPECT (account_id IS NOT NULL) ON VIOLATION FAIL UPDATE` (or `@dlt.expect_or_fail`)",
+      "`@dlt.expect('non_null_acct', 'account_id IS NOT NULL')`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`ON VIOLATION FAIL UPDATE` (Python `@dlt.expect_or_fail`) halts the DLT update on any expectation failure, protecting downstream Gold tables from corrupted data."
+  },
+  {
+    "id": "cert-dbde-66",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A pipeline processes CDC events (`INSERT`, `UPDATE`, `DELETE`) arriving out of order from an operational Postgres database and needs to maintain a full historical audit trail with `effective_from` and `effective_to` dates (SCD Type 2) in DLT. Which declarative DLT construct automates SCD Type 2 without hand-writing `MERGE` logic?",
+    "options": [
+      "`APPLY CHANGES INTO target FROM STREAM(src) KEYS (id) SEQUENCE BY updated_at STORED AS SCD TYPE 2;` (or Python `dlt.apply_changes(..., stored_as_scd_type=2)` / AUTO CDC).",
+      "`OPTIMIZE target ZORDER BY (updated_at);`",
+      "`CREATE OR REPLACE MATERIALIZED VIEW target AS SELECT DISTINCT * FROM src;`",
+      "`COPY INTO target FROM src;`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "DLT's `APPLY CHANGES INTO` (AUTO CDC) handles out-of-order CDC records using `SEQUENCE BY` and automatically maintains SCD Type 1 or SCD Type 2 (`__START_AT`, `__END_AT`) history tables declaratively."
+  },
+  {
+    "id": "cert-dbde-67",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A data engineer switches a Delta Live Tables pipeline from **Development** mode to **Production** mode before scheduling it on a Lakeflow Job. Which two behavioral changes occur in Production mode? (Choose two.)",
+    "options": [
+      "DLT disables Unity Catalog publishing.",
+      "DLT automatically terminates the pipeline cluster immediately after a triggered run completes (instead of keeping it alive for 2 hours for fast dev iteration).",
+      "DLT deletes all data quality expectations.",
+      "DLT stops writing to `_delta_log`.",
+      "DLT automatically retries transient pipeline failures."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "DLT Development mode keeps clusters running between runs for rapid iteration and disables auto-retries so errors surface immediately; Production mode terminates clusters after triggered updates to save cost and enables automatic retries on transient errors."
+  },
+  {
+    "id": "cert-dbde-68",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "Where are Delta Live Tables pipeline metrics—including expectation pass/drop counts, cluster scaling events, and dataset update durations—stored for operational monitoring?",
+    "options": [
+      "Inside `system.access.column_lineage` exclusively.",
+      "In the DLT Event Log (accessible in the DLT UI and queryable via the pipeline's event log Delta table / `event_log()` function).",
+      "Inside `_rescued_data` on every Bronze table.",
+      "Only in local browser cookies."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Every DLT pipeline records structured execution, lineage, and data-quality expectation metrics in its Event Log, which teams query directly to build data quality dashboards and alerts."
+  },
+  {
+    "id": "cert-dbde-69",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In a Lakeflow Job (Databricks Workflow) containing five sequential notebook tasks (`T1 -> T2 -> T3 -> T4 -> T5`), `T1`, `T2`, and `T3` succeed, `T4` fails due to an upstream API timeout, and the engineer fixes the transient issue. Which two behaviors apply to **Repair and Rerun**? (Choose two.)",
+    "options": [
+      "Repair and Rerun skips already-succeeded upstream tasks (`T1–T3`) and re-executes only failed task `T4` and its downstream dependent `T5`.",
+      "Repair and Rerun requires cloning the entire Databricks workspace.",
+      "Repair and Rerun automatically disables Unity Catalog checks.",
+      "Task values and parameters emitted by `T1–T3` remain preserved for `T4` and `T5` during the repaired run.",
+      "Repair and Rerun deletes all output tables created by `T1–T3` and restarts from `T1`."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Lakeflow Jobs' **Repair and Rerun** resumes from the point of failure—skipping already-succeeded upstream tasks (`T1–T3`) and executing only the failed task(s) and their downstream dependents (`T4–T5`)."
+  },
+  {
+    "id": "cert-dbde-70",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A Lakeflow Job has four tasks (`extract`, `transform_a`, `transform_b`, `publish`) that each take 3 minutes. Currently each task creates its own separate Job Compute cluster, wasting 20 minutes total on VM boot overhead. How can the engineer eliminate repeated cluster boot waits across tasks within the same job run?",
+    "options": [
+      "Define a **Shared Job Cluster** in the Job configuration and attach all four tasks to that shared job cluster (or use Serverless Job Compute).",
+      "Set `max_concurrent_runs = 100`.",
+      "Merge all code into a single 10,000-line SQL comment.",
+      "Switch every task to a separate All-Purpose cluster with auto-termination disabled."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Defining a shared Job Cluster (scoped to the single job run) lets multiple tasks share one provisioned cluster—paying boot time once and terminating automatically when the job finishes—or Serverless Job Compute provides instant startup per task."
+  },
+  {
+    "id": "cert-dbde-71",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In a Lakeflow Job, Task A extracts a `batch_date` and `row_count` in Python and needs to pass `row_count` to downstream Task B (and an `If/else` conditional task) without writing a temporary Delta table. Which Databricks utility passes lightweight JSON values between job tasks?",
+    "options": [
+      "`dbutils.jobs.taskValues.set(key='row_count', value=count)` in Task A and `dbutils.jobs.taskValues.get(taskKey='task_a', key='row_count')` (or `{{tasks.task_a.values.row_count}}`) in Task B.",
+      "`spark.conf.set('row_count', count)` across separate Job clusters.",
+      "`dbutils.secrets.put()`.",
+      "`dbutils.fs.put('/tmp/count.txt')` on the local driver disk."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`dbutils.jobs.taskValues.set` / `get` (and dynamic job value references like `{{tasks.<task>.values.<key>}}`) pass structured key-value outputs between tasks in a Lakeflow Job DAG, even across different clusters."
+  },
+  {
+    "id": "cert-dbde-72",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A Lakeflow Job needs to run a parameterized ingestion notebook across 12 regional schemas (`['us', 'uk', 'de', ...]`) dynamically in parallel without manually creating 12 duplicate task nodes in the DAG. Which Lakeflow Jobs task type solves this cleanly?",
+    "options": [
+      "12 separate workspaces.",
+      "A `VACUUM` task.",
+      "A `GLOBAL TEMP VIEW`.",
+      "A **For each** (`For each`) task wrapping the parameterized notebook task over the JSON array of regions."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The **For each** task in Lakeflow Jobs iterates over a static or dynamically computed list (e.g., from an upstream `taskValues` array) and executes a nested task in parallel with configurable concurrency."
+  },
+  {
+    "id": "cert-dbde-73",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "An engineering team adopts **Databricks Asset Bundles (DABs)** to version-control and deploy Lakeflow Jobs, DLT pipelines, and Python wheels across `dev`, `staging`, and `prod` workspaces via CI/CD. Which two statements about DABs (`databricks.yml`) are accurate? (Choose two.)",
+    "options": [
+      "DABs only work for Tableau workbooks and cannot deploy Lakeflow Jobs or DLT pipelines.",
+      "`databricks bundle validate`, `databricks bundle deploy -t prod`, and `databricks bundle run` manage infrastructure-as-code deployments consistently via the Databricks CLI.",
+      "DABs store Delta table Parquet files inside Git commits.",
+      "`databricks.yml` declaratively defines jobs, pipelines, variables, and per-environment `targets` (`dev`, `prod`) in YAML stored alongside application code in Git.",
+      "DABs bypass Unity Catalog permissions automatically in `prod`."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Databricks Asset Bundles (`databricks.yml` + `databricks bundle` CLI) provide native IaC/CI-CD packaging for Jobs, DLT pipelines, Model Serving, and source files with isolated target environments (`dev`, `staging`, `prod`)."
+  },
+  {
+    "id": "cert-dbde-74",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In a Lakeflow Job DAG, Task C (`send_alert_notebook`) should ONLY execute if either upstream Task A or Task B fails, rather than running on normal success. Which **Run if dependencies** setting on Task C implements this failure-handling branch?",
+    "options": [
+      "`At least one failed` (or `All failed` if both must fail)",
+      "`All succeeded`",
+      "`None failed`",
+      "`All done` unconditionally"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Lakeflow Jobs support conditional task dependencies (`All succeeded`, `At least one succeeded`, `None failed`, `All done`, `At least one failed`, `All failed`) so cleanup or custom alerting tasks trigger specifically on upstream failures."
+  },
+  {
+    "id": "cert-dbde-75",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A PySpark developer needs to compute a running 7-day moving average of daily revenue per store (`store_id`, `sale_date`, `revenue`). Which Spark SQL / PySpark construct computes this without collapsing rows like `groupBy`?",
+    "options": [
+      "A `CROSS JOIN` followed by `DROP DUPLICATES`.",
+      "A `groupBy('store_id').avg('revenue')` aggregation.",
+      "A Window function (`Window.partitionBy('store_id').orderBy('sale_date').rowsBetween(-6, 0)` with `F.avg('revenue').over(...)`).",
+      "`COPY INTO` with `mergeSchema = true`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Window functions (`PARTITION BY ... ORDER BY ... ROWS BETWEEN ...`) compute rankings (`ROW_NUMBER`, `RANK`, `DENSE_RANK`), offsets (`LAG`, `LEAD`), and rolling aggregations while preserving every detail row."
+  },
+  {
+    "id": "cert-dbde-76",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A JSON column `raw_payload` in a Bronze table contains an array of line-item structs `items: [{'sku': 'A1', 'qty': 2}, {'sku': 'B2', 'qty': 1}]`. Which two Spark SQL / PySpark functions convert the JSON string into typed structs and flatten each array element into its own row? (Choose two.)",
+    "options": [
+      "`explode` (or `explode_outer` to preserve rows with empty/null arrays) to turn each array element into a separate row",
+      "`from_json` (to parse the JSON string into a typed `ARRAY<STRUCT<...>>` column)",
+      "`coalesce`",
+      "`pivot`",
+      "`vacuum`"
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "`from_json` parses JSON strings against a Spark schema into structs/arrays, and `explode` / `explode_outer` expands arrays into one row per element—essential for normalizing nested Bronze JSON into Silver tables."
+  },
+  {
+    "id": "cert-dbde-77",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A data engineer wants to prevent a Lakeflow Job from accidentally starting a second overlapping run if the previous scheduled hourly run is still executing. Which job setting guarantees at most one active run at a time?",
+    "options": [
+      "Set `checkpointLocation` to `/tmp`.",
+      "Enable `delta.enableChangeDataFeed = true` on all tables.",
+      "Set **Maximum concurrent runs** (`max_concurrent_runs`) to `1` in the Job settings.",
+      "Set `AUTO_SUSPEND = 1` on the SQL Warehouse."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `max_concurrent_runs = 1` (the default for many jobs) prevents overlapping concurrent executions of the same Lakeflow Job—subsequent triggers skip or wait depending on queue settings."
+  },
+  {
+    "id": "cert-dbde-78",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A developer runs a PySpark transformation in a notebook: `df = spark.table('bronze.events').filter(\"country = 'US'\").select('event_id', 'ts')`, and notices the Spark UI shows zero tasks executed until `.write.saveAsTable(...)` is called 20 cells later. Why?",
+    "options": [
+      "Spark transformations (`filter`, `select`, `withColumn`, `join`) use **lazy evaluation**, building a logical/physical execution plan that only triggers cluster computation when an **action** (`write`, `count`, `collect`, `display`) is invoked.",
+      "All Spark DataFrames automatically execute on the driver node before any cell runs.",
+      "Unity Catalog delays execution by 5 minutes by default.",
+      "Photon caches all `.filter()` calls permanently without running jobs."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Spark separates lazy transformations (building an optimized Catalyst plan) from eager actions (`count`, `collect`, `show`, `write`), allowing Catalyst and Photon to optimize filter pushdowns and column pruning across the entire pipeline before executing."
+  },
+  {
+    "id": "cert-dbde-79",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A PySpark engineer writes custom Python transformation logic that cannot be expressed cleanly in built-in SQL and needs to apply it across 500 million rows. Which two performance guidelines apply to UDFs in PySpark? (Choose two.)",
+    "options": [
+      "Collect all 500 million rows to the driver with `.toPandas()` and run a Python `for` loop.",
+      "Disable Apache Arrow in Spark configuration.",
+      "Use `.rdd.map(...)` with standard Python strings for maximum Photon acceleration.",
+      "Use a **Pandas UDF** (`@pandas_udf`) backed by Apache Arrow columnar batches rather than a row-by-row Python `@udf` to eliminate per-row JVM/Python pickling bottlenecks.",
+      "Prefer native Spark SQL / DataFrame built-in functions (`pyspark.sql.functions`) whenever possible so Catalyst and Photon can optimize natively."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Pandas (vectorized) UDFs transfer columnar batches between JVM and Python using Apache Arrow and execute vectorized NumPy/Pandas operations—dramatically faster than row-by-row Python UDFs while avoiding `.toPandas()` driver OOM crashes."
+  },
+  {
+    "id": "cert-dbde-80",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "An engineer joins a 2 TB fact table `fact_clicks` with a 15 MB dimension table `dim_countries` in PySpark (`fact_clicks.join(dim_countries, 'country_id')`). Which join optimization ensures the 2 TB fact table is NOT shuffled across the network?",
+    "options": [
+      "A Cartesian `CROSS JOIN`.",
+      "Setting `spark.sql.autoBroadcastJoinThreshold = -1`.",
+      "**Broadcast Hash Join** (`F.broadcast(dim_countries)` or Spark Adaptive Query Execution auto-broadcast), which sends the 15 MB table to every executor.",
+      "Repartitioning `fact_clicks` to 1 single partition."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Broadcasting a small dimension table sends a copy to each worker so the large fact table is joined locally without an expensive network shuffle (Spark AQE also dynamically converts eligible joins to broadcast joins at runtime)."
+  },
+  {
+    "id": "cert-dbde-81",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In Databricks Asset Bundles / Git Folders (Repos), how do teams collaborate on notebooks and SQL files while isolating feature development from production jobs?",
+    "options": [
+      "All developers edit the exact same `/Production` notebook directly in the browser without Git.",
+      "Developers export `.dbc` archives over Slack and manually upload them to production.",
+      "Git Folders automatically push every cell execution directly to `main`.",
+      "Developers clone the Git repository into their personal Databricks Git Folder (`/Workspace/Users/<user>/repo`), develop on feature branches, open Pull Requests for code review, and deploy merged `main` commits to `prod` via DABs / CI/CD."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Databricks Git Folders integrate Git branching, commits, and PR reviews directly into the workspace, pairing with Databricks Asset Bundles (DABs) to promote reviewed code from `main` to production workflows."
+  },
+  {
+    "id": "cert-dbde-82",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A DLT pipeline runs continuously (`continuous: true`) on a low-latency Kafka topic. Why might a team switch a non-urgent DLT pipeline from **Continuous** mode to **Triggered** mode on a 1-hour schedule?",
+    "options": [
+      "Continuous mode cannot read from Auto Loader or Kafka.",
+      "Triggered mode processes all available data, updates downstream Materialized Views, and shuts down compute between hourly runs—greatly reducing DBU and cloud VM costs when sub-minute latency isn't needed.",
+      "Triggered mode stores tables in CSV instead of Delta Lake.",
+      "Triggered mode disables all DLT data quality expectations."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Continuous DLT pipelines keep compute clusters running 24/7 for seconds-level freshness; Triggered pipelines run on demand or on a Lakeflow schedule and release compute when idle, saving substantial cost."
+  },
+  {
+    "id": "cert-dbde-83",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In a Python DLT pipeline script, how does a downstream dataset `silver_orders` reference an upstream DLT streaming table `bronze_orders` defined in the same pipeline so DLT builds the dependency lineage graph automatically?",
+    "options": [
+      "`spark.read.parquet('/tmp/bronze_orders')`.",
+      "`dbutils.notebook.run('bronze_orders')`.",
+      "`dlt.read_stream('bronze_orders')` (or `spark.readStream.table('LIVE.bronze_orders')` / pipeline-scoped table reference).",
+      "`COPY INTO silver_orders FROM bronze_orders`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "DLT tracks pipeline DAG dependencies via `dlt.read()` / `dlt.read_stream()` in Python (or `LIVE.` / direct dataset references in SQL `STREAM(bronze_orders)`), automatically determining execution order and full lineage."
+  },
+  {
+    "id": "cert-dbde-84",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A data engineer wants to parameterize a DLT pipeline so the same Python/SQL DLT notebook reads from `s3://dev-landing/` in Dev and `s3://prod-landing/` in Prod without changing code. How is this configured?",
+    "options": [
+      "Store the URL inside `_rescued_data`.",
+      "Pass the URL inside a `COMMENT` on a Delta table.",
+      "Define a pipeline configuration key-value pair (e.g., `landing_path`) in the DLT pipeline settings (or DAB `configuration:` block) and read it via `spark.conf.get('landing_path')` in Python or `${landing_path}` in SQL.",
+      "Maintain two completely separate Python files with hardcoded URLs."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "DLT pipeline configuration parameters (`spark.conf.get(...)` / `${param}`) externalize environment-specific paths, catalogs, or thresholds cleanly across Dev/Staging/Prod deployments."
+  },
+  {
+    "id": "cert-dbde-85",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A Lakeflow Job orchestrates two tasks: Task 1 runs a **DLT Pipeline** to refresh Bronze/Silver/Gold tables, and Task 2 runs a **SQL Query / Dashboard Refresh** or **Python ML batch inference** task. How does Lakeflow Jobs guarantee Task 2 starts only after the DLT tables finish updating?",
+    "options": [
+      "Schedule Task 1 at 1:00 AM and hope it finishes before Task 2 at 1:15 AM.",
+      "Add a `time.sleep(3600)` inside Task 2.",
+      "Lakeflow Jobs cannot trigger DLT pipelines.",
+      "Add a **Delta Live Tables pipeline task** (`Pipeline` task type) as Task 1 and set Task 2's **Depends on** to Task 1."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Lakeflow Jobs natively include a **Delta Live Tables pipeline** task type; downstream SQL, notebook, dbt, or ML tasks depend directly on that pipeline task so orchestration is strictly event/dependency-driven."
+  },
+  {
+    "id": "cert-dbde-86",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A developer uses `MERGE INTO target t USING source s ON t.id = s.id WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT * WHEN NOT MATCHED BY SOURCE THEN DELETE;`. What does the `WHEN NOT MATCHED BY SOURCE THEN DELETE` clause accomplish?",
+    "options": [
+      "It drops the `_delta_log` directory.",
+      "Any row currently in `target` that does NOT appear in the `source` snapshot is deleted from `target`, making `MERGE` perform a full mirror synchronization while preserving unchanged rows.",
+      "It deletes all rows in `target` before inserting `source`.",
+      "Any row in `source` that fails validation is deleted from `source`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`WHEN NOT MATCHED BY SOURCE` matches target rows absent from the source dataset—enabling `DELETE` or soft-delete `UPDATE` (e.g., `SET is_active = false`) in snapshot synchronization pipelines."
+  },
+  {
+    "id": "cert-dbde-87",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "Which two statements accurately describe **Databricks SQL UDFs** and **Python/SQL Functions** registered in Unity Catalog (`CREATE FUNCTION prod.utils.mask_email(...)`)? (Choose two.)",
+    "options": [
+      "Unity Catalog functions bypass all `SELECT` checks on tables passed into them.",
+      "SQL scalar and table functions stored in Unity Catalog can be invoked consistently from Databricks SQL Warehouses, notebooks, and Lakeflow Jobs.",
+      "Unity Catalog functions are governed schema-level objects whose `EXECUTE` permission can be granted across workspaces and users via standard `GRANT EXECUTE ON FUNCTION`.",
+      "Unity Catalog functions are deleted whenever a notebook cluster restarts.",
+      "Creating a function in Unity Catalog automatically compiles it into an iOS app."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "UC-registered SQL and Python UDFs live under the 3-level namespace (`catalog.schema.func`), persist across clusters, and are secured via Unity Catalog `EXECUTE` privileges."
+  },
+  {
+    "id": "cert-dbde-88",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "An engineer notices a Spark DataFrame pipeline writes 10,000 tiny files because of an earlier `repartition(10000)` before writing a 500 MB Delta table. Which two actions prevent creating tiny files during writes? (Choose two.)",
+    "options": [
+      "Enable Liquid Clustering / Predictive Optimization or schedule `OPTIMIZE` to compact small files.",
+      "Call `.repartition(50000)` before writing.",
+      "Set `spark.sql.shuffle.partitions = 100000`.",
+      "Use `.coalesce(N)` (or remove excessive `repartition`) before writing, or enable Delta **Optimized Writes** (`delta.autoOptimize.optimizeWrite = true`).",
+      "Disable `_delta_log` checkpointing."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`coalesce()` reduces partitions without a full shuffle, Delta Optimized Writes dynamically coalesce partitions before committing Parquet files, and `OPTIMIZE` / Predictive Optimization compacts existing small files."
+  },
+  {
+    "id": "cert-dbde-89",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "In a Lakeflow Job, an engineer wants to pass a runtime date (`run_date = '2026-03-01'`) cleanly to three SQL tasks and two Python notebook tasks without hardcoding dates. How are job-level parameters configured and read?",
+    "options": [
+      "Hardcode `CURRENT_DATE()` inside `manifest.yml`.",
+      "Store `run_date` in the cluster's SSH MOTD banner.",
+      "Edit each notebook source file in Git before every hourly run.",
+      "Define **Job parameters** in the Job settings (e.g., `run_date` using `{{job.start_time.iso_date}}`), read via `dbutils.widgets.get('run_date')` in Python/notebooks or `:run_date` / `{{run_date}}` in SQL."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Lakeflow Jobs support job-level and task-level parameters (including dynamic value references like `{{job.start_time.iso_date}}`), consumed via `dbutils.widgets.get()` in notebooks or named parameter syntax in SQL tasks."
+  },
+  {
+    "id": "cert-dbde-90",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A DLT pipeline defines multiple expectations using `@dlt.expect_all({'valid_id': 'id IS NOT NULL', 'valid_age': 'age >= 0'})`. What is the difference between `@dlt.expect_all` and `@dlt.expect_all_or_drop`?",
+    "options": [
+      "`@dlt.expect_all` drops invalid rows while `@dlt.expect_all_or_drop` fails the pipeline.",
+      "`@dlt.expect_all` only checks the first column of the table.",
+      "Both decorators fail the pipeline on the first violation.",
+      "`@dlt.expect_all` logs violation metrics while retaining all rows; `@dlt.expect_all_or_drop` drops any row failing one or more of the dictionary rules."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "DLT's dictionary helpers mirror single expectations: `expect_all` warns/records metrics, `expect_all_or_drop` drops rows violating any rule in the dict, and `expect_all_or_fail` halts the pipeline if any rule fails."
+  },
+  {
+    "id": "cert-dbde-91",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A data engineer wants to inspect why a PySpark job took 45 minutes on a single stage where 199 tasks finished in 2 seconds and 1 task ran for 44 minutes. Which diagnostic tool identifies this **data skew** and shows shuffle read/spill metrics?",
+    "options": [
+      "`DESCRIBE HISTORY` on the output table.",
+      "The **Spark UI** (Stages & Tasks view / SQL Query Profile) inspecting task duration percentiles (min/median/max), shuffle read size, and disk spill.",
+      "Databricks Asset Bundles `validate` command.",
+      "`SHOW GRANTS` in Unity Catalog."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "A lone straggler task consuming massive shuffle read/memory spill in the Spark UI / Query Profile is the classic signature of data skew (often mitigated by Spark AQE skew-join optimization, salting, or broadcast joins)."
+  },
+  {
+    "id": "cert-dbde-92",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "When running a DLT pipeline that reads a Kafka stream or Auto Loader source into a Bronze Streaming Table and then joins it against a slowly changing dimension table `gold.dim_stores`, what happens when `dim_stores` updates in a DLT Stream-Static join?",
+    "options": [
+      "Updating `dim_stores` automatically deletes and rewrites the entire Bronze streaming checkpoint.",
+      "Stream-static joins read the latest snapshot of the static dimension table as each streaming micro-batch processes (note: updates to `dim_stores` do NOT retroactively reprocess already-committed Bronze rows unless a full refresh is triggered).",
+      "The static table is converted into a Kafka topic automatically.",
+      "Stream-static joins fail compilation in Spark and DLT."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In a stream-static join, each new micro-batch from the streaming side joins against the current version of the static Delta table—historical rows already output aren't retroactively updated when the dimension changes (which requires SCD Type 2 or full recomputation via Materialized View)."
+  },
+  {
+    "id": "cert-dbde-93",
+    "domain": "Data Transformation, DLT & Lakeflow Jobs",
+    "question": "A team uses `INSERT OVERWRITE prod.gold.daily_kpis PARTITION (kpi_date = '2026-03-01') SELECT ...` (or `replaceWhere`) to reprocess a single day's partition cleanly. Why is `replaceWhere` (`df.write.option('replaceWhere', \"kpi_date = '2026-03-01'\").mode('overwrite')`) safer than `.mode('overwrite')` without `replaceWhere`?",
+    "options": [
+      "`replaceWhere` atomically overwrites ONLY the matching rows/partitions (`kpi_date = '2026-03-01'`) and validates that all written records satisfy the predicate, whereas plain `mode('overwrite')` replaces the entire table.",
+      "Plain `mode('overwrite')` only overwrites the first 100 rows.",
+      "`replaceWhere` disables Delta Lake `_delta_log` validation.",
+      "`replaceWhere` deletes the entire table and writes zero rows."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Using `.option('replaceWhere', ...)` with `.mode('overwrite')` performs targeted atomic selective overwrites in Delta Lake without risking wiping out all other dates in the table."
+  },
+  {
+    "id": "cert-dbde-94",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "An enterprise enables **Unity Catalog** across three Databricks workspaces (Dev, QA, Prod) in AWS `us-east-1`. Which two statements accurately describe the Unity Catalog **Metastore** architecture? (Choose two.)",
+    "options": [
+      "Each notebook creates its own separate private Metastore.",
+      "A Metastore is stored inside an individual user's All-Purpose cluster RAM.",
+      "Every workspace requires a completely disconnected Hive Metastore with zero shared catalogs.",
+      "A single Unity Catalog Metastore per cloud region is shared across multiple workspaces (`Dev`, `QA`, `Prod`).",
+      "It provides a centralized 3-level namespace (`catalog.schema.table`), unified RBAC, and cross-workspace data lineage."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Unity Catalog uses one regional Metastore attached to all workspaces in that region, eliminating per-workspace metadata silos and enabling centralized governance across Dev, QA, and Prod."
+  },
+  {
+    "id": "cert-dbde-95",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A data analyst is granted `SELECT ON TABLE prod.finance.revenue` in Unity Catalog, yet when they run `SELECT * FROM prod.finance.revenue;` in a SQL Warehouse, Databricks returns an `INSUFFICIENT_PERMISSIONS` error. Which two additional parent-level privileges are required to query the table? (Choose two.)",
+    "options": [
+      "`CREATE TABLE ON CATALOG prod`",
+      "`ALL PRIVILEGES ON METASTORE`",
+      "`MODIFY ON TABLE prod.finance.revenue`",
+      "`USE CATALOG ON CATALOG prod`",
+      "`USE SCHEMA ON SCHEMA prod.finance`"
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Unity Catalog privileges do NOT cascade implicitly downward or upward for traversal: to query `catalog.schema.table`, a principal needs `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, and `SELECT` on the table."
+  },
+  {
+    "id": "cert-dbde-96",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "In Unity Catalog, what is the role of a **Storage Credential** versus an **External Location**?",
+    "options": [
+      "A Storage Credential encapsulates the cloud IAM role / Managed Identity / Service Account used to authenticate to cloud storage; an External Location binds a Storage Credential to a specific cloud storage URL path (e.g., `s3://corp-lake/raw/`) so UC can govern `READ FILES`/`WRITE FILES`/`CREATE EXTERNAL TABLE`.",
+      "Storage Credentials only apply to SQL Warehouses; External Locations only apply to CSV files on laptops.",
+      "Both objects store plaintext user passwords.",
+      "A Storage Credential stores Spark SQL queries while an External Location stores Python wheels."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Storage Credentials separate cloud IAM authentication from path authorization; External Locations pair a Storage Credential with a cloud bucket/prefix URL to grant scoped path privileges in Unity Catalog."
+  },
+  {
+    "id": "cert-dbde-97",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A production Lakeflow Job currently runs under a departing data engineer's personal user account and Personal Access Token (PAT), causing failures whenever the engineer rotates credentials or leaves the company. What identity best practice should replace the personal account?",
+    "options": [
+      "Disable authentication on the production workspace.",
+      "Run all jobs under a shared personal Gmail login.",
+      "Share the `ACCOUNT_ADMIN` user's password across all engineers.",
+      "Assign a **Databricks Service Principal** (authenticated via OAuth M2M) as the Run-As identity for the production job and grant it least-privilege Unity Catalog permissions."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Production Lakeflow Jobs, DLT pipelines, and CI/CD (DABs) should run as non-human **Service Principals** using OAuth credentials rather than personal user identities or long-lived user PATs."
+  },
+  {
+    "id": "cert-dbde-98",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A compliance team requires that when US analysts query `prod.hr.employees`, they only see rows where `country = 'US'`, and when EU analysts query the same table, they only see `country = 'EU'`, without maintaining separate physical tables or views. Which Unity Catalog feature implements this directly on the table?",
+    "options": [
+      "**Row Filters** (`ALTER TABLE prod.hr.employees SET ROW FILTER region_filter ON (country);`) backed by a SQL UDF checking `is_account_group_member(...)`.",
+      "Using `CREATE TEMPORARY VIEW` inside every analyst's notebook.",
+      "Splitting the table into two CSV files on DBFS.",
+      "Setting `delta.enableDeletionVectors = false`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Unity Catalog **Row Filters** (and **Column Masks**) attach SQL UDF policies directly to Delta tables so row-level filtering and column-level PII masking apply automatically regardless of which notebook, job, or SQL Warehouse queries the table."
+  },
+  {
+    "id": "cert-dbde-99",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A healthcare table `prod.patients.records` contains an `ssn` column. Non-privileged analysts must be able to aggregate patient counts and ages, but `ssn` must return `'XXX-XX-XXXX'` unless the user belongs to the `pii_authorized` account group. Which two Unity Catalog patterns enforce this column-level masking? (Choose two.)",
+    "options": [
+      "Attach a Unity Catalog **Column Mask** (`ALTER TABLE prod.patients.records ALTER COLUMN ssn SET MASK mask_ssn_fn;`) using `is_account_group_member('pii_authorized')`.",
+      "Run `VACUUM` on `ssn` every hour.",
+      "Rename `ssn` to `col_99` and hope analysts don't select it.",
+      "Create a **Dynamic View** using `CASE WHEN is_account_group_member('pii_authorized') THEN ssn ELSE 'XXX-XX-XXXX' END` and grant analysts `SELECT` only on the view.",
+      "Disable Photon on the SQL Warehouse."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Both table-level UC Column Masks (applied directly to the base table column) and Dynamic Views (using `is_account_group_member()`) enforce group-based PII masking natively in Unity Catalog."
+  },
+  {
+    "id": "cert-dbde-100",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A governance lead needs to trace which downstream Gold tables and BI dashboards depend on `silver.customer_orders.net_amount` before modifying its currency calculation. Which Unity Catalog capability provides automated column-level impact analysis?",
+    "options": [
+      "Delta `SHALLOW CLONE`.",
+      "Unity Catalog **Data Lineage** (viewable in Catalog Explorer's Lineage graph and queryable via `system.access.table_lineage` / `system.access.column_lineage`).",
+      "Auto Loader `_rescued_data`.",
+      "Spark `broadcast()` hints."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Unity Catalog automatically captures runtime table-level and column-level lineage across Spark SQL, PySpark, DLT, Notebooks, Jobs, and DBSQL queries, surfacing it in Catalog Explorer and `system.access.*_lineage` tables."
+  },
+  {
+    "id": "cert-dbde-101",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "Which Databricks **System Tables** schema stores operational account-wide telemetry such as DBU billing usage, audit logs, and table/column lineage for SQL analytics and FinOps dashboards?",
+    "options": [
+      "The `global_temp` database.",
+      "The `system` catalog (e.g., `system.billing.usage`, `system.access.audit`, `system.access.table_lineage`, `system.query.history`).",
+      "The `hive_metastore.default` schema.",
+      "The `/dbfs/FileStore/logs` folder."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Databricks Unity Catalog exposes governed **System Tables** under the `system` catalog (`system.billing.*`, `system.access.*`, `system.query.*`, `system.compute.*`) for auditing, FinOps cost attribution, and lineage analysis."
+  },
+  {
+    "id": "cert-dbde-102",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A BI team supports 80 concurrent Power BI and Tableau analysts querying Gold Delta tables. Currently they share an All-Purpose Spark cluster, causing Python library conflicts and slow concurrency queuing. Which two capabilities make a **Serverless Databricks SQL Warehouse** ideal here? (Choose two.)",
+    "options": [
+      "Executing queries inside a Single Node All-Purpose cluster.",
+      "Automatic multi-cluster horizontal scaling and Intelligent Workload Management to handle high BI concurrency.",
+      "Photon vectorized SQL acceleration with instant-on serverless startup and zero Python library conflicts.",
+      "Storing BI tables in legacy DBFS root without Unity Catalog.",
+      "Running `spark-submit` locally on each analyst's laptop."
+    ],
+    "correctIndices": [
+      1,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Serverless Databricks SQL Warehouses combine Photon acceleration, instant startup, intelligent workload management, and automatic horizontal cluster scaling to handle high-concurrency BI dashboards and ad-hoc SQL efficiently."
+  },
+  {
+    "id": "cert-dbde-103",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "An operations analyst creates a **Databricks SQL Alert** on `SELECT COUNT(*) AS failed_orders FROM prod.gold.orders WHERE status = 'ERROR' AND order_ts >= CURRENT_TIMESTAMP() - INTERVAL 1 HOUR` to notify `#ops-alerts` in Slack whenever `failed_orders > 50`. What components does a SQL Alert require?",
+    "options": [
+      "A saved SQL query, a trigger condition/threshold (`failed_orders > 50`), a refresh schedule on a SQL Warehouse, and a notification destination (email, Slack, webhook, or PagerDuty).",
+      "An External Location pointing to Slack's private S3 bucket.",
+      "A DLT `@dlt.expect_or_fail` decorator.",
+      "A GPU compute pool running PyTorch."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Databricks SQL Alerts periodically evaluate a SQL query on a SQL Warehouse against a threshold rule and dispatch notifications to configured destinations (Slack, Teams, email, webhooks, PagerDuty) when triggered."
+  },
+  {
+    "id": "cert-dbde-104",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A partner organization does NOT use Databricks (they run Snowflake or Python/pandas on AWS) and needs live read-only access to `prod.gold.market_indices` without building custom SFTP CSV exports or copying terabytes of data. Which open-protocol Databricks feature fulfills this?",
+    "options": [
+      "Sending `_delta_log/*.json` files via email.",
+      "**Delta Sharing** (Open Sharing protocol generating bearer token / OIDC credentials for external recipients to read Delta tables directly via REST/pre-signed URLs without duplicating data).",
+      "Granting the partner `ACCOUNT_ADMIN` inside your Databricks workspace.",
+      "Creating a `SHALLOW CLONE` inside the partner's personal laptop."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Delta Sharing is an open protocol integrated with Unity Catalog that securely shares live Delta tables across clouds, organizations, and non-Databricks clients (pandas, Spark, Power BI, Snowflake, etc.) without copying data."
+  },
+  {
+    "id": "cert-dbde-105",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A company has reference data residing in an operational **PostgreSQL** RDS database and **Snowflake**, and analysts want to query and join those tables from Databricks alongside Delta Lakehouse tables in Unity Catalog *without* building ETL pipelines to copy them first. Which feature enables federated cross-engine queries?",
+    "options": [
+      "**Lakehouse Federation** (`CREATE CONNECTION` + `CREATE FOREIGN CATALOG`), allowing Unity Catalog to govern and push down queries to external database engines.",
+      "Databricks Asset Bundles.",
+      "Auto Loader `cloudFiles`.",
+      "Delta `VACUUM`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Lakehouse Federation integrates external databases (PostgreSQL, MySQL, Snowflake, Redshift, BigQuery, SQL Server) as **Foreign Catalogs** in Unity Catalog via `CREATE CONNECTION`, supporting pushdown queries and unified UC permissions."
+  },
+  {
+    "id": "cert-dbde-106",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "Which Unity Catalog administrative role is responsible for creating Catalogs, creating Storage Credentials/External Locations, and assigning Metastore-level governance across workspaces?",
+    "options": [
+      "Every standard workspace user automatically.",
+      "Any user with `SELECT` on a single Gold view.",
+      "The `hive_metastore` legacy service user.",
+      "The **Metastore Admin** (or an Account Admin / delegated principal granted `CREATE CATALOG`, `CREATE EXTERNAL LOCATION`, `CREATE STORAGE CREDENTIAL` on the metastore)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Metastore Admins (and Account Admins, or principals explicitly delegated `CREATE CATALOG`/`CREATE EXTERNAL LOCATION`) manage top-level Unity Catalog securables across attached workspaces."
+  },
+  {
+    "id": "cert-dbde-107",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "An engineer notices that `CREATE TABLE default.my_test AS SELECT 1;` ended up inside the legacy `hive_metastore` catalog instead of the Unity Catalog `dev` catalog. Which SQL commands set the active default catalog and schema for a session (or how does workspace default catalog configuration work)?",
+    "options": [
+      "`SET CATALOG = dev` inside `_delta_log`.",
+      "`VACUUM hive_metastore;`",
+      "`USE CATALOG dev;` and `USE SCHEMA my_schema;` (or configure the workspace's default Unity Catalog catalog in workspace admin settings).",
+      "`ALTER METASTORE RENAME hive_metastore TO dev;`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`USE CATALOG <catalog>` and `USE SCHEMA <schema>` switch the active 3-level namespace context in SQL/notebooks, and administrators can set a Unity Catalog catalog as the workspace default instead of `hive_metastore`."
+  },
+  {
+    "id": "cert-dbde-108",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A data governance team migrates legacy tables registered in workspace-local `hive_metastore` into Unity Catalog (`prod.legacy.*`). What are two benefits gained immediately upon upgrading tables to Unity Catalog? (Choose two.)",
+    "options": [
+      "Automated runtime table and column lineage, audit logging via `system.access.*`, and governed access to Volumes/External Locations.",
+      "Conversion of all Delta tables into Microsoft Access `.mdb` files.",
+      "Automatic deletion of all `GRANT` statements.",
+      "Elimination of all cloud object storage fees.",
+      "Centralized 3-level namespace (`catalog.schema.table`), cross-workspace RBAC, and fine-grained row filters / column masks."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Migrating from `hive_metastore` to Unity Catalog unlocks centralized multi-workspace governance, fine-grained security (row filters/column masks), automated lineage, audit system tables, and unified Volumes/External Locations."
+  },
+  {
+    "id": "cert-dbde-109",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "When a user runs `SELECT * FROM prod.sales.v_regional_totals` where `v_regional_totals` is a Unity Catalog View referencing `prod.sales.raw_orders`, does the querying analyst need direct `SELECT` permission on the underlying `prod.sales.raw_orders` table?",
+    "options": [
+      "Yes, Unity Catalog requires `ALL PRIVILEGES` on every base table behind a view.",
+      "No—in Unity Catalog, views run with definer-style resolution for underlying table access: the analyst only needs `USE CATALOG`, `USE SCHEMA`, and `SELECT` on the view (as long as the view owner has `SELECT` on the underlying table).",
+      "Views cannot be queried in Unity Catalog.",
+      "Yes, the analyst must also hold `OWNERSHIP` on `raw_orders`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "This is a core data-governance pattern in Unity Catalog: analysts granted `SELECT` on a View (or Dynamic View) do NOT need direct `SELECT` on sensitive underlying tables—the view owner's privileges satisfy underlying table reads while exposing only approved columns/rows."
+  },
+  {
+    "id": "cert-dbde-110",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A team deploys a cluster in **Dedicated (Single User)** access mode versus **Standard (Shared)** access mode on a Unity Catalog-enabled workspace. Why do organizations choose **Standard (Shared)** access mode for multi-user interactive clusters?",
+    "options": [
+      "Dedicated access mode is the only mode that supports SQL queries.",
+      "Standard (Shared) access mode disables Unity Catalog so everyone acts as root.",
+      "Standard (Shared) access mode enforces strict Unity Catalog user isolation inside a shared cluster so multiple analysts can run Python and SQL concurrently without accessing each other's credentials or bypassing UC permissions.",
+      "Standard access mode runs without any Spark executors."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Unity Catalog Standard (Shared) access mode enforces sandboxed multi-tenant user isolation on shared compute, ensuring every user's SQL/PySpark execution honors their individual UC privileges."
+  },
+  {
+    "id": "cert-dbde-111",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A Databricks administrator wants to verify who ran `DROP TABLE prod.finance.invoices` yesterday and from which IP address or job ID. Which two statements describe auditing via `system.access.audit`? (Choose two.)",
+    "options": [
+      "`global_temp.audit` persists audit events permanently across all workspaces.",
+      "`system.access.audit` records workspace and Unity Catalog security/data access events including `user_identity`, `source_ip_address`, `action_name`, and `request_params`.",
+      "Only `system.billing.list_prices` records `DROP TABLE` user identities.",
+      "Audit logs are stored inside `prod.finance.invoices._delta_log`.",
+      "It is queried directly using SQL inside Databricks as a governed Unity Catalog System Table without setting up external log-delivery ETL first."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`system.access.audit` captures detailed audit logs across Unity Catalog, SQL Warehouses, Jobs, Notebooks, and Workspace actions (including `user_identity`, `source_ip_address`, `action_name`, and `request_params`)."
+  },
+  {
+    "id": "cert-dbde-112",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A FinOps engineer wants to attribute monthly Databricks DBU costs by `custom_tags.cost_center` across all Lakeflow Jobs and SQL Warehouses. Which System Table provides granular hourly DBU usage records with cluster/job tags?",
+    "options": [
+      "`DESCRIBE DETAIL`",
+      "`system.access.column_lineage`",
+      "`INFORMATION_SCHEMA.COLUMNS`",
+      "`system.billing.usage` (joined with `system.billing.list_prices`)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`system.billing.usage` records hourly DBU consumption by SKU, workspace, job_id, warehouse_id, and `custom_tags`, enabling precise FinOps chargeback when joined with `system.billing.list_prices`."
+  },
+  {
+    "id": "cert-dbde-113",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "An engineer creates a new catalog `CREATE CATALOG sales_prod;` in a workspace attached to a Unity Catalog Metastore that has **Catalog Isolation / Workspace Binding** enabled (`Workspace-Catalog Binding`). What does Workspace-Catalog Binding allow an admin to restrict?",
+    "options": [
+      "It disables `SELECT` queries on all tables in the catalog.",
+      "It converts Managed Tables into External Tables.",
+      "It restricts a specific catalog (such as `prod_pii` or `dev_sandbox`) so it can ONLY be accessed from designated workspaces (e.g., `prod_pii` accessible only from the Production workspace, not Dev).",
+      "It binds a catalog to a single user's laptop."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Workspace-Catalog Binding ensures environment isolation even within a shared Metastore—preventing `prod` catalogs from being queried or modified from `dev` workspaces (or restricting `prod` access to read-only from staging)."
+  },
+  {
+    "id": "cert-dbde-114",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A data engineer wants to restrict a downstream analyst group `bi_readers` to read-only access on a Unity Catalog Volume `/Volumes/prod/raw/invoices` without letting them upload or delete files. Which privilege should be granted?",
+    "options": [
+      "`GRANT READ VOLUME ON VOLUME prod.raw.invoices TO bi_readers;` (along with `USE CATALOG` and `USE SCHEMA`).",
+      "`GRANT CREATE EXTERNAL TABLE ON VOLUME prod.raw.invoices TO bi_readers;`",
+      "`GRANT WRITE VOLUME ON VOLUME prod.raw.invoices TO bi_readers;`",
+      "`GRANT ALL PRIVILEGES ON VOLUME prod.raw.invoices TO bi_readers;`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Unity Catalog Volumes use `READ VOLUME` for listing/reading files and `WRITE VOLUME` for creating/modifying/deleting files—providing clean least-privilege file governance."
+  },
+  {
+    "id": "cert-dbde-115",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A developer runs a PySpark notebook on a Unity Catalog cluster and needs an API secret token to call an external REST service without hardcoding the secret in Git. Which two security behaviors apply to **Databricks Secrets** (`dbutils.secrets.get`)? (Choose two.)",
+    "options": [
+      "Secrets are stored encrypted inside a Databricks or cloud-backed Secret Scope and injected cleanly at runtime via `dbutils.secrets.get(scope=..., key=...)`.",
+      "Databricks automatically redacts retrieved secret values (`[REDACTED]`) if a developer prints them to notebook output or Spark logs.",
+      "Secrets are stored in plaintext inside `README.md` in Git Folders.",
+      "`spark.conf.set('api_token', 'plaintext_123')` is encrypted automatically in Git.",
+      "Printing a secret automatically emails it to workspace admins."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Databricks Secret Scopes (`dbutils.secrets.get`) store credentials encrypted and automatically redact secret values (`[REDACTED]`) if accidentally printed to notebook output or Spark logs."
+  },
+  {
+    "id": "cert-dbde-116",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A data engineering team wants to standardize table discovery and documentation in Catalog Explorer across 400 Gold tables. Which two Unity Catalog metadata features enrich governance, searchability, and classification? (Choose two.)",
+    "options": [
+      "Writing descriptions inside `VACUUM` parameters.",
+      "Unity Catalog **Tags** (`ALTER TABLE ... SET TAGS ('pii' = 'true', 'domain' = 'finance')`) for governed classification and attribute-based access control.",
+      "Disabling `INFORMATION_SCHEMA`.",
+      "Embedding metadata inside Spark variable names only.",
+      "Table and column **Comments / AI-generated descriptions** (`COMMENT ON TABLE ...` / column comments)."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Unity Catalog supports rich table/column comments and governed **Tags** (key-value metadata stored in `INFORMATION_SCHEMA.TABLE_TAGS`/`COLUMN_TAGS`), powering Catalog Explorer search, data discovery, and tag-based policies."
+  },
+  {
+    "id": "cert-dbde-117",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "An admin compares **Classic**, **Pro**, and **Serverless** Databricks SQL Warehouses. Which two advantages make **Serverless SQL Warehouses** the recommended default for most BI and SQL analytics workloads? (Choose two.)",
+    "options": [
+      "Instant-on startup (seconds instead of minutes) with Databricks-managed compute pooling and scaling.",
+      "Includes Photon vectorized execution and Intelligent Workload Management without manual VM/spot provisioning inside the customer VPC.",
+      "Runs queries offline without cloud storage.",
+      "Eliminates the need for `SELECT` permissions in Unity Catalog.",
+      "Only supports CSV files and not Delta tables."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Serverless SQL Warehouses combine Photon, rapid elastic scaling, and near-instant startup managed in Databricks' serverless compute plane—eliminating cold-boot wait times and classic infrastructure management."
+  },
+  {
+    "id": "cert-dbde-118",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "When an analyst runs a slow SQL query on a Databricks SQL Warehouse and opens the **Query Profile** in Query History, what insights can they inspect to pinpoint bottlenecks?",
+    "options": [
+      "The source code of the analyst's local web browser.",
+      "Cloud IAM policies attached to other AWS accounts.",
+      "Only the total wall-clock time with zero operator breakdown.",
+      "A DAG breakdown of physical operators (Scan, Filter, HashAggregate, Exchange/Shuffle, BroadcastJoin), rows read vs pruned via data skipping, peak memory spill, and Photon vs JVM execution percentage."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "The Databricks SQL **Query Profile** visualizes every physical execution operator, files/bytes pruned vs scanned, shuffle overhead, memory spill, and Photon acceleration coverage—essential for diagnosing slow SQL queries."
+  },
+  {
+    "id": "cert-dbde-119",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A data steward wants to check all tables in the `prod` catalog that currently have a `pii = 'high'` tag applied, using pure SQL. Which built-in catalog schema exposes Unity Catalog object and tag metadata per catalog?",
+    "options": [
+      "`prod.INFORMATION_SCHEMA.TABLE_TAGS` (and `INFORMATION_SCHEMA.TABLES`, `COLUMNS`, `TABLE_PRIVILEGES`).",
+      "`global_temp.UC_METADATA`.",
+      "`prod._delta_log.TAGS`.",
+      "`hive_metastore.SYS.ALL_TAGS`."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Every Unity Catalog catalog exposes a standardized `INFORMATION_SCHEMA` (`TABLES`, `COLUMNS`, `VOLUMES`, `TABLE_PRIVILEGES`, `TABLE_TAGS`, `COLUMN_TAGS`, etc.) queryable in SQL."
+  },
+  {
+    "id": "cert-dbde-120",
+    "domain": "Unity Catalog Governance & Security",
+    "question": "A Databricks Workspace Admin configures **Delta Sharing (Databricks-to-Databricks)** between two separate enterprises on AWS and Azure. What happens when the recipient queries a shared table from their Azure Databricks workspace?",
+    "options": [
+      "The recipient must manually SSH into the provider's workspace to run SQL.",
+      "Delta Sharing converts the table into a static PDF emailed once per month.",
+      "The recipient sees the live shared catalog in Unity Catalog and queries the provider's Delta table directly via secure short-lived pre-signed storage URLs (or CloudFlare/cloud transfer) without duplicating the dataset into an ETL pipeline, while the provider pays egress if cross-cloud/region.",
+      "The recipient gains `MODIFY` and `DROP TABLE` permissions on the provider's production table."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Databricks-to-Databricks Delta Sharing shares live read-only catalogs seamlessly into the recipient's Unity Catalog (with provider-controlled governance and optional history/CDF sharing) without copying tables via custom ETL."
+  }
+]

@@ -1,0 +1,1986 @@
+[
+  {
+    "id": "cert-dea-1",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A payments platform sends 50,000 JSON events per second from Apache Kafka into Snowflake using the Snowflake Kafka Connector configured for Snowpipe Streaming. Engineers notice sub-5-second end-to-end latency without any files appearing in an internal stage. Why are no intermediate stage files created?",
+    "options": [
+      "The Kafka Connector converts events into an Apache Iceberg catalog-linked view rather than loading table micro-partitions.",
+      "Snowpipe Streaming automatically purges internal stage files within 10 milliseconds of COPY INTO completion.",
+      "Kafka writes directly to the Cloud Services metadata cache, which flushes once per hour to permanent storage.",
+      "Snowpipe Streaming writes rows directly to Snowflake tables via channels using the Ingest SDK, bypassing intermediate cloud storage staging files."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe Streaming uses the Snowflake Ingest SDK and channel APIs to stream rows directly into target tables, bypassing the need to stage and track intermediate files as classic Snowpipe does."
+  },
+  {
+    "id": "cert-dea-2",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A Snowpipe Streaming Java application opens a channel against a target table and periodically commits rows using `insertRows()` with a monotonically increasing `offsetToken`. After an abrupt JVM crash and restart, how should the application avoid duplicate or missing rows?",
+    "options": [
+      "Call `getLatestCommittedOffsetToken()` on the reopened channel and resume reading from the source stream immediately after that committed token.",
+      "Set `FORCE = TRUE` on the Snowpipe Streaming channel configuration before reopening.",
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY` to find the last ingested filename and subtract 64 days.",
+      "Truncate the target table and replay the entire Kafka topic from offset 0."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe Streaming tracks a user-supplied `offsetToken` per channel atomically with committed data. On restart, calling `getLatestCommittedOffsetToken()` lets the producer resume exactly after the last persisted offset."
+  },
+  {
+    "id": "cert-dea-3",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "Which two statements accurately compare classic Snowpipe (auto-ingest) and Snowpipe Streaming for continuous ingestion workloads? (Choose two.)",
+    "options": [
+      "Snowpipe Streaming requires a dedicated user-managed X-Large virtual warehouse running 24/7, while classic Snowpipe is serverless.",
+      "Both classic Snowpipe and Snowpipe Streaming use Snowflake-managed serverless compute billed per compute usage rather than a user virtual warehouse.",
+      "Classic Snowpipe supports `OFFSET_TOKEN` exactly-once tracking per row, whereas Snowpipe Streaming relies on 64-day file MD5 deduplication.",
+      "Classic Snowpipe loads staged files via cloud event notifications, whereas Snowpipe Streaming writes rows directly through API channels without staging files.",
+      "Snowpipe Streaming cannot ingest into permanent Snowflake tables and only supports Transient tables."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Both classic Snowpipe and Snowpipe Streaming run on Snowflake-managed serverless compute. Classic Snowpipe is file-based (using stage files and cloud notifications), while Snowpipe Streaming is row/channel-based without intermediate files."
+  },
+  {
+    "id": "cert-dea-4",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A data engineering team wants to ingest CDC streams from PostgreSQL, SaaS APIs (Salesforce and ServiceNow), and unstructured PDF documents from SharePoint into Snowflake using a visual flow runtime based on Apache NiFi without writing custom connectors. Which Snowflake capability fits this requirement?",
+    "options": [
+      "Snowflake Openflow",
+      "Standard `COPY INTO` with `MATCH_BY_COLUMN_NAME`",
+      "Snowflake Search Optimization Service",
+      "Snowflake External Functions over AWS API Gateway"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Openflow is Snowflake's multimodal data integration service built on an Apache NiFi runtime (supporting BYOC or Snowflake deployments) with prebuilt processors for databases, SaaS apps, and unstructured sources."
+  },
+  {
+    "id": "cert-dea-5",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An Openflow pipeline is deployed using the Bring Your Own Cloud (BYOC) data plane inside an enterprise VPC to extract sensitive on-premises database tables. Which two statements describe how Openflow BYOC operates? (Choose two.)",
+    "options": [
+      "Openflow BYOC replaces the Snowflake Cloud Services layer for SQL compilation.",
+      "Openflow BYOC can only write to Apache Iceberg tables managed by AWS Glue.",
+      "Control plane orchestration and monitoring integrate with Snowflake while runtime containers run in the customer-managed environment.",
+      "Openflow BYOC requires disabling Tri-Secret Secure and PrivateLink on the target Snowflake account.",
+      "The Openflow runtime and NiFi processors execute inside the customer's cloud VPC, keeping data plane network access private."
+    ],
+    "correctIndices": [
+      2,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "In Openflow BYOC, the execution data plane (NiFi runtime/containers) runs within the customer's VPC so private sources remain reachable without public exposure, while Snowflake manages control-plane integration and governance."
+  },
+  {
+    "id": "cert-dea-6",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A `COPY INTO orders` batch job fails halfway through loading 500 Parquet files because file #214 contains a malformed column type. The pipeline uses the default `ON_ERROR` behavior. What happens to rows from files #1 through #213, and which option loads all valid rows while skipping only malformed records?",
+    "options": [
+      "Files #1 through #213 are committed, and file #214 is quarantined; set `ON_ERROR = VALIDATION_MODE` to skip bad rows.",
+      "The entire `COPY INTO` statement aborts and rolls back all files; set `ON_ERROR = CONTINUE` to load valid records and skip only erroneous rows.",
+      "Rows in file #214 are cast to NULL automatically; set `FORCE = TRUE` to enforce strict skipping.",
+      "All 500 files are committed except file #214; set `ON_ERROR = ABORT_STATEMENT` to skip bad rows."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "The default `ON_ERROR` for bulk `COPY INTO` is `ABORT_STATEMENT`, which rolls back the entire statement on the first error. Setting `ON_ERROR = CONTINUE` loads valid rows and skips only rows with parsing/conversion errors."
+  },
+  {
+    "id": "cert-dea-7",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An engineer wants to dry-run staged files against `raw_events` using `COPY INTO ... VALIDATION_MODE` before loading production data. Which two behaviors of `VALIDATION_MODE` are accurate? (Choose two.)",
+    "options": [
+      "It creates an Error Notification integration and deletes malformed files from the stage.",
+      "`VALIDATION_MODE = 'RETURN_ALL_ERRORS'` returns all errors across all files including errors from prior partial loads, whereas `'RETURN_10_ROWS'` validates the first 10 rows without loading.",
+      "It validates only CSV files and fails immediately on Parquet or JSON.",
+      "`VALIDATION_MODE = 'RETURN_ERRORS'` validates all specified files without loading any data and returns every parsing or conversion error found.",
+      "It loads valid rows into `raw_events` and returns only failed rows."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`VALIDATION_MODE` performs a dry run without loading rows into the table: `'RETURN_ERRORS'` / `'RETURN_ALL_ERRORS'` report parsing/type errors across staged files, and `'RETURN_<n>_ROWS'` previews parsed rows without committing."
+  },
+  {
+    "id": "cert-dea-8",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "Two months ago, a team loaded `sales_2025_01.csv.gz` into `fact_sales` using `COPY INTO`. Today, the upstream system overwrote `sales_2025_01.csv.gz` with corrected data under the exact same filename, and the engineer re-runs `COPY INTO`. However, the updated file is loaded again automatically, or is it skipped? Why?",
+    "options": [
+      "It is skipped unless `PURGE = TRUE` was used on the original load.",
+      "It is loaded because Snowflake tracks `COPY INTO` load metadata for only 64 days, AND a modified file's ETag/MD5 checksum changes, or if >64 days elapsed the metadata expired.",
+      "It is skipped because `COPY INTO` tracks filenames indefinitely in `ACCOUNT_USAGE.LOAD_HISTORY`.",
+      "It fails with a duplicate key error unless `ON_ERROR = SKIP_FILE` is specified."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`COPY INTO` maintains load history metadata for 64 days keyed by file path and ETag/MD5. Both an updated file checksum and metadata expiration after 64 days cause Snowflake to treat the file as eligible to load."
+  },
+  {
+    "id": "cert-dea-9",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A pipeline runs `COPY INTO` every 15 minutes from a stage containing millions of historical files. The team notices that files older than 64 days were skipped earlier, but now they want to re-evaluate files whose load status is uncertain without reloading files known to have already loaded within 64 days. Which `COPY INTO` option specifically targets files whose load history expired or is unknown?",
+    "options": [
+      "`RETURN_FAILED_ONLY = TRUE`",
+      "`LOAD_UNCERTAIN_FILES = TRUE`",
+      "`FORCE = TRUE`",
+      "`PURGE = FALSE`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`LOAD_UNCERTAIN_FILES = TRUE` loads files whose load status cannot be verified (for example, files older than the 64-day load history retention) while still skipping files confirmed as loaded within the 64-day window—unlike `FORCE = TRUE`, which reloads everything."
+  },
+  {
+    "id": "cert-dea-10",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A data engineer needs to create a table automatically from a set of staged Parquet files containing 140 columns and allow future `COPY INTO` loads to add newly appearing Parquet columns automatically. Which two steps achieve this? (Choose two.)",
+    "options": [
+      "Use `CREATE TABLE target_tbl USING TEMPLATE (SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*)) FROM TABLE(INFER_SCHEMA(...)))` to generate the initial schema.",
+      "Create the table with a single `VARIANT` column and enable `SEARCH OPTIMIZATION`.",
+      "Set `ENABLE_SCHEMA_EVOLUTION = TRUE` on the target table and use `MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE` (or `CASE_SENSITIVE`) in `COPY INTO`.",
+      "Set `AUTO_DETECT_SCHEMA = TRUE` on the virtual warehouse.",
+      "Store all Parquet files in a user stage (`@~`) with `VALIDATION_MODE = 'RETURN_ALL_ERRORS'`."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "`INFER_SCHEMA` combined with `USING TEMPLATE` infers table DDL from semi-structured files like Parquet. Setting `ENABLE_SCHEMA_EVOLUTION = TRUE` on the table alongside `MATCH_BY_COLUMN_NAME` in `COPY INTO` enables automatic column additions during loads."
+  },
+  {
+    "id": "cert-dea-11",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "Which privilege is required on a target table for `COPY INTO` with `ENABLE_SCHEMA_EVOLUTION = TRUE` to automatically add a new column when a staged Parquet file introduces a previously unseen field?",
+    "options": [
+      "`INSERT` and `SELECT` on the table only",
+      "`MANAGE GRANTS` on the account",
+      "`CREATE FILE FORMAT` on the parent schema",
+      "`EVOLVE SCHEMA` (or `OWNERSHIP`) on the table for the role executing `COPY INTO`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Even when `ENABLE_SCHEMA_EVOLUTION = TRUE` is enabled on a table, the role executing `COPY INTO` or Snowpipe must hold the `EVOLVE SCHEMA` privilege (or `OWNERSHIP`) on the table to alter its schema."
+  },
+  {
+    "id": "cert-dea-12",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A company configures an external stage pointing to `s3://corp-lake-prod/raw/` using a `STORAGE INTEGRATION`. After creating the integration in Snowflake, the AWS administrator asks which two values from `DESCRIBE INTEGRATION` must be added to the AWS IAM Role trust policy. Which two values are needed? (Choose two.)",
+    "options": [
+      "`STORAGE_ALLOWED_LOCATIONS`",
+      "`STORAGE_AWS_EXTERNAL_ID`",
+      "`STORAGE_PROVIDER`",
+      "`STORAGE_AWS_IAM_USER_ARN`",
+      "`ENABLED`"
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "To establish the cross-account IAM trust relationship in AWS, the IAM role's trust policy must specify Snowflake's `STORAGE_AWS_IAM_USER_ARN` as the principal and `STORAGE_AWS_EXTERNAL_ID` in the `sts:ExternalId` condition."
+  },
+  {
+    "id": "cert-dea-13",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An engineering team lands 2,000,000 tiny 50 KB compressed JSON files per day into S3 and ingests them with auto-ingest Snowpipe. They observe high per-file overhead charges in `PIPE_USAGE_HISTORY`. What is the most effective change to reduce Snowpipe ingestion cost?",
+    "options": [
+      "Compact upstream files before landing in S3 so each compressed file is roughly 100 MB to 250 MB in size.",
+      "Switch the virtual warehouse attached to the pipe from Small to 2X-Large.",
+      "Set `MAX_FILE_SIZE = 50000` on the Snowpipe `COPY INTO` statement.",
+      "Replace the external stage with an internal user stage (`@~`)."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe charges a fixed per-file overhead (0.06 credits per 1,000 files notified/queued) in addition to compute. Batching/compacting tiny 50 KB files into 100–250 MB compressed files dramatically reduces per-file overhead and improves load throughput."
+  },
+  {
+    "id": "cert-dea-14",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A Snowpipe configured with `AUTO_INGEST = TRUE` stopped loading new files from an S3 bucket after someone recreated the external stage object. Which two commands help the engineer diagnose the pipe status and recover missed files from the last 3 days? (Choose two.)",
+    "options": [
+      "Run `SELECT SYSTEM$PIPE_STATUS('my_pipe')` to verify SQS channel/notification health and pending file count.",
+      "Run `COPY INTO` with `VALIDATION_MODE = 'RETURN_ALL_ERRORS'` to trigger Snowpipe.",
+      "Drop and recreate the target table with `ENABLE_SCHEMA_EVOLUTION = TRUE`.",
+      "Execute `ALTER PIPE my_pipe REFRESH` (with an optional `PREFIX`) to scan and queue unloaded files modified within the last 7 days.",
+      "Run `ALTER STAGE my_stage RECLUSTER` to rebuild the SQS notification queue."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "`SYSTEM$PIPE_STATUS` inspects the pipe's execution state and notification channel. `ALTER PIPE ... REFRESH` scans the stage path and queues files modified within the last 7 days that were not already loaded."
+  },
+  {
+    "id": "cert-dea-15",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "How long does Snowpipe retain file load history metadata per pipe to prevent loading the same staged file twice via `ALTER PIPE ... REFRESH` or duplicate cloud event notifications?",
+    "options": [
+      "24 hours",
+      "14 days",
+      "64 days",
+      "90 days"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe retains load history per pipe for 14 days (unlike bulk `COPY INTO`, which retains table load metadata for 64 days). Duplicate event notifications within 14 days are automatically ignored."
+  },
+  {
+    "id": "cert-dea-16",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A data engineer wants to query 40 TB of historical Parquet logs stored in AWS S3 without copying the data into Snowflake native storage. Queries always filter on `event_date`, which is encoded in the S3 directory path `s3://logs/dt=YYYY-MM-DD/`. How should the engineer optimize an External Table for this pattern?",
+    "options": [
+      "Enable `AUTO_CLUSTERING = TRUE` on the External Table.",
+      "Use `COPY INTO @ext_stage` to index the Parquet footers.",
+      "Set `DATA_RETENTION_TIME_IN_DAYS = 90` on the External Table so files are cached in Time Travel.",
+      "Define `PARTITION BY (event_date)` on the External Table using `SPLIT_PART(METADATA$FILENAME, '/', ...)` or `TO_DATE(...)` so Snowflake prunes S3 partitions before reading Parquet files."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "External Tables support explicit `PARTITION BY` virtual columns derived from `METADATA$FILENAME` path segments, allowing Snowflake to prune irrelevant S3 prefixes during query execution. Automatic clustering and Time Travel are not supported on External Tables."
+  },
+  {
+    "id": "cert-dea-17",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An External Table points to an S3 bucket where new hourly Parquet files arrive continuously. Which two methods ensure the External Table metadata reflects newly arrived files? (Choose two.)",
+    "options": [
+      "Configure `AUTO_REFRESH = TRUE` on the External Table backed by cloud event notifications (e.g., AWS SQS/SNS).",
+      "Set `TARGET_LAG = '5 minutes'` on the External Table.",
+      "Attach an `APPEND_ONLY` Stream directly to the External Table, which auto-refreshes the stage.",
+      "Schedule `ALTER EXTERNAL TABLE ext_logs REFRESH;` via a Snowflake Task.",
+      "Run `SYSTEM$PIPE_FORCE_RESUME('ext_logs')` every hour."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "External Table metadata can be kept current automatically via cloud event notifications (`AUTO_REFRESH = TRUE`) or manually/scheduled via `ALTER EXTERNAL TABLE ... REFRESH`. External Tables support `INSERT_ONLY` streams, not `APPEND_ONLY` streams or `TARGET_LAG`."
+  },
+  {
+    "id": "cert-dea-18",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A downstream analytics vendor requires daily exports of `fact_orders` written to S3 as Parquet files partitioned by `order_region` and `order_date`, with a maximum file size of 128 MB and overwriting any existing files from a re-run. Which `COPY INTO` unloading configuration satisfies these requirements?",
+    "options": [
+      "`PUT file://fact_orders @ext_s3_out/orders/ PARALLEL = 128 OVERWRITE = TRUE;`",
+      "`UNLOAD TABLE fact_orders TO @ext_s3_out/orders/ PARTITION_SIZE = 128MB FORCE = TRUE;`",
+      "`COPY INTO @ext_s3_out/orders/ FROM fact_orders CLUSTER BY (order_region, order_date) SINGLE = TRUE MAX_FILE_SIZE = 134217728;`",
+      "`COPY INTO @ext_s3_out/orders/ FROM fact_orders PARTITION BY ('region=' || order_region || '/dt=' || order_date) FILE_FORMAT = (TYPE = PARQUET) MAX_FILE_SIZE = 134217728 OVERWRITE = TRUE;`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Unloading uses `COPY INTO @stage FROM <table>` with `PARTITION BY (<expr>)` for directory partitioning, `MAX_FILE_SIZE` in bytes (128 MB = 134,217,728 bytes), and `OVERWRITE = TRUE` to replace existing files."
+  },
+  {
+    "id": "cert-dea-19",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An engineer attempts to unload a 12 GB table to an internal stage using `COPY INTO @my_stage/export.csv FROM big_table SINGLE = TRUE MAX_FILE_SIZE = 5368709120;`. Why does the command fail?",
+    "options": [
+      "`SINGLE = TRUE` requires `HEADER = FALSE`.",
+      "`SINGLE = TRUE` cannot be used with internal stages.",
+      "`SINGLE = TRUE` enforces a hard maximum file size limit of 5 GB (5,368,709,120 bytes) per unloaded file, and the 12 GB dataset exceeds that limit.",
+      "CSV unloading does not support `MAX_FILE_SIZE`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When unloading with `SINGLE = TRUE`, Snowflake writes the entire output to a single file and enforces an upper limit of 5 GB (5,368,709,120 bytes) per file. Larger exports must omit `SINGLE = TRUE` so Snowflake splits output across parallel files."
+  },
+  {
+    "id": "cert-dea-20",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A streaming IoT pipeline loads JSON payloads via `COPY INTO` into a table that has columns `(ingest_ts TIMESTAMP_NTZ, source_file STRING, file_row_number NUMBER, payload VARIANT)`. How can the engineer populate `source_file` and `file_row_number` directly during the `COPY INTO` load without a staging table?",
+    "options": [
+      "Create an `AFTER INSERT` trigger on the target table.",
+      "Use a `COPY INTO ... FROM (SELECT CURRENT_TIMESTAMP(), METADATA$FILENAME, METADATA$FILE_ROW_NUMBER, $1 FROM @iot_stage)` transformation query.",
+      "Set `INCLUDE_METADATA = TRUE` on a regular `COPY INTO` without `MATCH_BY_COLUMN_NAME`.",
+      "Read `SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY` inside a `DEFAULT` column expression."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`COPY INTO` supports a `SELECT` transformation query against a stage where `METADATA$FILENAME` and `METADATA$FILE_ROW_NUMBER` expose file-level metadata alongside `$1`."
+  },
+  {
+    "id": "cert-dea-21",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "When using `COPY INTO` with `MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE` on JSON or Parquet files, an engineer also wants Snowflake to record the source filename and load timestamp in metadata columns. Which option enables automatic metadata column population alongside `MATCH_BY_COLUMN_NAME`?",
+    "options": [
+      "`STRIP_OUTER_ARRAY = TRUE`",
+      "`LOAD_UNCERTAIN_FILES = TRUE`",
+      "`INCLUDE_METADATA = (source_file = METADATA$FILENAME, loaded_at = METADATA$START_SCAN_TIME)`",
+      "`VALIDATION_MODE = 'INCLUDE_METADATA'`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When using `MATCH_BY_COLUMN_NAME` (which cannot be combined with a `SELECT` subquery), `INCLUDE_METADATA = (<col_name> = METADATA$...)` maps Snowflake file metadata fields into target table columns."
+  },
+  {
+    "id": "cert-dea-22",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A pipeline loads a 4 GB single uncompressed JSON file wrapped in one outer JSON array `[ {...}, {...}, ... ]` using `COPY INTO`. The load fails saying the single JSON record exceeds the 16 MB `VARIANT` column limit. Which two actions resolve this? (Choose two.)",
+    "options": [
+      "Split and compress the source data into multiple 100–250 MB NDJSON (newline-delimited JSON) files for parallel loading.",
+      "Specify `STRIP_OUTER_ARRAY = TRUE` in the JSON file format so each array element becomes a separate row.",
+      "Set `ENABLE_SCHEMA_EVOLUTION = TRUE` on the virtual warehouse.",
+      "Use `SINGLE = TRUE` on the `COPY INTO` command.",
+      "Change the target column data type from `VARIANT` to `ARRAY(100000000)`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "A single `VARIANT` value has a 16 MB compressed limit. `STRIP_OUTER_ARRAY = TRUE` unwraps the outer array into individual row elements, and splitting a massive 4 GB file into 100–250 MB compressed NDJSON chunks allows multi-thread parallel loading."
+  },
+  {
+    "id": "cert-dea-23",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A team uses the Snowflake SQL API (`/api/v2/statements`) from a serverless AWS Lambda microservice to submit asynchronous queries and fetch results. What authentication mechanisms are supported for the Snowflake SQL API?",
+    "options": [
+      "AWS IAM SigV4 headers directly without any Snowflake key or token.",
+      "SAML 2.0 browser redirects inside Lambda.",
+      "Key-pair authentication (signed JWT) or OAuth 2.0 (or Programmatic Access Tokens), never plain username/password basic auth.",
+      "Username and password passed via HTTP Basic Authentication headers only."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "The Snowflake SQL API requires JWT key-pair authentication, OAuth 2.0 access tokens, or Programmatic Access Tokens (PATs); basic username/password authentication is not supported."
+  },
+  {
+    "id": "cert-dea-24",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An engineer runs `PUT file:///tmp/customers_*.csv @%customers AUTO_COMPRESS=TRUE PARALLEL=8;` from Snowflake CLI, but notices that the subsequent `COPY INTO customers;` command does not reference a stage name. Why does this succeed?",
+    "options": [
+      "Snowflake CLI converts `PUT` into an `INSERT` statement.",
+      "`AUTO_COMPRESS=TRUE` writes files directly into micro-partitions without needing a stage.",
+      "`@%customers` is the table stage automatically associated with `customers`, and `COPY INTO <table>` defaults to loading from that table's stage.",
+      "`PUT` automatically triggers a Snowpipe into `customers`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Every Snowflake table has a built-in table stage (`@%<table_name>`). When `FROM` is omitted in `COPY INTO <table>`, Snowflake reads from that table's stage."
+  },
+  {
+    "id": "cert-dea-25",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A data engineering team wants to ingest Change Data Capture (CDC) events from a SQL Server database using Snowflake Openflow while ensuring schema changes (added columns) and deletes propagate cleanly. Which two capabilities make Openflow suited over basic `COPY INTO` for this scenario? (Choose two.)",
+    "options": [
+      "Managed CDC database connectors that continuously capture inserts, updates, and deletes from source transaction logs.",
+      "Openflow eliminates the need for any Snowflake role privileges or destination table ownership.",
+      "Built-in orchestration and processor flows that route events into Snowflake tables (including via Snowpipe Streaming) without building custom Kafka + Debezium infrastructure.",
+      "Openflow automatically converts SQL Server stored procedures into Snowpark Scala JARs.",
+      "Openflow stores the SQL Server database directly inside Snowflake's Cloud Services layer."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Openflow provides managed CDC connectors and visual NiFi-based data flows that capture database changes continuously and stream them into Snowflake without self-managing Kafka/Debezium clusters."
+  },
+  {
+    "id": "cert-dea-26",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A data pipeline writes Snowpipe Streaming rows into a table that has a `DEFAULT` column value (`loaded_at TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP()`). Why do rows inserted by Snowpipe Streaming fail or show unexpected behavior if the table schema relies on complex SQL expressions or certain constraints?",
+    "options": [
+      "Snowpipe Streaming requires every target table to be a Dynamic Table.",
+      "Snowpipe Streaming cannot write to tables with `TIMESTAMP_LTZ` columns.",
+      "Snowpipe Streaming ignores all column `DEFAULT` expressions and forces every column to `NULL`.",
+      "Snowpipe Streaming supports `DEFAULT` values on columns omitted from the input row, but fails if `NOT NULL` columns without defaults are omitted or if unsupported data types/expressions are passed."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe Streaming honors column `DEFAULT` values for omitted columns, but rows missing `NOT NULL` columns without defaults (or violating strict channel type/schema expectations) will fail validation or route to errors."
+  },
+  {
+    "id": "cert-dea-27",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A Snowpipe REST API integration calls `insertFiles` from a custom Python microservice, and the pipe uses `AUTO_INGEST = FALSE`. After `insertFiles` returns HTTP 200, the engineer immediately queries the target table and sees 0 new rows. Why?",
+    "options": [
+      "`insertFiles` only queues the file list asynchronously for ingestion; the engineer must wait for serverless load completion and can verify progress via `SYSTEM$PIPE_STATUS` or `insertReport`.",
+      "REST API pipes require manual execution of `ALTER PIPE ... RUN` after `insertFiles`.",
+      "`AUTO_INGEST = FALSE` disables the REST API completely.",
+      "The rows are hidden in Time Travel until a virtual warehouse resumes."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The Snowpipe REST endpoint `insertFiles` queues files asynchronously. Actual ingestion happens within seconds/minutes via serverless compute and can be monitored via `insertReport`, `loadHistoryScan`, or `SYSTEM$PIPE_STATUS`."
+  },
+  {
+    "id": "cert-dea-28",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "Which Snowflake Account Usage or Information Schema view should a data engineer query to inspect Snowpipe Streaming channel offset tokens, ingestion volume, and client error counts?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.SNOWPIPE_STREAMING_CLIENT_HISTORY` (and `SNOWPIPE_STREAMING_FILE_MIGRATION_HISTORY`)",
+      "`INFORMATION_SCHEMA.STAGE_STORAGE_USAGE_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.SEARCH_OPTIMIZATION_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.DYNAMIC_TABLE_REFRESH_HISTORY`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWPIPE_STREAMING_CLIENT_HISTORY` tracks active/historical Snowpipe Streaming client channels and lag/credits, while `SNOWPIPE_STREAMING_FILE_MIGRATION_HISTORY` records background compaction/migration of streamed data into native micro-partitions."
+  },
+  {
+    "id": "cert-dea-29",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A pipeline loads CSV files containing `\"N/A\"` and `\"\"` for missing numeric fields into `NUMBER` columns, causing `COPY INTO` to throw numeric parsing errors. Which file format parameters resolve this cleanly during `COPY INTO`?",
+    "options": [
+      "`NULL_IF = ('N/A', '')` and `EMPTY_FIELD_AS_NULL = TRUE`",
+      "`SKIP_HEADER = 1` and `TRIM_SPACE = FALSE`",
+      "`ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE` and `FORCE = TRUE`",
+      "`FIELD_OPTIONALLY_ENCLOSED_BY = '\"'` and `COMPRESSION = GZIP`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`NULL_IF = ('N/A', '')` converts matching string literals to SQL `NULL`, and `EMPTY_FIELD_AS_NULL = TRUE` treats unquoted empty fields as `NULL`, preventing numeric conversion errors."
+  },
+  {
+    "id": "cert-dea-30",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A security requirement states that staged raw files in an internal named stage `@raw_drop` must be deleted immediately once `COPY INTO` successfully loads them, while keeping any files that failed to load for debugging. What happens when `PURGE = TRUE` is set on `COPY INTO`?",
+    "options": [
+      "Snowflake deletes every file in the stage prior to starting the `COPY INTO` scan.",
+      "`PURGE = TRUE` is ignored on internal stages and only works on Azure Blob Storage.",
+      "`PURGE = TRUE` moves failed files into a dead-letter external bucket.",
+      "Snowflake automatically deletes files from the stage only if they were loaded cleanly with zero errors (or per `ON_ERROR` success rules), leaving un-loaded/failed files intact."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`PURGE = TRUE` removes staged files from internal or external stages only after they are successfully loaded into the target table; files that fail or are skipped remain in the stage."
+  },
+  {
+    "id": "cert-dea-31",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A data engineer wants to load only CSV files matching `2026/03/*.csv.gz` from an external stage `@lake_stage` using a single `COPY INTO` statement, ignoring all `.json` and `_SUCCESS` marker files in the same directories. Which two options handle this cleanly? (Choose two.)",
+    "options": [
+      "Set `FILE_FORMAT = (TYPE = CSV IGNORE_NON_CSV = TRUE)`.",
+      "Provide a stage subpath `@lake_stage/2026/03/` combined with `PATTERN = '.*\\.csv\\.gz'` to narrow both directory listing and regex matching.",
+      "Use `FILES = ('2026/03/*.csv.gz')` because `FILES` expands wildcards.",
+      "Attach a `ROW ACCESS POLICY` to `@lake_stage` filtering out `.json` files.",
+      "Specify `PATTERN = '.*2026/03/.*\\.csv\\.gz'` in the `COPY INTO` command."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`COPY INTO` supports `PATTERN = '<regex>'` to filter filenames; narrowing the stage prefix `@lake_stage/2026/03/` reduces cloud listing overhead before regex evaluation. `FILES = (...)` only accepts exact filenames, not wildcards."
+  },
+  {
+    "id": "cert-dea-32",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "When using `COPY INTO` to load Apache Parquet files into a table with strongly typed relational columns using `MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE`, what happens if the Parquet file includes a nested struct column `address`?",
+    "options": [
+      "`MATCH_BY_COLUMN_NAME` automatically flattens all nested structs into separate top-level columns with underscores.",
+      "The target table column `address` can be declared as `VARIANT` (or `OBJECT`), and `COPY INTO` loads the nested struct directly into that column.",
+      "Snowflake converts nested structs into comma-delimited `VARCHAR` strings.",
+      "`COPY INTO` fails because `MATCH_BY_COLUMN_NAME` only supports flat scalar columns."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When loading Parquet with `MATCH_BY_COLUMN_NAME`, nested structs/arrays map cleanly to Snowflake `VARIANT`, `OBJECT`, or `ARRAY` columns of matching names."
+  },
+  {
+    "id": "cert-dea-33",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "A Snowpipe Streaming architecture writes 200 MB/sec of events into a staging table `raw_stream_events`. Downstream analysts report high query latency when scanning `raw_stream_events` immediately after ingestion. What background mechanism optimizes those streamed rows in Snowflake storage, and how is it billed?",
+    "options": [
+      "Cloud Services automatically converts the table into an External Table.",
+      "Snowflake automatically runs background file migration/compaction to convert Snowpipe Streaming storage into optimized native micro-partitions, billed as serverless Snowpipe Streaming migration compute.",
+      "The user's ingestion virtual warehouse runs `SYSTEM$CLUSTERING_INFORMATION` every 5 seconds.",
+      "No compaction occurs unless `ALTER TABLE ... RECLUSTER` is run manually every minute."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpipe Streaming initially persists buffered rows rapidly and then performs serverless background file migration to consolidate them into standard Snowflake micro-partitions (observable in `SNOWPIPE_STREAMING_FILE_MIGRATION_HISTORY`)."
+  },
+  {
+    "id": "cert-dea-34",
+    "domain": "Data Movement & Streaming Ingestion",
+    "question": "An engineering team configures a GCS external stage with Pub/Sub notifications for auto-ingest Snowpipe. After creating the `NOTIFICATION INTEGRATION`, they notice `SYSTEM$PIPE_STATUS` reports `executionState: RUNNING`, yet no files load when uploaded to GCS. Which two misconfigurations commonly cause this? (Choose two.)",
+    "options": [
+      "Pub/Sub notifications require `AUTO_INGEST = FALSE`.",
+      "The target table does not have a `PRIMARY KEY` enforced.",
+      "The Snowpipe definition omitted `WAREHOUSE = compute_wh`.",
+      "The Snowflake service account from `DESCRIBE NOTIFICATION INTEGRATION` (`GCP_PUBSUB_SERVICE_ACCOUNT`) was not granted `Pub/Sub Subscriber` permissions on the GCS Pub/Sub subscription.",
+      "The GCS bucket notification is publishing to a different Pub/Sub topic or prefix than the one linked to the external stage / pipe `COPY INTO` path."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Auto-ingest Snowpipe on GCP requires the Snowflake-provisioned `GCP_PUBSUB_SERVICE_ACCOUNT` to have subscriber permissions on the Pub/Sub subscription, and the bucket object-finalize events must match the stage/pipe path."
+  },
+  {
+    "id": "cert-dea-35",
+    "domain": "Performance Optimization & Storage",
+    "question": "While inspecting the Query Profile of a slow 10-minute transformation query on a Medium warehouse, an engineer observes: `Bytes spilled to local storage: 48 GB` and `Bytes spilled to remote storage: 190 GB` on an `Aggregate` operator. Which two actions directly address this bottleneck? (Choose two.)",
+    "options": [
+      "Scale up the virtual warehouse (e.g., to Large or X-Large, or use a Snowpark-Optimized warehouse if memory-bound) to increase aggregate node RAM and local SSD.",
+      "Switch the warehouse scaling policy from `STANDARD` to `ECONOMY`.",
+      "Add more clusters to a multi-cluster warehouse (`MAX_CLUSTER_COUNT = 10`) while keeping size Medium.",
+      "Pre-filter or reduce intermediate cardinality (e.g., prune partitions earlier or aggregate before wide joins) so fewer bytes reach the `Aggregate` node.",
+      "Disable `USE_CACHED_RESULT` at the session level."
+    ],
+    "correctIndices": [
+      0,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Remote spilling occurs when intermediate operator memory exceeds both node RAM and local SSD. Scaling UP the warehouse size adds RAM/SSD per node, and reducing data volume before the operator lowers memory demand. Scaling OUT (multi-cluster) increases concurrency, not single-query RAM."
+  },
+  {
+    "id": "cert-dea-36",
+    "domain": "Performance Optimization & Storage",
+    "question": "In the Query Profile of a join between `fact_clicks` (2 billion rows) and `dim_campaign` (5 million rows), the `Join` operator outputs 85 billion rows—far more than either input table—causing severe remote disk spilling. What Query Profile anti-pattern does this indicate, and what is the typical root cause?",
+    "options": [
+      "A cold Cloud Services Result Cache.",
+      "An overly small `MAX_CONCURRENCY_LEVEL` parameter.",
+      "An exploding join caused by duplicate join keys (many-to-many match) or missing/non-selective join predicates.",
+      "Insufficient Search Optimization Service coverage on `dim_campaign`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When a Join operator outputs dramatically more rows than its largest input, it is an exploding join—typically caused by non-unique keys on both sides of the join or an unintended cross/non-selective join condition."
+  },
+  {
+    "id": "cert-dea-37",
+    "domain": "Performance Optimization & Storage",
+    "question": "An engineer notices in Query Profile that `TableScan` reports `Partitions scanned: 48,200` and `Partitions total: 48,210` for a query filtering `WHERE event_timestamp >= '2026-03-01' AND customer_id = 'CUST-9941'`. Which diagnostic function reveals how well `fact_events` is physically organized for pruning on those columns?",
+    "options": [
+      "`SELECT SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS('fact_events');`",
+      "`DESCRIBE TABLE fact_events TYPE = MICROPARTITIONS;`",
+      "`SELECT SYSTEM$PIPE_STATUS('fact_events');`",
+      "`SELECT SYSTEM$CLUSTERING_INFORMATION('fact_events', '(TO_DATE(event_timestamp), customer_id)');`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SYSTEM$CLUSTERING_INFORMATION` evaluates micro-partition overlap and returns `average_depth`, `average_overlaps`, and partition distribution histograms for the specified columns or expressions."
+  },
+  {
+    "id": "cert-dea-38",
+    "domain": "Performance Optimization & Storage",
+    "question": "A 30 TB table `fact_transactions` is queried in two distinct patterns: range scans over `txn_date` (`BETWEEN ...`) and selective point lookups on high-cardinality `transaction_uuid = '...'`. Which two storage optimizations should be combined? (Choose two.)",
+    "options": [
+      "Add Search Optimization Service `ON EQUALITY(transaction_uuid)` for selective UUID point lookups without fragmenting micro-partition clustering.",
+      "Define a clustering key on `(txn_date)` (or `DATE_TRUNC('DAY', txn_ts)`) for efficient range pruning.",
+      "Include `transaction_uuid` as the leading column in `CLUSTER BY (transaction_uuid, txn_date)`.",
+      "Convert the table to `TEMPORARY` and enable Query Acceleration Service.",
+      "Create a Materialized View grouped by `transaction_uuid`."
+    ],
+    "correctIndices": [
+      0,
+      1
+    ],
+    "multiSelect": true,
+    "explanation": "Clustering keys excel at low-to-medium cardinality range predicates (`txn_date`), whereas high-cardinality UUID point lookups would fragment clustering; Search Optimization `ON EQUALITY(transaction_uuid)` accelerates selective point lookups independently."
+  },
+  {
+    "id": "cert-dea-39",
+    "domain": "Performance Optimization & Storage",
+    "question": "Why is defining a clustering key directly on a high-precision `TIMESTAMP_NTZ(9)` column (`CLUSTER BY (event_ts)`) generally discouraged in favor of `CLUSTER BY (TO_DATE(event_ts))`?",
+    "options": [
+      "Expression clustering keys eliminate all serverless reclustering credits.",
+      "Nanosecond-precision timestamps have near-unique cardinality, causing excessive automatic reclustering work and micro-partition churn for minimal extra pruning gain over date truncation.",
+      "Snowflake does not allow `TIMESTAMP_NTZ` columns in `CLUSTER BY` clauses.",
+      "`TO_DATE(event_ts)` stores data in Cloud Services RAM instead of micro-partitions."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Clustering on high-cardinality nanosecond timestamps forces Snowflake's Automatic Clustering service to continuously re-sort tiny differences across micro-partitions. Truncating to `TO_DATE(event_ts)` (or `DATE_TRUNC('HOUR', ...)`) achieves strong pruning with far lower reclustering cost."
+  },
+  {
+    "id": "cert-dea-40",
+    "domain": "Performance Optimization & Storage",
+    "question": "Which two query patterns benefit directly from Snowflake's Search Optimization Service (SOS)? (Choose two.)",
+    "options": [
+      "Selective JSON path equality lookups inside `VARIANT` columns when configured `ON EQUALITY(payload:user.id)`.",
+      "Joining two 1-billion-row tables without selective filter predicates.",
+      "Highly selective `LIKE '%error_code_42%'` or `RLIKE` substring predicates when configured `ON SUBSTRING(log_msg)`.",
+      "Speeding up `COPY INTO` file parsing.",
+      "Full-table `SUM(amount)` aggregations with no `WHERE` clause."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Search Optimization Service supports equality, `IN`, `SUBSTRING` (`LIKE`/`ILIKE`/`RLIKE`), `GEO`, and `VARIANT` path predicates for highly selective queries, not full-table unselective aggregations or unselective joins."
+  },
+  {
+    "id": "cert-dea-41",
+    "domain": "Performance Optimization & Storage",
+    "question": "A pipeline runs heterogeneous ad-hoc analytical queries on an X-Small warehouse where 95% of queries finish in 3 seconds, but occasional outlier queries scan 800 GB and take 4 minutes. How can the engineer accelerate the outlier scans without permanently resizing the warehouse to 2X-Large?",
+    "options": [
+      "Set `MAX_CONCURRENCY_LEVEL = 1` on the warehouse.",
+      "Enable `AUTO_RESUME = FALSE` and `SCALING_POLICY = ECONOMY`.",
+      "Convert the warehouse to `SNOWPARK-OPTIMIZED` at size X-Small.",
+      "Enable Query Acceleration Service (`ENABLE_QUERY_ACCELERATION = TRUE`) on the warehouse with an appropriate `QUERY_ACCELERATION_MAX_SCALE_FACTOR`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Query Acceleration Service (QAS) dynamically offloads eligible large table scans/filter portions of outlier queries to serverless compute resources, speeding up heavy scans without paying 24/7 for a larger warehouse."
+  },
+  {
+    "id": "cert-dea-42",
+    "domain": "Performance Optimization & Storage",
+    "question": "Before enabling Query Acceleration Service on a production warehouse, how can a data engineer identify which historical queries would have benefited and determine an optimal `QUERY_ACCELERATION_MAX_SCALE_FACTOR`?",
+    "options": [
+      "Run `SYSTEM$CLUSTERING_INFORMATION` on `ACCOUNT_USAGE.QUERY_HISTORY`.",
+      "Query `SNOWFLAKE.ACCOUNT_USAGE.QUERY_ACCELERATION_ELIGIBLE` or call `SYSTEM$ESTIMATE_QUERY_ACCELERATION('<query_id>')`.",
+      "Inspect `INFORMATION_SCHEMA.TABLE_STORAGE_METRICS`.",
+      "Enable `STATEMENT_TIMEOUT_IN_SECONDS = 10` and review failed queries."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake provides both the `QUERY_ACCELERATION_ELIGIBLE` view in `ACCOUNT_USAGE` and `SYSTEM$ESTIMATE_QUERY_ACCELERATION` to evaluate query eligibility and recommended scale factors before turning QAS on."
+  },
+  {
+    "id": "cert-dea-43",
+    "domain": "Performance Optimization & Storage",
+    "question": "A data engineer wants to create a Materialized View to speed up complex reporting queries, but the SQL statement fails to compile. Which two SQL constructs are prohibited in a Snowflake Materialized View definition? (Choose two.)",
+    "options": [
+      "`WHERE` filter predicates on scalar columns.",
+      "Window functions (such as `ROW_NUMBER()` or `SUM() OVER (...)`) and non-deterministic functions like `CURRENT_TIMESTAMP()`.",
+      "`COUNT(DISTINCT col)` is allowed, whereas `MIN` and `MAX` are prohibited.",
+      "`JOIN` operations between two tables (including self-joins).",
+      "`GROUP BY` aggregations over a single base table."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Materialized Views can query only a single base table and prohibit joins, window functions, `HAVING`, `ORDER BY`, `LIMIT`, UDFs, and non-deterministic functions like `CURRENT_TIMESTAMP()`."
+  },
+  {
+    "id": "cert-dea-44",
+    "domain": "Performance Optimization & Storage",
+    "question": "A Materialized View `mv_daily_sales` is defined over `fact_sales` (`SELECT sale_date, region, SUM(amount) FROM fact_sales GROUP BY 1, 2`). When an analyst runs `SELECT region, SUM(amount) FROM fact_sales WHERE sale_date >= '2026-01-01' GROUP BY 1`, Snowflake uses `mv_daily_sales` transparently. What happens if `fact_sales` receives new rows and the Materialized View background refresh hasn't caught up yet?",
+    "options": [
+      "Snowflake still returns transactionally consistent results by combining the Materialized View with delta micro-partitions from `fact_sales` (or bypassing the stale MV).",
+      "The query fails with an `MV_OUT_OF_SYNC` exception.",
+      "Snowflake returns stale data from the Materialized View until the next manual refresh.",
+      "The analyst's warehouse automatically switches to serverless mode to rebuild the MV synchronously."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Materialized Views are always transactionally consistent with the base table; the optimizer transparently reads any un-refreshed deltas or falls back to the base table so stale results are never returned."
+  },
+  {
+    "id": "cert-dea-45",
+    "domain": "Performance Optimization & Storage",
+    "question": "An architect is choosing between Snowflake-managed Apache Iceberg tables and external-catalog (e.g., AWS Glue or Apache Polaris) Iceberg tables. Which two statements accurately describe Snowflake-managed Apache Iceberg tables? (Choose two.)",
+    "options": [
+      "Data files (Parquet) and Iceberg metadata live in the customer's external cloud storage via an `EXTERNAL VOLUME`, while Snowflake manages ACID commits, compaction, and Time Travel snapshots.",
+      "Snowflake-managed Iceberg tables cannot use `VARIANT` or `ARRAY` data types.",
+      "External engines like Spark cannot read Snowflake-managed Iceberg metadata files.",
+      "Snowflake-managed Iceberg tables incur 7 days of Snowflake Fail-safe storage fees inside Snowflake's internal storage.",
+      "Snowflake-managed Iceberg tables support full DML (`INSERT`, `UPDATE`, `DELETE`, `MERGE`) directly from Snowflake."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake-managed Iceberg tables store Parquet and Iceberg metadata in the customer's cloud bucket (`EXTERNAL VOLUME`), support full Snowflake DML, provide read access via the Iceberg catalog SDK/REST API for external engines, and have 0 days of Snowflake Fail-safe."
+  },
+  {
+    "id": "cert-dea-46",
+    "domain": "Performance Optimization & Storage",
+    "question": "A data engineer creates an externally managed Apache Iceberg table backed by AWS Glue (`CATALOG = 'glue_int'`). Why do `INSERT`, `UPDATE`, and `MERGE` statements fail against this table inside Snowflake?",
+    "options": [
+      "Iceberg tables require `DATA_RETENTION_TIME_IN_DAYS = 90` before DML is allowed.",
+      "Tables using an external Iceberg catalog (`CATALOG` other than `'SNOWFLAKE'` or writable REST catalog integration) are read-only in Snowflake unless configured with a writable catalog integration/Snowflake-managed catalog.",
+      "Only Snowpark Scala can write to Iceberg tables.",
+      "AWS Glue only supports CSV format, not Parquet."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "When an Iceberg table uses an external catalog (such as AWS Glue or an object-store metadata pointer) rather than Snowflake as the catalog (or supported writable REST catalog), Snowflake treats it as read-only."
+  },
+  {
+    "id": "cert-dea-47",
+    "domain": "Performance Optimization & Storage",
+    "question": "An organization manages hundreds of Iceberg tables in Apache Polaris (Snowflake Open Catalog) and wants every newly created namespace and table in Polaris to appear automatically in Snowflake without running individual `CREATE ICEBERG TABLE` statements. Which feature satisfies this?",
+    "options": [
+      "Use `INFER_SCHEMA` inside a Snowflake Task.",
+      "Create an External Stage with `DIRECTORY = (ENABLE = TRUE)`.",
+      "Enable `ENABLE_SCHEMA_EVOLUTION = TRUE` at the Snowflake account level.",
+      "Create a Catalog-Linked Database (`CREATE DATABASE ... LINKED_CATALOG = ...`) backed by a Catalog Integration."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Catalog-linked databases automatically discover and sync namespaces and Iceberg tables from an Iceberg REST catalog (such as Snowflake Open Catalog / Apache Polaris) without manual `CREATE ICEBERG TABLE` DDL per table."
+  },
+  {
+    "id": "cert-dea-48",
+    "domain": "Performance Optimization & Storage",
+    "question": "A data engineer needs to expose the latest Iceberg metadata file location of a Snowflake-managed Iceberg table `ice_orders` so an external Apache Spark job can read the exact snapshot. Which system function provides the current metadata file path?",
+    "options": [
+      "`SELECT SYSTEM$CLUSTERING_INFORMATION('ice_orders');`",
+      "`SELECT SYSTEM$EXPLAIN_PLAN_JSON('ice_orders');`",
+      "`SELECT SYSTEM$PIPE_STATUS('ice_orders');`",
+      "`SELECT SYSTEM$GET_ICEBERG_TABLE_INFORMATION('ice_orders');`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SYSTEM$GET_ICEBERG_TABLE_INFORMATION` returns JSON containing `metadataLocation` and status details for a Snowflake-managed Iceberg table so external readers can locate the current Iceberg metadata file."
+  },
+  {
+    "id": "cert-dea-49",
+    "domain": "Performance Optimization & Storage",
+    "question": "A nightly batch pipeline executes the exact same analytical query twice against an unchanged table, yet the second run takes 3 minutes instead of returning instantaneously from the Cloud Services Result Cache. Which two conditions prevent Result Cache reuse? (Choose two.)",
+    "options": [
+      "The second run is executed 30 minutes after the first run.",
+      "The query calls a non-deterministic function such as `CURRENT_TIMESTAMP()` or `RANDOM()`.",
+      "The virtual warehouse was suspended between the two runs.",
+      "`USE_CACHED_RESULT` is set to `FALSE` for the session or user, or the querying role has different masking/row-access policy evaluation.",
+      "The query contains a `GROUP BY` clause."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Result Cache (24-hour TTL) lives in Cloud Services and works even when the warehouse is suspended, provided the underlying micro-partitions are unchanged, `USE_CACHED_RESULT = TRUE`, no non-deterministic functions are used, and security/policy context matches."
+  },
+  {
+    "id": "cert-dea-50",
+    "domain": "Performance Optimization & Storage",
+    "question": "A team notices that their morning BI dashboard runs slowly right after a virtual warehouse resumes from auto-suspend, even though identical afternoon queries run 4x faster. Which cache layer explains this behavior?",
+    "options": [
+      "The Local Disk Cache (warehouse SSD cache) is wiped whenever a virtual warehouse suspends and must warm up as micro-partitions are scanned again.",
+      "Snowflake deletes micro-partition headers from cloud storage when warehouses suspend.",
+      "The Result Cache is stored on the virtual warehouse SSD and cleared on suspend.",
+      "The Cloud Services Metadata Cache expires every time a warehouse suspends."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "The Local Disk (SSD) Cache resides on the compute nodes of a running virtual warehouse and is purged upon suspension; subsequent scans repopulate it, whereas Metadata Cache and Result Cache persist in Cloud Services."
+  },
+  {
+    "id": "cert-dea-51",
+    "domain": "Performance Optimization & Storage",
+    "question": "A 500 GB table `stg_clickstream` undergoes `TRUNCATE TABLE` and full reload every 2 hours. Storage monitoring shows `FAILSAFE_BYTES` and `TIME_TRAVEL_BYTES` are 15x larger than `ACTIVE_BYTES`. How should the engineer modify `stg_clickstream` to eliminate Fail-safe overhead while keeping the table accessible across tasks and sessions?",
+    "options": [
+      "Recreate `stg_clickstream` as a `TRANSIENT` table with `DATA_RETENTION_TIME_IN_DAYS = 0` (or `1`).",
+      "Enable `AUTO_CLUSTERING = FALSE` on `stg_clickstream`.",
+      "Recreate `stg_clickstream` as a `TEMPORARY` table.",
+      "Set `MAX_DATA_EXTENSION_TIME_IN_DAYS = 0` while leaving it as a Permanent table."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Permanent tables always incur 7 days of Fail-safe storage after Time Travel expires. `TRANSIENT` tables persist across sessions like permanent tables, have 0 days of Fail-safe, and allow setting `DATA_RETENTION_TIME_IN_DAYS = 0`."
+  },
+  {
+    "id": "cert-dea-52",
+    "domain": "Performance Optimization & Storage",
+    "question": "An engineer updates an existing 10 TB table using `UPDATE fact_events SET status = 'ARCHIVED' WHERE event_year = 2024;`, modifying 1 row in nearly every micro-partition of the table. Why does the storage footprint nearly double immediately afterward?",
+    "options": [
+      "Snowflake duplicates the entire database whenever `UPDATE` runs without a clustering key.",
+      "The `UPDATE` creates a hidden Materialized View.",
+      "Snowflake disables compression on updated micro-partitions.",
+      "Snowflake micro-partitions are immutable; modifying even 1 row forces a new micro-partition to be written while the old micro-partition is retained in Time Travel (and later Fail-safe)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Because micro-partitions are immutable, updating rows across unsorted partitions rewrites every touched micro-partition and keeps the prior versions for Time Travel retention and Fail-safe."
+  },
+  {
+    "id": "cert-dea-53",
+    "domain": "Performance Optimization & Storage",
+    "question": "A high-throughput ETL pipeline runs heavy DML merges and analytical scans. The engineering lead switches the warehouse to Snowflake's Gen 2 Standard Warehouse (`RESOURCE_CONSTRAINT = STANDARD_GEN_2`). What primary benefit does Gen 2 provide?",
+    "options": [
+      "Automatic conversion of all tables into Apache Iceberg format.",
+      "Updated underlying hardware and optimized execution engine delivering faster analytical scans, joins, and DML/MERGE performance without changing SQL code.",
+      "Zero credit consumption during `COPY INTO` operations.",
+      "16x memory-to-CPU ratio exclusively for Python `scikit-learn` training."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Gen 2 Standard Warehouses (`STANDARD_GEN_2`) run on newer generation hardware with software optimizations for analytical queries, table scans, and DML operations (`UPDATE`/`DELETE`/`MERGE`)."
+  },
+  {
+    "id": "cert-dea-54",
+    "domain": "Performance Optimization & Storage",
+    "question": "A query joins `fact_orders` (100 GB) with `dim_products` (12 MB) on `product_id`. In Query Profile, the engineer verifies that `Join` uses a Broadcast strategy rather than Repartitioning. Why does Broadcast perform better here?",
+    "options": [
+      "Snowflake replicates the tiny 12 MB `dim_products` table to every worker node holding `fact_orders` partitions, avoiding expensive network shuffling of the 100 GB fact table.",
+      "Broadcast skips evaluating `WHERE` predicates on `fact_orders`.",
+      "Broadcast forces execution into Cloud Services without using warehouse compute nodes.",
+      "Snowflake sorts both tables on disk before scanning."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In a Broadcast join, the smaller build-side table is sent to all compute nodes so the large probe-side table (`fact_orders`) does not need to be hashed and shuffled across the cluster network."
+  },
+  {
+    "id": "cert-dea-55",
+    "domain": "Performance Optimization & Storage",
+    "question": "An engineer observes in Query Profile that a `Filter` node sits above a `TableScan` node, and `TableScan` is reading 100% of micro-partitions even though a `WHERE` filter exists on `order_date`. Which two SQL anti-patterns prevent micro-partition pruning? (Choose two.)",
+    "options": [
+      "Using `WHERE order_date BETWEEN '2026-01-01' AND '2026-01-31'`.",
+      "Using `QUALIFY ROW_NUMBER() OVER (PARTITION BY region ORDER BY order_date DESC) = 1`.",
+      "Comparing columns against non-sargable predicates or joining/filtering on a `VARIANT` expression without materialized subcolumns or Search Optimization.",
+      "Wrapping the clustered/sorted column in a function or expression, such as `WHERE YEAR(order_date) = 2026` or `WHERE CAST(order_id AS VARCHAR) = '123'`.",
+      "Filtering with `IN ('US', 'CA')` on a clustered `country_code` column."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Micro-partition min/max metadata pruning requires sargable predicates directly on the column (or matching an expression clustering key). Applying functions like `YEAR(order_date)` or casting column types prevents min/max pruning."
+  },
+  {
+    "id": "cert-dea-56",
+    "domain": "Performance Optimization & Storage",
+    "question": "In `Query Profile`, an engineer sees high `Synchronization` and `Remote Disk I/O` time on a `TableScan` reading a table with 50,000 tiny micro-partitions averaging 200 KB each. How did this micro-partition fragmentation likely occur, and how can it be fixed?",
+    "options": [
+      "The table uses `TRANSIENT` storage, which restricts micro-partitions to 200 KB.",
+      "The warehouse `AUTO_SUSPEND` was set too high.",
+      "Frequent singleton `INSERT` or micro-batch DML commits created undersized micro-partitions; batching writes or enabling Automatic Clustering consolidates them toward 16 MB compressed micro-partitions.",
+      "Search Optimization fragmented the base micro-partitions."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Frequent single-row or tiny DML transactions produce many undersized micro-partitions (far below Snowflake's ~16 MB compressed target), degrading scan metadata overhead. Batching DML or using Automatic Clustering consolidates partitions."
+  },
+  {
+    "id": "cert-dea-57",
+    "domain": "Performance Optimization & Storage",
+    "question": "Which statement accurately describes how Snowflake bills for Automatic Clustering and Search Optimization Service?",
+    "options": [
+      "Both run on Snowflake-managed serverless compute billed separately from user virtual warehouses, plus additional storage for Search Optimization access paths.",
+      "Both require assigning an explicit `WAREHOUSE` parameter in `ALTER TABLE`.",
+      "Automatic Clustering is free on Enterprise Edition, while Search Optimization uses Cloud Services free credits.",
+      "Both run on the table owner's default virtual warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Automatic Clustering and Search Optimization Service are both serverless background features billed for serverless compute credits (tracked in `AUTOMATIC_CLUSTERING_HISTORY` and `SEARCH_OPTIMIZATION_HISTORY`), with SOS also incurring storage for its search index."
+  },
+  {
+    "id": "cert-dea-58",
+    "domain": "Performance Optimization & Storage",
+    "question": "A data engineer sets `STATEMENT_TIMEOUT_IN_SECONDS = 300` on an ETL warehouse `etl_wh`, while the user session sets `STATEMENT_TIMEOUT_IN_SECONDS = 900`, and the account parameter is `172800`. Which timeout takes effect when a query runs on `etl_wh`?",
+    "options": [
+      "The average of `300` and `900` (`600` seconds).",
+      "`172800` seconds, because account parameters always win.",
+      "`300` seconds, because for `STATEMENT_TIMEOUT_IN_SECONDS` Snowflake enforces the lowest non-zero value across session, user, warehouse, and account levels (or object-level warehouse timeout caps the session).",
+      "`900` seconds, because session always overrides warehouse unconditionally."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "For `STATEMENT_TIMEOUT_IN_SECONDS`, when set at multiple levels (account, user, session, warehouse), Snowflake enforces the lowest non-zero timeout value so a user session cannot bypass a stricter warehouse cap."
+  },
+  {
+    "id": "cert-dea-59",
+    "domain": "Performance Optimization & Storage",
+    "question": "A multi-cluster warehouse (`MIN_CLUSTER_COUNT = 1`, `MAX_CLUSTER_COUNT = 5`, `SCALING_POLICY = 'ECONOMY'`) experiences query queuing for 3 minutes during a morning burst. Why did a second cluster NOT spin up immediately?",
+    "options": [
+      "`ECONOMY` waits 60 minutes before scaling out.",
+      "With `SCALING_POLICY = 'ECONOMY'`, Snowflake only starts an additional cluster if it estimates enough queued/running work to keep the new cluster busy for at least 6 minutes; `STANDARD` starts clusters immediately on queuing.",
+      "`ECONOMY` disables auto-scaling above `MIN_CLUSTER_COUNT`.",
+      "Multi-cluster scaling only activates on `2X-Large` or larger warehouses."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`STANDARD` scaling policy minimizes queuing by spinning up clusters immediately when queries queue, whereas `ECONOMY` conserves credits by waiting until the estimated load can utilize an added cluster for at least 6 minutes."
+  },
+  {
+    "id": "cert-dea-60",
+    "domain": "Performance Optimization & Storage",
+    "question": "A data engineer wants to analyze how many credits each individual SQL query consumed on a shared ETL warehouse over the past month, including attributed idle time. Which `ACCOUNT_USAGE` view provides per-query credit attribution?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.METERING_DAILY_HISTORY`",
+      "`INFORMATION_SCHEMA.WAREHOUSE_LOAD_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_ATTRIBUTION_HISTORY`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_ATTRIBUTION_HISTORY` breaks down compute credits attributed to individual queries (including `CREDITS_ATTRIBUTED_COMPUTE` and `CREDITS_USED_QUERY_ACCELERATION`), enabling accurate FinOps chargeback."
+  },
+  {
+    "id": "cert-dea-61",
+    "domain": "Performance Optimization & Storage",
+    "question": "A data engineer creates an Apache Iceberg table in Snowflake pointing to an `EXTERNAL VOLUME` over an S3 bucket. After deleting 20 million rows from the Iceberg table, S3 storage usage remains high. Why are old Parquet data files not immediately removed from S3?",
+    "options": [
+      "Snowflake deletes Parquet files only during `TRUNCATE TABLE`.",
+      "Iceberg tables require manual `COPY INTO` cleanup after every delete.",
+      "External volumes block Snowflake from issuing `s3:DeleteObject` calls.",
+      "Snowflake retains older Iceberg snapshot files in S3 until the configured `DATA_RETENTION_TIME_IN_DAYS` Time Travel window expires and snapshot/orphan cleanup runs."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake-managed Iceberg tables preserve prior snapshot data files in cloud storage for Time Travel (`DATA_RETENTION_TIME_IN_DAYS`). Once snapshots expire past retention, Snowflake's storage lifecycle expires old snapshots and removes unreferenced files."
+  },
+  {
+    "id": "cert-dea-62",
+    "domain": "Performance Optimization & Storage",
+    "question": "An analyst runs a query joining a `VARIANT` column (`events:payload`) with a relational dimension table, and Query Profile shows heavy CPU spent parsing JSON paths repeatedly across 5 billion rows. Which two storage/table modeling optimizations speed up this workload? (Choose two.)",
+    "options": [
+      "Cast the `VARIANT` column to `BINARY` before running `PARSE_JSON` on every query.",
+      "Enable `AUTO_CLUSTERING` on the entire raw `VARIANT` column directly.",
+      "Extract frequently joined or filtered JSON attributes into explicit typed relational columns (or Dynamic Table columns) rather than parsing `VARIANT` paths on every scan.",
+      "Ensure JSON payloads are stored in a `VARIANT` column rather than `VARCHAR` so Snowflake automatically extracts columnar subcolumns for frequent paths (up to Snowflake's subcolumnarization limits).",
+      "Convert the table to `TEMPORARY` storage."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake automatically subcolumnarizes common scalar paths inside `VARIANT` columns (unlike raw `VARCHAR` strings), and explicitly materializing hot join/filter keys as typed relational columns further improves pruning, clustering, and join performance."
+  },
+  {
+    "id": "cert-dea-63",
+    "domain": "Performance Optimization & Storage",
+    "question": "A Snowpark Python stored procedure loads a 15 GB lookup dictionary into Python memory for batch enrichment and repeatedly fails with `MemoryError` on a standard Medium warehouse. Which warehouse configuration resolves this without rewriting the procedure in SQL?",
+    "options": [
+      "Execute the procedure on a `SNOWPARK-OPTIMIZED` warehouse (e.g., Medium or Large with `MEMORY_16X`), which provides 16x memory per node compared to a standard warehouse.",
+      "Increase `MAX_CLUSTER_COUNT` from 1 to 8 on the standard Medium warehouse.",
+      "Enable Query Acceleration Service on the standard Medium warehouse.",
+      "Switch `SCALING_POLICY` to `STANDARD` and lower `AUTO_SUSPEND` to 60 seconds."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpark-Optimized warehouses provide 16x memory-to-CPU ratio per node (`MEMORY_16X`), specifically designed for memory-intensive Python/Scala Snowpark workloads and in-memory ML/enrichment."
+  },
+  {
+    "id": "cert-dea-64",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineer creates a Dynamic Table `dt_silver_orders` with `TARGET_LAG = '5 minutes'` and `REFRESH_MODE = AUTO`. Inspecting `DYNAMIC_TABLE_REFRESH_HISTORY()` shows every refresh runs in `FULL` mode rather than `INCREMENTAL`. Which two SQL constructs force Dynamic Tables to fall back to `FULL` refresh? (Choose two.)",
+    "options": [
+      "Aggregating metrics with `SUM(amount)` and `GROUP BY customer_id`.",
+      "Calling a non-deterministic function such as `CURRENT_TIMESTAMP()` or `RANDOM()` inside the `SELECT` query.",
+      "A `WHERE` predicate filtering `order_status = 'COMPLETED'`.",
+      "Performing an inner `JOIN` between two standard Snowflake tables.",
+      "Referencing an External Function or an unsupported construct such as certain `LIMIT` / `OFFSET` clauses or non-incremental set operators."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Dynamic Tables with `REFRESH_MODE = AUTO` fall back to `FULL` refresh when the query contains unsupported constructs for incremental refresh, such as non-deterministic functions (`CURRENT_TIMESTAMP()`, `RANDOM()`), External Functions, or `LIMIT`/`OFFSET`."
+  },
+  {
+    "id": "cert-dea-65",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A three-tier Medallion pipeline uses Dynamic Tables: `dt_bronze` -> `dt_silver` -> `dt_gold`. The team sets `TARGET_LAG = '10 minutes'` on `dt_gold` and wants `dt_bronze` and `dt_silver` to refresh only as frequently as needed to keep `dt_gold` within its 10-minute SLA. How should `TARGET_LAG` be configured on `dt_bronze` and `dt_silver`?",
+    "options": [
+      "Set `TARGET_LAG = '10 minutes'` on all three tables independently.",
+      "Set `TARGET_LAG = '1 minute'` on `dt_bronze` and `dt_silver`.",
+      "Set `TARGET_LAG = 'DOWNSTREAM'` on both `dt_bronze` and `dt_silver`.",
+      "Omit `TARGET_LAG` on `dt_bronze` and `dt_silver` so they stay paused."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Setting `TARGET_LAG = 'DOWNSTREAM'` on upstream Dynamic Tables delegates scheduling to downstream Dynamic Tables, ensuring `dt_bronze` and `dt_silver` refresh automatically just in time to satisfy `dt_gold`'s 10-minute lag without wasted intermediate refreshes."
+  },
+  {
+    "id": "cert-dea-66",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "When creating a new Dynamic Table over a 10 TB base table, an engineer wants the initial population to finish synchronously during the `CREATE DYNAMIC TABLE` DDL deployment rather than waiting for the first scheduled background refresh. Which clause enforces this?",
+    "options": [
+      "`REFRESH_MODE = INCREMENTAL`",
+      "`TARGET_LAG = '0 seconds'`",
+      "`INITIALIZE = ON_CREATE`",
+      "`INITIALIZE = ON_SCHEDULE`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`INITIALIZE = ON_CREATE` (the default) populates the Dynamic Table synchronously at creation time so it is immediately queryable, whereas `INITIALIZE = ON_SCHEDULE` defers initial population until the first scheduled refresh."
+  },
+  {
+    "id": "cert-dea-67",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A Dynamic Table `dt_metrics` fails five consecutive refreshes because of a transient permissions error on an upstream view, causing Snowflake to automatically suspend `dt_metrics`. After fixing the view permissions, how does the engineer restart the Dynamic Table?",
+    "options": [
+      "Drop and recreate `dt_metrics` from scratch.",
+      "Execute `ALTER DYNAMIC TABLE dt_metrics RESUME;` (and optionally `REFRESH` to trigger an immediate catch-up).",
+      "Call `SELECT SYSTEM$STREAM_HAS_DATA('dt_metrics');`.",
+      "Run `EXECUTE TASK dt_metrics;`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "After consecutive failures auto-suspend a Dynamic Table, `ALTER DYNAMIC TABLE <name> RESUME` re-enables scheduled refreshes once the underlying issue is resolved."
+  },
+  {
+    "id": "cert-dea-68",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "Which two statements are true regarding Snowflake Streams and transaction offset advancement? (Choose two.)",
+    "options": [
+      "A stream's offset advances only when the stream is queried inside a committed DML statement (such as `INSERT`, `MERGE`, `UPDATE`, `DELETE`, or `CREATE TABLE AS SELECT`).",
+      "If a DML transaction reading from a stream rolls back, the stream offset still advances past those records.",
+      "Two separate downstream pipelines consuming the same source table should each create their own dedicated Stream object so consuming one does not advance the offset of the other.",
+      "A `STANDARD` stream cannot track `DELETE` operations.",
+      "Simply executing a read-only `SELECT * FROM my_stream;` advances the stream offset immediately."
+    ],
+    "correctIndices": [
+      0,
+      2
+    ],
+    "multiSelect": true,
+    "explanation": "Stream offsets advance atomically only upon committing a DML statement that consumes the stream; read-only `SELECT` queries or rolled-back transactions leave the offset unchanged. Independent consumers each require their own Stream object."
+  },
+  {
+    "id": "cert-dea-69",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A source table `raw_events` receives only `INSERT`s via Snowpipe, and older partitions are periodically purged with `DELETE FROM raw_events WHERE event_date < ...`. The downstream pipeline only cares about newly inserted rows and wants to ignore deletes. Which stream type minimizes overhead for this use case?",
+    "options": [
+      "A `CHANGES = FALSE` stream",
+      "An `APPEND_ONLY = TRUE` stream on `raw_events`",
+      "An `INSERT_ONLY = TRUE` stream on `raw_events`",
+      "A `STANDARD` stream with `SHOW_INITIAL_ROWS = TRUE`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`APPEND_ONLY = TRUE` streams on standard/transient tables track only newly inserted rows and ignore updates and deletes (`INSERT_ONLY = TRUE` is the syntax specifically for External Tables and Iceberg/Directory tables)."
+  },
+  {
+    "id": "cert-dea-70",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A stream `s_orders` has not been consumed for 16 days on an Enterprise Edition table whose `DATA_RETENTION_TIME_IN_DAYS` is 1 day and `MAX_DATA_EXTENSION_TIME_IN_DAYS` is 14 days. What happens to `s_orders`, and how does Snowflake indicate its state?",
+    "options": [
+      "The stream automatically resets its offset to the current timestamp without error.",
+      "The stream upgrades itself into a Dynamic Table.",
+      "The stream becomes stale (`STALE = TRUE` in `SHOW STREAMS` / `SYSTEM$STREAM_GET_STALE_AFTER`), meaning historical delta offsets were purged and the stream must be recreated.",
+      "Snowflake pauses all `INSERT`s into the base table until `s_orders` is consumed."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake extends table retention up to `MAX_DATA_EXTENSION_TIME_IN_DAYS` (default 14 days) to protect unconsumed streams; once that window passes without consumption, the stream goes stale (`STALE = TRUE`) and cannot be read until recreated."
+  },
+  {
+    "id": "cert-dea-71",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "Inside a single batch before a stream is consumed, row `ID = 42` is inserted into `src_tbl`, updated once, and then deleted before the stream is ever queried. What rows appear in a `STANDARD` stream on `src_tbl`?",
+    "options": [
+      "Two rows: `INSERT` and `DELETE`.",
+      "Three rows: `INSERT`, `UPDATE` (`METADATA$ISUPDATE = TRUE`), and `DELETE`.",
+      "One row with `METADATA$ACTION = 'DELETE'`.",
+      "Zero rows, because Snowflake computes the net change between the stream offset and current table state."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Streams return the net delta between the stored offset version and the current transactional state. A row inserted and subsequently deleted within the same unconsumed offset interval produces zero net change."
+  },
+  {
+    "id": "cert-dea-72",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A multi-step Task DAG has a root task `t_ingest` and four child tasks (`t_clean`, `t_enrich`, `t_agg`, `t_publish`). The data team needs a cleanup and Slack-notification task `t_cleanup` to run reliably at the end of every DAG execution—even if `t_enrich` or `t_agg` fails. How should `t_cleanup` be configured?",
+    "options": [
+      "Set `ALLOW_OVERLAPPING_EXECUTION = TRUE` on `t_ingest`.",
+      "Define `t_cleanup` with `AFTER t_publish` and `ERROR_INTEGRATION`.",
+      "Attach `t_cleanup` as a separate scheduled root task running 10 minutes later.",
+      "Define `t_cleanup` with `FINALIZE = t_ingest` so Snowflake executes it as the finalizer task for the DAG regardless of whether upstream tasks succeed or fail."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "A task defined with `FINALIZE = <root_task>` acts as the DAG's finalizer task: it runs once all other tasks in the DAG graph finish, whether they succeeded, failed, or were skipped, making it ideal for cleanup and alerting."
+  },
+  {
+    "id": "cert-dea-73",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "In a Snowflake Task DAG, parent task `t_extract` determines a batch ID string and needs to pass it to child task `t_load` (`AFTER t_extract`). Which two system functions enable passing and reading return values between predecessor and successor tasks? (Choose two.)",
+    "options": [
+      "`SYSTEM$READ_TASK_CONTEXT('t_extract')` in the child task.",
+      "`CALL SYSTEM$SET_RETURN_VALUE('<batch_id>');` in the parent task.",
+      "`GET_TASK_OUTPUT('t_extract')` in the child task.",
+      "`SYSTEM$GET_PREDECESSOR_RETURN_VALUE('t_extract')` in the child task.",
+      "`CALL SYSTEM$SEND_TASK_MESSAGE('<batch_id>');` in the parent task."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Tasks share lightweight state down a DAG using `SYSTEM$SET_RETURN_VALUE` in the predecessor task and `SYSTEM$GET_PREDECESSOR_RETURN_VALUE('<predecessor_name>')` in the successor (or finalizer) task."
+  },
+  {
+    "id": "cert-dea-74",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A scheduled root task runs every 5 minutes with `WHEN SYSTEM$STREAM_HAS_DATA('s_raw_clicks')`. During quiet overnight hours when no rows arrive, how many virtual warehouse credits does this task consume?",
+    "options": [
+      "Minimal virtual warehouse spin-up credits every 5 minutes (60-second minimum per check).",
+      "The task automatically suspends itself after 3 empty checks.",
+      "Zero warehouse compute credits, because Cloud Services evaluates `SYSTEM$STREAM_HAS_DATA` before starting the warehouse and skips execution when the stream is empty.",
+      "1 serverless credit per check."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Cloud Services evaluates the task's `WHEN SYSTEM$STREAM_HAS_DATA(...)` condition first without resuming the virtual warehouse; if false, the run is skipped at zero warehouse credit cost."
+  },
+  {
+    "id": "cert-dea-75",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "An engineer creates a DAG of 6 tasks (`t_root` and 5 children) and runs `ALTER TASK t_root RESUME;`, but the child tasks remain in `SUSPENDED` state and fail to execute. Why, and what helper function resumes the entire DAG cleanly?",
+    "options": [
+      "Snowflake requires `EXECUTE TASK t_root` before child tasks activate.",
+      "Child tasks must be resumed in bottom-up order (or recursively via `SELECT SYSTEM$TASK_DEPENDENTS_ENABLE('t_root');`) because resuming only the root task does not resume its children.",
+      "Child tasks cannot be resumed if `ALLOW_OVERLAPPING_EXECUTION` is `FALSE`.",
+      "Serverless tasks must be resumed with `ALTER WAREHOUSE`."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In a Task DAG, child tasks must be resumed before the root task (bottom-up), or an engineer can call `SYSTEM$TASK_DEPENDENTS_ENABLE('<root_task>')` to resume all dependent tasks recursively before resuming the root."
+  },
+  {
+    "id": "cert-dea-76",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "Which two task parameters help prevent transient failures from permanently breaking a production Task DAG or causing runaway cascading failures? (Choose two.)",
+    "options": [
+      "`SUSPEND_TASK_AFTER_NUM_FAILURES` to automatically suspend a root task after N consecutive graph failures.",
+      "`FORCE = TRUE` on `CREATE TASK`.",
+      "`AUTO_REFRESH = TRUE` on the task.",
+      "`MAX_DATA_EXTENSION_TIME_IN_DAYS` to retry failed SQL statements automatically.",
+      "`TASK_AUTO_RETRY_ATTEMPTS` to automatically retry failed task graph runs up to N times."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`TASK_AUTO_RETRY_ATTEMPTS` automatically retries a failed task graph (starting from the failed task), while `SUSPEND_TASK_AFTER_NUM_FAILURES` halts repeated failing runs after a threshold."
+  },
+  {
+    "id": "cert-dea-77",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A serverless Snowflake Task is created without specifying a `WAREHOUSE` parameter. Which parameter guides Snowflake on the initial compute size for the first run before Snowflake auto-tunes future runs?",
+    "options": [
+      "`DEFAULT_WAREHOUSE_SCALE`",
+      "`USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'MEDIUM'` (alongside optional `USER_TASK_MANAGED_MAXIMUM_WAREHOUSE_SIZE`)",
+      "`QUERY_ACCELERATION_MAX_SCALE_FACTOR`",
+      "`WAREHOUSE_SIZE = 'MEDIUM'`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Serverless tasks omit `WAREHOUSE` and accept `USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE` (and `USER_TASK_MANAGED_MAXIMUM_WAREHOUSE_SIZE` / `TARGET_COMPLETION_INTERVAL`) to bound serverless sizing."
+  },
+  {
+    "id": "cert-dea-78",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "In Snowpark Python, a developer writes `df_filtered = session.table('orders').filter(col('status') == 'PAID').select('customer_id', 'total')`, and then passes `df_filtered` into three separate downstream `.join()` branches that write to three tables. Without caching, `orders` is scanned three times. Which Snowpark DataFrame method materializes `df_filtered` into a temporary result to avoid recomputing upstream joins/filters?",
+    "options": [
+      "`df_filtered.persist_memory()`",
+      "`df_filtered.to_pandas()`",
+      "`df_filtered.cache_result()`",
+      "`df_filtered.explain()`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowpark DataFrames are lazily evaluated; calling `df_filtered.cache_result()` materializes the DataFrame into a session-scoped temporary table so multiple downstream actions reuse the intermediate result."
+  },
+  {
+    "id": "cert-dea-79",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A Snowpark Python engineer needs to run a complex scoring calculation over 100 million rows using a Python library (`scipy` / `numpy`). Why does a Vectorized Python UDF (`@vectorized(input=pd.DataFrame)`) significantly outperform a row-by-row scalar Python UDF?",
+    "options": [
+      "Vectorized Python UDFs receive batches of rows as Pandas DataFrames/Series via Apache Arrow serialization, slashing Python/JVM serialization overhead and enabling vectorized NumPy/Pandas operations.",
+      "Vectorized Python UDFs compile Python source directly into C++ inside Cloud Services.",
+      "Vectorized Python UDFs bypass the Python interpreter completely and run on GPU nodes only.",
+      "Vectorized Python UDFs run locally on the developer's laptop rather than in the warehouse."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Vectorized Python UDFs process batches of rows as `pandas.DataFrame` or `pandas.Series` instances (tunable via `max_batch_size`), dramatically reducing per-row Python serialization overhead and leveraging C-backed NumPy/Pandas vectorization."
+  },
+  {
+    "id": "cert-dea-80",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineer implements a stateful Python UDTF (`HANDLER = 'Sessionizer'`) partitioned by `user_id` and ordered by `event_ts` (`OVER (PARTITION BY user_id ORDER BY event_ts)`). Where should the handler emit final aggregated session summaries after all rows of a `user_id` partition have been processed?",
+    "options": [
+      "Inside the `end_partition(self)` method, which Snowflake invokes once after the last row of each partition",
+      "Inside the `finalize_all` SQL hook",
+      "Inside the `__init__` constructor method",
+      "Inside a separate `FINALIZE` Snowflake Task"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake Python UDTFs, `process(self, ...)` handles each input row within a partition, and `end_partition(self)` is called automatically at the end of each partition to yield partition-level summary rows."
+  },
+  {
+    "id": "cert-dea-81",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineering team deploys a shared Snowpark Python Stored Procedure `sp_refresh_mart` owned by `ROLE_ETL_ADMIN`, which reads sensitive tables that `ROLE_ANALYST` does not directly have `SELECT` privileges on. The team wants `ROLE_ANALYST` to execute `CALL sp_refresh_mart()` successfully without granting `ROLE_ANALYST` direct `SELECT` on the raw tables. Which clause must be used?",
+    "options": [
+      "`EXECUTE AS OWNER` (the default for stored procedures), combined with granting `USAGE` on `sp_refresh_mart` to `ROLE_ANALYST`",
+      "`EXECUTE AS CALLER`",
+      "`VOLATILE` with `SECONDARY ROLES = ALL`",
+      "`EXECUTE AS ADMIN`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Owner's rights (`EXECUTE AS OWNER`) executes statements inside the stored procedure using the privileges of the procedure's owning role (`ROLE_ETL_ADMIN`), allowing callers to invoke the procedure without direct access to underlying tables."
+  },
+  {
+    "id": "cert-dea-82",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A Python Stored Procedure defined with `EXECUTE AS OWNER` attempts to run `ALTER SESSION SET QUERY_TAG = 'nightly_etl';` and `USE SECONDARY ROLES ALL;`, and fails with a permissions/unsupported restriction error. Why?",
+    "options": [
+      "Owner's rights stored procedures restrict session-level state mutations (such as `ALTER SESSION`, `USE ROLE`, `USE SECONDARY ROLES`, and viewing certain caller session variables); `EXECUTE AS CALLER` is required for session-mutating admin/utility procedures.",
+      "Python stored procedures cannot execute SQL statements.",
+      "Owner's rights procedures only allow `SELECT` statements.",
+      "`QUERY_TAG` can only be set in Scala UDFs."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "To protect callers from unexpected session side effects, `EXECUTE AS OWNER` procedures prohibit changing session context/parameters (`ALTER SESSION`, `USE ROLE`, `USE SECONDARY ROLES`); `EXECUTE AS CALLER` permits those operations under the caller's privileges."
+  },
+  {
+    "id": "cert-dea-83",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "Which two statements accurately describe managing third-party Python dependencies in Snowpark Python UDFs and Stored Procedures? (Choose two.)",
+    "options": [
+      "Custom internal `.py` modules or pure-Python wheel/zip files not in the Anaconda channel can be uploaded to a Snowflake stage and referenced via `IMPORTS = ('@my_stage/lib.zip')`.",
+      "`PACKAGES` requires creating an External Access Integration for every built-in Anaconda library.",
+      "Snowpark Scala JARs cannot be imported via `IMPORTS`.",
+      "Snowpark Python UDFs automatically run `pip install` from public PyPI on every query execution by default.",
+      "Supported packages from the Snowflake Anaconda channel can be declared directly in the `PACKAGES = (...)` clause without manual zip uploads."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake provides curated Anaconda packages natively via `PACKAGES = (...)`, while custom/proprietary Python modules or wheels can be staged and loaded via `IMPORTS = (...)`."
+  },
+  {
+    "id": "cert-dea-84",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "An engineer runs `MERGE INTO dim_customer t USING stg_customer s ON t.cust_id = s.cust_id WHEN MATCHED THEN UPDATE SET t.email = s.email ...`. The pipeline abruptly fails with: `Duplicate row detected during DML action: Row Values: [...]`. Why did this happen and how should it be fixed?",
+    "options": [
+      "`dim_customer` does not have an enforced `PRIMARY KEY`.",
+      "Snowflake `MERGE` only supports `INSERT`, not `UPDATE`.",
+      "The `stg_customer` source contains multiple rows with the same `cust_id` matching a single target row (`ERROR_ON_NONDETERMINISTIC_MERGE = TRUE` by default); deduplicate `stg_customer` (e.g., via `QUALIFY ROW_NUMBER() ... = 1`) before merging.",
+      "`MERGE` requires `APPEND_ONLY` streams on `dim_customer`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "When multiple source rows match the same target row in `MERGE` with `UPDATE`/`DELETE`, Snowflake throws a nondeterministic merge error by default (`ERROR_ON_NONDETERMINISTIC_MERGE = TRUE`). Deduplicating the source using `QUALIFY ROW_NUMBER()` ensures deterministic 1-to-1 matches."
+  },
+  {
+    "id": "cert-dea-85",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A JSON column `payload` contains an array `items`, and some rows have `items: []` (empty array) or `items: null`. When the engineer runs `SELECT o.order_id, f.value:sku::STRING FROM orders o, LATERAL FLATTEN(input => o.payload:items) f;`, orders with empty/null `items` disappear from the result set. Which parameter preserves those parent orders?",
+    "options": [
+      "`MODE => 'OBJECT'`",
+      "`OUTER => TRUE`",
+      "`RECURSIVE => TRUE`",
+      "`STRIP_NULL_VALUE => TRUE`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "By default, `LATERAL FLATTEN` acts like an inner join and drops rows where the input array/object is empty or `NULL`. Passing `OUTER => TRUE` preserves parent rows with `NULL` values for the flattened columns."
+  },
+  {
+    "id": "cert-dea-86",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineer wants to reconstruct a JSON payload from relational columns `(id, name, optional_note)` while automatically omitting keys whose values are SQL `NULL` rather than emitting `\"optional_note\": null`. Which expression achieves this?",
+    "options": [
+      "`OBJECT_CONSTRUCT_KEEP_NULL('id', id, 'name', name, 'optional_note', optional_note)`",
+      "`OBJECT_CONSTRUCT('id', id, 'name', name, 'optional_note', optional_note)`",
+      "`PARSE_JSON(CONCAT(id, name, optional_note))`",
+      "`TO_VARIANT(ARRAY_CONSTRUCT(id, name, optional_note))`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`OBJECT_CONSTRUCT` automatically omits key-value pairs whose value evaluates to SQL `NULL` (whereas `OBJECT_CONSTRUCT_KEEP_NULL` retains them as JSON `null`)."
+  },
+  {
+    "id": "cert-dea-87",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A financial data pipeline enriches trade executions (`trades.trade_ts`) with the most recent market bid/ask quote (`quotes.quote_ts`) at or immediately before each trade timestamp for the same `ticker`. Which SQL join construct performs this temporal lookup cleanly without complex correlated subqueries or window workarounds?",
+    "options": [
+      "`ASOF JOIN quotes q MATCH_CONDITION (t.trade_ts >= q.quote_ts) ON t.ticker = q.ticker`",
+      "`NATURAL JOIN` on `ticker`",
+      "`CROSS JOIN` with `QUALIFY ROW_NUMBER() = 1`",
+      "`LATERAL FLATTEN` on `quotes`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`ASOF JOIN` matches each left-side row (`trades`) to the closest preceding (or following) right-side row (`quotes`) per `MATCH_CONDITION (t.trade_ts >= q.quote_ts)` and equality keys (`ON t.ticker = q.ticker`), optimizing temporal enrichment."
+  },
+  {
+    "id": "cert-dea-88",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "An engineering team integrates Snowflake with a GitHub Enterprise repository using Snowflake's native Git Integration (`CREATE GIT REPOSITORY`). Which two Snowflake objects are required to connect and authenticate to a private Git repository? (Choose two.)",
+    "options": [
+      "A `NOTIFICATION INTEGRATION` backed by AWS SQS.",
+      "A `STORAGE INTEGRATION` pointing to an S3 bucket mirroring Git.",
+      "A `COMPUTE POOL` running Docker.",
+      "A `SECRET` object (storing a GitHub Personal Access Token or credentials) referenced via `GIT_CREDENTIALS` on the Git repository object.",
+      "An `API INTEGRATION` (`API_PROVIDER = git_https_api`) specifying `API_ALLOWED_PREFIXES` for the Git host URL."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Git repositories require an `API INTEGRATION` (`git_https_api`) permitting the remote repository URL prefix, plus a `SECRET` (`GIT_CREDENTIALS`) when authenticating to private repositories."
+  },
+  {
+    "id": "cert-dea-89",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "After merging a pull request into the `main` branch on GitHub, a CI/CD workflow in GitHub Actions wants Snowflake to pull the latest commits into the `prod_repo` Git Repository object and deploy `pipelines/02_dynamic_tables.sql`. Which pair of SQL commands runs this directly in Snowflake?",
+    "options": [
+      "`CREATE STAGE @prod_repo;` followed by `GET @prod_repo`",
+      "`ALTER GIT REPOSITORY prod_repo FETCH;` followed by `EXECUTE IMMEDIATE FROM @prod_repo/branches/main/pipelines/02_dynamic_tables.sql;`",
+      "`ALTER PIPE prod_repo REFRESH;` followed by `CALL prod_repo()`",
+      "`PUT file://02_dynamic_tables.sql @prod_repo;` followed by `COPY INTO`"
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "`ALTER GIT REPOSITORY ... FETCH` syncs remote branches/tags/commits into Snowflake, and `EXECUTE IMMEDIATE FROM @<repo>/branches/<branch>/<path>` runs SQL deployment scripts directly from the synced repository."
+  },
+  {
+    "id": "cert-dea-90",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A team adopts Snowflake CLI (`snow`) in their CI/CD pipeline to deploy parameterized SQL scripts and Snowpark Python packages across `dev`, `staging`, and `prod` environments using `snowflake.yml`. Which two capabilities does Snowflake CLI provide for CI/CD? (Choose two.)",
+    "options": [
+      "Templated SQL execution (`snow sql -f deploy.sql -D env=prod`) using Jinja/variable substitution.",
+      "Automatically provisioning AWS VPC peering and physical hardware racks.",
+      "Running Snowflake warehouses offline on a local laptop without network access.",
+      "Replacing Snowflake's RBAC security model with local `.env` bypasses.",
+      "Building, packaging, and deploying Snowpark UDFs/procedures, Streamlit apps, and Native Apps declaratively via `snowflake.yml` project definitions."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake CLI (`snow`) is the developer/CI-CD CLI supporting `snowflake.yml` project definitions for Snowpark/Streamlit/Native Apps, Git workflows, stage operations, and parameterized `snow sql` deployments."
+  },
+  {
+    "id": "cert-dea-91",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "In a Snowpark Python data pipeline, a developer writes an inline UDF using `@udf` inside a notebook, and also needs to invoke a registered SQL function from a stored procedure. When choosing between Snowpark Scala and Snowpark Python for a CPU-bound custom parsing function, which trade-off is accurate?",
+    "options": [
+      "Snowpark Python can leverage Vectorized UDFs and Anaconda scientific libraries (`pandas`, `numpy`), whereas Snowpark Scala runs directly on the JVM and avoids Python sandbox IPC serialization for pure JVM string/math logic.",
+      "Snowpark Python runs only on the client machine, never inside Snowflake warehouses.",
+      "Snowpark Scala does not support `CREATE FUNCTION` or `CREATE PROCEDURE`.",
+      "Snowpark Scala cannot push DataFrame SQL operations down to Snowflake warehouses."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "Both Snowpark Python and Scala push DataFrame plans down to SQL on the warehouse. Python excels with Anaconda scientific/ML packages and Vectorized Arrow UDFs, while Scala executes inside the JVM without Python IPC marshalling for JVM-native logic."
+  },
+  {
+    "id": "cert-dea-92",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineer builds a Snowpark Python transformation that needs to call an external geocoding REST API (`https://api.geocode.example.com`) from inside a Python UDF. Which two objects must an administrator configure and attach to the UDF via `EXTERNAL_ACCESS_INTEGRATIONS`? (Choose two.)",
+    "options": [
+      "A `STORAGE INTEGRATION` pointing to an S3 bucket.",
+      "An egress `NETWORK RULE` (`MODE = EGRESS`, `TYPE = HOST_PORT`) allowing `api.geocode.example.com:443`.",
+      "A `FAILOVER GROUP` across regions.",
+      "An `OPENFLOW` NiFi processor.",
+      "An `EXTERNAL ACCESS INTEGRATION` referencing that network rule (and optionally `ALLOWED_AUTHENTICATION_SECRETS` for a `SECRET` storing the API key)."
+    ],
+    "correctIndices": [
+      1,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "External Network Access for Snowpark UDFs and Stored Procedures requires an egress `NETWORK RULE` (`HOST_PORT`) and an `EXTERNAL ACCESS INTEGRATION` (plus optional `SECRET` objects for API credentials) granted to the function/procedure."
+  },
+  {
+    "id": "cert-dea-93",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A pipeline calls a scalar external-access Python UDF for 100,000 addresses, and each call sends a single HTTP request, taking 25 minutes. How can the engineer dramatically speed up external API enrichment in Snowflake?",
+    "options": [
+      "Wrap the scalar UDF in a Materialized View.",
+      "Set `DATA_RETENTION_TIME_IN_DAYS = 90` on the UDF.",
+      "Switch to a Vectorized Python UDF (`@vectorized(input=pd.DataFrame)`) or UDTF that batches rows into bulk API requests (or uses async/connection pooling per batch/partition) and deduplicates distinct addresses before calling the UDF.",
+      "Change the warehouse `SCALING_POLICY` to `ECONOMY`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Deduplicating distinct inputs beforehand and using a Vectorized Python UDF (or UDTF) to batch multiple rows per HTTP call with persistent session/connection pooling avoids 100,000 sequential network round-trips."
+  },
+  {
+    "id": "cert-dea-94",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineer creates a Dynamic Table `dt_customer_summary` with `TRANSIENT` semantics (`CREATE OR REPLACE TRANSIENT DYNAMIC TABLE ...`) for an intermediate silver layer. Why would they choose a Transient Dynamic Table over a standard Dynamic Table?",
+    "options": [
+      "Transient Dynamic Tables automatically replicate across cloud regions.",
+      "Transient Dynamic Tables allow `JOIN`s on External Tables without `TARGET_LAG`.",
+      "Transient Dynamic Tables support `REFRESH_MODE = INCREMENTAL` while eliminating the 7-day Fail-safe storage overhead on intermediate churned micro-partitions.",
+      "Transient Dynamic Tables do not consume any compute credits when refreshing."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Just like transient base tables, Transient Dynamic Tables avoid 7-day Fail-safe storage charges—valuable for frequently refreshing intermediate Dynamic Tables where historical recovery beyond short Time Travel is unnecessary."
+  },
+  {
+    "id": "cert-dea-95",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "An engineer wants to inspect why a Dynamic Table `dt_orders` refreshed slowly and whether it executed incrementally or fell back to full refresh over the last 24 hours. Which table function provides per-refresh execution details?",
+    "options": [
+      "`SELECT SYSTEM$PIPE_STATUS('dt_orders');`",
+      "`TABLE(INFORMATION_SCHEMA.PIPE_USAGE_HISTORY())`",
+      "`SHOW STREAMS LIKE 'dt_orders';`",
+      "`TABLE(INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY(NAME => 'dt_orders'))`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "`INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY` (and `SNOWFLAKE.ACCOUNT_USAGE.DYNAMIC_TABLE_REFRESH_HISTORY`) reports each refresh's `REFRESH_ACTION` (`INCREMENTAL` vs `FULL` vs `NO_DATA`), `STATE`, timing, and error messages."
+  },
+  {
+    "id": "cert-dea-96",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A developer uses `Pandas on Snowflake` (`import modin.pandas as pd` / `snowflake.snowpark.modin`) inside a Snowpark Python pipeline to transform a 400-million-row table using familiar Pandas syntax (`df.groupby(...).agg(...)`). How does Snowflake execute these operations?",
+    "options": [
+      "It requires converting every table to CSV on an external stage first.",
+      "It downloads all 400 million rows into client driver RAM before running single-threaded Pandas.",
+      "It compiles Pandas API operations into distributed SQL queries executed inside the Snowflake virtual warehouse rather than pulling data to the client.",
+      "It only works inside AWS Lambda, never inside Snowflake."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Pandas on Snowflake (built on the Snowpark/Modin engine) translates Pandas DataFrame operations into distributed SQL executed directly inside Snowflake's virtual warehouse, scaling beyond single-node client memory."
+  },
+  {
+    "id": "cert-dea-97",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A Snowflake Task DAG has `ALLOW_OVERLAPPING_EXECUTION = FALSE` (default) on the root task scheduled for `5 MINUTE`. At 08:00, a heavy backfill causes the DAG run to take 12 minutes (finishing at 08:12). What happens to the scheduled 08:05 and 08:10 runs?",
+    "options": [
+      "They run concurrently in parallel with the 08:00 run.",
+      "They are queued in a backlog and execute back-to-back at 08:12 and 08:13.",
+      "The root task automatically suspends after one skipped interval.",
+      "They are skipped while the 08:00 DAG instance is still running; the next run starts at the next scheduled interval after completion (08:15)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "When `ALLOW_OVERLAPPING_EXECUTION = FALSE`, Snowflake prevents concurrent runs of the DAG by skipping any scheduled triggers that occur while the current DAG run is still active."
+  },
+  {
+    "id": "cert-dea-98",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A pipeline needs to run a complex multi-table `MERGE`, call an external webhook via a stored procedure if anomalies exceed a threshold, and conditionally branch between two downstream targets. Why should the engineer choose Streams + Tasks instead of a Dynamic Table here?",
+    "options": [
+      "Dynamic Tables do not support `GROUP BY` aggregations.",
+      "Dynamic Tables only support declarative `SELECT` queries into a single target table and cannot perform imperative branching, `MERGE` side effects, or external procedural calls.",
+      "Streams + Tasks never consume any warehouse or serverless credits.",
+      "Dynamic Tables cannot join two tables."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Tables are declarative SQL pipelines for continuously materializing a single table from a `SELECT` query. Imperative workflows requiring multi-target `MERGE`s, procedural logic, conditional branching, or external webhooks are suited to Streams + Task DAGs."
+  },
+  {
+    "id": "cert-dea-99",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "When using `Snowpark Python` in a local CI test runner, an engineer writes `df = session.table('orders').limit(100)` and wants to inspect the generated SQL and Snowflake execution plan without executing the query or consuming warehouse compute. Which method does this?",
+    "options": [
+      "`df.write.save_as_table(...)`",
+      "`df.collect()`",
+      "`df.queries` / `df.explain()`",
+      "`df.to_pandas()`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`df.queries` exposes the compiled SQL strings without executing them, and `df.explain()` prints the logical/physical Snowflake query plan without running the query on a warehouse."
+  },
+  {
+    "id": "cert-dea-100",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "A data engineer implements a Type 2 Slowly Changing Dimension (SCD2) merge in Snowflake using a `STANDARD` stream `s_customers` on `stg_customers`. When a customer record in `stg_customers` is updated in place, how does `s_customers` represent that update?",
+    "options": [
+      "As an `INSERT` row with `METADATA$ISUPDATE = FALSE`.",
+      "As a single row with `METADATA$ACTION = 'UPDATE'`.",
+      "Updates are ignored by `STANDARD` streams.",
+      "As a pair of rows sharing the same `METADATA$ROW_ID`: one with `METADATA$ACTION = 'DELETE'` and `METADATA$ISUPDATE = TRUE` (old values), and one with `METADATA$ACTION = 'INSERT'` and `METADATA$ISUPDATE = TRUE` (new values)."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "In a `STANDARD` stream, an `UPDATE` on the source table emits two records with `METADATA$ISUPDATE = TRUE`: a `'DELETE'` row representing the pre-update image and an `'INSERT'` row representing the post-update image."
+  },
+  {
+    "id": "cert-dea-101",
+    "domain": "Data Transformation, Snowpark & Pipelines",
+    "question": "Which two statements are true about `EXECUTE TASK <root_task> RETRY LAST;` when recovering a failed multi-step Task DAG? (Choose two.)",
+    "options": [
+      "It forces all child tasks to switch from warehouse-managed to serverless compute permanently.",
+      "It works only if `ALLOW_OVERLAPPING_EXECUTION = TRUE`.",
+      "It wipes out all Stream offsets back 7 days.",
+      "It preserves predecessor return values from the succeeded upstream tasks in that run.",
+      "It resumes execution from the specific failed task(s) in the last DAG run rather than re-running already-succeeded upstream tasks."
+    ],
+    "correctIndices": [
+      3,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`EXECUTE TASK <root_task> RETRY LAST` retries the failed DAG execution starting at the failed task node(s), preserving upstream outputs and predecessor return values without repeating completed upstream work."
+  },
+  {
+    "id": "cert-dea-102",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A data engineering team wants automated, scheduled data quality checks on `silver.orders` to verify that `customer_id` has zero NULLs and zero duplicate `order_id`s without building custom Task scripts. Which Snowflake feature provides built-in and custom SQL quality checks attached directly to tables?",
+    "options": [
+      "Dynamic Data Masking policies",
+      "Search Optimization Service (`ADD SEARCH OPTIMIZATION`)",
+      "Query Acceleration Service",
+      "Data Metric Functions (DMFs), such as `SNOWFLAKE.CORE.NULL_COUNT` and `SNOWFLAKE.CORE.DUPLICATE_COUNT`, scheduled via `DATA_METRIC_SCHEDULE`"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Data Metric Functions (DMFs) include built-in `SNOWFLAKE.CORE` checks (`NULL_COUNT`, `DUPLICATE_COUNT`, `ROW_COUNT`, `FRESHNESS`, `UNIQUE_COUNT`) as well as custom SQL DMFs attached to tables with a `DATA_METRIC_SCHEDULE`."
+  },
+  {
+    "id": "cert-dea-103",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A Data Metric Function (DMF) is attached to `fact_payments` with `DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES'`. How does this schedule behave compared to a cron schedule?",
+    "options": [
+      "The DMF runs only when DML changes (inserts, updates, deletes, or merges) modify the table (excluding reclustering), avoiding wasted serverless checks on static tables.",
+      "The DMF executes on the caller's session warehouse synchronously inside every `INSERT`.",
+      "The DMF blocks DML statements until the quality score equals 100%.",
+      "The DMF runs continuously every 1 second regardless of table changes."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES'` triggers serverless DMF evaluation only when table data actually changes via DML, saving credits on unchanged tables."
+  },
+  {
+    "id": "cert-dea-104",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "Where are the historical evaluation results (metric values, timestamps, table names, and metric names) from scheduled Data Metric Functions stored and queried?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY`",
+      "`INFORMATION_SCHEMA.TABLE_CONSTRAINTS`",
+      "`SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS` (event/monitoring view)",
+      "`SYSTEM$PIPE_STATUS`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "DMF execution results are logged into the local monitoring view `SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS` (accessible to roles with `SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER` or appropriate privileges)."
+  },
+  {
+    "id": "cert-dea-105",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "An engineer creates a custom SQL Data Metric Function `dmf_negative_amounts(ARG_T TABLE(amount NUMBER))` and wants to attach it to `prod.finance.invoices`. Which two privileges are required for the engineer's role? (Choose two.)",
+    "options": [
+      "`ACCOUNTADMIN` is mandatory; custom roles cannot attach DMFs.",
+      "`APPLY` or `OWNERSHIP` privilege on the target table `prod.finance.invoices` (via `ALTER TABLE ... ADD DATA METRIC FUNCTION`).",
+      "`MANAGE GRANTS` on the account.",
+      "`EXECUTE DATA METRIC FUNCTION` on the account (and `USAGE` on the DMF/schema).",
+      "`CREATE COMPUTE POOL` on the account."
+    ],
+    "correctIndices": [
+      1,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Attaching and running DMFs requires `EXECUTE DATA METRIC FUNCTION` (account-level privilege), `USAGE` on the DMF, and `OWNERSHIP` (or `APPLY` / table modification privileges per RBAC) on the target table."
+  },
+  {
+    "id": "cert-dea-106",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A compliance auditor asks for end-to-end column-level and table-level data lineage showing which raw tables were read and which downstream tables were populated by a nightly `INSERT OVERWRITE` pipeline. Which `ACCOUNT_USAGE` view tracks `direct_objects_accessed`, `base_objects_accessed`, and `objects_modified`?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.STAGES`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY` captures read and write audit metadata (`DIRECT_OBJECTS_ACCESSED`, `BASE_OBJECTS_ACCESSED`, and `OBJECTS_MODIFIED`, including column-level details) for lineage and governance auditing."
+  },
+  {
+    "id": "cert-dea-107",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A Dynamic Data Masking policy is applied to `raw.customers.ssn` using `CASE WHEN CURRENT_ROLE() = 'ROLE_PII_ADMIN' THEN val ELSE '***-**-****' END`. An ETL pipeline owned by `ROLE_ETL` transforms `raw.customers` into `silver.customers` via a View or Stored Procedure, and later `ROLE_PII_ADMIN` queries `silver.customers` expecting to see unmasked SSNs—or instead sees masked data copied permanently! Why did `silver.customers` end up with literal `'***-**-****'` values?",
+    "options": [
+      "`CURRENT_ROLE()` always returns `PUBLIC` inside `INSERT` statements.",
+      "Snowflake encrypts `ssn` as asterisks inside micro-partition headers.",
+      "Masking policies automatically copy themselves onto all downstream tables unless disabled.",
+      "When `ROLE_ETL` (which is not `ROLE_PII_ADMIN`) ran `INSERT INTO silver.customers SELECT ... FROM raw.customers`, the masking policy evaluated during the ETL read and permanently materialized `'***-**-****'` into `silver.customers`."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Masking policies are evaluated at read time for the role executing the query. If an unprivileged ETL role reads from a masked source and writes to a downstream table, the masked output gets persisted into the target table unless the ETL role is authorized (or uses `INVOKER_ROLE()` / `IS_ROLE_IN_SESSION()` appropriately with matching downstream masking)."
+  },
+  {
+    "id": "cert-dea-108",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A masking policy protects `customers.email` and is referenced inside a view `v_customers` owned by `ROLE_DATA_ENG`. When `ROLE_MARKETING` queries `v_customers`, the team wants the masking policy to check `ROLE_MARKETING` (or a role active in the querying user's hierarchy) rather than the view owner `ROLE_DATA_ENG`. Which context function should the masking policy use?",
+    "options": [
+      "`CURRENT_ROLE()` only",
+      "`CURRENT_WAREHOUSE()`",
+      "`SYSTEM$PIPE_STATUS()`",
+      "`IS_ROLE_IN_SESSION('ROLE_MARKETING_PII')` (or `INVOKER_ROLE()` when checking direct view/query invoker)"
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Inside views, `CURRENT_ROLE()` still evaluates the user's active primary role, while `IS_ROLE_IN_SESSION()` checks the primary role, secondary roles, and inherited role hierarchy; `INVOKER_ROLE()` returns the role invoking the current query/view object."
+  },
+  {
+    "id": "cert-dea-109",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A data engineering team wants to capture structured Python `logging` messages and OpenTelemetry trace spans emitted inside Snowpark Python UDFs and Stored Procedures. Which two configuration steps are required? (Choose two.)",
+    "options": [
+      "Attach a `DATA_METRIC_FUNCTION` to the Stored Procedure.",
+      "Write logs directly to `SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` using `INSERT`.",
+      "Create an `EVENT TABLE` and bind it at the account (or database) level via `ALTER ACCOUNT SET EVENT_TABLE = ...`.",
+      "Configure `LOG_LEVEL` (e.g., `INFO` or `WARN`) and `TRACE_LEVEL` (`ALWAYS` or `ON_EVENT`) on the procedure, UDF, session, or object hierarchy.",
+      "Enable `AUTO_REFRESH = TRUE` on an internal stage."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Event Tables collect structured logs and OpenTelemetry traces from Snowpark UDFs, UDTFs, and Stored Procedures once an Event Table is bound (`SET EVENT_TABLE`) and `LOG_LEVEL`/`TRACE_LEVEL` are enabled."
+  },
+  {
+    "id": "cert-dea-110",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "An engineer deploys a serverless Snowflake Task under custom role `ROLE_DE_PIPE`. The `CREATE TASK` statement (omitting `WAREHOUSE`) fails with an insufficient privileges error. Which account-level privilege must `ACCOUNTADMIN` grant to `ROLE_DE_PIPE`?",
+    "options": [
+      "`MANAGE GRANTS ON ACCOUNT`",
+      "`OVERRIDE SHARE RESTRICTIONS ON ACCOUNT`",
+      "`EXECUTE MANAGED TASK ON ACCOUNT` (plus `EXECUTE TASK ON ACCOUNT` to run tasks)",
+      "`CREATE WAREHOUSE ON ACCOUNT`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Creating or altering serverless tasks requires the `EXECUTE MANAGED TASK ON ACCOUNT` privilege (in addition to `EXECUTE TASK ON ACCOUNT` to resume/execute tasks)."
+  },
+  {
+    "id": "cert-dea-111",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "Which two views in `SNOWFLAKE.ACCOUNT_USAGE` (or `INFORMATION_SCHEMA`) allow a data engineer to monitor serverless task credit usage and diagnose individual task run failures across a DAG? (Choose two.)",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.TASK_HISTORY` (or `INFORMATION_SCHEMA.TASK_HISTORY()`) for task execution states, error codes, and `ROOT_TASK_ID` / `RUN_ID`.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.READER_ACCOUNT_USAGE` for local task credits.",
+      "`INFORMATION_SCHEMA.PACKAGES` for task retry history.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY` for task DAG errors.",
+      "`SNOWFLAKE.ACCOUNT_USAGE.SERVERLESS_TASK_HISTORY` for serverless task credit consumption."
+    ],
+    "correctIndices": [
+      0,
+      4
+    ],
+    "multiSelect": true,
+    "explanation": "`SERVERLESS_TASK_HISTORY` reports credit consumption for serverless tasks, and `TASK_HISTORY` tracks individual task run statuses, errors, and DAG run identifiers (`ROOT_TASK_ID`, `RUN_ID`)."
+  },
+  {
+    "id": "cert-dea-112",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A data team uses a Managed Access Schema (`WITH MANAGED ACCESS`) for `PROD_DW.CURATED` and grants `FUTURE SELECT ON TABLES IN SCHEMA PROD_DW.CURATED TO ROLE ROLE_BI_READER`, while `DATABASE`-level future grants exist on `PROD_DW` for `ROLE_AUDITOR`. When a new table is created in `PROD_DW.CURATED`, what happens?",
+    "options": [
+      "Database-level future grants always override schema-level future grants.",
+      "Schema-level future grants take precedence over database-level future grants for the same object type in `CURATED`—so `ROLE_BI_READER` receives `SELECT` and the DB-level future grant is overridden.",
+      "Both `ROLE_BI_READER` and `ROLE_AUDITOR` always receive `SELECT`.",
+      "Managed Access Schemas prohibit all future grants."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "In Snowflake RBAC, when both database-level and schema-level future grants are defined for the same object type, the more specific schema-level future grant takes precedence and overrides the database-level future grant."
+  },
+  {
+    "id": "cert-dea-113",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "An ETL developer needs to transfer ownership of a production table `fact_sales` from `ROLE_DEV` to `ROLE_PROD_OWNER` without revoking existing `SELECT` grants held by `ROLE_BI` and `ROLE_ML`. Which SQL syntax preserves existing grants?",
+    "options": [
+      "`GRANT OWNERSHIP ON TABLE fact_sales TO ROLE ROLE_PROD_OWNER REVOKE CURRENT GRANTS;`",
+      "`ALTER TABLE fact_sales SET OWNER = ROLE_PROD_OWNER;`",
+      "`GRANT OWNERSHIP ON TABLE fact_sales TO ROLE ROLE_PROD_OWNER COPY CURRENT GRANTS;`",
+      "`GRANT ALL PRIVILEGES ON TABLE fact_sales TO ROLE ROLE_PROD_OWNER;`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`GRANT OWNERSHIP ... COPY CURRENT GRANTS` transfers ownership while preserving existing outbound privileges on the object (`REVOKE CURRENT GRANTS` strips them)."
+  },
+  {
+    "id": "cert-dea-114",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A healthcare pipeline builds a shared data mart in Snowflake and attaches a Projection Policy to `patients.date_of_birth` while keeping a Row Access Policy on `patients.region`. How does a Projection Policy restrict queries?",
+    "options": [
+      "It prevents `date_of_birth` from being projected in the `SELECT` output list for unauthorized roles, while still permitting the column to be used in `WHERE` filters or `JOIN` keys.",
+      "It hides all rows where `date_of_birth` is NULL.",
+      "It automatically drops the column from the table metadata.",
+      "It encrypts the column so `WHERE` filters fail with a syntax error."
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "A Projection Policy blocks unauthorized roles from outputting (projecting) a sensitive column in `SELECT` results while still allowing them to filter or join on that column in `WHERE`, `JOIN`, or `GROUP BY`."
+  },
+  {
+    "id": "cert-dea-115",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A data engineering team tracks daily file ingestion failures from Snowpipe and `COPY INTO` across all tables in a database. Which `ACCOUNT_USAGE` view provides a unified 365-day record of both Snowpipe and `COPY INTO` load jobs, including `STATUS`, `ROW_COUNT`, and `FIRST_ERROR_MESSAGE`?",
+    "options": [
+      "`SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_EVENTS_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.AUTOMATIC_CLUSTERING_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY`",
+      "`SNOWFLAKE.ACCOUNT_USAGE.METERING_HISTORY`"
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "`SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY` retains 365 days of load history for both batch `COPY INTO` commands and Snowpipe loads, detailing status, row counts, file sizes, and error diagnostics."
+  },
+  {
+    "id": "cert-dea-116",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A team enforces a Row Access Policy on `fact_sales` filtering by `region`, and wants to prevent pipeline developers from bypassing the policy when cloning `fact_sales` into a dev sandbox or querying via `Time Travel`. What happens when a table with a Row Access Policy is zero-copy cloned?",
+    "options": [
+      "Cloned tables automatically drop all Row Access and Masking policies.",
+      "Cloning fails unless `ROW ACCESS POLICY` is disabled first.",
+      "Only `TRANSIENT` clones preserve Row Access Policies.",
+      "The cloned table inherits the Row Access Policy (and column Masking Policies) from the source table automatically."
+    ],
+    "correctIndices": [
+      3
+    ],
+    "multiSelect": false,
+    "explanation": "Zero-copy cloning preserves attached Masking Policies, Row Access Policies, Projection Policies, and Object Tags on the cloned table so governance protections cannot be bypassed via cloning."
+  },
+  {
+    "id": "cert-dea-117",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A pipeline creates hundreds of staging tables per day in `ANALYTICS_DB`, and the FinOps team wants automatic monthly cost alerts when total credit consumption in `ANALYTICS_DB` schemas/warehouses exceeds 5,000 credits, without suspending running pipelines abruptly. Which two FinOps controls support this? (Choose two.)",
+    "options": [
+      "Set `AUTO_SUSPEND = 0` on every warehouse to prevent spikes.",
+      "Enable `DATA_RETENTION_TIME_IN_DAYS = 90` to cap compute credits.",
+      "Create a Snowflake `BUDGET` targeting the warehouses/databases/resource group and configure notification thresholds (email/webhook) without hard-suspending workloads.",
+      "Configure a `RESOURCE MONITOR` with `NOTIFY` triggers only (omitting `SUSPEND` / `SUSPEND_IMMEDIATE` actions) to alert at percentage thresholds.",
+      "Attach a `PROJECTION POLICY` to `WAREHOUSE_METERING_HISTORY`."
+    ],
+    "correctIndices": [
+      2,
+      3
+    ],
+    "multiSelect": true,
+    "explanation": "Snowflake Budgets monitor spend across warehouses, serverless features, and storage with threshold notifications without halting queries, and Resource Monitors configured solely with `NOTIFY` actions send alerts without suspending warehouses."
+  },
+  {
+    "id": "cert-dea-118",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A security engineer wants sensitive columns (`email`, `phone`, `ssn`) discovered across newly ingested raw tables to be automatically tagged with `SNOWFLAKE.CORE.PRIVACY_CATEGORY` and protected by Dynamic Data Masking policies. Which Snowflake Horizon capability automates this?",
+    "options": [
+      "Query Acceleration Service (`ENABLE_QUERY_ACCELERATION = TRUE`).",
+      "Search Optimization Service `ON SUBSTRING`.",
+      "Sensitive Data Classification (`SYSTEM$CLASSIFY` / Automatic Classification profiles) combined with Tag-Based Masking Policies.",
+      "Snowpipe `ENABLE_SCHEMA_EVOLUTION = TRUE`."
+    ],
+    "correctIndices": [
+      2
+    ],
+    "multiSelect": false,
+    "explanation": "Snowflake Horizon's Automatic/Sensitive Data Classification (`SYSTEM$CLASSIFY` / Classification Profiles) detects PII/semantic categories, applies system/custom tags, and pairs with Tag-Based Masking Policies to protect newly landed columns automatically."
+  },
+  {
+    "id": "cert-dea-119",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "A Dynamic Table `dt_revenue` reads from `raw_orders` which has a Row Access Policy attached. Who must be authorized to read the rows of `raw_orders` for `dt_revenue` to populate accurately?",
+    "options": [
+      "The role currently querying `dt_revenue` determines what rows `dt_revenue` stores.",
+      "The owning role of the Dynamic Table `dt_revenue` evaluates the Row Access Policy on `raw_orders` during scheduled refreshes; therefore, if `dt_revenue`'s owner is filtered out by the policy, those rows will never be populated into `dt_revenue`.",
+      "Dynamic Tables bypass all Row Access Policies on upstream tables automatically.",
+      "Row Access Policies cannot exist on any table referenced by a Dynamic Table."
+    ],
+    "correctIndices": [
+      1
+    ],
+    "multiSelect": false,
+    "explanation": "Dynamic Table background refreshes execute under the privileges of the Dynamic Table's owning role. Any Row Access or Masking Policy on upstream tables is evaluated against that owning role during refresh."
+  },
+  {
+    "id": "cert-dea-120",
+    "domain": "Data Security, Monitoring & Governance",
+    "question": "An engineering lead runs `SYSTEM$SEND_EMAIL` inside a Task DAG finalizer to alert on pipeline failures. What Snowflake object must be created by `ACCOUNTADMIN` first and bound to the notification call?",
+    "options": [
+      "A `NOTIFICATION INTEGRATION` (`TYPE = EMAIL`) with `ALLOWED_RECIPIENTS` configured",
+      "An `EXTERNAL VOLUME` pointing to SMTP storage",
+      "A `STORAGE INTEGRATION` with S3 SES permissions",
+      "A `SECURITY INTEGRATION` of type `OAUTH`"
+    ],
+    "correctIndices": [
+      0
+    ],
+    "multiSelect": false,
+    "explanation": "`SYSTEM$SEND_EMAIL` requires an email `NOTIFICATION INTEGRATION` (`TYPE = EMAIL`) specifying `ALLOWED_RECIPIENTS` (and granted `USAGE` to the executing task/pipeline role)."
+  }
+]
