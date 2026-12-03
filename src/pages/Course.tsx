@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import CodeMirror from '@uiw/react-codemirror';
@@ -26,13 +26,19 @@ import {
   XCircle,
 } from 'lucide-react';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
-import { lessonKey, progress, useProgress } from '../lib/progress';
+import { lessonKey, progress, streak, useProgress } from '../lib/progress';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import VideoPlayer from '../components/VideoPlayer';
 import AdSlot from '../components/AdSlot';
 import { ease } from '../components/motion';
+import type { DsaDayLabMeta } from '../data/tracks/dsa105/labTypes';
+import type { SpacedReviewItem } from '../components/DsaMasteryLab';
+import { loadDsaCompletionDates, recordDsaCompletionDate } from '../components/DsaStreakHub';
+
+const DsaMasteryLab = lazy(() => import('../components/DsaMasteryLab'));
+const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
 
 type Lang = 'py' | 'js';
 
@@ -75,6 +81,88 @@ export default function Course() {
   const [running, setRunning] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [dsaLabMeta, setDsaLabMeta] = useState<DsaDayLabMeta | null>(null);
+  const practiceRef = useRef<HTMLDivElement | null>(null);
+
+  const isDsaTrack = topic.slug === 'python-dsa-105';
+
+  useEffect(() => {
+    if (!isDsaTrack) {
+      setDsaLabMeta(null);
+      return;
+    }
+    let cancelled = false;
+    import('../data/tracks/dsa105/labData')
+      .then((mod) => {
+        if (!cancelled) {
+          setDsaLabMeta(mod.getDsaLabMeta(lesson.number) ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDsaLabMeta(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDsaTrack, lesson.number]);
+
+  const completedDsaIds = useMemo(() => {
+    const s = new Set<string>();
+    if (!isDsaTrack) return s;
+    const prefix = `${topic.slug}:`;
+    for (const k of p.lessons) {
+      if (k.startsWith(prefix)) s.add(k.slice(prefix.length));
+    }
+    return s;
+  }, [isDsaTrack, p.lessons, topic.slug]);
+
+  const spacedReview = useMemo<SpacedReviewItem | null>(() => {
+    if (!isDsaTrack || completedDsaIds.size === 0) return null;
+    const dateMap = loadDsaCompletionDates();
+    const todayMs = Date.now();
+    const priorDone = topic.lessons.filter(
+      (l) => l.id !== lesson.id && completedDsaIds.has(l.id) && l.miniQuiz && l.miniQuiz.length > 0,
+    );
+    if (priorDone.length === 0) return null;
+
+    let bestCandidate = priorDone[0];
+    let bestInterval = 'Past Lesson';
+    let bestPriority = 0;
+
+    for (const cand of priorDone) {
+      const doneDate = dateMap[cand.id] || p.history.find((h) => h.lessonId === cand.id)?.firstWatchedAt?.slice(0, 10);
+      const ageDays = doneDate ? Math.floor((todayMs - new Date(doneDate).getTime()) / 86_400_000) : 0;
+      let priority = 1;
+      let label = 'Review Recall';
+      if (ageDays >= 21) {
+        priority = 4;
+        label = '+21d Long-Term';
+      } else if (ageDays >= 7) {
+        priority = 3;
+        label = '+7d Recall';
+      } else if (ageDays >= 3) {
+        priority = 2;
+        label = '+3d Recall';
+      }
+      if (priority > bestPriority) {
+        bestPriority = priority;
+        bestCandidate = cand;
+        bestInterval = label;
+      }
+    }
+
+    const q = bestCandidate.miniQuiz![0];
+    return {
+      dayNumber: bestCandidate.number,
+      lessonTitle: bestCandidate.title,
+      intervalLabel: bestInterval,
+      question: q.question,
+      options: q.options,
+      correctIndex: q.correctIndex,
+      explanation: q.explanation,
+      lessonId: bestCandidate.id,
+    };
+  }, [isDsaTrack, completedDsaIds, topic.lessons, lesson.id, p.history]);
 
   const stages = useMemo(
     () => Array.from(new Set(topic.lessons.map((l) => l.stage).filter((s): s is string => Boolean(s)))),
@@ -147,6 +235,7 @@ export default function Course() {
     setRunning(false);
     if (!out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
       progress.markLessonDone(currentKey);
+      if (isDsaTrack) recordDsaCompletionDate(lesson.id);
     }
   };
 
@@ -250,6 +339,21 @@ export default function Course() {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* 105-Day DSA Streak, Heatmap & Shareable Milestone Card */}
+      {isDsaTrack && (
+        <div className="mb-6">
+          <Suspense fallback={null}>
+            <DsaStreakHub
+              lessons={topic.lessons}
+              currentLesson={lesson}
+              completedIds={completedDsaIds}
+              streakDays={streak(p.days)}
+              onSelectLesson={(id) => navigate(`/learn/${topic.slug}/${id}`)}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -396,7 +500,10 @@ export default function Course() {
                 </div>
 
                 <button
-                  onClick={() => progress.toggleLesson(currentKey)}
+                  onClick={() => {
+                    progress.toggleLesson(currentKey);
+                    if (isDsaTrack && !isLessonDone) recordDsaCompletionDate(lesson.id);
+                  }}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                     isLessonDone
                       ? 'bg-[#e8f5e9] text-[#248a3d]'
@@ -468,11 +575,23 @@ export default function Course() {
               </div>
             </div>
 
+            {/* Interactive DSA Intuition, Visualizer, Bug Hunt, Parsons, TLE & Trade-off Lab */}
+            {isDsaTrack && dsaLabMeta && (
+              <Suspense fallback={null}>
+                <DsaMasteryLab
+                  meta={dsaLabMeta}
+                  lesson={lesson}
+                  spacedReview={spacedReview}
+                  onJumpToStep2={() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                />
+              </Suspense>
+            )}
+
             {/* Non-intrusive AdSense slot between Step 1 (Video) and Step 2 (Practice IDE) */}
             <AdSlot format="horizontal" />
 
             {/* STEP 2: Hands-on Practice IDE right inside the lesson */}
-            <div className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
+            <div ref={practiceRef} className="overflow-hidden rounded-3xl border border-apple-line/80 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line/70 bg-apple-bg px-6 py-3.5">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <Code2 className="h-4 w-4 text-apple-blue" />
