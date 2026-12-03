@@ -28,6 +28,7 @@ interface DomainCourseLabProps {
 type DomainTab = 'flow' | 'mistake' | 'tradeoff';
 
 const DOMAIN_BADGE_MAP: Record<string, string> = {
+  'ai-engineering': 'End-to-End AI Engineering Lab',
   sql: 'SQL Query & Engine Lab',
   'data-engineering': 'Pipeline Architecture Lab',
   snowflake: 'Snowflake Cloud Lab',

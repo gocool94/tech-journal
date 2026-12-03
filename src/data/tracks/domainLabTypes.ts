@@ -45,6 +45,7 @@ export interface LessonContentOverride {
 }
 
 export const STRUCTURED_DOMAIN_SLUGS = new Set([
+  'ai-engineering',
   'sql',
   'data-engineering',
   'snowflake',

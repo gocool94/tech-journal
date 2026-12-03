@@ -43,19 +43,19 @@ const flowSteps = [
 ];
 
 export default function Learn() {
-  useSeo({
-    title: '32 Structured Courses — Data Engineering, AI, Analytics, Cloud & Backend',
-    description:
-      'Sequential Basic-to-Advanced tracks pairing YouTube tutorials, structured notes, code blueprints, and in-browser coding practice.',
-    path: '/learn',
-  });
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
+  useSeo({
+    title: `${learnTopics.length} Structured Courses — Data Engineering, AI, Analytics, Cloud & Backend`,
+    description:
+      'Sequential Basic-to-Advanced tracks pairing video tutorials, structured notes, interactive labs, code blueprints, and in-browser practice.',
+    path: '/learn',
+  });
 
   const [domainFilter, setDomainFilter] = useState<'All' | TrackDomain>('All');
   const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
   const [query, setQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState<number>(7);
+  const [visibleCount, setVisibleCount] = useState<number>(9);
 
   const domainCounts = useMemo(() => {
     const counts = new Map<TrackDomain, number>();
@@ -337,7 +337,7 @@ export default function Learn() {
             </div>
 
             {/* Continue Path Expand / Collapse Bar */}
-            {(hasMoreTracks || visibleCount > 7) && (
+            {(hasMoreTracks || visibleCount > 9) && (
               <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-black/[0.06] bg-apple-bg p-6 text-center sm:flex-row sm:text-left">
                 <div>
                   <p className="text-sm font-semibold text-apple-text">
@@ -368,13 +368,13 @@ export default function Learn() {
                       </button>
                     </>
                   )}
-                  {!hasMoreTracks && filteredTopics.length > 7 && (
+                  {!hasMoreTracks && filteredTopics.length > 9 && (
                     <button
                       type="button"
-                      onClick={() => setVisibleCount(7)}
+                      onClick={() => setVisibleCount(9)}
                       className="btn btn-ghost !bg-white !px-5 !py-2.5 text-xs sm:text-sm"
                     >
-                      Show Top 7 Tracks Only
+                      Show Top 9 Tracks Only
                     </button>
                   )}
                 </div>
