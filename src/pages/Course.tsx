@@ -14,6 +14,7 @@ import {
   Clock,
   Code2,
   ExternalLink,
+  FolderGit2,
   HelpCircle,
   Lightbulb,
   Loader2,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react';
 import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
 import { lessonKey, progress, streak, useProgress } from '../lib/progress';
+import { recordCourseUsage } from '../lib/courseUsage';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
@@ -48,6 +50,7 @@ const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
 const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOverview'));
 const DomainCourseLab = lazy(() => import('../components/DomainCourseLab'));
 const CourseSqlWorkbench = lazy(() => import('../components/CourseSqlWorkbench'));
+const ProjectStudioCard = lazy(() => import('../components/ProjectStudioCard'));
 
 const DSA_CHAPTER_BRIEFS: { match: string; focus: string }[] = [
   { match: 'Foundations', focus: 'Build clean Python syntax, loops, conditionals, and complexity habits before tackling interview constraints.' },
@@ -119,9 +122,18 @@ export default function Course() {
   const practiceRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLDivElement | null>(null);
   const quizRef = useRef<HTMLDivElement | null>(null);
+  const lastUsageVisitRef = useRef<string>('');
 
   const isDsaTrack = topic.slug === 'python-dsa-105';
   const isStructuredDomain = STRUCTURED_DOMAIN_SLUGS.has(topic.slug);
+  const projectLessons = useMemo(() => topic.lessons.filter((l) => Boolean(l.project)), [topic.lessons]);
+
+  useEffect(() => {
+    const visitKey = `${topic.slug}:${lesson.id}`;
+    if (lastUsageVisitRef.current === visitKey) return;
+    lastUsageVisitRef.current = visitKey;
+    recordCourseUsage(topic.slug, 1);
+  }, [topic.slug, lesson.id]);
 
   useEffect(() => {
     if (!isDsaTrack) {
@@ -294,6 +306,7 @@ export default function Course() {
     setRunning(false);
     if (!out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
       progress.markLessonDone(currentKey);
+      recordCourseUsage(topic.slug, 2);
       if (isDsaTrack) recordDsaCompletionDate(lesson.id);
     }
   };
@@ -475,6 +488,47 @@ export default function Course() {
         </div>
       )}
 
+      {/* Build Projects Strip for project-enabled courses (e.g. AI Engineering) */}
+      {projectLessons.length > 0 && (
+        <div className="mb-5 rounded-3xl border border-[#c4b5fd]/60 bg-gradient-to-r from-[#f8f5ff] via-white to-[#f0f7ff] p-4 shadow-sm sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5b21b6]">
+              <FolderGit2 className="h-4 w-4" />
+              Course Projects Enabled ({projectLessons.length} Build Projects · Basic → Advanced Capstone)
+            </span>
+            <span className="text-[11px] font-medium text-apple-gray">
+              Jump directly to any hands-on build milestone
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {projectLessons.map((pl) => {
+              const pr = pl.project!;
+              const isCurrent = pl.id === lesson.id;
+              const done = p.lessons.includes(lessonKey(topic.slug, pl.id));
+              return (
+                <button
+                  key={pl.id}
+                  type="button"
+                  onClick={() => navigate(`/learn/${topic.slug}/${pl.id}`)}
+                  className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    isCurrent
+                      ? 'border-[#5b21b6] bg-[#5b21b6] text-white shadow-sm'
+                      : done
+                        ? 'border-[#248a3d]/30 bg-[#e8f5e9] text-[#248a3d] hover:opacity-90'
+                        : 'border-black/[0.08] bg-white text-apple-text hover:border-[#5b21b6]/50'
+                  }`}
+                >
+                  <span>
+                    P{pr.projectNumber} · {pr.tier.replace(' Project', '')}
+                  </span>
+                  <span className="opacity-75">(L{pl.number})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Track-Level 105-Day Streak Heatmap & Visual Learning Path Overview */}
       {isDsaTrack && (
         <div className="mb-6 space-y-4">
@@ -574,10 +628,15 @@ export default function Course() {
                           )}
                         </span>
                         <span className="flex-1">
-                          <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
+                          <span className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
                             <span>
-                              Day {item.number} · {item.duration}
+                              {isDsaTrack ? 'Day' : 'Lesson'} {item.number} · {item.duration}
                             </span>
+                            {item.project && (
+                              <span className="rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[9px] font-bold text-[#5b21b6]">
+                                PROJECT {item.project.projectNumber}
+                              </span>
+                            )}
                             {seen && (
                               <span className="rounded-full bg-apple-blue/10 px-1.5 py-0.5 text-[9px] font-bold text-apple-blue">
                                 SEEN
@@ -647,6 +706,11 @@ export default function Course() {
                       {lesson.stage}
                     </span>
                   )}
+                  {lesson.project && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#ede9fe] px-3 py-1 text-xs font-semibold text-[#5b21b6]">
+                      <FolderGit2 className="h-3.5 w-3.5" /> Project {lesson.project.projectNumber} · {lesson.project.tier}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
                     <Clock className="h-3.5 w-3.5" /> {lesson.duration}
                   </span>
@@ -660,6 +724,7 @@ export default function Course() {
                       return;
                     }
                     progress.toggleLesson(currentKey);
+                    if (!isLessonDone) recordCourseUsage(topic.slug, 2);
                     if (isDsaTrack && !isLessonDone) recordDsaCompletionDate(lesson.id);
                   }}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
@@ -775,6 +840,19 @@ export default function Course() {
               </div>
             )}
 
+            {/* Integrated Hands-On Build Project Studio (when this lesson includes a real-world project) */}
+            {lesson.project && (
+              <Suspense fallback={null}>
+                <ProjectStudioCard
+                  lessonId={lesson.id}
+                  project={lesson.project}
+                  canParticipate={Boolean(user)}
+                  onRequireAuth={() => openAuthModal('signin')}
+                  onJumpToPractice={() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                />
+              </Suspense>
+            )}
+
             {/* Non-intrusive AdSense slot */}
             <AdSlot format="horizontal" />
 
@@ -789,7 +867,10 @@ export default function Course() {
                     stepLabel={isStructuredDomain || isDsaTrack ? 'Path Step 4' : 'Step 2'}
                     canParticipate={Boolean(user)}
                     onRequireAuth={() => openAuthModal('signin')}
-                    onAllPassed={() => progress.markLessonDone(currentKey)}
+                    onAllPassed={() => {
+                      progress.markLessonDone(currentKey);
+                      recordCourseUsage(topic.slug, 2);
+                    }}
                     nextLessonNumber={nextLesson?.number}
                     onGoNext={
                       nextLesson ? () => navigate(`/learn/${topic.slug}/${nextLesson.id}`) : undefined

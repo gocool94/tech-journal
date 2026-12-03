@@ -6,6 +6,7 @@ import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
+import { recordCourseUsage } from '../lib/courseUsage';
 import { CERTIFICATIONS } from '../data/certifications';
 import roadmapsData from '../data/roadmaps.json';
 import { ease } from './motion';
@@ -121,6 +122,10 @@ export default function CommandPalette() {
 
   const go = (item?: Item) => {
     if (!item) return;
+    if (item.to.startsWith('/learn/')) {
+      const slug = item.to.split('/')[2];
+      if (slug) recordCourseUsage(slug, 1);
+    }
     navigate(item.to);
     setOpen(false);
   };

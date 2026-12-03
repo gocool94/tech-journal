@@ -45,6 +45,30 @@ export interface LessonSqlPractice {
   tests: SqlTestCase[];
 }
 
+export interface ProjectTaskStep {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export interface ProjectStarterFile {
+  filename: string;
+  language: string;
+  code: string;
+}
+
+export interface LessonProjectSpec {
+  projectNumber: number;
+  tier: 'Beginner Project' | 'Intermediate Project' | 'Advanced Project' | 'Final Capstone';
+  title: string;
+  subtitle: string;
+  problemStatement: string;
+  architectureStack: string[];
+  deliverables: ProjectTaskStep[];
+  starterFiles: ProjectStarterFile[];
+  extensionChallenges: string[];
+}
+
 export interface Lesson {
   id: string;
   number: number;
@@ -62,6 +86,7 @@ export interface Lesson {
   };
   practice: LessonPractice;
   sqlPractice?: LessonSqlPractice;
+  project?: LessonProjectSpec;
   homework?: LessonHomework;
   miniQuiz?: LessonMiniQuizQuestion[];
   phaseQuiz?: {

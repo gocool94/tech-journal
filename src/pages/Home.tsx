@@ -22,6 +22,7 @@ import { lessonCount } from '../data/learning';
 import { CATEGORIES, problems, sqlProblems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { lessonKey, streak, useProgress } from '../lib/progress';
+import { recordCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
@@ -59,6 +60,7 @@ export default function Home() {
   });
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
+  const courseUsage = useCourseUsage();
   const days = streak(p.days);
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
   const lastTopic = learnTopics.find((t) => t.slug === p.last?.topic) ?? learnTopics[0];
@@ -301,10 +303,12 @@ export default function Home() {
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {(['python', 'sql', 'data-engineering', 'pyspark', 'rust', 'gen-ai', 'cloud']
-            .map((slug) => learnTopics.find((t) => t.slug === slug))
-            .filter((t): t is (typeof learnTopics)[number] => Boolean(t))
-            .slice(0, 7)
+          {(Object.keys(courseUsage).length > 0
+            ? sortTopicsByUsage(learnTopics, courseUsage).slice(0, 7)
+            : ['python', 'sql', 'ai-engineering', 'data-engineering', 'pyspark', 'rust', 'cloud']
+                .map((slug) => learnTopics.find((t) => t.slug === slug))
+                .filter((t): t is (typeof learnTopics)[number] => Boolean(t))
+                .slice(0, 7)
           ).map((topic, i) => {
             const count = lessonCount(topic);
             const done = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
@@ -327,7 +331,11 @@ export default function Home() {
                       </span>
                     </div>
 
-                    <Link to={`/learn/${topic.slug}`} className="mt-4 block">
+                    <Link
+                      to={`/learn/${topic.slug}`}
+                      onClick={() => recordCourseUsage(topic.slug, 1)}
+                      className="mt-4 block"
+                    >
                       <h3 className="line-clamp-1 text-xl font-semibold tracking-tight transition-colors group-hover:text-apple-blue">
                         {topic.title}
                       </h3>

@@ -6,14 +6,17 @@ import {
   CheckCircle2,
   Code2,
   Compass,
+  FolderGit2,
   Layers,
   PlayCircle,
+  RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { TRACK_DOMAINS, lessonCount, type Level, type TrackDomain } from '../data/learning';
 import { lessonKey, useProgress } from '../lib/progress';
+import { recordCourseUsage, resetCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { Reveal, Words, ease } from '../components/motion';
@@ -45,6 +48,8 @@ const flowSteps = [
 export default function Learn() {
   const p = useProgress();
   const { topics: learnTopics } = useCourses();
+  const usage = useCourseUsage();
+  const hasCustomOrder = Object.keys(usage).length > 0;
   useSeo({
     title: `${learnTopics.length} Structured Courses — Data Engineering, AI, Analytics, Cloud & Backend`,
     description:
@@ -66,7 +71,7 @@ export default function Learn() {
 
   const filteredTopics = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return learnTopics.filter((t) => {
+    const matched = learnTopics.filter((t) => {
       if (domainFilter !== 'All' && t.domain !== domainFilter) return false;
       if (levelFilter !== 'All' && t.level !== levelFilter) return false;
       if (!q) return true;
@@ -77,7 +82,8 @@ export default function Learn() {
         t.lessons.some((l) => l.title.toLowerCase().includes(q))
       );
     });
-  }, [learnTopics, domainFilter, levelFilter, query]);
+    return sortTopicsByUsage(matched, usage);
+  }, [learnTopics, domainFilter, levelFilter, query, usage]);
 
   const displayedTopics = useMemo(() => {
     // Keep filtered search responsive; shrink initial unfiltered/filtered view to 7 until user expands
@@ -140,10 +146,21 @@ export default function Learn() {
             </p>
             <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">Choose a Course Track</h2>
           </div>
-          <p className="flex items-center gap-1.5 text-xs font-medium text-apple-gray">
-            <ShieldCheck className="h-4 w-4 text-[#248a3d]" />
-            Progress syncs automatically across sessions
-          </p>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-apple-gray">
+            {hasCustomOrder && (
+              <button
+                type="button"
+                onClick={resetCourseUsage}
+                className="inline-flex items-center gap-1.5 rounded-full border border-apple-blue/25 bg-[#f0f7ff] px-3 py-1 text-xs font-semibold text-apple-blue transition hover:bg-[#e1effe]"
+              >
+                <RotateCcw className="h-3 w-3" /> Personalized by your activity · Reset order
+              </button>
+            )}
+            <p className="flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-[#248a3d]" />
+              Progress syncs automatically across sessions
+            </p>
+          </div>
         </div>
 
         {/* Domain pills, Level pills & Search */}
@@ -231,6 +248,8 @@ export default function Learn() {
                 const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
                 const previewLessons = topic.lessons.slice(0, 3);
                 const remaining = Math.max(0, total - previewLessons.length);
+                const projectCount = topic.lessons.filter((l) => Boolean(l.project)).length;
+                const activeScore = usage[topic.slug]?.score ?? 0;
 
                 return (
                   <Reveal key={topic.slug} delay={(idx % 3) * 0.04} y={16}>
@@ -242,19 +261,40 @@ export default function Learn() {
                       <div>
                         {/* Top row */}
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-semibold text-apple-gray">
+                          <span className="inline-flex flex-wrap items-center gap-2 text-xs font-semibold text-apple-gray">
                             <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[11px] font-semibold text-apple-text">
                               {topic.domain}
                             </span>
                             <span>{total} Lessons</span>
+                            {projectCount > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#ede9fe] px-2.5 py-0.5 text-[11px] font-semibold text-[#5b21b6]">
+                                <FolderGit2 className="h-3 w-3" /> {projectCount} Projects
+                              </span>
+                            )}
                           </span>
-                          <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
-                            {topic.level}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {activeScore > 0 && idx === 0 && (
+                              <span className="rounded-full bg-apple-blue px-2.5 py-0.5 text-[10px] font-bold text-white">
+                                Most Used #1
+                              </span>
+                            )}
+                            {activeScore > 0 && idx > 0 && idx < 3 && (
+                              <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 text-[10px] font-semibold text-apple-blue">
+                                Top Pick
+                              </span>
+                            )}
+                            <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
+                              {topic.level}
+                            </span>
+                          </div>
                         </div>
 
                         {/* Title & description strictly clamped for uniform box heights */}
-                        <Link to={`/learn/${topic.slug}`} className="group mt-3 block">
+                        <Link
+                          to={`/learn/${topic.slug}`}
+                          onClick={() => recordCourseUsage(topic.slug, 1)}
+                          className="group mt-3 block"
+                        >
                           <h3 className="line-clamp-1 text-xl font-semibold tracking-tight transition-colors group-hover:text-apple-blue sm:text-2xl">
                             {topic.title}
                           </h3>
@@ -289,6 +329,7 @@ export default function Learn() {
                                 <li key={lesson.id}>
                                   <Link
                                     to={`/learn/${topic.slug}/${lesson.id}`}
+                                    onClick={() => recordCourseUsage(topic.slug, 1)}
                                     className="flex items-center justify-between gap-3 rounded-xl bg-apple-bg/70 px-3.5 py-2 text-xs transition hover:bg-apple-bg"
                                   >
                                     <span className="flex min-w-0 items-center gap-2 font-medium text-apple-text">
@@ -309,6 +350,7 @@ export default function Learn() {
                           </ul>
                           <Link
                             to={`/learn/${topic.slug}`}
+                            onClick={() => recordCourseUsage(topic.slug, 1)}
                             className="block truncate pl-1 pt-0.5 text-xs font-semibold text-apple-blue hover:underline"
                           >
                             {remaining > 0
@@ -322,6 +364,7 @@ export default function Learn() {
                       <div className="mt-6 pt-2">
                         <Link
                           to={`/learn/${topic.slug}`}
+                          onClick={() => recordCourseUsage(topic.slug, 1)}
                           className="btn btn-primary w-full justify-between !px-5 !py-3 text-sm"
                         >
                           <span className="truncate">
