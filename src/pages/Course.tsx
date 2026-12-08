@@ -44,6 +44,7 @@ import type { DsaDayLabMeta } from '../data/tracks/dsa105/labTypes';
 import { STRUCTURED_DOMAIN_SLUGS, type DomainDayLabMeta } from '../data/tracks/domainLabTypes';
 import type { SpacedReviewItem } from '../components/DsaMasteryLab';
 import { loadDsaCompletionDates, recordDsaCompletionDate } from '../components/DsaStreakHub';
+import { getWalkthroughForLesson, hasWalkthroughForLesson } from '../data/walkthroughs';
 
 const DsaMasteryLab = lazy(() => import('../components/DsaMasteryLab'));
 const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
@@ -51,6 +52,7 @@ const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOvervi
 const DomainCourseLab = lazy(() => import('../components/DomainCourseLab'));
 const CourseSqlWorkbench = lazy(() => import('../components/CourseSqlWorkbench'));
 const ProjectStudioCard = lazy(() => import('../components/ProjectStudioCard'));
+const InteractiveWalkthrough = lazy(() => import('../components/walkthrough/InteractiveWalkthrough'));
 
 const DSA_CHAPTER_BRIEFS: { match: string; focus: string }[] = [
   { match: 'Foundations', focus: 'Build clean Python syntax, loops, conditionals, and complexity habits before tackling interview constraints.' },
@@ -127,6 +129,7 @@ export default function Course() {
   const isDsaTrack = topic.slug === 'python-dsa-105';
   const isStructuredDomain = STRUCTURED_DOMAIN_SLUGS.has(topic.slug);
   const projectLessons = useMemo(() => topic.lessons.filter((l) => Boolean(l.project)), [topic.lessons]);
+  const walkthrough = useMemo(() => getWalkthroughForLesson(topic.slug, lesson.id), [topic.slug, lesson.id]);
 
   useEffect(() => {
     const visitKey = `${topic.slug}:${lesson.id}`;
@@ -637,6 +640,11 @@ export default function Course() {
                                 PROJECT {item.project.projectNumber}
                               </span>
                             )}
+                            {hasWalkthroughForLesson(topic.slug, item.id) && (
+                              <span className="rounded-full bg-[#fff1ee] px-1.5 py-0.5 text-[9px] font-bold text-[#c2410c]">
+                                INTERACTIVE
+                              </span>
+                            )}
                             {seen && (
                               <span className="rounded-full bg-apple-blue/10 px-1.5 py-0.5 text-[9px] font-bold text-apple-blue">
                                 SEEN
@@ -805,6 +813,19 @@ export default function Course() {
                 </div>
               )}
             </div>
+
+            {/* Interactive Step-by-Step Visual Walkthrough (Isometric Architecture / Algorithm Scene) */}
+            {walkthrough && (
+              <Suspense fallback={null}>
+                <InteractiveWalkthrough
+                  walkthrough={walkthrough}
+                  onComplete={() => {
+                    if (user) recordCourseUsage(topic.slug, 1);
+                  }}
+                  onJumpToPractice={() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                />
+              </Suspense>
+            )}
 
             {/* Step 2 · Video Walkthrough & Blueprint (Always leads right after Chapter/Problem Intro) */}
             {videoSection}
