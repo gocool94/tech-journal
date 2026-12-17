@@ -13,8 +13,10 @@ import {
   Clock,
   Eye,
   Flag,
+  Flame,
   History,
   Layers,
+  Lightbulb,
   Loader2,
   Lock,
   Maximize2,
@@ -26,6 +28,7 @@ import {
   Sliders,
   Sparkles,
   Table2,
+  Tag,
   Target,
   TrendingUp,
   UserCheck,
@@ -35,14 +38,91 @@ import { CERT_COMPANIES, CERTIFICATIONS, getCertBySlug, type CertConfig } from '
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 
+export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard' | 'Very Hard';
+
+const DIFFICULTY_LEVELS: readonly QuestionDifficulty[] = ['Easy', 'Medium', 'Hard', 'Very Hard'];
+
+const DIFFICULTY_META: Record<
+  QuestionDifficulty,
+  { badgeCls: string; activePillCls: string; tagline: string }
+> = {
+  Easy: {
+    badgeCls: 'bg-[#e8f5e9] text-[#1b7a32]',
+    activePillCls: 'bg-[#248a3d] text-white',
+    tagline: 'Foundations',
+  },
+  Medium: {
+    badgeCls: 'bg-[#fff4e0] text-[#a65c00]',
+    activePillCls: 'bg-[#d97706] text-white',
+    tagline: 'Core Scenarios',
+  },
+  Hard: {
+    badgeCls: 'bg-[#ffe8ed] text-[#b42318]',
+    activePillCls: 'bg-[#d91b42] text-white',
+    tagline: 'Exam Traps',
+  },
+  'Very Hard': {
+    badgeCls: 'bg-[#f3e8ff] text-[#6d28d9]',
+    activePillCls: 'bg-[#7c3aed] text-white',
+    tagline: 'Master Boss',
+  },
+};
+
+function renderFormattedLine(text: string) {
+  const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      return (
+        <code key={i} className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[0.9em] text-[#0b57d0]">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-apple-text">
+          {tok.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+      return (
+        <em key={i} className="italic">
+          {tok.slice(1, -1)}
+        </em>
+      );
+    }
+    return <span key={i}>{tok}</span>;
+  });
+}
+
+function RichExamText({ text }: { text: string }) {
+  const lines = text.split('\n');
+  return (
+    <>
+      {lines.map((line, idx) => (
+        <span key={idx}>
+          {idx > 0 && <br />}
+          {renderFormattedLine(line)}
+        </span>
+      ))}
+    </>
+  );
+}
+
 interface CertQuestion {
   id: string;
   domain: string;
+  subDomain?: string;
+  difficulty?: QuestionDifficulty;
   question: string;
   options: string[];
   correctIndices: number[];
   multiSelect: boolean;
   explanation: string;
+  examTip?: string;
+  tags?: string[];
+  source?: string;
 }
 
 interface ViolationEntry {
@@ -75,7 +155,7 @@ interface SavedAttempt {
 type HubTab = 'domains' | 'builder' | 'sets' | 'study' | 'reference' | 'history';
 type SessionMode = 'practice' | 'proctored';
 type ActiveStage = 'hub' | 'precheck' | 'exam' | 'report';
-type BuilderFocus = 'balanced' | 'multi' | 'wrong' | 'unseen';
+type BuilderFocus = 'balanced' | 'multi' | 'wrong' | 'unseen' | 'master';
 
 const MAX_VIOLATIONS = 3;
 const STUDY_PAGE_SIZE = 20;
@@ -196,6 +276,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
   const [hubTab, setHubTab] = useState<HubTab>('domains');
   const [showAllSets, setShowAllSets] = useState(false);
   const [studyDomain, setStudyDomain] = useState<string>('All');
+  const [studyDifficulty, setStudyDifficulty] = useState<'All' | QuestionDifficulty>('All');
+  const [studySubDomain, setStudySubDomain] = useState<string>('All');
+  const [studySourceFilter, setStudySourceFilter] = useState<'all' | 'master'>('all');
   const [studyFilter, setStudyFilter] = useState<'all' | 'unseen' | 'wrong' | 'bookmarked' | 'multi'>('all');
   const [studyQuery, setStudyQuery] = useState('');
   const [studyPage, setStudyPage] = useState(1);
@@ -206,6 +289,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
 
   // Custom Exam Builder state
   const [builderDomains, setBuilderDomains] = useState<string[]>(() => domainNames);
+  const [builderDifficulties, setBuilderDifficulties] = useState<QuestionDifficulty[]>([...DIFFICULTY_LEVELS]);
   const [builderCount, setBuilderCount] = useState<15 | 25 | 50 | 100>(25);
   const [builderMode, setBuilderMode] = useState<SessionMode>('practice');
   const [builderFocus, setBuilderFocus] = useState<BuilderFocus>('balanced');
@@ -262,12 +346,16 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
     setHubTab('domains');
     setShowAllSets(false);
     setStudyDomain('All');
+    setStudyDifficulty('All');
+    setStudySubDomain('All');
+    setStudySourceFilter('all');
     setStudyFilter('all');
     setStudyQuery('');
     setStudyPage(1);
     setStudyPicks({});
     setStudyRevealed({});
     setBuilderDomains(cert.domains.map((d) => d.name));
+    setBuilderDifficulties([...DIFFICULTY_LEVELS]);
     setStats(loadCertStats(cert));
     setExamResult(null);
     setLoadError(null);
@@ -704,16 +792,45 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
     return shuffleSlice([...combined, ...fallback], targetCount);
   }, [bank, stats.answered, weakestDomain]);
 
+  const hasDifficulty = useMemo(() => bank.some((q) => Boolean(q.difficulty)), [bank]);
+  const hasMasterBank = useMemo(() => bank.some((q) => q.id.startsWith('sp-mb-')), [bank]);
+
+  const difficultyCounts = useMemo(() => {
+    const counts: Record<QuestionDifficulty, number> = {
+      Easy: 0,
+      Medium: 0,
+      Hard: 0,
+      'Very Hard': 0,
+    };
+    for (const q of bank) {
+      if (q.difficulty) counts[q.difficulty] += 1;
+    }
+    return counts;
+  }, [bank]);
+
+  const availableSubDomains = useMemo(() => {
+    const subs = new Set<string>();
+    for (const q of bank) {
+      if (!q.subDomain) continue;
+      if (studyDomain !== 'All' && q.domain !== studyDomain) continue;
+      subs.add(q.subDomain);
+    }
+    return Array.from(subs).sort();
+  }, [bank, studyDomain]);
+
   const builderPool = useMemo(() => {
     const activeDoms = new Set(builderDomains);
+    const activeDiffs = new Set(builderDifficulties);
     return bank.filter((q) => {
       if (!activeDoms.has(q.domain)) return false;
+      if (hasDifficulty && q.difficulty && !activeDiffs.has(q.difficulty)) return false;
       if (builderFocus === 'multi') return q.multiSelect;
       if (builderFocus === 'wrong') return Boolean(stats.answered[q.id] && !stats.answered[q.id].correct);
       if (builderFocus === 'unseen') return !stats.answered[q.id];
+      if (builderFocus === 'master') return q.id.startsWith('sp-mb-');
       return true;
     });
-  }, [bank, builderDomains, builderFocus, stats.answered]);
+  }, [bank, builderDomains, builderDifficulties, builderFocus, hasDifficulty, stats.answered]);
 
   const trainingSets = useMemo(() => {
     const sliceSize = bank.length > 250 ? 50 : 25;
@@ -730,10 +847,31 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
     return sets;
   }, [bank, cert.historySlugPrefix]);
 
+  const studyDifficultyCounts = useMemo(() => {
+    const counts: Record<'All' | QuestionDifficulty, number> = {
+      All: 0,
+      Easy: 0,
+      Medium: 0,
+      Hard: 0,
+      'Very Hard': 0,
+    };
+    for (const item of bank) {
+      if (studyDomain !== 'All' && item.domain !== studyDomain) continue;
+      if (studySourceFilter === 'master' && !item.id.startsWith('sp-mb-')) continue;
+      if (studySubDomain !== 'All' && item.subDomain !== studySubDomain) continue;
+      counts.All += 1;
+      if (item.difficulty) counts[item.difficulty] += 1;
+    }
+    return counts;
+  }, [bank, studyDomain, studySourceFilter, studySubDomain]);
+
   const filteredStudy = useMemo(() => {
     const q = studyQuery.trim().toLowerCase();
     return bank.filter((item) => {
       if (studyDomain !== 'All' && item.domain !== studyDomain) return false;
+      if (studyDifficulty !== 'All' && item.difficulty !== studyDifficulty) return false;
+      if (studySubDomain !== 'All' && item.subDomain !== studySubDomain) return false;
+      if (studySourceFilter === 'master' && !item.id.startsWith('sp-mb-')) return false;
       if (studyFilter === 'unseen' && stats.answered[item.id]) return false;
       if (studyFilter === 'wrong' && (!stats.answered[item.id] || stats.answered[item.id].correct)) return false;
       if (studyFilter === 'bookmarked' && !stats.bookmarks.includes(item.id)) return false;
@@ -742,10 +880,23 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
       return (
         item.question.toLowerCase().includes(q) ||
         item.explanation.toLowerCase().includes(q) ||
-        item.domain.toLowerCase().includes(q)
+        item.domain.toLowerCase().includes(q) ||
+        (item.subDomain?.toLowerCase().includes(q) ?? false) ||
+        (item.examTip?.toLowerCase().includes(q) ?? false) ||
+        (item.tags?.some((t) => t.toLowerCase().includes(q)) ?? false)
       );
     });
-  }, [bank, studyDomain, studyFilter, studyQuery, stats.answered, stats.bookmarks]);
+  }, [
+    bank,
+    studyDomain,
+    studyDifficulty,
+    studySubDomain,
+    studySourceFilter,
+    studyFilter,
+    studyQuery,
+    stats.answered,
+    stats.bookmarks,
+  ]);
 
   const totalStudyPages = Math.max(1, Math.ceil(filteredStudy.length / STUDY_PAGE_SIZE));
   const pagedStudy = useMemo(() => {
@@ -1033,6 +1184,32 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               ))}
             </div>
           )}
+
+          {hasDifficulty && (
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {DIFFICULTY_LEVELS.map((lvl) => {
+                const subset = sessionQuestions.filter((q) => q.difficulty === lvl);
+                if (subset.length === 0) return null;
+                const right = subset.filter((q) => sameAnswerSet(answers[q.id] ?? [], q.correctIndices)).length;
+                const pct = Math.round((right / subset.length) * 100);
+                return (
+                  <div key={lvl} className="rounded-2xl bg-white/90 p-3 text-xs shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${DIFFICULTY_META[lvl].badgeCls}`}>
+                        {lvl}
+                      </span>
+                      <span className={`font-bold ${pct >= passingPct ? 'text-[#248a3d]' : 'text-[#c93400]'}`}>
+                        {pct}%
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-apple-gray">
+                      {right} / {subset.length} correct
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className="space-y-4">
@@ -1043,11 +1220,21 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
             return (
               <div key={q.id} className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-apple-gray">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-apple-gray">
                     <span>Question {idx + 1}</span>
                     <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
                       {q.domain}
                     </span>
+                    {q.difficulty && (
+                      <span className={`rounded-full px-2.5 py-0.5 font-semibold ${DIFFICULTY_META[q.difficulty].badgeCls}`}>
+                        {q.difficulty}
+                      </span>
+                    )}
+                    {q.subDomain && (
+                      <span className="rounded-full bg-[#f0f7ff] px-2.5 py-0.5 font-medium text-apple-blue">
+                        {q.subDomain}
+                      </span>
+                    )}
                   </div>
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-semibold ${
@@ -1058,7 +1245,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                     {isCorrect ? 'Correct' : 'Incorrect'}
                   </span>
                 </div>
-                <p className="mt-2 font-semibold text-apple-text">{q.question}</p>
+                <p className="mt-2 font-semibold text-apple-text">
+                  <RichExamText text={q.question} />
+                </p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   {q.options.map((opt, optIdx) => {
                     const isRight = q.correctIndices.includes(optIdx);
@@ -1074,14 +1263,24 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                               : 'border-black/[0.06] bg-apple-bg/50 text-apple-gray'
                         }`}
                       >
-                        <strong>{String.fromCharCode(65 + optIdx)}.</strong> {opt}
+                        <strong>{String.fromCharCode(65 + optIdx)}.</strong> <RichExamText text={opt} />
                       </div>
                     );
                   })}
                 </div>
-                <p className="mt-3 whitespace-pre-line rounded-2xl bg-[#f5f9ff] px-4 py-3 text-xs leading-relaxed text-apple-text">
-                  <strong className="text-apple-blue">Explanation:</strong> {q.explanation}
-                </p>
+                <div className="mt-3 space-y-2">
+                  <p className="rounded-2xl bg-[#f5f9ff] px-4 py-3 text-xs leading-relaxed text-apple-text">
+                    <strong className="text-apple-blue">Explanation:</strong> <RichExamText text={q.explanation} />
+                  </p>
+                  {q.examTip && (
+                    <p className="flex items-start gap-2 rounded-2xl bg-[#fff8eb] px-4 py-2.5 text-xs leading-relaxed text-[#7c4a03]">
+                      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d97706]" />
+                      <span>
+                        <strong>Exam Tip:</strong> <RichExamText text={q.examTip} />
+                      </span>
+                    </p>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -1173,6 +1372,16 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                   <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
                     {q.domain}
                   </span>
+                  {q.difficulty && (
+                    <span className={`rounded-full px-2.5 py-0.5 font-semibold ${DIFFICULTY_META[q.difficulty].badgeCls}`}>
+                      {q.difficulty}
+                    </span>
+                  )}
+                  {q.subDomain && (
+                    <span className="hidden rounded-full bg-[#f0f7ff] px-2.5 py-0.5 font-medium text-apple-blue sm:inline-block">
+                      {q.subDomain}
+                    </span>
+                  )}
                   {q.multiSelect && (
                     <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 font-semibold text-[#7b61ff]">
                       Select {q.correctIndices.length} Answers
@@ -1203,7 +1412,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                 </div>
               </div>
 
-              <h2 className="mt-4 text-lg font-semibold leading-snug text-apple-text sm:text-xl">{q.question}</h2>
+              <h2 className="mt-4 text-lg font-semibold leading-snug text-apple-text sm:text-xl">
+                <RichExamText text={q.question} />
+              </h2>
 
               <div className="mt-6 space-y-2.5">
                 {q.options.map((opt, optIdx) => {
@@ -1232,7 +1443,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                       >
                         {String.fromCharCode(65 + optIdx)}
                       </span>
-                      <span className="leading-relaxed">{opt}</span>
+                      <span className="leading-relaxed">
+                        <RichExamText text={opt} />
+                      </span>
                     </button>
                   );
                 })}
@@ -1249,8 +1462,18 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                       Check Answer &amp; Explanation
                     </button>
                   ) : (
-                    <div className="whitespace-pre-line rounded-2xl bg-[#f5f9ff] p-4 text-xs leading-relaxed text-apple-text">
-                      <strong className="text-apple-blue">Explanation:</strong> {q.explanation}
+                    <div className="space-y-2">
+                      <div className="rounded-2xl bg-[#f5f9ff] p-4 text-xs leading-relaxed text-apple-text">
+                        <strong className="text-apple-blue">Explanation:</strong> <RichExamText text={q.explanation} />
+                      </div>
+                      {q.examTip && (
+                        <div className="flex items-start gap-2 rounded-2xl bg-[#fff8eb] px-4 py-3 text-xs leading-relaxed text-[#7c4a03]">
+                          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d97706]" />
+                          <span>
+                            <strong>Exam Tip:</strong> <RichExamText text={q.examTip} />
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1411,6 +1634,14 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/85">
                 {cert.level}
               </span>
+              <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/90">
+                {bank.length.toLocaleString()} Questions
+              </span>
+              {hasMasterBank && (
+                <span className="rounded-full bg-[#30d158]/20 px-3 py-1.5 text-xs font-semibold text-[#7ee787]">
+                  Includes 2,000 Master Bank Scenarios
+                </span>
+              )}
               {cert.prerequisite && (
                 <span className="rounded-full bg-[#fff3e0]/15 px-3 py-1.5 text-xs font-medium text-[#ffd180]">
                   {cert.prerequisite}
@@ -1474,6 +1705,38 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                 <TrendingUp className="h-4 w-4" /> Adaptive Weak-Spot Drill
               </button>
             </div>
+
+            {hasDifficulty && (
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/65">
+                  <Flame className="h-3.5 w-3.5 text-[#56ccf2]" /> Solve by Difficulty:
+                </span>
+                {DIFFICULTY_LEVELS.map((lvl) => {
+                  const pool = bank.filter((q) => q.difficulty === lvl);
+                  if (pool.length === 0) return null;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() =>
+                        prepareSession({
+                          id: `${cert.historySlugPrefix}-diff-${lvl.toLowerCase().replace(/\s+/g, '-')}`,
+                          title: `${cert.examCode} · ${lvl} Practice Drill (25-Q)`,
+                          questions: shuffleSlice(pool, Math.min(25, pool.length)),
+                          mode: 'practice',
+                          durationMinutes: 30,
+                          passPct: cert.passPct,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                    >
+                      <span>{lvl}</span>
+                      <span className="font-mono text-[11px] text-[#56ccf2]">{pool.length.toLocaleString()}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3 sm:shrink-0 lg:w-72">
@@ -1620,6 +1883,38 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                     />
                   </div>
 
+                  {hasDifficulty && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-apple-gray">
+                        By Difficulty:
+                      </span>
+                      {DIFFICULTY_LEVELS.map((lvl) => {
+                        const pool = bank.filter((q) => q.domain === d.domain && q.difficulty === lvl);
+                        if (pool.length === 0) return null;
+                        return (
+                          <button
+                            key={lvl}
+                            type="button"
+                            onClick={() =>
+                              prepareSession({
+                                id: `${cert.historySlugPrefix}-dom-${d.domain.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${lvl.toLowerCase().replace(/\s+/g, '-')}`,
+                                title: `${d.domain} · ${lvl} (15-Q)`,
+                                questions: shuffleSlice(pool, Math.min(15, pool.length)),
+                                mode: 'practice',
+                                durationMinutes: 20,
+                                passPct: cert.passPct,
+                              })
+                            }
+                            className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold transition hover:opacity-85 ${DIFFICULTY_META[lvl].badgeCls}`}
+                            title={`Launch 15 ${lvl} questions from ${d.domain}`}
+                          >
+                            {lvl}: {pool.length}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   <div className="mt-4">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-apple-gray">
                       Syllabus Subtopic Drills (15-Q)
@@ -1705,9 +2000,110 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
       {/* Practice Sets */}
       {hubTab === 'sets' && (
         <div className="space-y-6">
+          {hasDifficulty && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold text-apple-text">
+                    Curated {cert.examCode} Difficulty Decks
+                  </h2>
+                  <p className="text-xs text-apple-gray">
+                    Solve progressively from foundational recall up to Very Hard exam-trap scenarios.
+                  </p>
+                </div>
+                {hasMasterBank && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const mbPool = bank.filter((q) => q.id.startsWith('sp-mb-'));
+                      prepareSession({
+                        id: `${cert.historySlugPrefix}-master-bank-50`,
+                        title: `${cert.examCode} Master Bank Scenario Exam (50-Q)`,
+                        questions: buildWeightedExam(mbPool, cert, 50),
+                        mode: 'proctored',
+                        durationMinutes: 60,
+                        passPct: cert.passPct,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white hover:bg-apple-blue"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#56ccf2]" /> 50-Q Master Bank Proctored
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {DIFFICULTY_LEVELS.map((lvl) => {
+                  const pool = bank.filter((q) => q.difficulty === lvl);
+                  if (pool.length === 0) return null;
+                  const meta = DIFFICULTY_META[lvl];
+                  const drillCount = Math.min(30, pool.length);
+                  return (
+                    <div
+                      key={lvl}
+                      className="flex flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeCls}`}>
+                            {lvl}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-apple-gray">
+                            {pool.length.toLocaleString()} Qs
+                          </span>
+                        </div>
+                        <h3 className="mt-2.5 text-base font-semibold text-apple-text">
+                          {lvl} · {meta.tagline}
+                        </h3>
+                        <p className="mt-1 text-xs text-apple-gray">
+                          Weighted {drillCount}-Q sprint drawn from {pool.length.toLocaleString()} {lvl.toLowerCase()} items.
+                        </p>
+                      </div>
+                      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-black/[0.05] pt-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            prepareSession({
+                              id: `${cert.historySlugPrefix}-deck-${lvl.toLowerCase().replace(/\s+/g, '-')}-prac`,
+                              title: `${cert.examCode} ${lvl} Drill (${drillCount}-Q)`,
+                              questions: buildWeightedExam(pool, cert, drillCount),
+                              mode: 'practice',
+                              durationMinutes: Math.max(25, drillCount),
+                              passPct: cert.passPct,
+                            })
+                          }
+                          className="inline-flex items-center justify-center gap-1 rounded-xl bg-apple-bg px-2.5 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                        >
+                          <Play className="h-3 w-3 text-apple-blue" /> Practice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            prepareSession({
+                              id: `${cert.historySlugPrefix}-deck-${lvl.toLowerCase().replace(/\s+/g, '-')}-proc`,
+                              title: `${cert.examCode} ${lvl} Exam (${drillCount}-Q)`,
+                              questions: buildWeightedExam(pool, cert, drillCount),
+                              mode: 'proctored',
+                              durationMinutes: Math.max(25, drillCount),
+                              passPct: cert.passPct,
+                            })
+                          }
+                          className="inline-flex items-center justify-center gap-1 rounded-xl bg-apple-text px-2.5 py-2 text-xs font-semibold text-white hover:bg-apple-blue"
+                        >
+                          <ShieldCheck className="h-3 w-3" /> Proctored
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(showAllSets ? trainingSets : trainingSets.slice(0, 9)).map((s) => {
               const done = stats.setsCompleted[s.id];
+              const isMasterSlice = s.questions.some((q) => q.id.startsWith('sp-mb-'));
               return (
                 <div
                   key={s.id}
@@ -1716,7 +2112,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
-                        <Layers className="h-3 w-3 text-apple-blue" /> {cert.examCode} Study Set
+                        <Layers className="h-3 w-3 text-apple-blue" /> {isMasterSlice ? 'Master Bank' : `${cert.examCode} Study Set`}
                       </span>
                       {done && (
                         <span
@@ -1796,6 +2192,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                 type="button"
                 onClick={() => {
                   setStudyDomain('All');
+                  setStudySubDomain('All');
                   setStudyPage(1);
                 }}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
@@ -1810,6 +2207,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                   type="button"
                   onClick={() => {
                     setStudyDomain(dom);
+                    setStudySubDomain('All');
                     setStudyPage(1);
                   }}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
@@ -1821,8 +2219,48 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               ))}
             </div>
 
+            {hasDifficulty && (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-black/[0.05] pt-3">
+                <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                  Difficulty:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudyDifficulty('All');
+                    setStudyPage(1);
+                  }}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    studyDifficulty === 'All' ? 'bg-apple-text text-white' : 'bg-apple-bg/70 text-apple-gray'
+                  }`}
+                >
+                  All ({studyDifficultyCounts.All.toLocaleString()})
+                </button>
+                {DIFFICULTY_LEVELS.map((lvl) => {
+                  const cnt = studyDifficultyCounts[lvl];
+                  if (cnt === 0) return null;
+                  const active = studyDifficulty === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => {
+                        setStudyDifficulty(lvl);
+                        setStudyPage(1);
+                      }}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        active ? DIFFICULTY_META[lvl].activePillCls : DIFFICULTY_META[lvl].badgeCls
+                      }`}
+                    >
+                      {lvl} ({cnt.toLocaleString()})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.05] pt-3">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {([
                   ['all', 'All'],
                   ['unseen', 'Unseen'],
@@ -1844,27 +2282,87 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                     {label}
                   </button>
                 ))}
+
+                {hasMasterBank && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudySourceFilter((s) => (s === 'master' ? 'all' : 'master'));
+                      setStudyPage(1);
+                    }}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      studySourceFilter === 'master'
+                        ? 'bg-[#1d1b18] text-[#56ccf2]'
+                        : 'bg-[#e8f1fd] text-apple-blue hover:bg-[#d8e8fc]'
+                    }`}
+                  >
+                    Master Bank Only (2,000)
+                  </button>
+                )}
               </div>
 
-              <div className="relative w-full sm:w-72">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-gray" />
-                <input
-                  type="search"
-                  value={studyQuery}
-                  onChange={(e) => {
-                    setStudyQuery(e.target.value);
-                    setStudyPage(1);
-                  }}
-                  placeholder={`Search ${cert.examCode} scenarios...`}
-                  className="w-full rounded-full border border-black/[0.08] bg-apple-bg/60 py-1.5 pl-8 pr-4 text-xs outline-none focus:border-apple-blue focus:bg-white"
-                />
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                {availableSubDomains.length > 0 && (
+                  <select
+                    value={studySubDomain}
+                    onChange={(e) => {
+                      setStudySubDomain(e.target.value);
+                      setStudyPage(1);
+                    }}
+                    aria-label="Filter by sub-domain"
+                    className="max-w-[230px] truncate rounded-full border border-black/[0.08] bg-apple-bg/60 px-3 py-1.5 text-xs font-medium text-apple-text outline-none focus:border-apple-blue focus:bg-white"
+                  >
+                    <option value="All">All Sub-domains</option>
+                    {availableSubDomains.map((sd) => (
+                      <option key={sd} value={sd}>
+                        {sd}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-gray" />
+                  <input
+                    type="search"
+                    value={studyQuery}
+                    onChange={(e) => {
+                      setStudyQuery(e.target.value);
+                      setStudyPage(1);
+                    }}
+                    placeholder={`Search ${cert.examCode} scenarios or #tags...`}
+                    className="w-full rounded-full border border-black/[0.08] bg-apple-bg/60 py-1.5 pl-8 pr-4 text-xs outline-none focus:border-apple-blue focus:bg-white"
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          <p className="text-xs font-medium text-apple-gray">
-            Explore {cert.examCode} scenarios by domain or keyword and reveal explanations inline.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-apple-gray">
+            <span>
+              Showing <strong className="text-apple-text">{filteredStudy.length.toLocaleString()}</strong> matching{' '}
+              {cert.examCode} scenarios
+              {studyDifficulty !== 'All' ? ` (${studyDifficulty})` : ''}.
+            </span>
+            {filteredStudy.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  prepareSession({
+                    id: `${cert.historySlugPrefix}-filtered-${studyDifficulty.toLowerCase().replace(/\s+/g, '-')}`,
+                    title: `Filtered ${cert.examCode} Drill (${studyDifficulty === 'All' ? 'Mixed' : studyDifficulty})`,
+                    questions: shuffleSlice(filteredStudy, Math.min(25, filteredStudy.length)),
+                    mode: 'practice',
+                    durationMinutes: 30,
+                    passPct: cert.passPct,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-apple-bluehover"
+              >
+                <Play className="h-3 w-3" /> Quiz {Math.min(25, filteredStudy.length)} from Filtered Pool
+              </button>
+            )}
+          </div>
 
           <div className="space-y-4">
             {pagedStudy.map((q) => {
@@ -1879,6 +2377,16 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                       <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
                         {q.domain}
                       </span>
+                      {q.difficulty && (
+                        <span className={`rounded-full px-2.5 py-0.5 font-bold ${DIFFICULTY_META[q.difficulty].badgeCls}`}>
+                          {q.difficulty}
+                        </span>
+                      )}
+                      {q.subDomain && (
+                        <span className="rounded-full bg-[#f0f7ff] px-2.5 py-0.5 font-medium text-apple-blue">
+                          {q.subDomain}
+                        </span>
+                      )}
                       {q.multiSelect && (
                         <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 font-semibold text-[#7b61ff]">
                           Multi-Select ({q.correctIndices.length})
@@ -1896,7 +2404,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                     </button>
                   </div>
 
-                  <p className="mt-3 text-base font-semibold text-apple-text">{q.question}</p>
+                  <p className="mt-3 text-base font-semibold text-apple-text">
+                    <RichExamText text={q.question} />
+                  </p>
 
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     {q.options.map((opt, optIdx) => {
@@ -1938,13 +2448,15 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                           >
                             {String.fromCharCode(65 + optIdx)}
                           </span>
-                          <span>{opt}</span>
+                          <span>
+                            <RichExamText text={opt} />
+                          </span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -1961,15 +2473,44 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                     >
                       <BookOpen className="h-3.5 w-3.5" /> {revealed ? 'Answer Revealed' : 'Reveal Answer & Explanation'}
                     </button>
+
+                    {q.tags && q.tags.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Tag className="h-3 w-3 text-apple-gray" />
+                        {q.tags.map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => {
+                              setStudyQuery(t);
+                              setStudyPage(1);
+                            }}
+                            className="rounded-full bg-apple-bg px-2 py-0.5 font-mono text-[10px] text-apple-gray hover:text-apple-blue"
+                          >
+                            #{t}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {revealed && (
-                    <div className="mt-3 whitespace-pre-line rounded-2xl bg-[#f5f9ff] px-4 py-3 text-xs leading-relaxed text-apple-text">
-                      <strong className="text-apple-blue">
-                        Answer: {q.correctIndices.map((i) => String.fromCharCode(65 + i)).join(', ')}
-                      </strong>
-                      {' — '}
-                      {q.explanation}
+                    <div className="mt-3 space-y-2">
+                      <div className="rounded-2xl bg-[#f5f9ff] px-4 py-3 text-xs leading-relaxed text-apple-text">
+                        <strong className="text-apple-blue">
+                          Answer: {q.correctIndices.map((i) => String.fromCharCode(65 + i)).join(', ')}
+                        </strong>
+                        {' — '}
+                        <RichExamText text={q.explanation} />
+                      </div>
+                      {q.examTip && (
+                        <div className="flex items-start gap-2 rounded-2xl bg-[#fff8eb] px-4 py-2.5 text-xs leading-relaxed text-[#7c4a03]">
+                          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d97706]" />
+                          <span>
+                            <strong>Exam Tip:</strong> <RichExamText text={q.examTip} />
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2065,8 +2606,53 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
             </div>
 
             <div className="space-y-5 lg:col-span-5">
+              {hasDifficulty && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">
+                      2. Difficulty Tiers
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setBuilderDifficulties([...DIFFICULTY_LEVELS])}
+                      className="text-[11px] font-semibold text-apple-blue hover:underline"
+                    >
+                      All Tiers
+                    </button>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {DIFFICULTY_LEVELS.map((lvl) => {
+                      const active = builderDifficulties.includes(lvl);
+                      const count = difficultyCounts[lvl];
+                      if (count === 0) return null;
+                      return (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() =>
+                            setBuilderDifficulties((prev) =>
+                              prev.includes(lvl) ? prev.filter((x) => x !== lvl) : [...prev, lvl],
+                            )
+                          }
+                          className={`flex items-center justify-between rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
+                            active
+                              ? `${DIFFICULTY_META[lvl].activePillCls} border-transparent`
+                              : 'border-black/[0.08] bg-white text-apple-gray hover:bg-apple-bg/60'
+                          }`}
+                        >
+                          <span>{lvl}</span>
+                          <span className="font-mono text-[11px] opacity-85">{count.toLocaleString()}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">2. Question Count</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">
+                  {hasDifficulty ? '3. Question Count' : '2. Question Count'}
+                </p>
                 <div className="mt-2 grid grid-cols-4 gap-2">
                   {([15, 25, 50, 100] as const).map((cnt) => (
                     <button
@@ -2086,13 +2672,16 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               </div>
 
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">3. Question Focus</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">
+                  {hasDifficulty ? '4. Question Focus' : '3. Question Focus'}
+                </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {([
                     ['balanced', 'Balanced Mix'],
                     ['multi', 'Multi-Select Only'],
                     ['wrong', 'Needs Review (Missed)'],
                     ['unseen', 'Unseen Questions'],
+                    ...(hasMasterBank ? ([['master', 'Master Bank (2,000)']] as const) : []),
                   ] as const).map(([key, label]) => (
                     <button
                       key={key}
@@ -2111,7 +2700,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               </div>
 
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">4. Exam Mode</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">
+                  {hasDifficulty ? '5. Exam Mode' : '4. Exam Mode'}
+                </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2137,6 +2728,8 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               <div className="rounded-2xl bg-apple-bg/70 p-4">
                 {builderDomains.length === 0 ? (
                   <p className="text-xs font-medium text-[#b86e00]">Select at least one domain to begin.</p>
+                ) : hasDifficulty && builderDifficulties.length === 0 ? (
+                  <p className="text-xs font-medium text-[#b86e00]">Select at least one difficulty tier.</p>
                 ) : builderPool.length === 0 ? (
                   <p className="text-xs font-medium text-[#b86e00]">
                     No questions match this focus filter yet. Switch focus to Balanced Mix or Unseen Questions.
@@ -2145,7 +2738,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-apple-text">
-                        Ready: up to {Math.min(builderCount, builderPool.length)} questions
+                        Ready: up to {Math.min(builderCount, builderPool.length)} questions ({builderPool.length.toLocaleString()} in pool)
                       </p>
                       <p className="text-[11px] text-apple-gray">
                         {Math.max(15, Math.round(Math.min(builderCount, builderPool.length) * 1.15))} min timer · Pass{' '}
