@@ -469,7 +469,7 @@ function ProblemCatalog() {
 
             {/* Filter Toolbar */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-4">
-              <div className="relative min-w-[220px] flex-1">
+              <div className="relative w-full sm:min-w-[220px] sm:flex-1">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray" />
                 <input
                   value={query}
@@ -1149,7 +1149,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
       {/* LEETCODE SPLIT-PANE IDE */}
       <div className="grid gap-3 lg:grid-cols-12">
         {/* LEFT PANE: Description & Schema */}
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm lg:col-span-5 lg:h-[calc(100vh-146px)]">
+        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm lg:col-span-5 lg:h-[calc(100vh-146px)]">
           <div className="flex items-center gap-1 overflow-x-auto border-b border-black/[0.06] bg-[#fafafa] px-3 py-2">
             <button
               type="button"
@@ -1394,8 +1394,8 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         </section>
 
         {/* RIGHT PANE: Stacked Editor + Console */}
-        <section className="flex flex-col gap-3 lg:col-span-7 lg:h-[calc(100vh-146px)]">
-          <div className="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm">
+        <section className="flex min-w-0 flex-col gap-3 lg:col-span-7 lg:h-[calc(100vh-146px)]">
+          <div className="flex h-[340px] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm sm:h-[400px] lg:h-auto lg:min-h-[300px] lg:flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#fafafa] px-3.5 py-2">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-apple-text">

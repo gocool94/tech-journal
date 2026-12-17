@@ -353,8 +353,8 @@ export default function Course() {
           title={`Lesson ${lesson.number}: ${lesson.title}`}
         />
 
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="rounded-2xl bg-apple-bg p-5 lg:col-span-6">
+        <div className="grid gap-5 p-4 sm:gap-6 sm:p-8 lg:grid-cols-12">
+          <div className="min-w-0 rounded-2xl bg-apple-bg p-4 sm:p-5 lg:col-span-6">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-gray">
               <BookOpen className="h-4 w-4 text-apple-blue" />
               Key Takeaways · Lesson {lesson.number}
@@ -369,7 +369,7 @@ export default function Course() {
             </ul>
           </div>
 
-          <div className="rounded-2xl bg-[#141417] p-5 text-white lg:col-span-6">
+          <div className="min-w-0 rounded-2xl bg-[#141417] p-4 text-white sm:p-5 lg:col-span-6">
             <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs text-white/60">
               <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#2997ff]">
                 <Terminal className="h-3.5 w-3.5" />
@@ -443,7 +443,7 @@ export default function Course() {
 
       {/* Stage Tabs */}
       {stages.length > 0 && (
-        <div className="mb-5 overflow-x-auto rounded-3xl border border-apple-line/70 bg-white p-2 shadow-sm">
+        <div className="no-scrollbar mb-5 overflow-x-auto rounded-3xl border border-apple-line/70 bg-white p-2 shadow-sm">
           <div className="flex w-max items-center gap-1.5">
             <button
               onClick={() => setSelectedStage('ALL')}
@@ -943,9 +943,9 @@ export default function Course() {
                   </div>
                 </div>
               ) : (
-              <div className="grid gap-6 p-6 sm:p-8 xl:grid-cols-12">
+              <div className="grid gap-6 p-4 sm:p-8 xl:grid-cols-12">
                 {/* Problem instructions */}
-                <div className="space-y-4 xl:col-span-4">
+                <div className="min-w-0 space-y-4 xl:col-span-4">
                   <h3 className="text-xl font-semibold">{lesson.practice.title}</h3>
                   <p className="text-sm leading-relaxed text-apple-text">
                     {lesson.practice.prompt.split('`').map((part, i) =>
@@ -989,7 +989,7 @@ export default function Course() {
                 </div>
 
                 {/* Embedded CodeMirror Editor + Test Runner */}
-                <div className="flex flex-col gap-4 xl:col-span-8">
+                <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
                   <div className="overflow-hidden rounded-2xl border border-apple-line shadow-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-4 py-2.5">
                       <div className="flex rounded-full bg-white p-0.5">

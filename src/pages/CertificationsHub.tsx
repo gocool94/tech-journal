@@ -95,7 +95,7 @@ export default function CertificationsHub() {
   return (
     <div className="space-y-10 py-8 pb-20">
       {/* Hub Hero */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0f172a] via-[#172033] to-[#0b3a66] p-7 text-white shadow-xl sm:p-11">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#172033] to-[#0b3a66] p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-11">
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#29b5e8]/20 blur-3xl" />
 
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">

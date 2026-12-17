@@ -4,11 +4,23 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   @apply bg-white font-sans text-apple-text antialiased;
   letter-spacing: -0.011em;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent iOS Safari from auto-zooming small form inputs on mobile */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 ::selection {
@@ -23,7 +35,7 @@ h3 {
 }
 
 .btn {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-full px-6 py-3 text-[15px] font-medium transition duration-300;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-full px-4 py-2.5 text-sm font-medium transition duration-300 sm:px-6 sm:py-3 sm:text-[15px];
 }
 .btn-primary {
   @apply bg-apple-blue text-white hover:bg-apple-bluehover active:scale-[0.97];
@@ -50,11 +62,24 @@ h3 {
 }
 
 .cm-editor {
-  font-size: 14px;
+  font-size: 13px;
   height: 100%;
+}
+@media (min-width: 640px) {
+  .cm-editor {
+    font-size: 14px;
+  }
 }
 .cm-editor.cm-focused {
   outline: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Subtle custom scrollbars for IDE and problem tables */

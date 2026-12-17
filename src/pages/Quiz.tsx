@@ -136,7 +136,7 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
   return (
     <div className="space-y-10 py-8 pb-20">
       {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-[#141417] p-7 text-white shadow-xl sm:p-11">
+      <section className="relative overflow-hidden rounded-3xl bg-[#141417] p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-11">
         <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-apple-blue/25 blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 left-1/3 h-56 w-56 rounded-full bg-[#30d158]/15 blur-3xl" />
 
@@ -955,23 +955,23 @@ function ExamRunner({
       }
     >
       {/* Top Proctor Status Bar */}
-      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.08] bg-[#141417] px-5 py-3.5 text-white">
-        <div className="flex flex-wrap items-center gap-3">
+      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 border-b border-black/[0.08] bg-[#141417] px-3.5 py-2.5 text-white sm:gap-3 sm:px-5 sm:py-3.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {mode === 'proctored' ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff375f] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ff375f] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white sm:px-3 sm:text-[11px]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> PROCTORED LIVE
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-apple-blue px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white sm:px-3 sm:text-[11px]">
               PRACTICE QUIZ
             </span>
           )}
-          <span className="text-sm font-semibold">{quiz.examTitle}</span>
+          <span className="hidden truncate text-sm font-semibold sm:inline">{quiz.examTitle}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs font-bold ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-bold sm:px-3.5 sm:py-1.5 ${
               secondsLeft < 180 ? 'bg-[#ff375f]/25 text-[#ff6b81]' : 'bg-white/10 text-white'
             }`}
           >
@@ -980,16 +980,16 @@ function ExamRunner({
 
           {mode === 'proctored' && (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold sm:px-3 sm:py-1.5 ${
                 violations > 0 ? 'bg-[#fff3e0] text-[#b86e00]' : 'bg-white/10 text-[#30d158]'
               }`}
             >
-              <AlertTriangle className="h-3.5 w-3.5" /> Violations: {violations}/{MAX_VIOLATIONS}
+              <AlertTriangle className="h-3.5 w-3.5" /> {violations}/{MAX_VIOLATIONS}
             </div>
           )}
 
           {mode === 'proctored' && webcamEnabled && (
-            <div className="h-9 w-16 overflow-hidden rounded-lg border border-white/25 bg-black">
+            <div className="hidden h-9 w-16 overflow-hidden rounded-lg border border-white/25 bg-black sm:block">
               <video ref={pipVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
             </div>
           )}
@@ -997,7 +997,7 @@ function ExamRunner({
           <button
             type="button"
             onClick={() => setShowSubmitConfirm(true)}
-            className="rounded-full bg-[#30d158] px-4 py-1.5 text-xs font-bold text-[#0b2e13] transition hover:opacity-90"
+            className="rounded-full bg-[#30d158] px-3.5 py-1.5 text-xs font-bold text-[#0b2e13] transition hover:opacity-90 sm:px-4"
           >
             Finish &amp; Submit
           </button>
@@ -1005,16 +1005,16 @@ function ExamRunner({
       </header>
 
       {proctorBanner && (
-        <div className="bg-[#fff3e0] px-5 py-2.5 text-center text-xs font-semibold text-[#9a5500]">
+        <div className="bg-[#fff3e0] px-4 py-2 text-center text-xs font-semibold text-[#9a5500] sm:px-5 sm:py-2.5">
           {proctorBanner}
         </div>
       )}
 
       {/* Main Split Workspace */}
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 p-5 sm:p-8 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-4 p-3.5 sm:gap-6 sm:p-8 lg:grid-cols-12">
         {/* Left/Center Question Area */}
-        <div className="space-y-5 lg:col-span-8">
-          <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm sm:p-8">
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
+          <div className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-apple-blue">
@@ -1129,14 +1129,14 @@ function ExamRunner({
         </div>
 
         {/* Right SnowPro Question Navigator Grid */}
-        <aside className="space-y-5 lg:col-span-4">
-          <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
+        <aside className="min-w-0 space-y-5 lg:col-span-4">
+          <div className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Question Navigator</p>
             <p className="mt-1 text-xs text-apple-gray">
               {answeredCount}/{quiz.questions.length} answered · {flaggedCount} flagged
             </p>
 
-            <div className="mt-4 grid grid-cols-5 gap-2">
+            <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-5">
               {quiz.questions.map((item, idx) => {
                 const isCur = idx === currentIdx;
                 const isAns = answers[item.id] !== undefined;

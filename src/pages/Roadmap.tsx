@@ -343,12 +343,12 @@ export default function Roadmap() {
           transition={{ duration: 0.35, ease }}
           className="space-y-10"
         >
-          <section className="relative overflow-hidden rounded-[2.25rem] bg-[#141417] p-7 text-white shadow-xl sm:p-10">
+          <section className="relative overflow-hidden rounded-3xl bg-[#141417] p-5 text-white shadow-xl sm:rounded-[2.25rem] sm:p-10">
             <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-apple-blue/25 blur-3xl" />
             <div className="pointer-events-none absolute bottom-0 left-1/4 h-64 w-64 rounded-full bg-[#7b61ff]/20 blur-3xl" />
 
             <div className="relative grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-8">
+              <div className="min-w-0 lg:col-span-8">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#2997ff]">
                     <Sparkles className="h-3.5 w-3.5" />
@@ -387,7 +387,7 @@ export default function Roadmap() {
               </div>
 
               {/* Mastery Progress Card */}
-              <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur lg:col-span-4">
+              <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur sm:p-6 lg:col-span-4">
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
                     Your Progress

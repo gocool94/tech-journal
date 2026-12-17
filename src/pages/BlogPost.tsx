@@ -192,10 +192,10 @@ export default function BlogPostPage() {
       </header>
 
       {/* Main 2-Column Reading Layout + Sticky TOC */}
-      <div className="mt-10 grid gap-10 lg:grid-cols-12">
-        <Reveal delay={0.05} className="lg:col-span-8">
-          <article className="rounded-[2rem] border border-black/[0.06] bg-white p-7 shadow-sm sm:p-11">
-            <div className="prose prose-lg max-w-none prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-apple-text prose-p:leading-relaxed prose-p:text-[#2c2c2e] prose-a:font-medium prose-a:text-apple-blue prose-a:no-underline hover:prose-a:underline prose-strong:text-apple-text prose-code:rounded-md prose-code:bg-apple-bg prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:text-[#0066cc] prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-2xl prose-pre:border prose-pre:border-black/[0.08] prose-pre:bg-[#16181d] prose-pre:text-[#f5f5f7] prose-blockquote:rounded-r-2xl prose-blockquote:border-l-4 prose-blockquote:border-apple-blue prose-blockquote:bg-[#f5f9ff] prose-blockquote:px-5 prose-blockquote:py-3 prose-blockquote:not-italic prose-li:text-[#2c2c2e]">
+      <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-12 lg:gap-10">
+        <Reveal delay={0.05} className="min-w-0 lg:col-span-8">
+          <article className="rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm sm:rounded-[2rem] sm:p-11">
+            <div className="prose prose-base max-w-none sm:prose-lg prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-apple-text prose-p:leading-relaxed prose-p:text-[#2c2c2e] prose-a:font-medium prose-a:text-apple-blue prose-a:no-underline hover:prose-a:underline prose-strong:text-apple-text prose-code:break-words prose-code:rounded-md prose-code:bg-apple-bg prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[13px] sm:prose-code:text-[14px] prose-code:text-[#0066cc] prose-code:before:content-none prose-code:after:content-none prose-pre:overflow-x-auto prose-pre:rounded-2xl prose-pre:border prose-pre:border-black/[0.08] prose-pre:bg-[#16181d] prose-pre:text-[#f5f5f7] prose-blockquote:rounded-r-2xl prose-blockquote:border-l-4 prose-blockquote:border-apple-blue prose-blockquote:bg-[#f5f9ff] prose-blockquote:px-4 prose-blockquote:py-3 prose-blockquote:not-italic prose-li:text-[#2c2c2e] sm:prose-blockquote:px-5">
               <ReactMarkdown
                 components={{
                   h2: ({ children, ...props }) => {
@@ -223,7 +223,7 @@ export default function BlogPostPage() {
         </Reveal>
 
         {/* Sticky Sidebar: TOC + Track CTA */}
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <div className="sticky top-24 space-y-6">
             {headings.length > 0 && (
               <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">

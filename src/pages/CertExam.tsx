@@ -1315,27 +1315,27 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
             : 'mx-auto max-w-6xl py-6 pb-20'
         }
       >
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.08] bg-[#141417] px-5 py-3.5 text-white">
-          <div className="flex flex-wrap items-center gap-3">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 border-b border-black/[0.08] bg-[#141417] px-3.5 py-2.5 text-white sm:gap-3 sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {sessionMode === 'proctored' ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff375f] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ff375f] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white sm:px-3 sm:text-[11px]">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> PROCTORED {cert.examCode}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3 py-1 text-[11px] font-bold uppercase text-white">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-apple-blue px-2.5 py-1 text-[10.5px] font-bold uppercase text-white sm:px-3 sm:text-[11px]">
                 {cert.examCode} TRAINING
               </span>
             )}
-            <span className="text-sm font-semibold">{sessionTitle}</span>
+            <span className="hidden truncate text-sm font-semibold sm:inline">{sessionTitle}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 font-mono text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-bold sm:px-3.5 sm:py-1.5">
               <Clock className="h-3.5 w-3.5" /> {formatClock(secondsLeft)}
             </div>
             {sessionMode === 'proctored' && (
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold sm:px-3 sm:py-1.5 ${
                   violations > 0 ? 'bg-[#fff3e0] text-[#b86e00]' : 'bg-white/10 text-[#30d158]'
                 }`}
               >
@@ -1343,14 +1343,14 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               </div>
             )}
             {sessionMode === 'proctored' && webcamEnabled && (
-              <div className="h-9 w-16 overflow-hidden rounded-lg border border-white/25 bg-black">
+              <div className="hidden h-9 w-16 overflow-hidden rounded-lg border border-white/25 bg-black sm:block">
                 <video ref={pipVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
               </div>
             )}
             <button
               type="button"
               onClick={() => setShowSubmitModal(true)}
-              className="rounded-full bg-[#30d158] px-4 py-1.5 text-xs font-bold text-[#0b2e13]"
+              className="rounded-full bg-[#30d158] px-3.5 py-1.5 text-xs font-bold text-[#0b2e13] sm:px-4"
             >
               Finish &amp; Grade
             </button>
@@ -1361,9 +1361,9 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
           <div className="bg-[#fff3e0] px-5 py-2 text-center text-xs font-semibold text-[#9a5500]">{proctorBanner}</div>
         )}
 
-        <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 p-5 sm:p-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-8">
-            <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl flex-1 gap-4 p-3.5 sm:gap-6 sm:p-8 lg:grid-cols-12">
+          <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
+            <div className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-bold text-apple-blue">
@@ -1412,7 +1412,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                 </div>
               </div>
 
-              <h2 className="mt-4 text-lg font-semibold leading-snug text-apple-text sm:text-xl">
+              <h2 className="mt-4 break-words text-base font-semibold leading-snug text-apple-text sm:text-xl">
                 <RichExamText text={q.question} />
               </h2>
 
@@ -1514,12 +1514,12 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
             </div>
           </div>
 
-          <aside className="space-y-5 lg:col-span-4">
-            <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
+          <aside className="min-w-0 space-y-5 lg:col-span-4">
+            <div className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
                 Navigator ({answeredCount}/{sessionQuestions.length})
               </p>
-              <div className="mt-3 grid max-h-[340px] grid-cols-5 gap-1.5 overflow-y-auto pr-1">
+              <div className="mt-3 grid max-h-[280px] grid-cols-6 gap-1.5 overflow-y-auto pr-1 sm:max-h-[340px] sm:grid-cols-8 lg:grid-cols-5">
                 {sessionQuestions.map((item, idx) => {
                   const isCur = idx === currentIdx;
                   const isAns = (answers[item.id]?.length ?? 0) > 0;
@@ -1612,7 +1612,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
     <div className="space-y-10 py-8 pb-20">
       {/* Hero & Readiness KPIs */}
       <section
-        className={`relative overflow-hidden rounded-[2rem] bg-gradient-to-br ${companyMeta.accentGradient} p-7 text-white shadow-xl sm:p-11`}
+        className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${companyMeta.accentGradient} p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-11`}
       >
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#29b5e8]/25 blur-3xl" />
 
@@ -1780,8 +1780,8 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
       </section>
 
       {/* Mode Switch Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-1 rounded-3xl bg-apple-bg p-1 sm:rounded-full">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="no-scrollbar flex w-full gap-1 overflow-x-auto rounded-2xl bg-apple-bg p-1 sm:w-auto sm:flex-wrap sm:rounded-full">
           {([
             ['domains', `${cert.examCode} Domains`],
             ['builder', 'Custom Builder'],
@@ -1794,7 +1794,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               key={key}
               type="button"
               onClick={() => setHubTab(key)}
-              className={`rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 ${
                 hubTab === key ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
               }`}
             >
@@ -2404,7 +2404,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
                     </button>
                   </div>
 
-                  <p className="mt-3 text-base font-semibold text-apple-text">
+                  <p className="mt-3 break-words text-sm font-semibold leading-relaxed text-apple-text sm:text-base">
                     <RichExamText text={q.question} />
                   </p>
 

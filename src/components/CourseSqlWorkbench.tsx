@@ -184,9 +184,9 @@ export default function CourseSqlWorkbench({
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 p-6 sm:p-8 xl:grid-cols-12">
+        <div className="grid gap-6 p-4 sm:p-8 xl:grid-cols-12">
           {/* Left column: Prompt + Input Schema Tables Preview + Hint */}
-          <div className="space-y-4 xl:col-span-5">
+          <div className="min-w-0 space-y-4 xl:col-span-5">
             <div>
               <h3 className="text-xl font-semibold text-apple-text">{sqlPractice.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-apple-text">
@@ -244,7 +244,7 @@ export default function CourseSqlWorkbench({
           </div>
 
           {/* Right column: Spacious SQL Editor + Output Comparison Table */}
-          <div className="flex flex-col gap-4 xl:col-span-7">
+          <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
             <div className="overflow-hidden rounded-2xl border border-apple-line shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-4 py-2.5">
                 <div className="flex items-center gap-2">

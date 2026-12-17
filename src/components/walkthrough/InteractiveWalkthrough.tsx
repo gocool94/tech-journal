@@ -229,9 +229,9 @@ export default function InteractiveWalkthrough({
       </div>
 
       {/* Main Split Workspace: Left Stage + Bottom Rail | Right Narrative/Code/Facts Rail */}
-      <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-12">
+      <div className="grid gap-4 p-4 sm:gap-5 sm:p-6 lg:grid-cols-12">
         {/* Left Stage Column */}
-        <div className="flex flex-col gap-4 lg:col-span-7">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
           {/* Live Metrics HUD (System Mode) */}
           {walkthrough.mode === 'system' && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -284,7 +284,7 @@ export default function InteractiveWalkthrough({
                 Step {stepIdx + 1} / {totalSteps}
               </span>
             </div>
-            <div ref={railRef} className="flex gap-2 overflow-x-auto pb-1">
+            <div ref={railRef} className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {walkthrough.steps.map((s, idx) => {
                 const active = idx === stepIdx;
                 const done = idx < stepIdx || completedWalkthrough;
@@ -323,7 +323,7 @@ export default function InteractiveWalkthrough({
         </div>
 
         {/* Right Rail Column */}
-        <div className="flex flex-col gap-4 lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
           {/* Card 1: Step Guide & Navigation */}
           <div className="flex flex-col justify-between rounded-2xl border border-apple-line/80 bg-[#fcfbf9] p-5">
             <div>

@@ -96,7 +96,7 @@ export default function Home() {
             <span>Guided Courses · Career Roadmaps · Live Practice · Certification Prep</span>
           </motion.div>
 
-          <h1 className="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl lg:text-[4.85rem]">
+          <h1 className="mt-5 text-[2.15rem] font-semibold leading-[1.08] tracking-tight sm:mt-6 sm:text-6xl lg:text-[4.85rem] lg:leading-[1.05]">
             <Words text="Learn Modern Tech." delay={0.05} />
             <br />
             <Words text="Build & practice in one place." wordClassName="gradient-text" delay={0.35} />
@@ -106,7 +106,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.65, ease }}
-            className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-apple-gray sm:text-xl"
+            className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-apple-gray sm:mt-6 sm:text-xl"
           >
             {site.subTagline} Follow structured paths from basics to production, solve coding and SQL problems right in
             your browser, and test your readiness with realistic mock exams.
@@ -155,15 +155,15 @@ export default function Home() {
           transition={{ duration: 1, delay: 0.9, ease }}
           className="mt-14"
         >
-          <div className="overflow-hidden rounded-[2.25rem] border border-black/[0.08] bg-[#141417] p-2 shadow-[0_35px_90px_-20px_rgba(0,0,0,0.28)] sm:p-3">
-            <div className="rounded-[1.75rem] border border-white/10 bg-[#1c1c21] p-6 text-white sm:p-8">
+          <div className="overflow-hidden rounded-3xl border border-black/[0.08] bg-[#141417] p-1.5 shadow-[0_35px_90px_-20px_rgba(0,0,0,0.28)] sm:rounded-[2.25rem] sm:p-3">
+            <div className="rounded-[1.25rem] border border-white/10 bg-[#1c1c21] p-4 text-white sm:rounded-[1.75rem] sm:p-8">
               {/* Window Top Bar */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
                 <div className="flex items-center gap-2">
                   <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
                   <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
                   <span className="h-3 w-3 rounded-full bg-[#28c840]" />
-                  <span className="ml-3 rounded-full bg-white/10 px-3 py-1 font-mono text-xs text-white/80">
+                  <span className="ml-2 max-w-[180px] truncate rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 sm:ml-3 sm:max-w-none sm:px-3 sm:text-xs">
                     tech-journal://learn/{lastTopic.slug}/lesson-1
                   </span>
                 </div>

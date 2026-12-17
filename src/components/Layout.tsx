@@ -60,7 +60,7 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-white">
+    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white">
       <CommandPalette />
       <AuthModal />
 
@@ -78,13 +78,13 @@ export default function Layout() {
           className="absolute inset-x-0 top-0 h-[2.5px] origin-left bg-gradient-to-r from-apple-blue via-[#7b61ff] to-[#ff375f]"
         />
 
-        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+        <div className="flex h-16 w-full items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-6 lg:px-10">
           {/* Brand Logo */}
-          <Link to="/" className="group flex shrink-0 items-center whitespace-nowrap" aria-label={site.brand}>
+          <Link to="/" className="group flex min-w-0 shrink-0 items-center whitespace-nowrap" aria-label={site.brand}>
             <img
               src="/techjournal-logo.png"
               alt={site.brand}
-              className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] sm:h-10"
+              className="h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] sm:h-10"
             />
           </Link>
 
@@ -124,7 +124,8 @@ export default function Layout() {
             <button
               type="button"
               onClick={openSearch}
-              className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg/90 px-3.5 text-xs text-apple-gray shadow-inner transition hover:border-apple-blue/40 hover:bg-white hover:text-apple-text md:w-52 lg:w-60 justify-between"
+              className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg/90 text-xs text-apple-gray shadow-inner transition hover:border-apple-blue/40 hover:bg-white hover:text-apple-text md:w-52 md:justify-between md:px-3.5 lg:w-60"
+              aria-label="Search topics, DSA days, and certifications"
               title="Search topics, DSA days, and certifications (Ctrl+K)"
             >
               <span className="flex items-center gap-2 truncate">
@@ -169,7 +170,7 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => openAuthModal('signin')}
-              className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition active:scale-95 ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition active:scale-95 sm:gap-2 sm:px-4 ${
                 user
                   ? 'border border-black/[0.08] bg-white text-apple-text shadow-sm hover:bg-apple-bg'
                   : 'bg-apple-blue text-white shadow-sm hover:bg-apple-bluehover'
@@ -209,9 +210,9 @@ export default function Layout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3, ease }}
-              className="overflow-hidden border-t border-black/5 bg-white/95 backdrop-blur-2xl xl:hidden"
+              className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-black/5 bg-white/95 backdrop-blur-2xl xl:hidden"
             >
-              <div className="mx-auto max-w-7xl space-y-2 px-6 py-5">
+              <div className="mx-auto max-w-7xl space-y-3 px-4 py-4 sm:px-6 sm:py-5">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {visibleNav.map((item) => (
                     <NavLink
@@ -219,7 +220,7 @@ export default function Layout() {
                       to={item.to}
                       end={item.end}
                       className={({ isActive }) =>
-                        `rounded-2xl px-4 py-3 text-sm font-semibold transition ${
+                        `flex min-h-[44px] items-center rounded-2xl px-4 py-2.5 text-sm font-semibold transition ${
                           isActive
                             ? 'bg-apple-text text-white'
                             : 'bg-apple-bg text-apple-text hover:bg-[#ececf0]'
