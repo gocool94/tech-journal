@@ -20,7 +20,7 @@ import { recordCourseUsage, resetCourseUsage, sortTopicsByUsage, useCourseUsage 
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { Reveal, Words, ease } from '../components/motion';
-import CourseLogoBadge from '../components/CourseLogoBadge';
+import { CourseTileScene } from '../components/TileVisualBanner';
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
@@ -255,56 +255,56 @@ export default function Learn() {
                 return (
                   <Reveal key={topic.slug} delay={(idx % 3) * 0.04} y={16}>
                     <motion.div
-                      whileHover={{ y: -4 }}
+                      whileHover={{ y: -5 }}
                       transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-                      className="flex h-full flex-col justify-between rounded-3xl border border-apple-line/80 bg-white p-6 shadow-sm transition hover:border-apple-blue/40 hover:shadow-md sm:p-7"
+                      className="group flex h-full flex-col justify-between rounded-3xl border border-apple-line/80 bg-white p-5 shadow-sm transition hover:border-apple-blue/40 hover:shadow-lg sm:p-6"
                     >
                       <div>
-                        {/* Top row */}
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex flex-wrap items-center gap-2 text-xs font-semibold text-apple-gray">
-                            <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[11px] font-semibold text-apple-text">
-                              {topic.domain}
-                            </span>
-                            <span>{total} Lessons</span>
-                            {projectCount > 0 && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#ede9fe] px-2.5 py-0.5 text-[11px] font-semibold text-[#5b21b6]">
-                                <FolderGit2 className="h-3 w-3" /> {projectCount} Projects
+                        {/* Animated Course Logo Scene Header */}
+                        <CourseTileScene
+                          slug={topic.slug}
+                          rightSlot={
+                            <>
+                              {activeScore > 0 && idx === 0 && (
+                                <span className="rounded-full bg-apple-blue px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                                  Most Used #1
+                                </span>
+                              )}
+                              {activeScore > 0 && idx > 0 && idx < 3 && (
+                                <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 text-[10px] font-semibold text-apple-blue">
+                                  Top Pick
+                                </span>
+                              )}
+                              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${levelStyle[topic.level]}`}>
+                                {topic.level}
                               </span>
-                            )}
+                            </>
+                          }
+                        />
+
+                        {/* Meta pills row */}
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-apple-gray">
+                          <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-apple-text">
+                            {topic.domain}
                           </span>
-                          <div className="flex items-center gap-1.5">
-                            {activeScore > 0 && idx === 0 && (
-                              <span className="rounded-full bg-apple-blue px-2.5 py-0.5 text-[10px] font-bold text-white">
-                                Most Used #1
-                              </span>
-                            )}
-                            {activeScore > 0 && idx > 0 && idx < 3 && (
-                              <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 text-[10px] font-semibold text-apple-blue">
-                                Top Pick
-                              </span>
-                            )}
-                            <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
-                              {topic.level}
+                          <span className="px-1">{total} Lessons</span>
+                          {projectCount > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#ede9fe] px-2.5 py-0.5 text-[#5b21b6]">
+                              <FolderGit2 className="h-3 w-3" /> {projectCount} Projects
                             </span>
-                          </div>
+                          )}
                         </div>
 
-                        {/* Title & description with Course Logo Animation */}
+                        {/* Title & description */}
                         <Link
                           to={`/learn/${topic.slug}`}
                           onClick={() => recordCourseUsage(topic.slug, 1)}
-                          className="group mt-3.5 block"
+                          className="mt-2.5 block"
                         >
-                          <div className="flex items-start gap-3">
-                            <CourseLogoBadge slug={topic.slug} size="md" />
-                            <div className="min-w-0 flex-1">
-                              <h3 className="line-clamp-2 text-lg font-semibold tracking-tight transition-colors group-hover:text-apple-blue sm:text-xl">
-                                {topic.title}
-                              </h3>
-                            </div>
-                          </div>
-                          <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sm text-apple-gray">{topic.blurb}</p>
+                          <h3 className="line-clamp-2 text-lg font-semibold tracking-tight transition-colors group-hover:text-apple-blue sm:text-xl">
+                            {topic.title}
+                          </h3>
+                          <p className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm text-apple-gray">{topic.blurb}</p>
                         </Link>
 
                         {/* Progress bar */}

@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import CompanyLogo from '../components/CompanyLogo';
 import ChallengeLogoBadge from '../components/ChallengeLogoBadge';
+import { ChallengeCardScene } from '../components/TileVisualBanner';
 import { COMPANY_BLUEPRINTS, type CompanyId } from '../data/companyPrep';
 import {
   CATEGORIES,
@@ -663,7 +664,8 @@ function ProblemCatalog() {
           onClick={() => handleSelectTrack('company')}
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
-          <div className="flex items-center justify-between">
+          <ChallengeCardScene kind="company" />
+          <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <ChallengeLogoBadge kind="company" size="sm" />
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-[11px] font-semibold">
@@ -672,8 +674,8 @@ function ProblemCatalog() {
             </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Company-Asked Patterns</h2>
-          <p className="mt-1 text-xs text-white/90">
+          <h2 className="relative mt-4 text-lg font-semibold sm:text-xl">Company-Asked Patterns</h2>
+          <p className="relative mt-1 text-xs text-white/90">
             Google, Amazon, Meta, Uber, Stripe, Netflix &amp; AI Lab pattern drills.
           </p>
         </button>
@@ -683,7 +685,8 @@ function ProblemCatalog() {
           onClick={() => handleSelectTrack('sql')}
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#008c7a] to-[#00b8a3] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
-          <div className="flex items-center justify-between">
+          <ChallengeCardScene kind="sql" />
+          <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <ChallengeLogoBadge kind="sql" size="sm" />
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
@@ -692,8 +695,8 @@ function ProblemCatalog() {
             </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Analytical SQL ({sqlProblems.length})</h2>
-          <p className="mt-1 text-xs text-white/85">
+          <h2 className="relative mt-4 text-lg font-semibold sm:text-xl">Analytical SQL ({sqlProblems.length})</h2>
+          <p className="relative mt-1 text-xs text-white/85">
             Basic SELECT to Window Functions, CTEs, ETL Cleaning &amp; Sessionization.
           </p>
         </button>
@@ -703,7 +706,8 @@ function ProblemCatalog() {
           onClick={() => handleSelectCategory('Data Engineering')}
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1d1d1f] to-[#343438] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
-          <div className="flex items-center justify-between">
+          <ChallengeCardScene kind="de" />
+          <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <ChallengeLogoBadge kind="de" size="sm" />
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
@@ -712,8 +716,8 @@ function ProblemCatalog() {
             </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Data Engineering Python</h2>
-          <p className="mt-1 text-xs text-white/80">
+          <h2 className="relative mt-4 text-lg font-semibold sm:text-xl">Data Engineering Python</h2>
+          <p className="relative mt-1 text-xs text-white/80">
             Pipeline wrangling: deduping, flattening JSON, log parsing &amp; joins.
           </p>
         </button>
@@ -723,7 +727,8 @@ function ProblemCatalog() {
           onClick={() => handleSelectCategory('Python Basics')}
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0071e3] to-[#2997ff] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
-          <div className="flex items-center justify-between">
+          <ChallengeCardScene kind="code" />
+          <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <ChallengeLogoBadge kind="code" size="sm" />
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
@@ -732,8 +737,8 @@ function ProblemCatalog() {
             </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Python, JS &amp; Rust DSA</h2>
-          <p className="mt-1 text-xs text-white/85">
+          <h2 className="relative mt-4 text-lg font-semibold sm:text-xl">Python, JS &amp; Rust DSA</h2>
+          <p className="relative mt-1 text-xs text-white/85">
             Loops, Hash Maps, Two Pointers, Recursion &amp; Dynamic Programming.
           </p>
         </button>

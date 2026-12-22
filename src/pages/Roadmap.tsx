@@ -17,7 +17,7 @@ import {
 import roadmapsData from '../data/roadmaps.json';
 import { progress, useProgress } from '../lib/progress';
 import { Reveal, Words, ease } from '../components/motion';
-import CourseLogoBadge from '../components/CourseLogoBadge';
+import { CourseTileScene } from '../components/TileVisualBanner';
 
 export interface RoadmapBranch {
   id: string;
@@ -230,17 +230,19 @@ export default function Roadmap() {
                       className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm transition-all hover:border-apple-blue/40 hover:shadow-xl sm:p-7"
                     >
                       <div>
-                        {/* Card Top Badges */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <CourseLogoBadge slug={item.id} size="sm" />
-                            <span className="rounded-full bg-apple-blue/10 px-2.5 py-0.5 text-[11px] font-semibold text-apple-blue">
-                              {item.category}
+                        {/* Animated Roadmap Logo Scene Header */}
+                        <CourseTileScene
+                          slug={item.id}
+                          rightSlot={
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-apple-text shadow-2xs">
+                              <Clock className="h-3 w-3 text-apple-blue" />
+                              {item.duration}
                             </span>
-                          </div>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
-                            <Clock className="h-3.5 w-3.5" />
-                            {item.duration}
+                          }
+                        />
+                        <div className="mt-3">
+                          <span className="rounded-full bg-apple-blue/10 px-2.5 py-0.5 text-[11px] font-semibold text-apple-blue">
+                            {item.category}
                           </span>
                         </div>
 

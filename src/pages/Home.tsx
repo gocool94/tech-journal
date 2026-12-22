@@ -26,9 +26,9 @@ import { recordCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/cou
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
-import CourseLogoBadge from '../components/CourseLogoBadge';
 import CompanyLogo from '../components/CompanyLogo';
 import ChallengeLogoBadge from '../components/ChallengeLogoBadge';
+import { CompanyTileGlow, CourseTileScene } from '../components/TileVisualBanner';
 import { COMPANY_BLUEPRINTS } from '../data/companyPrep';
 
 const levelStyle = {
@@ -326,12 +326,14 @@ export default function Home() {
                   className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm transition-all hover:border-apple-blue/40 hover:shadow-xl sm:p-7"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <CourseLogoBadge slug={topic.slug} size="md" />
-                      <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
-                        {topic.level}
-                      </span>
-                    </div>
+                    <CourseTileScene
+                      slug={topic.slug}
+                      rightSlot={
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${levelStyle[topic.level]}`}>
+                          {topic.level}
+                        </span>
+                      }
+                    />
 
                     <Link
                       to={`/learn/${topic.slug}`}
@@ -446,10 +448,13 @@ export default function Home() {
             <Link
               key={c.id}
               to={`/interview-prep/${c.id}`}
-              className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.06] bg-white p-3.5 text-center shadow-xs transition hover:-translate-y-1 hover:border-apple-blue/50 hover:shadow-md"
+              className="group relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-3.5 text-center shadow-xs transition hover:-translate-y-1 hover:border-apple-blue/50 hover:shadow-md"
             >
-              <CompanyLogo companyId={c.id} className="h-10 w-10" animated />
-              <div className="min-w-0">
+              <CompanyTileGlow companyId={c.id} />
+              <div className="relative z-10">
+                <CompanyLogo companyId={c.id} className="h-10 w-10" animated />
+              </div>
+              <div className="relative z-10 min-w-0">
                 <p className="truncate text-xs font-semibold text-apple-text group-hover:text-apple-blue">
                   {c.name}
                 </p>
