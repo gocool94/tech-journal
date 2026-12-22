@@ -1,6 +1,24 @@
 import rawPythonProblems from './pythonProblems.json';
 import rawSqlProblems from './sqlProblems.json';
+import rawCompanyProblems from './companyProblems.json';
+import { COMPANY_BLUEPRINTS, type CompanyId } from './companyPrep';
 import type { SqlTable, SqlTestCase } from '../lib/sqlRunner';
+
+export const COMPANY_PATTERNS = [
+  'Two Pointers & Sliding Window',
+  'Hash Map & Prefix Sum',
+  'Intervals & Sorting',
+  'Monotonic Stack & Queue',
+  'Binary Search & Partitions',
+  'Graphs & Topological Sort',
+  'Dynamic Programming & Recursion',
+  'Heap & Top-K Streaming',
+  'Design, Rate Limiting & Cache',
+  'Data Pipelines & Parsing',
+  'SQL Windows, CTEs & CDC',
+] as const;
+
+export type CompanyPattern = (typeof COMPANY_PATTERNS)[number];
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type ProblemKind = 'code' | 'sql';
@@ -51,6 +69,8 @@ export interface Problem {
   difficulty: Difficulty;
   category: Category;
   topic: string;
+  companies?: CompanyId[];
+  pattern?: CompanyPattern;
   description: string;
   examples: string;
   fn: { js?: string; py: string };
@@ -239,6 +259,89 @@ interface RawSqlProblem {
   tests: SqlTestCase[];
 }
 
+interface RawCompanyProblem extends RawPythonProblem {
+  jsFn?: string;
+  jsStarter?: string;
+  companies?: CompanyId[];
+  pattern?: CompanyPattern;
+}
+
+const EXTRA_COMPANY_TAGS: Record<string, { companies: CompanyId[]; pattern?: CompanyPattern }> = {
+  'two-sum': { companies: ['google', 'amazon', 'meta', 'microsoft', 'stripe'], pattern: 'Hash Map & Prefix Sum' },
+  'max-subarray': { companies: ['amazon', 'google', 'microsoft'], pattern: 'Dynamic Programming & Recursion' },
+  'valid-palindrome': { companies: ['meta', 'microsoft'], pattern: 'Two Pointers & Sliding Window' },
+  'stk-daily-temperatures': { companies: ['meta', 'amazon', 'google'], pattern: 'Monotonic Stack & Queue' },
+  'stk-largest-rectangle-histogram': { companies: ['amazon', 'google', 'microsoft'], pattern: 'Monotonic Stack & Queue' },
+  'dp-word-break': { companies: ['amazon', 'meta', 'google'], pattern: 'Dynamic Programming & Recursion' },
+  'srt-min-meeting-rooms': { companies: ['uber', 'amazon', 'google', 'meta'], pattern: 'Intervals & Sorting' },
+  'srt-split-array-largest-sum': { companies: ['google', 'snowflake-databricks'], pattern: 'Binary Search & Partitions' },
+  'ptr-minimum-size-subarray-sum': { companies: ['google', 'meta'], pattern: 'Two Pointers & Sliding Window' },
+  'map-subarrays-k-distinct': { companies: ['amazon', 'uber'], pattern: 'Two Pointers & Sliding Window' },
+  'de-moving-sum': { companies: ['snowflake-databricks', 'netflix'], pattern: 'Data Pipelines & Parsing' },
+};
+
+const blueprintCompaniesByProblem = new Map<string, Set<CompanyId>>();
+const addTag = (id: string, companyId: CompanyId) => {
+  let set = blueprintCompaniesByProblem.get(id);
+  if (!set) {
+    set = new Set<CompanyId>();
+    blueprintCompaniesByProblem.set(id, set);
+  }
+  set.add(companyId);
+};
+for (const c of COMPANY_BLUEPRINTS) {
+  for (const r of c.roles) {
+    for (const pr of r.problems) addTag(pr.id, c.id);
+    for (const ext of r.externalQuestions) {
+      if (ext.portalProblemId) addTag(ext.portalProblemId, c.id);
+    }
+  }
+}
+for (const [pid, meta] of Object.entries(EXTRA_COMPANY_TAGS)) {
+  for (const cid of meta.companies) addTag(pid, cid);
+}
+
+function inferPatternForProblem(p: Omit<Problem, 'number'>): CompanyPattern {
+  const explicit = EXTRA_COMPANY_TAGS[p.id]?.pattern;
+  if (explicit) return explicit;
+  if (p.pattern) return p.pattern;
+  const hay = `${p.title} ${p.topic} ${p.category}`.toLowerCase();
+  if (p.kind === 'sql') return 'SQL Windows, CTEs & CDC';
+  if (/lru|rate limit|cache|time-based|snapshot|ring|design/.test(hay)) return 'Design, Rate Limiting & Cache';
+  if (/interval|merge k|meeting/.test(hay)) return 'Intervals & Sorting';
+  if (/island|bfs|dfs|topological|graph|flight|bus|course/.test(hay)) return 'Graphs & Topological Sort';
+  if (/kth|top k|median|closest|scheduler/.test(hay)) return 'Heap & Top-K Streaming';
+  if (/sliding|two pointer|window|palindrome|anagram|duplicate/.test(hay)) return 'Two Pointers & Sliding Window';
+  if (/stack|queue|parenthes|histogram|temperature|decode/.test(hay)) return 'Monotonic Stack & Queue';
+  if (/binary search|rotated|split array|capacity|eating/.test(hay)) return 'Binary Search & Partitions';
+  if (/dp|dynamic|stair|robber|coin|edit distance|subarray|jump|subset|permut/.test(hay)) {
+    return 'Dynamic Programming & Recursion';
+  }
+  if (p.category === 'Data Engineering' || /cdc|log|csv|parse|json|session/.test(hay)) {
+    return 'Data Pipelines & Parsing';
+  }
+  if (p.category === 'Hash Maps & Sets' || p.category === 'Strings') return 'Hash Map & Prefix Sum';
+  if (p.category === 'Sorting & Searching') return 'Intervals & Sorting';
+  return 'Data Pipelines & Parsing';
+}
+
+const generatedCompanyProblems: Omit<Problem, 'number'>[] = (rawCompanyProblems as RawCompanyProblem[]).map((p) => ({
+  id: p.id,
+  kind: 'code',
+  title: p.title,
+  difficulty: p.difficulty,
+  category: p.category,
+  topic: p.topic,
+  companies: p.companies,
+  pattern: p.pattern,
+  description: p.description,
+  examples: p.examples,
+  fn: { py: p.fn, js: p.jsFn },
+  params: p.params,
+  starter: { py: p.starter, js: p.jsStarter },
+  tests: p.tests,
+}));
+
 const generatedPython: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProblem[]).map((p) => ({
   id: p.id,
   kind: 'code',
@@ -273,10 +376,23 @@ const generatedSql: Omit<Problem, 'number'>[] = (rawSqlProblems as RawSqlProblem
   sqlTests: p.tests,
 }));
 
-export const problems: Problem[] = [...classic, ...generatedPython, ...generatedSql].map((p, index) => ({
-  ...p,
-  number: index + 1,
-}));
+export const problems: Problem[] = [
+  ...classic,
+  ...generatedCompanyProblems,
+  ...generatedPython,
+  ...generatedSql,
+].map((p, index) => {
+  const merged = new Set<CompanyId>(p.companies ?? []);
+  for (const cid of blueprintCompaniesByProblem.get(p.id) ?? []) merged.add(cid);
+  const companies = merged.size > 0 ? Array.from(merged) : undefined;
+  return {
+    ...p,
+    companies,
+    pattern: inferPatternForProblem(p),
+    number: index + 1,
+  };
+});
 
+export const companyTaggedProblems = problems.filter((p) => Boolean(p.companies && p.companies.length > 0));
 export const pythonProblems = problems.filter((p) => p.kind === 'code');
 export const sqlProblems = problems.filter((p) => p.kind === 'sql');

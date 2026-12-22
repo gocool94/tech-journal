@@ -1,0 +1,643 @@
+[
+  {
+    "id": "co-course-schedule",
+    "title": "Course Schedule (Detect Dependency Cycle)",
+    "difficulty": "Medium",
+    "category": "Lists & Arrays",
+    "topic": "Graphs / Topological Sort",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "amazon", "meta", "microsoft"],
+    "description": "You have `num_courses` tasks labeled `0..num_courses-1` and prerequisite pairs `[a, b]` meaning `b` must finish before `a`. Return `true` if every course can be completed (i.e., the dependency graph is a DAG with no cycle).",
+    "examples": "can_finish(2, [[1, 0]]) -> true | can_finish(2, [[1, 0], [0, 1]]) -> false",
+    "fn": "can_finish",
+    "jsFn": "canFinish",
+    "params": ["num_courses", "prerequisites"],
+    "starter": "def can_finish(num_courses, prerequisites):\n    # Kahn's topological sort or 3-color DFS cycle detection\n    pass\n",
+    "jsStarter": "function canFinish(numCourses, prerequisites) {\n  // Kahn's topological sort or 3-color DFS\n  \n}\n",
+    "tests": [
+      { "input": [2, [[1, 0]]], "expected": true },
+      { "input": [2, [[1, 0], [0, 1]]], "expected": false },
+      { "input": [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], "expected": true },
+      { "input": [3, [[0, 1], [1, 2], [2, 0]]], "expected": false }
+    ]
+  },
+  {
+    "id": "co-koko-bananas",
+    "title": "Minimum Batch Processing Speed (Koko Eating Bananas)",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Binary Search on Answer",
+    "pattern": "Binary Search & Partitions",
+    "companies": ["google", "amazon", "uber", "snowflake-databricks"],
+    "description": "Given job pile sizes `piles` and deadline hours `h`, each hour you process up to `k` units from a single pile. Return the minimum integer speed `k` so all piles finish within `h` hours.",
+    "examples": "min_eating_speed([3, 6, 7, 11], 8) -> 4",
+    "fn": "min_eating_speed",
+    "jsFn": "minEatingSpeed",
+    "params": ["piles", "h"],
+    "starter": "def min_eating_speed(piles, h):\n    # binary search minimum k in [1, max(piles)]\n    pass\n",
+    "jsStarter": "function minEatingSpeed(piles, h) {\n  // binary search minimum k in [1, max(piles)]\n  \n}\n",
+    "tests": [
+      { "input": [[3, 6, 7, 11], 8], "expected": 4 },
+      { "input": [[30, 11, 23, 4, 20], 5], "expected": 30 },
+      { "input": [[30, 11, 23, 4, 20], 6], "expected": 23 }
+    ]
+  },
+  {
+    "id": "co-car-fleet",
+    "title": "Car Fleet Arrivals",
+    "difficulty": "Medium",
+    "category": "Stacks & Queues",
+    "topic": "Monotonic Stack / Sorting",
+    "pattern": "Monotonic Stack & Queue",
+    "companies": ["google", "uber"],
+    "description": "Cars start at `position[i]` heading toward `target` at `speed[i]`. A faster car catches up to a slower car ahead and joins its fleet without passing. Return how many distinct car fleets arrive at `target`.",
+    "examples": "car_fleet(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]) -> 3",
+    "fn": "car_fleet",
+    "jsFn": "carFleet",
+    "params": ["target", "position", "speed"],
+    "starter": "def car_fleet(target, position, speed):\n    # sort by position descending and track arrival times\n    pass\n",
+    "jsStarter": "function carFleet(target, position, speed) {\n  // sort by position descending and track arrival times\n  \n}\n",
+    "tests": [
+      { "input": [12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]], "expected": 3 },
+      { "input": [10, [3], [3]], "expected": 1 },
+      { "input": [100, [0, 2, 4], [4, 2, 1]], "expected": 1 }
+    ]
+  },
+  {
+    "id": "co-word-ladder-length",
+    "title": "Word Ladder Shortest Transformation",
+    "difficulty": "Hard",
+    "category": "Recursion & Backtracking",
+    "topic": "Graphs / Level-Order BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "amazon", "meta"],
+    "description": "Return the number of words in the shortest transformation sequence from `begin_word` to `end_word` changing only one letter per step, using words from `word_list`. Return `0` if impossible.",
+    "examples": "ladder_length(\"hit\", \"cog\", [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]) -> 5",
+    "fn": "ladder_length",
+    "jsFn": "ladderLength",
+    "params": ["begin_word", "end_word", "word_list"],
+    "starter": "def ladder_length(begin_word, end_word, word_list):\n    # BFS with wildcard bucket patterns\n    pass\n",
+    "jsStarter": "function ladderLength(beginWord, endWord, wordList) {\n  // BFS over 1-char mutations\n  \n}\n",
+    "tests": [
+      { "input": ["hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"]], "expected": 5 },
+      { "input": ["hit", "cog", ["hot", "dot", "dog", "lot", "log"]], "expected": 0 },
+      { "input": ["hot", "dog", ["hot", "dog", "dot"]], "expected": 3 }
+    ]
+  },
+  {
+    "id": "co-rotting-oranges",
+    "title": "Rotting Oranges (Multi-Source Grid BFS)",
+    "difficulty": "Medium",
+    "category": "Matrix & Grids",
+    "topic": "Multi-Source BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["amazon", "microsoft", "uber"],
+    "description": "In an `m x n` grid (`0` empty, `1` fresh, `2` rotten), rotten oranges infect adjacent fresh ones every minute. Return the minimum minutes until no fresh orange remains, or `-1` if impossible.",
+    "examples": "oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]) -> 4",
+    "fn": "oranges_rotting",
+    "jsFn": "orangesRotting",
+    "params": ["grid"],
+    "starter": "def oranges_rotting(grid):\n    # enqueue all initial rotten cells and expand level by level\n    pass\n",
+    "jsStarter": "function orangesRotting(grid) {\n  // enqueue all initial rotten cells and expand level by level\n  \n}\n",
+    "tests": [
+      { "input": [[[2, 1, 1], [1, 1, 0], [0, 1, 1]]], "expected": 4 },
+      { "input": [[[2, 1, 1], [0, 1, 1], [1, 0, 1]]], "expected": -1 },
+      { "input": [[[0, 2]]], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-k-closest-points",
+    "title": "K Closest Points to Origin",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Heap / Partial Sort",
+    "pattern": "Heap & Top-K Streaming",
+    "companies": ["amazon", "meta", "uber"],
+    "description": "Given `points` (`[x, y]` pairs) and `k`, return the `k` closest points to `(0, 0)` sorted by squared Euclidean distance ascending (break ties by `x`, then `y`).",
+    "examples": "k_closest([[3, 3], [5, -1], [-2, 4]], 2) -> [[3, 3], [-2, 4]]",
+    "fn": "k_closest",
+    "jsFn": "kClosest",
+    "params": ["points", "k"],
+    "starter": "def k_closest(points, k):\n    # sort or use heap on x*x + y*y\n    pass\n",
+    "jsStarter": "function kClosest(points, k) {\n  // sort or heap by squared distance\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 3], [-2, 2]], 1], "expected": [[-2, 2]] },
+      { "input": [[[3, 3], [5, -1], [-2, 4]], 2], "expected": [[3, 3], [-2, 4]] },
+      { "input": [[[0, 1], [1, 0]], 2], "expected": [[0, 1], [1, 0]] }
+    ]
+  },
+  {
+    "id": "co-reorder-log-files",
+    "title": "Reorder Data in Log Files",
+    "difficulty": "Medium",
+    "category": "Strings",
+    "topic": "Custom Sort Keys",
+    "pattern": "Data Pipelines & Parsing",
+    "companies": ["amazon", "microsoft"],
+    "description": "Each log starts with an identifier followed by space-separated tokens. Letter-logs (lowercase words) come before digit-logs; letter-logs sort lexicographically by content then identifier, while digit-logs stay in original relative order.",
+    "examples": "reorder_log_files([\"dig1 8 1\", \"let1 art can\", \"dig2 3 6\", \"let2 art zero\"]) -> [\"let1 art can\", \"let2 art zero\", \"dig1 8 1\", \"dig2 3 6\"]",
+    "fn": "reorder_log_files",
+    "jsFn": "reorderLogFiles",
+    "params": ["logs"],
+    "starter": "def reorder_log_files(logs):\n    # split on first space and apply stable multi-key sort\n    pass\n",
+    "jsStarter": "function reorderLogFiles(logs) {\n  // separate letter-logs and digit-logs, sort letter-logs stably\n  \n}\n",
+    "tests": [
+      {
+        "input": [["dig1 8 1 5 1", "let1 art can", "dig2 3 6", "let2 own kit dig", "let3 art zero"]],
+        "expected": ["let1 art can", "let3 art zero", "let2 own kit dig", "dig1 8 1 5 1", "dig2 3 6"]
+      },
+      {
+        "input": [["a1 9 2 3 1", "g1 act car", "zo4 4 7", "ab1 off key dog", "a8 act zoo"]],
+        "expected": ["g1 act car", "a8 act zoo", "ab1 off key dog", "a1 9 2 3 1", "zo4 4 7"]
+      }
+    ]
+  },
+  {
+    "id": "co-gas-station-circuit",
+    "title": "Gas Station Greedy Circuit",
+    "difficulty": "Medium",
+    "category": "Lists & Arrays",
+    "topic": "Greedy One-Pass",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["amazon", "google", "uber"],
+    "description": "Given circular stations with `gas[i]` fuel and `cost[i]` to reach `(i + 1) % n`, return the starting station index to complete one full clockwise circuit, or `-1` if impossible.",
+    "examples": "can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]) -> 3",
+    "fn": "can_complete_circuit",
+    "jsFn": "canCompleteCircuit",
+    "params": ["gas", "cost"],
+    "starter": "def can_complete_circuit(gas, cost):\n    # track total surplus and current tank reset\n    pass\n",
+    "jsStarter": "function canCompleteCircuit(gas, cost) {\n  // track total tank vs running tank\n  \n}\n",
+    "tests": [
+      { "input": [[1, 2, 3, 4, 5], [3, 4, 5, 1, 2]], "expected": 3 },
+      { "input": [[2, 3, 4], [3, 4, 3]], "expected": -1 },
+      { "input": [[5, 1, 2, 3, 4], [4, 4, 1, 5, 1]], "expected": 4 }
+    ]
+  },
+  {
+    "id": "co-valid-word-abbr",
+    "title": "Valid Word Abbreviation",
+    "difficulty": "Easy",
+    "category": "Two Pointers & Sliding Window",
+    "topic": "Two Pointers",
+    "pattern": "Two Pointers & Sliding Window",
+    "companies": ["meta"],
+    "description": "Return `true` if `abbr` matches `word` when non-leading-zero numbers inside `abbr` skip that many letters in `word` (e.g., `\"i12iz4n\"` matches `\"internationalization\"`). Leading zeros (`\"01\"`) are invalid.",
+    "examples": "valid_word_abbreviation(\"internationalization\", \"i12iz4n\") -> true",
+    "fn": "valid_word_abbreviation",
+    "jsFn": "validWordAbbreviation",
+    "params": ["word", "abbr"],
+    "starter": "def valid_word_abbreviation(word, abbr):\n    # advance i in word and j in abbr with leading-zero guard\n    pass\n",
+    "jsStarter": "function validWordAbbreviation(word, abbr) {\n  // advance pointers with leading-zero check\n  \n}\n",
+    "tests": [
+      { "input": ["internationalization", "i12iz4n"], "expected": true },
+      { "input": ["apple", "a2e"], "expected": false },
+      { "input": ["substitution", "s010n"], "expected": false },
+      { "input": ["hi", "2"], "expected": true }
+    ]
+  },
+  {
+    "id": "co-min-remove-parens",
+    "title": "Minimum Remove to Make Valid Parentheses",
+    "difficulty": "Medium",
+    "category": "Stacks & Queues",
+    "topic": "Stack / String Indexing",
+    "pattern": "Monotonic Stack & Queue",
+    "companies": ["meta", "amazon"],
+    "description": "Remove the minimum number of `'('` or `')'` characters so the resulting string has valid balanced parentheses. Return any valid shortest string (standardize by deleting unmatched `')'` right-away and rightmost excess `'('`).",
+    "examples": "min_remove_to_make_valid(\"lee(t(c)o)de)\") -> \"lee(t(c)o)de\"",
+    "fn": "min_remove_to_make_valid",
+    "jsFn": "minRemoveToMakeValid",
+    "params": ["s"],
+    "starter": "def min_remove_to_make_valid(s):\n    # track open paren indices on stack\n    pass\n",
+    "jsStarter": "function minRemoveToMakeValid(s) {\n  // stack unmatched indices and filter\n  \n}\n",
+    "tests": [
+      { "input": ["lee(t(c)o)de)"], "expected": "lee(t(c)o)de" },
+      { "input": ["a)b(c)d"], "expected": "ab(c)d" },
+      { "input": ["))(("], "expected": "" },
+      { "input": ["(a(b(c)d)"], "expected": "a(b(c)d)" }
+    ]
+  },
+  {
+    "id": "co-buildings-ocean-view",
+    "title": "Buildings With an Ocean View",
+    "difficulty": "Medium",
+    "category": "Stacks & Queues",
+    "topic": "Monotonic Right-to-Left Max",
+    "pattern": "Monotonic Stack & Queue",
+    "companies": ["meta", "amazon"],
+    "description": "An array `heights` represents building heights left-to-right with the ocean to the far right. A building has an ocean view if every building to its right is strictly shorter. Return indices with an ocean view in ascending order.",
+    "examples": "find_buildings([4, 2, 3, 1]) -> [0, 2, 3]",
+    "fn": "find_buildings",
+    "jsFn": "findBuildings",
+    "params": ["heights"],
+    "starter": "def find_buildings(heights):\n    # scan right-to-left keeping running max height\n    pass\n",
+    "jsStarter": "function findBuildings(heights) {\n  // right-to-left running max\n  \n}\n",
+    "tests": [
+      { "input": [[4, 2, 3, 1]], "expected": [0, 2, 3] },
+      { "input": [[4, 3, 2, 1]], "expected": [0, 1, 2, 3] },
+      { "input": [[1, 3, 2, 4]], "expected": [3] }
+    ]
+  },
+  {
+    "id": "co-prefix-weight-lookup",
+    "title": "Weighted Cumulative Bucket Lookup",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Prefix Sum + Binary Search",
+    "pattern": "Binary Search & Partitions",
+    "companies": ["meta", "google", "netflix"],
+    "description": "Given positive weights `w` and target points `targets` (in `1..=sum(w)`), map each target `t` to the smallest bucket index `i` such that cumulative weights `w[0] + ... + w[i] >= t`.",
+    "examples": "pick_weighted_buckets([1, 3, 2], [1, 2, 4, 6]) -> [0, 1, 1, 2]",
+    "fn": "pick_weighted_buckets",
+    "jsFn": "pickWeightedBuckets",
+    "params": ["w", "targets"],
+    "starter": "def pick_weighted_buckets(w, targets):\n    # build prefix sums then bisect_left on each target\n    pass\n",
+    "jsStarter": "function pickWeightedBuckets(w, targets) {\n  // prefix sums + binary search lower bound\n  \n}\n",
+    "tests": [
+      { "input": [[1, 3, 2], [1, 2, 4, 6]], "expected": [0, 1, 1, 2] },
+      { "input": [[10], [1, 5, 10]], "expected": [0, 0, 0] }
+    ]
+  },
+  {
+    "id": "co-longest-happy-string",
+    "title": "Longest Happy String (No Triple Consecutive Letters)",
+    "difficulty": "Medium",
+    "category": "Strings",
+    "topic": "Greedy / Max-Heap",
+    "pattern": "Heap & Top-K Streaming",
+    "companies": ["microsoft", "google"],
+    "description": "Given counts `a`, `b`, `c` for letters `'a'`, `'b'`, `'c'`, construct the longest valid string containing at most `a` a's, `b` b's, `c` c's with no `\"aaa\"`, `\"bbb\"`, or `\"ccc\"` substring (when tied on length, return lexicographically smallest or standard heap order prioritizing remaining count then letter).",
+    "examples": "longest_diverse_string(1, 1, 7) -> \"ccaccbcc\"",
+    "fn": "longest_diverse_string",
+    "jsFn": "longestDiverseString",
+    "params": ["a", "b", "c"],
+    "starter": "def longest_diverse_string(a, b, c):\n    # pick highest-count char unless last two chars equal it\n    pass\n",
+    "jsStarter": "function longestDiverseString(a, b, c) {\n  // greedy highest-remaining character respecting <=2 streak\n  \n}\n",
+    "tests": [
+      { "input": [1, 1, 7], "expected": "ccaccbcc" },
+      { "input": [0, 0, 5], "expected": "cc" },
+      { "input": [0, 2, 2], "expected": "bbcc" }
+    ]
+  },
+  {
+    "id": "co-max-network-rank",
+    "title": "Maximal Network Rank",
+    "difficulty": "Medium",
+    "category": "Lists & Arrays",
+    "topic": "Graph Degree & Pairs",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["microsoft", "uber"],
+    "description": "Given `n` cities `0..n-1` and undirected `roads`, the network rank of two distinct cities `(i, j)` is `deg[i] + deg[j] - (1 if connected else 0)`. Return the maximal network rank across any pair.",
+    "examples": "maximal_network_rank(4, [[0,1],[0,3],[1,2],[1,3]]) -> 4",
+    "fn": "maximal_network_rank",
+    "jsFn": "maximalNetworkRank",
+    "params": ["n", "roads"],
+    "starter": "def maximal_network_rank(n, roads):\n    # count degrees and direct edges cleanly\n    pass\n",
+    "jsStarter": "function maximalNetworkRank(n, roads) {\n  // compute degrees and check O(n^2) pairs\n  \n}\n",
+    "tests": [
+      { "input": [4, [[0, 1], [0, 3], [1, 2], [1, 3]]], "expected": 4 },
+      { "input": [5, [[0, 1], [0, 3], [1, 2], [1, 3], [2, 3], [2, 4]]], "expected": 5 },
+      { "input": [2, []], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-min-deletions-unique-freq",
+    "title": "Minimum Deletions to Make Character Frequencies Unique",
+    "difficulty": "Medium",
+    "category": "Hash Maps & Sets",
+    "topic": "Frequency Greedy",
+    "pattern": "Hash Map & Prefix Sum",
+    "companies": ["microsoft", "amazon"],
+    "description": "Return the minimum number of characters to delete from `s` so no two distinct characters appear with the exact same non-zero frequency.",
+    "examples": "min_deletions(\"ceabaacb\") -> 2",
+    "fn": "min_deletions",
+    "jsFn": "minDeletions",
+    "params": ["s"],
+    "starter": "def min_deletions(s):\n    # track used frequencies in a set and decrement duplicates\n    pass\n",
+    "jsStarter": "function minDeletions(s) {\n  // count char frequencies and decrement colliding counts\n  \n}\n",
+    "tests": [
+      { "input": ["aab"], "expected": 0 },
+      { "input": ["aaabbbcc"], "expected": 2 },
+      { "input": ["ceabaacb"], "expected": 2 }
+    ]
+  },
+  {
+    "id": "co-cheapest-flights-k",
+    "title": "Cheapest Flights Within K Stops",
+    "difficulty": "Medium",
+    "category": "Dynamic Programming",
+    "topic": "Bellman-Ford / Layered BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["uber", "google", "amazon"],
+    "description": "Given `n` cities and `flights` as `[from, to, price]`, return the minimum cost from `src` to `dst` with at most `k` intermediate stops (`k + 1` edges), or `-1` if unreachable.",
+    "examples": "find_cheapest_price(3, [[0,1,100],[1,2,100],[0,2,500]], 0, 2, 1) -> 200",
+    "fn": "find_cheapest_price",
+    "jsFn": "findCheapestPrice",
+    "params": ["n", "flights", "src", "dst", "k"],
+    "starter": "def find_cheapest_price(n, flights, src, dst, k):\n    # run k + 1 Bellman-Ford relaxation rounds\n    pass\n",
+    "jsStarter": "function findCheapestPrice(n, flights, src, dst, k) {\n  // k + 1 Bellman-Ford edge relaxation rounds\n  \n}\n",
+    "tests": [
+      { "input": [4, [[0, 1, 100], [1, 2, 100], [2, 0, 100], [1, 3, 600], [2, 3, 200]], 0, 3, 1], "expected": 700 },
+      { "input": [3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 1], "expected": 200 },
+      { "input": [3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 0], "expected": 500 }
+    ]
+  },
+  {
+    "id": "co-bus-routes",
+    "title": "Minimum Buses to Reach Destination",
+    "difficulty": "Hard",
+    "category": "Hash Maps & Sets",
+    "topic": "Transit Graph BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["uber", "google"],
+    "description": "Each bus `i` cycles through `routes[i]`. Starting at `source` and ending at `target`, return the minimum number of distinct buses needed (`0` if `source == target`, `-1` if unreachable).",
+    "examples": "num_buses_to_destination([[1, 2, 7], [3, 6, 7]], 1, 6) -> 2",
+    "fn": "num_buses_to_destination",
+    "jsFn": "numBusesToDestination",
+    "params": ["routes", "source", "target"],
+    "starter": "def num_buses_to_destination(routes, source, target):\n    # map stop -> bus indices and BFS across buses\n    pass\n",
+    "jsStarter": "function numBusesToDestination(routes, source, target) {\n  // map stops to routes and run BFS\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 2, 7], [3, 6, 7]], 1, 6], "expected": 2 },
+      { "input": [[[7, 12], [4, 5, 15], [6], [15, 19], [9, 12, 13]], 15, 12], "expected": -1 },
+      { "input": [[[1, 2]], 1, 1], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-accept-language-header",
+    "title": "Stripe Practical · Parse Accept-Language Header",
+    "difficulty": "Medium",
+    "category": "Strings",
+    "topic": "String Parsing / Negotiation",
+    "pattern": "Data Pipelines & Parsing",
+    "companies": ["stripe"],
+    "description": "Given an HTTP `header` like `\"en-US, fr-CA, fr\"` and `supported` tags in priority order, return matching supported tags preserving the client's preference order. Support exact tag matches AND base language prefix matches (`\"fr\"` matches all `\"fr-*\"` supported tags not yet added) without duplicates.",
+    "examples": "parse_accept_language(\"fr, en-US\", [\"en-US\", \"fr-CA\", \"fr-FR\"]) -> [\"fr-CA\", \"fr-FR\", \"en-US\"]",
+    "fn": "parse_accept_language",
+    "jsFn": "parseAcceptLanguage",
+    "params": ["header", "supported"],
+    "starter": "def parse_accept_language(header, supported):\n    # split header by ',', trim, match exact or base prefix\n    pass\n",
+    "jsStarter": "function parseAcceptLanguage(header, supported) {\n  // match client preferences against supported tags\n  \n}\n",
+    "tests": [
+      { "input": ["en-US, fr-CA, fr-FR", ["fr-FR", "en-US"]], "expected": ["en-US", "fr-FR"] },
+      { "input": ["fr, en-US", ["en-US", "fr-CA", "fr-FR"]], "expected": ["fr-CA", "fr-FR", "en-US"] },
+      { "input": ["fr-FR, fr", ["en-US", "fr-CA", "fr-FR"]], "expected": ["fr-FR", "fr-CA"] }
+    ]
+  },
+  {
+    "id": "co-server-penalty",
+    "title": "Minimum Closing Penalty for Shop / Server Logs",
+    "difficulty": "Medium",
+    "category": "Strings",
+    "topic": "Prefix & Suffix Penalty Sweep",
+    "pattern": "Hash Map & Prefix Sum",
+    "companies": ["stripe", "amazon"],
+    "description": "Log string `customers` uses `'Y'` for traffic present in hour `i` and `'N'` for idle. Closing at hour `j` incurs +1 penalty for each `'N'` before `j` and each `'Y'` at/after `j`. Return the earliest hour `j` minimizing total penalty.",
+    "examples": "best_closing_time(\"YYNY\") -> 2",
+    "fn": "best_closing_time",
+    "jsFn": "bestClosingTime",
+    "params": ["customers"],
+    "starter": "def best_closing_time(customers):\n    # maintain relative score (+1 on Y, -1 on N)\n    pass\n",
+    "jsStarter": "function bestClosingTime(customers) {\n  // one-pass greedy prefix score\n  \n}\n",
+    "tests": [
+      { "input": ["YYNY"], "expected": 2 },
+      { "input": ["NNNNN"], "expected": 0 },
+      { "input": ["YYYY"], "expected": 4 }
+    ]
+  },
+  {
+    "id": "co-fx-best-conversion",
+    "title": "Stripe Practical · Currency Conversion Rate Quote",
+    "difficulty": "Medium",
+    "category": "Data Engineering",
+    "topic": "Graph BFS / Currency Cross-Rates",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["stripe", "uber"],
+    "description": "Given direct rate strings in `rates_csv` as `\"USD:EUR:0.9,EUR:GBP:0.8\"`, find the converted amount `amount * rate` from `src` to `dst` using the fewest hops (or highest product if reached on same depth). Return `-1` (rounded to nearest integer percent/cents, here exact integer or 2-decimal rounded * 100? Return rounded to 2 decimal places, or `-1.0` if no path).",
+    "examples": "convert_currency(\"USD:EUR:0.9,EUR:GBP:0.8\", \"USD\", \"GBP\", 100) -> 72.0",
+    "fn": "convert_currency",
+    "jsFn": "convertCurrency",
+    "params": ["rates_csv", "src", "dst", "amount"],
+    "starter": "def convert_currency(rates_csv, src, dst, amount):\n    # build bidirectional rate graph (reverse = 1/rate) and BFS\n    pass\n",
+    "jsStarter": "function convertCurrency(ratesCsv, src, dst, amount) {\n  // parse CSV rates, build graph with inverse edges, BFS\n  \n}\n",
+    "tests": [
+      { "input": ["USD:EUR:0.9,EUR:GBP:0.8", "USD", "GBP", 100], "expected": 72 },
+      { "input": ["USD:CAD:1.3,USD:AUD:1.5", "CAD", "AUD", 130], "expected": 150 },
+      { "input": ["USD:EUR:0.9", "USD", "JPY", 100], "expected": -1 }
+    ]
+  },
+  {
+    "id": "co-time-kv-store",
+    "title": "Time-Based Key-Value Store Batch Operations",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Design + Binary Search",
+    "pattern": "Design, Rate Limiting & Cache",
+    "companies": ["netflix", "google", "snowflake-databricks"],
+    "description": "Process `ops` where each item is `[\"set\", key, val, ts]` or `[\"get\", key, ts]` (timestamps strictly increase per key). For each `get`, output the value with largest `t <= ts`, or `\"\"` if none.",
+    "examples": "run_time_map([[\"set\",\"foo\",\"bar\",1],[\"get\",\"foo\",1],[\"get\",\"foo\",3]]) -> [\"bar\", \"bar\"]",
+    "fn": "run_time_map",
+    "jsFn": "runTimeMap",
+    "params": ["ops"],
+    "starter": "def run_time_map(ops):\n    # store sorted (ts, val) per key and binary search on get\n    pass\n",
+    "jsStarter": "function runTimeMap(ops) {\n  // store per-key (ts, val) lists and binary search\n  \n}\n",
+    "tests": [
+      {
+        "input": [[["set", "foo", "bar", 1], ["get", "foo", 1], ["get", "foo", 3], ["set", "foo", "bar2", 4], ["get", "foo", 4], ["get", "foo", 5]]],
+        "expected": ["bar", "bar", "bar2", "bar2"]
+      },
+      {
+        "input": [[["get", "a", 1], ["set", "a", "v", 2], ["get", "a", 1], ["get", "a", 2]]],
+        "expected": ["", "", "v"]
+      }
+    ]
+  },
+  {
+    "id": "co-freq-stack-ops",
+    "title": "Maximum Frequency Stack Operations",
+    "difficulty": "Hard",
+    "category": "Stacks & Queues",
+    "topic": "Design / Frequency Buckets",
+    "pattern": "Design, Rate Limiting & Cache",
+    "companies": ["netflix", "amazon", "stripe"],
+    "description": "Simulate `ops` where each entry is `[\"push\", val]` or `[\"pop\"]`. `pop` removes and returns the most frequent element in the stack (breaking ties by most recently pushed).",
+    "examples": "run_freq_stack([[\"push\",5],[\"push\",7],[\"push\",5],[\"pop\"],[\"pop\"]]) -> [5, 7]",
+    "fn": "run_freq_stack",
+    "jsFn": "runFreqStack",
+    "params": ["ops"],
+    "starter": "def run_freq_stack(ops):\n    # map value->freq and freq->stack of values\n    pass\n",
+    "jsStarter": "function runFreqStack(ops) {\n  // maintain freq map and group stacks by frequency\n  \n}\n",
+    "tests": [
+      {
+        "input": [[["push", 5], ["push", 7], ["push", 5], ["push", 7], ["push", 4], ["push", 5], ["pop"], ["pop"], ["pop"], ["pop"]]],
+        "expected": [5, 7, 5, 4]
+      }
+    ]
+  },
+  {
+    "id": "co-task-scheduler",
+    "title": "Task Scheduler With Cooling Period",
+    "difficulty": "Medium",
+    "category": "Stacks & Queues",
+    "topic": "Greedy Cooldown Formula",
+    "pattern": "Heap & Top-K Streaming",
+    "companies": ["netflix", "meta", "microsoft"],
+    "description": "Given CPU/stream `tasks` characters and cooldown `n` intervals between identical task types, return the minimum total intervals required to complete every task.",
+    "examples": "least_interval([\"A\",\"A\",\"A\",\"B\",\"B\",\"B\"], 2) -> 8",
+    "fn": "least_interval",
+    "jsFn": "leastInterval",
+    "params": ["tasks", "n"],
+    "starter": "def least_interval(tasks, n):\n    # max((max_freq - 1) * (n + 1) + count_of_max, len(tasks))\n    pass\n",
+    "jsStarter": "function leastInterval(tasks, n) {\n  // compute frame width from max frequency tasks\n  \n}\n",
+    "tests": [
+      { "input": [["A", "A", "A", "B", "B", "B"], 2], "expected": 8 },
+      { "input": [["A", "A", "A", "B", "B", "B"], 0], "expected": 6 },
+      { "input": [["A", "A", "A", "A", "A", "A", "B", "C", "D", "E", "F", "G"], 2], "expected": 16 }
+    ]
+  },
+  {
+    "id": "co-snapshot-kv",
+    "title": "Snapshot Array Simulation",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Versioned Storage / Binary Search",
+    "pattern": "Binary Search & Partitions",
+    "companies": ["snowflake-databricks", "google"],
+    "description": "Given initial `length` and `ops` containing `[\"set\", idx, val]`, `[\"snap\"]` (returns snapshot id starting at `0`), and `[\"get\", idx, snap_id]`, return all `get` results.",
+    "examples": "run_snapshot_array(3, [[\"set\",0,5],[\"snap\"],[\"set\",0,6],[\"get\",0,0]]) -> [5]",
+    "fn": "run_snapshot_array",
+    "jsFn": "runSnapshotArray",
+    "params": ["length", "ops"],
+    "starter": "def run_snapshot_array(length, ops):\n    # store per-index history [(snap_id, val)] and bisect on get\n    pass\n",
+    "jsStarter": "function runSnapshotArray(length, ops) {\n  // store sorted snap history per index and binary search\n  \n}\n",
+    "tests": [
+      {
+        "input": [3, [["set", 0, 5], ["snap"], ["set", 0, 6], ["get", 0, 0], ["get", 0, 1]]],
+        "expected": [5, 6]
+      }
+    ]
+  },
+  {
+    "id": "co-dag-execution-order",
+    "title": "Lakehouse Pipeline Execution Order (Course Schedule II)",
+    "difficulty": "Medium",
+    "category": "Data Engineering",
+    "topic": "DAG Topological Sort",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["snowflake-databricks", "amazon", "google"],
+    "description": "Given `num_models` dbt/Spark models `0..num_models-1` and `[model, upstream]` dependencies (`upstream` must run first), return a valid lexicographically smallest execution order using a min-heap / sorted frontier, or `[]` if cyclic.",
+    "examples": "find_execution_order(4, [[1,0],[2,0],[3,1],[3,2]]) -> [0, 1, 2, 3]",
+    "fn": "find_execution_order",
+    "jsFn": "findExecutionOrder",
+    "params": ["num_models", "deps"],
+    "starter": "def find_execution_order(num_models, deps):\n    # Kahn's topological sort breaking ties with smallest node id\n    pass\n",
+    "jsStarter": "function findExecutionOrder(numModels, deps) {\n  // Kahn's topological sort breaking ties with smallest id\n  \n}\n",
+    "tests": [
+      { "input": [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], "expected": [0, 1, 2, 3] },
+      { "input": [2, [[1, 0], [0, 1]]], "expected": [] },
+      { "input": [3, []], "expected": [0, 1, 2] }
+    ]
+  },
+  {
+    "id": "co-compaction-tiers",
+    "title": "Micro-Partition Compaction Batching",
+    "difficulty": "Medium",
+    "category": "Data Engineering",
+    "topic": "Storage Partition Sizing",
+    "pattern": "Binary Search & Partitions",
+    "companies": ["snowflake-databricks"],
+    "description": "Given sorted adjacent micro-partition file sizes `sizes_mb` and target cap `target_mb`, greedily compact contiguous runs whose combined sum stays `<= target_mb` into single output files (assuming every single file <= `target_mb`). Return the compacted file sizes list.",
+    "examples": "compact_partitions([40, 50, 90, 20, 30], 100) -> [90, 90, 50]",
+    "fn": "compact_partitions",
+    "jsFn": "compactPartitions",
+    "params": ["sizes_mb", "target_mb"],
+    "starter": "def compact_partitions(sizes_mb, target_mb):\n    # greedily coalesce adjacent files while cur + sz <= target_mb\n    pass\n",
+    "jsStarter": "function compactPartitions(sizesMb, targetMb) {\n  // coalesce contiguous partitions up to targetMb\n  \n}\n",
+    "tests": [
+      { "input": [[40, 50, 90, 20, 30], 100], "expected": [90, 90, 50] },
+      { "input": [[128, 128, 64, 64], 256], "expected": [256, 128] },
+      { "input": [[], 100], "expected": [] }
+    ]
+  },
+  {
+    "id": "co-token-bucket-limiter",
+    "title": "Per-User Token Bucket Rate Limiter",
+    "difficulty": "Medium",
+    "category": "Data Engineering",
+    "topic": "API Rate Limiting",
+    "pattern": "Design, Rate Limiting & Cache",
+    "companies": ["ai-labs", "stripe", "uber"],
+    "description": "Simulate a per-user token bucket rate limiter with `capacity` tokens max and integer `refill_per_sec` added per elapsed second (`min(capacity, tokens + (ts - last_ts) * refill_per_sec)`). Each event `[user, ts, cost]` succeeds (`true`, deduct `cost`) if `tokens >= cost`, else `false`. Users start full at `capacity`.",
+    "examples": "evaluate_rate_limit(5, 1, [[\"u1\", 0, 3], [\"u1\", 1, 4], [\"u1\", 2, 4]]) -> [true, false, true]",
+    "fn": "evaluate_rate_limit",
+    "jsFn": "evaluateRateLimit",
+    "params": ["capacity", "refill_per_sec", "events"],
+    "starter": "def evaluate_rate_limit(capacity, refill_per_sec, events):\n    # lazily refill each user on event arrival before deducting cost\n    pass\n",
+    "jsStarter": "function evaluateRateLimit(capacity, refillPerSec, events) {\n  // lazily refill each user's bucket before checking cost\n  \n}\n",
+    "tests": [
+      { "input": [5, 1, [["u1", 0, 3], ["u1", 1, 4], ["u1", 2, 4]]], "expected": [true, false, true] },
+      { "input": [10, 2, [["a", 0, 6], ["b", 0, 10], ["a", 1, 6]]], "expected": [true, true, true] }
+    ]
+  },
+  {
+    "id": "co-top-k-cosine-sim",
+    "title": "Top-K Vector Embedding Retrieval",
+    "difficulty": "Medium",
+    "category": "Data Engineering",
+    "topic": "RAG Scoring / Top-K",
+    "pattern": "Heap & Top-K Streaming",
+    "companies": ["ai-labs", "google", "snowflake-databricks"],
+    "description": "Given a `query` integer vector, `docs` as `[doc_id, vec]` pairs, and `k`, compute the dot-product score `sum(query[i] * vec[i])` for each doc and return the top `k` `doc_id`s ordered by highest score descending (break ties by `doc_id` ascending).",
+    "examples": "top_k_docs([1, 2], [[\"d1\", [3, 1]], [\"d2\", [2, 3]], [\"d3\", [0, 4]]], 2) -> [\"d2\", \"d3\"]",
+    "fn": "top_k_docs",
+    "jsFn": "topKDocs",
+    "params": ["query", "docs", "k"],
+    "starter": "def top_k_docs(query, docs, k):\n    # compute dot product per doc and sort (-score, doc_id)\n    pass\n",
+    "jsStarter": "function topKDocs(query, docs, k) {\n  // compute dot products and rank descending\n  \n}\n",
+    "tests": [
+      { "input": [[1, 2], [["d1", [3, 1]], ["d2", [2, 3]], ["d3", [0, 4]]], 2], "expected": ["d2", "d3"] },
+      { "input": [[2, 0, -1], [["b", [1, 5, 0]], ["a", [1, 9, 0]]], 2], "expected": ["a", "b"] }
+    ]
+  },
+  {
+    "id": "co-bpe-pair-merge",
+    "title": "BPE Tokenizer Highest-Frequency Adjacent Merge",
+    "difficulty": "Medium",
+    "category": "Strings",
+    "topic": "LLM Tokenization / Pair Counting",
+    "pattern": "Data Pipelines & Parsing",
+    "companies": ["ai-labs"],
+    "description": "Given a token sequence `tokens` (array of strings), count adjacent pairs `[tokens[i], tokens[i+1]]` and replace all non-overlapping occurrences (left-to-right) of the single most frequent pair (tie-break lexicographically by `left + ',' + right`) with their concatenated string `left + right`.",
+    "examples": "bpe_merge_step([\"a\", \"b\", \"a\", \"b\", \"c\"]) -> [\"ab\", \"ab\", \"c\"]",
+    "fn": "bpe_merge_step",
+    "jsFn": "bpeMergeStep",
+    "params": ["tokens"],
+    "starter": "def bpe_merge_step(tokens):\n    # count adjacent pairs, pick top pair, then greedily merge left-to-right\n    pass\n",
+    "jsStarter": "function bpeMergeStep(tokens) {\n  // find highest-frequency adjacent pair and merge left-to-right\n  \n}\n",
+    "tests": [
+      { "input": [["a", "b", "a", "b", "c"]], "expected": ["ab", "ab", "c"] },
+      { "input": [["l", "o", "w", "l", "o", "w"]], "expected": ["lo", "w", "lo", "w"] },
+      { "input": [["x"]], "expected": ["x"] }
+    ]
+  },
+  {
+    "id": "co-consistent-hash-lookup",
+    "title": "Consistent Hashing Ring Key Routing",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Distributed Systems / Binary Search",
+    "pattern": "Design, Rate Limiting & Cache",
+    "companies": ["netflix", "uber", "amazon"],
+    "description": "Given shard ring positions `nodes` (`[node_id, pos]`, unique positions) and lookup positions `keys`, assign each key to the first node clockwise (`pos >= key`), wrapping around to the smallest node position if `key` exceeds the maximum node position.",
+    "examples": "route_consistent_keys([[\"n1\", 10], [\"n2\", 50]], [5, 10, 25, 60]) -> [\"n1\", \"n1\", \"n2\", \"n1\"]",
+    "fn": "route_consistent_keys",
+    "jsFn": "routeConsistentKeys",
+    "params": ["nodes", "keys"],
+    "starter": "def route_consistent_keys(nodes, keys):\n    # sort nodes by pos and binary search wrap-around per key\n    pass\n",
+    "jsStarter": "function routeConsistentKeys(nodes, keys) {\n  // sort ring nodes by position and binary search clockwise\n  \n}\n",
+    "tests": [
+      { "input": [[["n1", 10], ["n2", 50]], [5, 10, 25, 60]], "expected": ["n1", "n1", "n2", "n1"] },
+      { "input": [[["s2", 30], ["s1", 10]], [0, 31]], "expected": ["s1", "s1"] }
+    ]
+  }
+]

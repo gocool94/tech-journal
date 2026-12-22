@@ -9,13 +9,17 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Briefcase,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Circle,
   Code2,
+  Copy,
   Database,
+  FileJson,
   FileText,
   Flame,
   Layers,
@@ -34,14 +38,19 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import CompanyLogo from '../components/CompanyLogo';
+import { COMPANY_BLUEPRINTS, type CompanyId } from '../data/companyPrep';
 import {
   CATEGORIES,
+  COMPANY_PATTERNS,
   PYTHON_CATEGORIES,
   SQL_CATEGORIES,
+  companyTaggedProblems,
   problems,
   pythonProblems,
   sqlProblems,
   type Category,
+  type CompanyPattern,
   type Difficulty,
   type Problem,
 } from '../data/problems';
@@ -55,8 +64,65 @@ import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js' | 'rs';
-type TrackFilter = 'all' | 'python' | 'sql';
+type TrackFilter = 'all' | 'python' | 'sql' | 'company';
 type StatusFilter = 'All' | 'Todo' | 'Solved';
+
+const COMPANY_LABEL: Record<CompanyId, string> = Object.fromEntries(
+  COMPANY_BLUEPRINTS.map((c) => [c.id, c.name]),
+) as Record<CompanyId, string>;
+
+const CODING_SCHEMA_SAMPLE = `[
+  {
+    "id": "co-my-custom-problem",
+    "title": "Longest Subarray With At Most K Distinct",
+    "difficulty": "Medium",
+    "category": "Two Pointers & Sliding Window",
+    "topic": "Sliding Window / HashMap",
+    "pattern": "Two Pointers & Sliding Window",
+    "companies": ["google", "amazon", "meta"],
+    "description": "Given an integer list nums and integer k, return the max subarray length with <= k distinct values.",
+    "examples": "max_k_distinct([1, 2, 1, 2, 3], 2) -> 4",
+    "fn": "max_k_distinct",
+    "jsFn": "maxKDistinct",
+    "params": ["nums", "k"],
+    "starter": "def max_k_distinct(nums, k):\\n    # write your solution\\n    pass\\n",
+    "jsStarter": "function maxKDistinct(nums, k) {\\n  // write your solution\\n}\\n",
+    "tests": [
+      { "input": [[1, 2, 1, 2, 3], 2], "expected": 4 },
+      { "input": [[1, 2, 3], 1], "expected": 1 }
+    ]
+  }
+]`;
+
+const SQL_SCHEMA_SAMPLE = `[
+  {
+    "id": "co-sql-rolling-revenue",
+    "title": "7-Day Rolling Active Revenue",
+    "difficulty": "Medium",
+    "category": "Window Functions",
+    "topic": "Rolling Frames",
+    "pattern": "SQL Windows, CTEs & CDC",
+    "companies": ["stripe", "snowflake-databricks"],
+    "description": "Compute a 7-day rolling revenue sum ordered by day ascending.",
+    "orderMatters": true,
+    "hint": "Use SUM(rev) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW).",
+    "starterSql": "SELECT day, SUM(rev) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS rolling_7d\\nFROM daily_sales;\\n",
+    "tests": [
+      {
+        "name": "Week 1 dataset",
+        "tables": [
+          {
+            "name": "daily_sales",
+            "columns": [{ "name": "day", "type": "DATE" }, { "name": "rev", "type": "INTEGER" }],
+            "rows": [["2025-01-01", 100], ["2025-01-02", 150]]
+          }
+        ],
+        "expectedColumns": ["day", "rolling_7d"],
+        "expectedRows": [["2025-01-01", 100], ["2025-01-02", 250]]
+      }
+    ]
+  }
+]`;
 
 const PAGE_SIZE = 25;
 
@@ -186,14 +252,25 @@ function ProblemCatalog() {
 
   const initialCat = searchParams.get('category');
   const initialTrack = searchParams.get('track');
+  const initialCompany = searchParams.get('company');
+  const initialPattern = searchParams.get('pattern');
 
   const [track, setTrack] = useState<TrackFilter>(() => {
-    if (initialTrack === 'sql' || initialTrack === 'python') return initialTrack;
+    if (initialTrack === 'sql' || initialTrack === 'python' || initialTrack === 'company') return initialTrack;
+    if (initialCompany && initialCompany in COMPANY_LABEL) return 'company';
     if (initialCat && (SQL_CATEGORIES as readonly string[]).includes(initialCat)) return 'sql';
     return 'all';
   });
   const [selectedCategory, setSelectedCategory] = useState<'All' | Category>(() =>
     initialCat && (CATEGORIES as readonly string[]).includes(initialCat) ? (initialCat as Category) : 'All',
+  );
+  const [selectedCompany, setSelectedCompany] = useState<'All' | CompanyId>(() =>
+    initialCompany && initialCompany in COMPANY_LABEL ? (initialCompany as CompanyId) : 'All',
+  );
+  const [selectedPattern, setSelectedPattern] = useState<'All' | CompanyPattern>(() =>
+    initialPattern && (COMPANY_PATTERNS as readonly string[]).includes(initialPattern)
+      ? (initialPattern as CompanyPattern)
+      : 'All',
   );
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | Difficulty>('All');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
@@ -201,13 +278,81 @@ function ProblemCatalog() {
   const [showAllTopics, setShowAllTopics] = useState(false);
   const [page, setPage] = useState(1);
 
+  const [schemaModalOpen, setSchemaModalOpen] = useState(false);
+  const [schemaKind, setSchemaKind] = useState<'code' | 'sql'>('code');
+  const [copiedSchema, setCopiedSchema] = useState(false);
+  const [pasteJson, setPasteJson] = useState('');
+  const [validationMsg, setValidationMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const validateExternalJson = () => {
+    try {
+      const parsed = JSON.parse(pasteJson);
+      const list = Array.isArray(parsed) ? parsed : [parsed];
+      if (list.length === 0) {
+        setValidationMsg({ ok: false, text: 'JSON array is empty.' });
+        return;
+      }
+      const errors: string[] = [];
+      list.forEach((item, idx) => {
+        if (!item || typeof item !== 'object') {
+          errors.push(`Item #${idx + 1}: must be an object`);
+          return;
+        }
+        for (const req of ['id', 'title', 'difficulty', 'category', 'description']) {
+          if (!item[req]) errors.push(`Item #${idx + 1}: missing "${req}"`);
+        }
+        if (item.starterSql || Array.isArray(item.tests?.[0]?.tables)) {
+          if (!Array.isArray(item.tests) || item.tests.length === 0) errors.push(`Item #${idx + 1}: SQL "tests" datasets required`);
+        } else {
+          if (!item.fn || !item.starter) errors.push(`Item #${idx + 1}: coding problem needs "fn" and "starter"`);
+          if (!Array.isArray(item.tests) || item.tests.length === 0) errors.push(`Item #${idx + 1}: coding "tests" array required`);
+        }
+      });
+      if (errors.length > 0) {
+        setValidationMsg({ ok: false, text: errors.slice(0, 4).join(' · ') });
+      } else {
+        setValidationMsg({
+          ok: true,
+          text: `Valid schema for ${list.length} problem(s)! Drop into src/data/companyProblems.json (or sqlProblems.json) cleanly.`,
+        });
+      }
+    } catch (e) {
+      setValidationMsg({ ok: false, text: `Invalid JSON: ${(e as Error).message}` });
+    }
+  };
+
   const handleSelectTrack = (nextTrack: TrackFilter) => {
     setTrack(nextTrack);
     setSelectedCategory('All');
+    if (nextTrack !== 'company') {
+      setSelectedCompany('All');
+      searchParams.delete('company');
+    }
     setPage(1);
     searchParams.delete('category');
     if (nextTrack === 'all') searchParams.delete('track');
     else searchParams.set('track', nextTrack);
+    setSearchParams(searchParams, { replace: true });
+  };
+
+  const handleSelectCompany = (cid: 'All' | CompanyId) => {
+    setSelectedCompany(cid);
+    setPage(1);
+    if (cid === 'All') {
+      searchParams.delete('company');
+    } else {
+      setTrack('company');
+      searchParams.set('track', 'company');
+      searchParams.set('company', cid);
+    }
+    setSearchParams(searchParams, { replace: true });
+  };
+
+  const handleSelectPattern = (pat: 'All' | CompanyPattern) => {
+    setSelectedPattern(pat);
+    setPage(1);
+    if (pat === 'All') searchParams.delete('pattern');
+    else searchParams.set('pattern', pat);
     setSearchParams(searchParams, { replace: true });
   };
 
@@ -262,11 +407,25 @@ function ProblemCatalog() {
   const pySolvedCount = useMemo(() => pythonProblems.filter((p) => solvedSet.has(p.id)).length, [solvedSet]);
   const sqlSolvedCount = useMemo(() => sqlProblems.filter((p) => solvedSet.has(p.id)).length, [solvedSet]);
 
+  const companyCounts = useMemo(() => {
+    const m = new Map<CompanyId, number>();
+    for (const c of COMPANY_BLUEPRINTS) m.set(c.id, 0);
+    for (const p of problems) {
+      for (const cid of p.companies ?? []) {
+        m.set(cid, (m.get(cid) ?? 0) + 1);
+      }
+    }
+    return m;
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return problems.filter((p) => {
       if (track === 'sql' && p.kind !== 'sql') return false;
       if (track === 'python' && p.kind !== 'code') return false;
+      if (track === 'company' && !(p.companies && p.companies.length > 0)) return false;
+      if (selectedCompany !== 'All' && !(p.companies ?? []).includes(selectedCompany)) return false;
+      if (selectedPattern !== 'All' && p.pattern !== selectedPattern) return false;
       if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
       if (selectedDifficulty !== 'All' && p.difficulty !== selectedDifficulty) return false;
       const isSolved = solvedSet.has(p.id);
@@ -277,10 +436,12 @@ function ProblemCatalog() {
         p.title.toLowerCase().includes(q) ||
         p.topic.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
+        (p.pattern ?? '').toLowerCase().includes(q) ||
+        (p.companies ?? []).some((cid) => COMPANY_LABEL[cid]?.toLowerCase().includes(q)) ||
         String(p.number) === q.replace(/^#/, '')
       );
     });
-  }, [track, selectedCategory, selectedDifficulty, statusFilter, query, solvedSet]);
+  }, [track, selectedCompany, selectedPattern, selectedCategory, selectedDifficulty, statusFilter, query, solvedSet]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -344,13 +505,155 @@ function ProblemCatalog() {
             <Database className="h-3.5 w-3.5" />
             SQL Practice ({sqlProblems.length})
           </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTrack('company')}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
+              track === 'company'
+                ? 'bg-apple-blue text-white shadow-sm'
+                : 'bg-[#eef4ff] text-apple-blue hover:bg-[#dce9ff]'
+            }`}
+          >
+            <Briefcase className="h-3.5 w-3.5" />
+            Company-Asked ({companyTaggedProblems.length})
+          </button>
         </div>
 
-        <p className="text-xs text-apple-gray">
-          Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript, Rust</strong> &amp;{' '}
-          <strong className="text-[#008c7a]">Interactive SQL</strong>
-        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="text-xs text-apple-gray">
+            Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript, Rust</strong> &amp;{' '}
+            <strong className="text-[#008c7a]">Interactive SQL</strong>
+          </p>
+          <button
+            type="button"
+            onClick={() => setSchemaModalOpen(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg px-3.5 py-1.5 text-xs font-semibold text-apple-text transition hover:border-apple-blue hover:text-apple-blue"
+          >
+            <FileJson className="h-3.5 w-3.5 text-apple-blue" /> Question Import Format
+          </button>
+        </div>
       </section>
+
+      {/* External Question Format & Validator Modal */}
+      <AnimatePresence>
+        {schemaModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSchemaModalOpen(false)}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8 }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-black/[0.07] px-6 py-4">
+                <div>
+                  <h2 className="text-lg font-semibold text-apple-text">External Question &amp; Test Case Format</h2>
+                  <p className="text-xs text-apple-gray">
+                    Standard JSON schema to import company-tagged programming &amp; SQL questions from any source
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSchemaModalOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-apple-bg text-apple-text hover:bg-[#e5e5ea]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-4 overflow-y-auto p-6 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex rounded-full bg-apple-bg p-1">
+                    {(['code', 'sql'] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => {
+                          setSchemaKind(k);
+                          setCopiedSchema(false);
+                        }}
+                        className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                          schemaKind === k ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray'
+                        }`}
+                      >
+                        {k === 'code' ? 'Coding (Python / JS / Rust)' : 'SQL (DuckDB Datasets)'}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const txt = schemaKind === 'code' ? CODING_SCHEMA_SAMPLE : SQL_SCHEMA_SAMPLE;
+                      navigator.clipboard?.writeText(txt).catch(() => undefined);
+                      setCopiedSchema(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-apple-bluehover"
+                  >
+                    {copiedSchema ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedSchema ? 'Copied Schema' : 'Copy JSON Template'}
+                  </button>
+                </div>
+
+                <pre className="max-h-60 overflow-auto rounded-2xl border border-black/[0.08] bg-[#1d1d1f] p-4 font-mono text-[11.5px] leading-relaxed text-white/90">
+                  {schemaKind === 'code' ? CODING_SCHEMA_SAMPLE : SQL_SCHEMA_SAMPLE}
+                </pre>
+
+                <div className="rounded-2xl border border-black/[0.06] bg-apple-bg/50 p-4">
+                  <p className="font-semibold text-apple-text">Required Company &amp; Pattern Fields</p>
+                  <p className="mt-1 leading-relaxed text-apple-gray">
+                    Company IDs:{' '}
+                    <code className="font-mono text-apple-blue">
+                      google, amazon, meta, microsoft, uber, stripe, netflix, snowflake-databricks, ai-labs
+                    </code>
+                    . Patterns:{' '}
+                    <code className="font-mono text-apple-text">
+                      {COMPANY_PATTERNS.join(' | ')}
+                    </code>
+                    . Coding problems automatically get Rust support via `fn` + `params` + `tests`.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="font-semibold text-apple-text">Validate JSON From External Source</label>
+                    <button
+                      type="button"
+                      onClick={validateExternalJson}
+                      className="rounded-full bg-[#2cbb5d] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#26a651]"
+                    >
+                      Validate Format
+                    </button>
+                  </div>
+                  <textarea
+                    value={pasteJson}
+                    onChange={(e) => {
+                      setPasteJson(e.target.value);
+                      setValidationMsg(null);
+                    }}
+                    placeholder="Paste a JSON question object or array here to check all fields & test cases..."
+                    className="h-28 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3 font-mono text-xs text-apple-text outline-none focus:border-apple-blue focus:bg-white"
+                  />
+                  {validationMsg && (
+                    <p
+                      className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                        validationMsg.ok ? 'bg-[#e6f7f5] text-[#008c7a]' : 'bg-[#ffe8ed] text-[#d91b42]'
+                      }`}
+                    >
+                      {validationMsg.text}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Top Study Plans Row */}
       <section className="grid gap-4 md:grid-cols-3">
@@ -469,6 +772,80 @@ function ProblemCatalog() {
               )}
             </div>
 
+            {/* Company & Pattern Filter Bars */}
+            <div className="mt-3.5 space-y-2.5 border-t border-black/[0.06] pt-3.5">
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                  Companies:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectCompany('All')}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    selectedCompany === 'All'
+                      ? 'bg-apple-text text-white'
+                      : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                  }`}
+                >
+                  All
+                </button>
+                {COMPANY_BLUEPRINTS.map((c) => {
+                  const active = selectedCompany === c.id;
+                  const cnt = companyCounts.get(c.id) ?? 0;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleSelectCompany(c.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? 'border-apple-blue bg-[#f0f7ff] text-apple-blue shadow-xs'
+                          : 'border-black/[0.06] bg-white text-apple-text hover:bg-apple-bg'
+                      }`}
+                    >
+                      <CompanyLogo companyId={c.id} className="h-3.5 w-3.5 shrink-0" />
+                      <span>{c.name}</span>
+                      <span className="font-mono text-[10px] text-apple-gray">{cnt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                  Pattern:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPattern('All')}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
+                    selectedPattern === 'All'
+                      ? 'bg-[#7c3aed] text-white'
+                      : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                  }`}
+                >
+                  All Patterns
+                </button>
+                {COMPANY_PATTERNS.map((pat) => {
+                  const active = selectedPattern === pat;
+                  return (
+                    <button
+                      key={pat}
+                      type="button"
+                      onClick={() => handleSelectPattern(pat)}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium transition ${
+                        active
+                          ? 'bg-[#7c3aed] text-white shadow-xs'
+                          : 'bg-[#f3e8ff]/50 text-[#6d28d9] hover:bg-[#f3e8ff]'
+                      }`}
+                    >
+                      {pat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Filter Toolbar */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-4">
               <div className="relative w-full sm:min-w-[220px] sm:flex-1">
@@ -558,6 +935,8 @@ function ProblemCatalog() {
                           type="button"
                           onClick={() => {
                             handleSelectTrack('all');
+                            setSelectedCompany('All');
+                            setSelectedPattern('All');
                             setSelectedDifficulty('All');
                             setStatusFilter('All');
                             setQuery('');
@@ -598,11 +977,34 @@ function ProblemCatalog() {
                               </span>
                             ) : p.fn.js ? (
                               <span className="rounded bg-apple-bg px-1.5 py-0.5 text-[10px] font-medium text-apple-gray">
-                                PY · JS
+                                PY · JS · RS
                               </span>
                             ) : (
                               <span className="rounded bg-[#e8f1fd] px-1.5 py-0.5 text-[10px] font-medium text-apple-blue">
-                                PY
+                                PY · RS
+                              </span>
+                            )}
+                            {p.pattern && (
+                              <span className="hidden rounded-full bg-[#f3e8ff] px-2 py-0.5 text-[10px] font-semibold text-[#6d28d9] xl:inline">
+                                {p.pattern}
+                              </span>
+                            )}
+                            {p.companies && p.companies.length > 0 && (
+                              <span className="inline-flex items-center gap-1">
+                                {p.companies.slice(0, 3).map((cid) => (
+                                  <span
+                                    key={cid}
+                                    title={COMPANY_LABEL[cid]}
+                                    className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-black/[0.06] bg-white p-0.5"
+                                  >
+                                    <CompanyLogo companyId={cid} className="h-3.5 w-3.5" />
+                                  </span>
+                                ))}
+                                {p.companies.length > 3 && (
+                                  <span className="text-[10px] font-semibold text-apple-gray">
+                                    +{p.companies.length - 3}
+                                  </span>
+                                )}
                               </span>
                             )}
                           </div>
@@ -1240,7 +1642,28 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-xs text-apple-gray">
                     {problem.topic}
                   </span>
+                  {problem.pattern && (
+                    <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 text-xs font-semibold text-[#6d28d9]">
+                      Pattern: {problem.pattern}
+                    </span>
+                  )}
                 </div>
+
+                {problem.companies && problem.companies.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-apple-gray">Asked at:</span>
+                    {problem.companies.map((cid) => (
+                      <Link
+                        key={cid}
+                        to={`/interview-prep/${cid}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-apple-text transition hover:border-apple-blue hover:text-apple-blue"
+                      >
+                        <CompanyLogo companyId={cid} className="h-3.5 w-3.5" />
+                        <span>{COMPANY_LABEL[cid] ?? cid}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
 
                 {leftTab === 'description' && (
                   <div className="mt-6 space-y-5 text-[14.5px] leading-relaxed text-apple-text">
