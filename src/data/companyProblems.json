@@ -1161,5 +1161,299 @@
       { "input": [[0, 32, 10, 43], [[0, 1, 10], [1, 2, 15], [0, 3, 10]], 49], "expected": 75 },
       { "input": [[5, 10, 15, 20], [[0, 1, 10], [1, 2, 10], [0, 3, 10]], 30], "expected": 25 }
     ]
+  },
+  {
+    "id": "co-google-word-search-ii",
+    "title": "Word Search II (Trie + Grid Backtracking)",
+    "difficulty": "Hard",
+    "category": "Tries & Backtracking",
+    "topic": "Trie Pruned Matrix DFS",
+    "pattern": "Trees, Tries & Segment Trees",
+    "companies": ["google", "amazon"],
+    "description": "Given an m x n character `board` and list of `words`, return sorted list of all dictionary words that can be formed by sequentially adjacent cells (without reusing a cell in the same word).",
+    "examples": "find_words([[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], [\"oath\",\"pea\",\"eat\",\"rain\"]) -> [\"eat\",\"oath\"]",
+    "fn": "find_words",
+    "jsFn": "findWords",
+    "params": ["board", "words"],
+    "starter": "def find_words(board, words):\n    # Build a Trie over words, DFS grid, prune empty Trie leaves\n    pass\n",
+    "jsStarter": "function findWords(board, words) {\n  // Build Trie and return sorted found words\n  \n}\n",
+    "tests": [
+      {
+        "input": [[["o", "a", "a", "n"], ["e", "t", "a", "e"], ["i", "h", "k", "r"], ["i", "f", "l", "v"]], ["oath", "pea", "eat", "rain"]],
+        "expected": ["eat", "oath"]
+      },
+      {
+        "input": [[["a", "b"], ["c", "d"]], ["abcb"]],
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "co-google-shortest-path-obstacles",
+    "title": "Shortest Path in Grid with Obstacles Elimination",
+    "difficulty": "Hard",
+    "category": "Graphs",
+    "topic": "3D State-Space Grid BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google"],
+    "description": "Given an m x n binary `grid` (0 empty, 1 obstacle) and integer `k`, return the minimum number of steps to walk from (0,0) to (m-1,n-1) eliminating at most `k` obstacles, or -1 if impossible.",
+    "examples": "shortest_path([[0,0,0],[1,1,0],[0,0,0],[0,1,1],[0,0,0]], 1) -> 6",
+    "fn": "shortest_path",
+    "jsFn": "shortestPath",
+    "params": ["grid", "k"],
+    "starter": "def shortest_path(grid, k):\n    # State = (r, c, remaining_k); shortcut if k >= m + n - 2\n    pass\n",
+    "jsStarter": "function shortestPath(grid, k) {\n  // BFS tracking max remaining eliminations seen per cell\n  \n}\n",
+    "tests": [
+      { "input": [[[0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 0]], 1], "expected": 6 },
+      { "input": [[[0, 1, 1], [1, 1, 1], [1, 0, 0]], 1], "expected": -1 }
+    ]
+  },
+  {
+    "id": "co-google-race-car",
+    "title": "Race Car (Minimum Accelerate/Reverse Instructions)",
+    "difficulty": "Hard",
+    "category": "Graphs & DP",
+    "topic": "Shortest-Path BFS / Exponential Speed DP",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google"],
+    "description": "Starting at position 0 and speed +1, 'A' moves pos += speed and doubles speed, 'R' reverses speed to -1/+1. Return the shortest instruction sequence length to reach `target`.",
+    "examples": "racecar(3) -> 2  # 'AA'",
+    "fn": "racecar",
+    "jsFn": "racecar",
+    "params": ["target"],
+    "starter": "def racecar(target):\n    # BFS (pos, speed) or DP splitting before/after 2^k - 1 overshoot\n    pass\n",
+    "jsStarter": "function racecar(target) {\n  // BFS / DP computing minimum instructions to reach target\n  \n}\n",
+    "tests": [
+      { "input": [3], "expected": 2 },
+      { "input": [6], "expected": 5 },
+      { "input": [1], "expected": 1 }
+    ]
+  },
+  {
+    "id": "co-google-swim-in-rising-water",
+    "title": "Swim in Rising Water (Minimax Dijkstra)",
+    "difficulty": "Hard",
+    "category": "Graphs",
+    "topic": "Minimax Priority Queue BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google"],
+    "description": "Given an n x n elevation `grid`, at time t any cell with elevation <= t is swimmable. Return the minimum time t to swim from (0,0) to (n-1,n-1).",
+    "examples": "swim_in_water([[0,2],[1,3]]) -> 3",
+    "fn": "swim_in_water",
+    "jsFn": "swimInWater",
+    "params": ["grid"],
+    "starter": "def swim_in_water(grid):\n    # Dijkstra popping lowest max-elevation seen so far\n    pass\n",
+    "jsStarter": "function swimInWater(grid) {\n  // Min-heap Dijkstra minimizing max elevation along path\n  \n}\n",
+    "tests": [
+      { "input": [[[0, 2], [1, 3]]], "expected": 3 },
+      { "input": [[[0, 1, 2, 3, 4], [24, 23, 22, 21, 5], [12, 13, 14, 15, 16], [11, 17, 18, 19, 20], [10, 9, 8, 7, 6]]], "expected": 16 }
+    ]
+  },
+  {
+    "id": "co-google-bus-routes",
+    "title": "Bus Routes (Minimum Transfers Route-BFS)",
+    "difficulty": "Hard",
+    "category": "Graphs",
+    "topic": "Bipartite Stop-to-Route BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "uber"],
+    "description": "Given `routes` where each route is a cyclic list of bus stops, return the least number of buses required to travel from `source` to `target`, or -1 if unreachable.",
+    "examples": "num_buses_to_destination([[1,2,7],[3,6,7]], 1, 6) -> 2",
+    "fn": "num_buses_to_destination",
+    "jsFn": "numBusesToDestination",
+    "params": ["routes", "source", "target"],
+    "starter": "def num_buses_to_destination(routes, source, target):\n    # Map stop -> route indices; BFS over unvisited routes\n    pass\n",
+    "jsStarter": "function numBusesToDestination(routes, source, target) {\n  // Route-level BFS tracking visited stops & routes\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 2, 7], [3, 6, 7]], 1, 6], "expected": 2 },
+      { "input": [[[7, 12], [4, 5, 15], [6], [15, 19], [9, 12, 13]], 15, 12], "expected": -1 },
+      { "input": [[[1, 2, 3]], 1, 1], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-google-find-all-recipes",
+    "title": "Find All Possible Recipes from Given Supplies",
+    "difficulty": "Medium",
+    "category": "Graphs",
+    "topic": "Kahn's Topological Sort",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google"],
+    "description": "Given `recipes`, `ingredients` per recipe, and initial infinite `supplies`, return sorted recipes that can be crafted (a recipe can be an ingredient for another).",
+    "examples": "find_all_recipes([\"bread\"], [[\"yeast\",\"flour\"]], [\"yeast\",\"flour\",\"corn\"]) -> [\"bread\"]",
+    "fn": "find_all_recipes",
+    "jsFn": "findAllRecipes",
+    "params": ["recipes", "ingredients", "supplies"],
+    "starter": "def find_all_recipes(recipes, ingredients, supplies):\n    # Build dependency graph ingredient -> recipe; run Kahn BFS from supplies\n    pass\n",
+    "jsStarter": "function findAllRecipes(recipes, ingredients, supplies) {\n  // Topological sort returning sorted creatable recipes\n  \n}\n",
+    "tests": [
+      { "input": [["bread"], [["yeast", "flour"]], ["yeast", "flour", "corn"]], "expected": ["bread"] },
+      { "input": [["bread", "sandwich"], [["yeast", "flour"], ["bread", "meat"]], ["yeast", "flour", "meat"]], "expected": ["bread", "sandwich"] }
+    ]
+  },
+  {
+    "id": "co-google-detonate-bombs",
+    "title": "Detonate the Maximum Bombs",
+    "difficulty": "Medium",
+    "category": "Graphs",
+    "topic": "Directed Geometry Reachability",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google"],
+    "description": "Each bomb [x, y, r] triggers any bomb within Euclidean distance <= r when detonated. Return the maximum number of bombs triggered by detonating one bomb.",
+    "examples": "maximum_detonation([[2,1,3],[6,1,4]]) -> 2",
+    "fn": "maximum_detonation",
+    "jsFn": "maximumDetonation",
+    "params": ["bombs"],
+    "starter": "def maximum_detonation(bombs):\n    # Build directed graph i -> j iff dist^2 <= r_i^2, DFS from each node\n    pass\n",
+    "jsStarter": "function maximumDetonation(bombs) {\n  // Directed graph reachability max over all starting bombs\n  \n}\n",
+    "tests": [
+      { "input": [[[2, 1, 3], [6, 1, 4]]], "expected": 2 },
+      { "input": [[[1, 1, 5], [10, 10, 5]]], "expected": 1 },
+      { "input": [[[1, 2, 3], [2, 3, 1], [3, 4, 2], [4, 5, 3], [5, 6, 4]]], "expected": 5 }
+    ]
+  },
+  {
+    "id": "co-google-min-area-rectangle",
+    "title": "Minimum Area Rectangle (Diagonal HashSet)",
+    "difficulty": "Medium",
+    "category": "Hash Maps & Geometry",
+    "topic": "2D Axis-Aligned Rectangle Hashing",
+    "pattern": "Arrays & Hash Maps",
+    "companies": ["google"],
+    "description": "Given `points` [x, y] in 2D space, return the minimum area of an axis-aligned rectangle formed by 4 points, or 0 if none exists.",
+    "examples": "min_area_rect([[1,1],[1,3],[3,1],[3,3],[2,2]]) -> 4",
+    "fn": "min_area_rect",
+    "jsFn": "minAreaRect",
+    "params": ["points"],
+    "starter": "def min_area_rect(points):\n    # Put points in set; check opposite corners (x1,y1) and (x2,y2)\n    pass\n",
+    "jsStarter": "function minAreaRect(points) {\n  // Pair candidate diagonals and verify other two corners exist in O(1)\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 1], [1, 3], [3, 1], [3, 3], [2, 2]]], "expected": 4 },
+      { "input": [[[1, 1], [1, 3], [3, 1], [3, 3], [4, 1], [4, 3]]], "expected": 2 },
+      { "input": [[[0, 1], [1, 2], [2, 3]]], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-google-russian-doll-envelopes",
+    "title": "Russian Doll Envelopes (2D Sorting + LIS)",
+    "difficulty": "Hard",
+    "category": "Dynamic Programming",
+    "topic": "2D Patience Binary Search LIS",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google"],
+    "description": "Given `envelopes` [width, height], envelope A fits inside B iff both width and height are strictly smaller. Return the maximum number of nested envelopes.",
+    "examples": "max_envelopes([[5,4],[6,4],[6,7],[2,3]]) -> 3",
+    "fn": "max_envelopes",
+    "jsFn": "maxEnvelopes",
+    "params": ["envelopes"],
+    "starter": "def max_envelopes(envelopes):\n    # Sort by w ASC, h DESC, then run O(N log N) LIS on heights\n    pass\n",
+    "jsStarter": "function maxEnvelopes(envelopes) {\n  // Sort (w asc, h desc) and run patience sorting on heights\n  \n}\n",
+    "tests": [
+      { "input": [[[5, 4], [6, 4], [6, 7], [2, 3]]], "expected": 3 },
+      { "input": [[[1, 1], [1, 1], [1, 1]]], "expected": 1 }
+    ]
+  },
+  {
+    "id": "co-google-longest-string-chain",
+    "title": "Longest String Chain (Predecessor DAG DP)",
+    "difficulty": "Medium",
+    "category": "Dynamic Programming",
+    "topic": "Word Predecessor DP",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google"],
+    "description": "Word A is a predecessor of word B if inserting 1 letter anywhere in A forms B. Given `words`, return the length of the longest valid word chain.",
+    "examples": "longest_str_chain([\"a\",\"b\",\"ba\",\"bca\",\"bda\",\"bdca\"]) -> 4",
+    "fn": "longest_str_chain",
+    "jsFn": "longestStrChain",
+    "params": ["words"],
+    "starter": "def longest_str_chain(words):\n    # Sort by length; try deleting 1 char at every position i and transition dp[w]\n    pass\n",
+    "jsStarter": "function longestStrChain(words) {\n  // Sort by word length ascending; update dp[word] from 1-char deletions\n  \n}\n",
+    "tests": [
+      { "input": [["a", "b", "ba", "bca", "bda", "bdca"]], "expected": 4 },
+      { "input": [["xbc", "pcxbcf", "xb", "cxbc", "pcxbc"]], "expected": 5 }
+    ]
+  },
+  {
+    "id": "co-google-student-attendance-ii",
+    "title": "Student Attendance Record II (State DP)",
+    "difficulty": "Hard",
+    "category": "Dynamic Programming",
+    "topic": "Finite State Automaton DP",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google"],
+    "description": "Return the number of length-`n` attendance strings ('A','L','P') eligible for an award (<2 total 'A' and never 3 consecutive 'L'), modulo 10^9 + 7.",
+    "examples": "check_record(2) -> 8",
+    "fn": "check_record",
+    "jsFn": "checkRecord",
+    "params": ["n"],
+    "starter": "def check_record(n):\n    # Track 6 states: (absences 0..1) x (trailing_lates 0..2), mod 10**9 + 7\n    pass\n",
+    "jsStarter": "function checkRecord(n) {\n  // Rolling 2x3 DP state transitions modulo 1_000_000_007\n  \n}\n",
+    "tests": [
+      { "input": [1], "expected": 3 },
+      { "input": [2], "expected": 8 },
+      { "input": [10101], "expected": 183236316 }
+    ]
+  },
+  {
+    "id": "co-google-number-of-atoms",
+    "title": "Number of Atoms (Nested Parenthesis Multiplier Stack)",
+    "difficulty": "Hard",
+    "category": "Stacks & Parsing",
+    "topic": "Nested Counter Stack Parser",
+    "pattern": "Stacks & Linked Lists",
+    "companies": ["google"],
+    "description": "Given a chemical `formula` string (e.g. 'K4(ON(SO3)2)2'), return the sorted canonical element count string ('K4N2O14S4').",
+    "examples": "count_of_atoms(\"Mg(OH)2\") -> \"H2MgO2\"",
+    "fn": "count_of_atoms",
+    "jsFn": "countOfAtoms",
+    "params": ["formula"],
+    "starter": "def count_of_atoms(formula):\n    # Stack of Counter dicts; multiply top Counter on ')' and merge down\n    pass\n",
+    "jsStarter": "function countOfAtoms(formula) {\n  // Use stack of frequency maps handling '(' and ')' + trailing counts\n  \n}\n",
+    "tests": [
+      { "input": ["H2O"], "expected": "H2O" },
+      { "input": ["Mg(OH)2"], "expected": "H2MgO2" },
+      { "input": ["K4(ON(SO3)2)2"], "expected": "K4N2O14S4" }
+    ]
+  },
+  {
+    "id": "co-google-count-smaller-after-self",
+    "title": "Count of Smaller Numbers After Self",
+    "difficulty": "Hard",
+    "category": "Sorting & Fenwick Tree",
+    "topic": "Merge Sort / BIT Inversion Counting",
+    "pattern": "Trees, Tries & Segment Trees",
+    "companies": ["google"],
+    "description": "Given integer array `nums`, return `counts` where `counts[i]` is the number of smaller elements to the right of `nums[i]`.",
+    "examples": "count_smaller([5,2,6,1]) -> [2,1,1,0]",
+    "fn": "count_smaller",
+    "jsFn": "countSmaller",
+    "params": ["nums"],
+    "starter": "def count_smaller(nums):\n    # Coordinate-compressed Fenwick Tree scanning right-to-left OR Merge Sort\n    pass\n",
+    "jsStarter": "function countSmaller(nums) {\n  // Index-tracked merge sort or Fenwick Tree over rank-compressed values\n  \n}\n",
+    "tests": [
+      { "input": [[5, 2, 6, 1]], "expected": [2, 1, 1, 0] },
+      { "input": [[-1]], "expected": [0] },
+      { "input": [[-1, -1]], "expected": [0, 0] }
+    ]
+  },
+  {
+    "id": "co-google-sliding-puzzle",
+    "title": "Sliding Puzzle (773 Shortest Board State BFS)",
+    "difficulty": "Hard",
+    "category": "Graphs",
+    "topic": "State-String Shortest Path BFS",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "airbnb"],
+    "description": "Given a 2x3 `board` containing tiles 0..5, a move swaps empty slot 0 with an adjacent neighbor. Return minimum moves to reach [[1,2,3],[4,5,0]], or -1.",
+    "examples": "sliding_puzzle([[1,2,3],[4,0,5]]) -> 1",
+    "fn": "sliding_puzzle",
+    "jsFn": "slidingPuzzle",
+    "params": ["board"],
+    "starter": "def sliding_puzzle(board):\n    # Encode 2x3 board as 6-char string; BFS over neighbor swaps of '0'\n    pass\n",
+    "jsStarter": "function slidingPuzzle(board) {\n  // State-string BFS with fixed adjacency map for 2x3 slots\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 2, 3], [4, 0, 5]]], "expected": 1 },
+      { "input": [[[1, 2, 3], [5, 4, 0]]], "expected": -1 },
+      { "input": [[[4, 1, 2], [5, 0, 3]]], "expected": 5 }
+    ]
   }
 ]

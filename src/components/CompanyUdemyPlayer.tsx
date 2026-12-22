@@ -47,13 +47,19 @@ import type {
 import type { Problem } from '../data/problems';
 import { getQuizBySlug } from '../data/quizzes';
 import type { LearnTopic, Lesson } from '../data/learning';
+import {
+  resolveCourseFallbackVideo,
+  resolveHldVideoUrl,
+  resolveLldVideoUrl,
+  resolveProblemVideoUrl,
+} from '../data/curatedVideos';
 import { useCourses } from '../lib/videosCsv';
 import { lessonKey, progress } from '../lib/progress';
 import { runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { runSqlProblem, type SqlRunOutput } from '../lib/sqlRunner';
 import { rust } from '../lib/rustLang';
 import { buildRustStarter } from '../lib/rustHarness';
-import VideoPlayer, { resolveVideoUrl } from './VideoPlayer';
+import VideoPlayer from './VideoPlayer';
 
 type IdeLang = 'py' | 'js' | 'rs';
 
@@ -707,6 +713,7 @@ export default function CompanyUdemyPlayer({
   const [sqlOutput, setSqlOutput] = useState<SqlRunOutput | null>(null);
   const [showSolution, setShowSolution] = useState(false);
   const [showLcHint, setShowLcHint] = useState(false);
+  const [showProblemVideo, setShowProblemVideo] = useState(false);
   const [showRefLesson, setShowRefLesson] = useState(false);
   const [miniQuizPick, setMiniQuizPick] = useState<Record<string, number>>({});
   const [mockAnswers, setMockAnswers] = useState<Record<string, number>>({});
@@ -738,6 +745,7 @@ export default function CompanyUdemyPlayer({
     setSqlOutput(null);
     setShowSolution(false);
     setShowLcHint(false);
+    setShowProblemVideo(false);
     setShowRefLesson(false);
     setMiniQuizPick({});
     setMockAnswers({});
@@ -1216,6 +1224,31 @@ export default function CompanyUdemyPlayer({
                     </pre>
                   </div>
 
+                  {(() => {
+                    const probVid = resolveProblemVideoUrl(
+                      activeItem.problem.id,
+                      activeItem.problem.title,
+                      activeItem.problem.pattern ?? activeItem.problem.category,
+                    );
+                    return (
+                      <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowProblemVideo((v) => !v)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-apple-blue"
+                        >
+                          <PlayCircle className="h-4 w-4" />
+                          {showProblemVideo ? 'Hide Pattern Video Walkthrough' : 'Watch Pattern Video Walkthrough'}
+                        </button>
+                        {showProblemVideo && (
+                          <div className="mt-3">
+                            <VideoPlayer url={probVid} title={`${activeItem.problem.title} Video Walkthrough`} />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {activeItem.lcMeta?.hint && (
                     <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
                       <button
@@ -1268,6 +1301,25 @@ export default function CompanyUdemyPlayer({
                   <p className="text-sm leading-relaxed text-apple-text">
                     Implement and test your solution for <strong>{activeItem.lc.title}</strong> directly in the coding workbench beside this panel. Use <code className="rounded bg-apple-bg px-1 py-0.5 font-mono text-xs">verify()</code> with sample assertions to run live test cases in-page.
                   </p>
+
+                  <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowProblemVideo((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-apple-blue"
+                    >
+                      <PlayCircle className="h-4 w-4" />
+                      {showProblemVideo ? 'Hide Pattern Video Walkthrough' : 'Watch Pattern Video Walkthrough'}
+                    </button>
+                    {showProblemVideo && (
+                      <div className="mt-3">
+                        <VideoPlayer
+                          url={resolveProblemVideoUrl(activeItem.lc.slug, activeItem.lc.title, activeItem.lc.pattern)}
+                          title={`${activeItem.lc.title} Video Walkthrough`}
+                        />
+                      </div>
+                    )}
+                  </div>
 
                   <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
                     <button
@@ -1334,6 +1386,25 @@ export default function CompanyUdemyPlayer({
                     {activeItem.lld.edgeCases}
                   </div>
 
+                  <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowProblemVideo((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9]"
+                    >
+                      <PlayCircle className="h-4 w-4" />
+                      {showProblemVideo ? 'Hide LLD Video Walkthrough' : 'Watch LLD Design Video Walkthrough'}
+                    </button>
+                    {showProblemVideo && (
+                      <div className="mt-3">
+                        <VideoPlayer
+                          url={resolveLldVideoUrl(activeItem.lld.id, activeItem.lld.title)}
+                          title={activeItem.lld.title}
+                        />
+                      </div>
+                    )}
+                  </div>
+
                   <div>
                     <label className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
                       UML / API Design Scratchpad
@@ -1361,13 +1432,19 @@ export default function CompanyUdemyPlayer({
               <>
                 {activeLesson ? (
                   <>
-                    {resolveVideoUrl(activeLesson.videoUrl || activeLesson.videoId || activeItem.topic?.playlistId)
-                      .kind !== 'empty' && (
-                      <VideoPlayer
-                        url={activeLesson.videoUrl || activeLesson.videoId || activeItem.topic?.playlistId}
-                        title={activeItem.title}
-                      />
-                    )}
+                    <VideoPlayer
+                      url={
+                        activeLesson.videoUrl ||
+                        activeLesson.videoId ||
+                        activeItem.topic?.playlistId ||
+                        resolveCourseFallbackVideo(
+                          activeItem.kind === 'dsa' ? 'python-dsa-105' : activeItem.ref.topicSlug,
+                          activeLesson.id,
+                          activeItem.title,
+                        )
+                      }
+                      title={activeItem.title}
+                    />
 
                     {activeLesson.chapterIntro && (
                       <div className="rounded-2xl border border-apple-blue/15 bg-[#f0f7ff]/70 p-4 text-xs leading-relaxed text-apple-text">
@@ -1452,6 +1529,11 @@ export default function CompanyUdemyPlayer({
 
             {activeItem.kind === 'hld' && (
               <div className="space-y-4">
+                <VideoPlayer
+                  url={resolveHldVideoUrl(activeItem.hld.id, activeItem.hld.title)}
+                  title={activeItem.hld.title}
+                />
+
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#e0f2fe] px-3 py-1 font-mono text-xs font-bold text-[#0369a1]">
                     Scale Target: {activeItem.hld.scaleTarget}
