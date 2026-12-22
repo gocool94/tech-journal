@@ -16,13 +16,15 @@ import {
   Code2,
   Cpu,
   Database,
-  ExternalLink,
   Flame,
   GitBranch,
   Layers,
   Lightbulb,
   Loader2,
+  Maximize2,
   MessageSquareQuote,
+  Minimize2,
+  PanelRightOpen,
   Play,
   PlayCircle,
   RotateCcw,
@@ -32,6 +34,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import type {
+  BehavioralPromptItem,
   CompanyBlueprint,
   CourseLessonRef,
   DsaDayRef,
@@ -40,7 +43,6 @@ import type {
   LldModule,
   MockCheckpoint,
   RolePrepPath,
-  BehavioralPromptItem,
 } from '../data/companyPrep';
 import type { Problem } from '../data/problems';
 import { getQuizBySlug } from '../data/quizzes';
@@ -55,9 +57,24 @@ import VideoPlayer, { resolveVideoUrl } from './VideoPlayer';
 
 type IdeLang = 'py' | 'js' | 'rs';
 
+type TopicBucketKey =
+  | 'foundations'
+  | 'arrays_strings'
+  | 'search_matrix'
+  | 'stacks_lists'
+  | 'heaps_intervals'
+  | 'trees_tries'
+  | 'graphs'
+  | 'backtracking_dp'
+  | 'data_ai'
+  | 'hld'
+  | 'lld'
+  | 'final_mocks';
+
 export type CurriculumItem =
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'foundation' | 'course';
       title: string;
@@ -68,6 +85,7 @@ export type CurriculumItem =
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'dsa';
       title: string;
@@ -78,6 +96,7 @@ export type CurriculumItem =
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'hld';
       title: string;
@@ -88,6 +107,7 @@ export type CurriculumItem =
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'lld';
       title: string;
@@ -98,24 +118,27 @@ export type CurriculumItem =
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'problem';
       title: string;
       badge: string;
       whyAsked: string;
       problem: Problem;
+      lcMeta?: ExternalLeetCodeQuestion;
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'leetcode';
       title: string;
       badge: string;
       lc: ExternalLeetCodeQuestion;
-      portalProblem?: Problem;
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'behavioral';
       title: string;
@@ -125,6 +148,7 @@ export type CurriculumItem =
     }
   | {
       id: string;
+      altIds?: string[];
       sectionId: string;
       kind: 'mock';
       title: string;
@@ -178,6 +202,10 @@ function saveNote(key: string, val: string) {
   }
 }
 
+function stripDayPrefix(text: string): string {
+  return text.replace(/^Day\s+\d+\s*[:·-]\s*/i, '').trim();
+}
+
 function extractParamNames(starterPy: string, argCount: number): string[] {
   const m = starterPy.match(/\(([^)]*)\)/);
   if (m && m[1].trim()) {
@@ -188,6 +216,119 @@ function extractParamNames(starterPy: string, argCount: number): string[] {
   }
   return Array.from({ length: argCount }, (_, i) => `arg${i + 1}`);
 }
+
+/** Build a working runnable sandbox starter for LLD classes or unmapped LeetCode drills */
+function buildSandboxStarter(title: string, hint: string, lang: IdeLang, isLld: boolean): string {
+  if (lang === 'js') {
+    return isLld
+      ? `// ${title}\n// Design Note: ${hint}\n\nclass Solution {\n  constructor() {\n    // initialize state & data structures\n  }\n}\n\nfunction verify() {\n  const app = new Solution();\n  console.log('Initialized:', Boolean(app));\n  return true;\n}\n`
+      : `// ${title}\n// Hint: ${hint}\n\nfunction solve(input) {\n  // TODO: implement optimal solution\n  return input;\n}\n\nfunction verify() {\n  console.log('Sample output:', solve([1, 2, 3]));\n  return true;\n}\n`;
+  }
+  if (lang === 'rs') {
+    return `// ${title}\n// ${hint}\n\npub fn verify() -> bool {\n    println!("Ready to test: ${title.replace(/"/g, "'")}");\n    true\n}\n`;
+  }
+  return isLld
+    ? `# ${title}\n# Design Focus: ${hint}\n\nclass DesignEngine:\n    def __init__(self):\n        # Initialize core data structures & synchronization locks\n        pass\n\ndef verify():\n    engine = DesignEngine()\n    print("Engine ready:", engine is not None)\n    return True\n`
+    : `# ${title}\n# Pattern Hint: ${hint}\n\ndef solve(*args):\n    # Write your optimal solution here\n    pass\n\ndef verify():\n    # Add assertions to validate your approach right in-page\n    print("Running custom check for ${title.replace(/"/g, "'")}")\n    return True\n`;
+}
+
+function classifyTopicBucket(text: string): TopicBucketKey {
+  const s = text.toLowerCase();
+  if (/(backtrack|dp|knapsack|coin change|subsequence|substring.*dp|palindrome.*dp|word break|balloon|dungeon|stone game|regex|edit distance|house robber|climbing stairs|decode ways|huffman|subset|permutation|parentheses|combination|n-queens|sudoku)/.test(s)) {
+    return 'backtracking_dp';
+  }
+  if (/(graph|topolog|dijkstra|bellman|floyd|mst|connect all points|union|disjoint|redundant|valid tree|island|pacific|alien|word ladder|network delay|evaluate division|clone graph|path quality|bridge|articulation|scc|bfs traversal|dfs traversal|course schedule)/.test(s)) {
+    return 'graphs';
+  }
+  if (/(tree|trie|bst|lca|avl|segment tree|fenwick|autocomplete|suffix array|persistent|serializ)/.test(s)) {
+    return 'trees_tries';
+  }
+  if (/(heap|priority queue|merge k|interval|calendar|meeting room|employee free|sweep line|median from data stream|top k|kth largest)/.test(s)) {
+    return 'heaps_intervals';
+  }
+  if (/(lru|lfu|stack|deque|queue|linked list|monotonic|decode string|trapping rain|rectangle|histogram|parentheses|daily temp|cycle detect)/.test(s)) {
+    return 'stacks_lists';
+  }
+  if (/(binary search|rotated array|koko|split array|median of two|matrix|rotate image|spiral|set matrix zeroes|random pick with weight)/.test(s)) {
+    return 'search_matrix';
+  }
+  if (/(array|two sum|two pointer|sliding window|prefix sum|hash|anagram|subarray|consecutive|first missing|next permutation|product of array|expressive|text justification|container|3sum|stock|longest unique|palindromic substring|rabin|rolling hash|string)/.test(s)) {
+    return 'arrays_strings';
+  }
+  if (/(sql|bigquery|dataflow|pub\/sub|spark|kafka|dbt|iceberg|lakehouse|etl|cdc|sessioniz|cohort|ai|rag|llm|vector|bpe|cosine|mlops|vllm|feature store|data engineering|data modeling)/.test(s)) {
+    return 'data_ai';
+  }
+  if (/(system design|hld|sharding|caching|consistent hash|cap theorem|consensus|raft|multi-region|rate limit|analytics ingestion|estimation|napkin)/.test(s)) {
+    return 'hld';
+  }
+  return 'foundations';
+}
+
+const SECTION_META: Record<TopicBucketKey, { title: string; subtitle: string }> = {
+  foundations: {
+    title: 'Foundations · Language, OS, Networks & DBMS',
+    subtitle: 'CS fundamentals, Linux concurrency, networking & SQL internals',
+  },
+  arrays_strings: {
+    title: 'Arrays, Hashing, Two Pointers & Sliding Window',
+    subtitle: 'Pattern lectures paired directly with coding tasks',
+  },
+  search_matrix: {
+    title: 'Binary Search, Partitions & Matrix Traversal',
+    subtitle: 'Monotonic answer spaces, 2D grids & in-place matrix drills',
+  },
+  stacks_lists: {
+    title: 'Linked Lists, Monotonic Stacks & LRU Cache Design',
+    subtitle: 'Pointer discipline, stack state machines & O(1) cache structures',
+  },
+  heaps_intervals: {
+    title: 'Heaps, Intervals & Scheduling Systems',
+    subtitle: 'Sweep lines, priority queues & multi-heap schedulers',
+  },
+  trees_tries: {
+    title: 'Trees, Tries, Segment & Fenwick Trees',
+    subtitle: 'Hierarchical recursion, prefix tries & range queries',
+  },
+  graphs: {
+    title: 'Graphs, Topological Sort, Shortest Paths & Union-Find',
+    subtitle: 'DAG ordering, Dijkstra, MST, connectivity & grid traversal',
+  },
+  backtracking_dp: {
+    title: 'Backtracking, Greedy & Dynamic Programming',
+    subtitle: 'State compression, 1D/2D alignment & interval/game-theory DP',
+  },
+  data_ai: {
+    title: 'SQL Analytics, Data Pipelines & AI/ML Engineering',
+    subtitle: 'Columnar tuning, streaming pipelines, RAG & vector scoring',
+  },
+  hld: {
+    title: 'Distributed System Design (HLD)',
+    subtitle: 'Core architecture principles & company-scale design studies',
+  },
+  lld: {
+    title: 'Object-Oriented Machine Coding (LLD)',
+    subtitle: 'Clean class design, SOLID patterns & concurrency coding studio',
+  },
+  final_mocks: {
+    title: 'Behavioral STAR Loop & Timed Mock Exams',
+    subtitle: 'Culture signals, complexity cheatsheet & proctored readiness tests',
+  },
+};
+
+const BUCKET_ORDER: TopicBucketKey[] = [
+  'foundations',
+  'arrays_strings',
+  'search_matrix',
+  'stacks_lists',
+  'heaps_intervals',
+  'trees_tries',
+  'graphs',
+  'backtracking_dp',
+  'data_ai',
+  'hld',
+  'lld',
+  'final_mocks',
+];
 
 const DIFF_BADGE: Record<string, string> = {
   Easy: 'bg-[#e6f7f5] text-[#008c7a]',
@@ -211,9 +352,7 @@ export default function CompanyUdemyPlayer({
   solvedSet,
   checkedDesigns,
   solvedLcSet,
-  toggleDesignCheck,
   setDesignDone,
-  toggleLcSolved,
   setLcDone,
   requestedItemId,
   onSelectItemId,
@@ -239,182 +378,219 @@ export default function CompanyUdemyPlayer({
     [topicMap],
   );
 
-  // Build ordered Udemy-style Sections -> Sequential Items tailored to Company + Role
+  // Build true Topic-by-Topic Udemy Sections: Lecture + Pattern Lesson -> Coding Tasks right below it
   const sections = useMemo<CurriculumSection[]>(() => {
-    const list: CurriculumSection[] = [];
+    const bucketLectures: Record<TopicBucketKey, CurriculumItem[]> = {
+      foundations: [],
+      arrays_strings: [],
+      search_matrix: [],
+      stacks_lists: [],
+      heaps_intervals: [],
+      trees_tries: [],
+      graphs: [],
+      backtracking_dp: [],
+      data_ai: [],
+      hld: [],
+      lld: [],
+      final_mocks: [],
+    };
+    const bucketTasks: Record<TopicBucketKey, CurriculumItem[]> = {
+      foundations: [],
+      arrays_strings: [],
+      search_matrix: [],
+      stacks_lists: [],
+      heaps_intervals: [],
+      trees_tries: [],
+      graphs: [],
+      backtracking_dp: [],
+      data_ai: [],
+      hld: [],
+      lld: [],
+      final_mocks: [],
+    };
 
-    if (activeRole.foundationLessons.length > 0) {
-      list.push({
-        id: 'sec-0-basics',
-        title: 'Section 1 · Start From Very Basic',
-        subtitle: 'Coding syntax, Big-O, Git, Linux & SQL fundamentals',
-        items: activeRole.foundationLessons.map((f, i) => {
-          const { topic, lesson } = findLesson(f.topicSlug, f.lessonId);
-          return {
-            id: `found-${i}-${f.topicSlug}-${f.lessonId}`,
-            sectionId: 'sec-0-basics',
-            kind: 'foundation',
-            title: f.title,
-            badge: `${f.courseLabel} · ${lesson?.duration ?? f.focusTag}`,
-            ref: f,
-            topic,
-            lesson,
-          };
-        }),
+    const secIdFor = (b: TopicBucketKey) => `sec-${b}`;
+
+    // Map externalQuestions by portalProblemId so we enrich unified tasks instead of duplicating them
+    const lcByProblemId = new Map<string, ExternalLeetCodeQuestion>();
+    for (const eq of activeRole.externalQuestions) {
+      if (eq.portalProblemId && !lcByProblemId.has(eq.portalProblemId)) {
+        lcByProblemId.set(eq.portalProblemId, eq);
+      }
+    }
+
+    // 1. Foundation lessons -> always Section 1 Foundations
+    activeRole.foundationLessons.forEach((f, i) => {
+      const { topic, lesson } = findLesson(f.topicSlug, f.lessonId);
+      bucketLectures.foundations.push({
+        id: `found-${i}-${f.topicSlug}-${f.lessonId}`,
+        sectionId: secIdFor('foundations'),
+        kind: 'foundation',
+        title: f.title,
+        badge: `Basics · ${f.courseLabel}${lesson?.duration ? ` · ${lesson.duration}` : ''}`,
+        ref: f,
+        topic,
+        lesson,
+      });
+    });
+
+    // 2. Role course lessons -> routed cleanly into their matching topic bucket
+    activeRole.courseLessons.forEach((c, i) => {
+      const { topic, lesson } = findLesson(c.topicSlug, c.lessonId);
+      let bucket: TopicBucketKey = 'foundations';
+      if (c.topicSlug === 'system-design') {
+        bucket = 'hld';
+      } else if (
+        ['sql', 'data-engineering', 'kafka', 'pyspark', 'dbt', 'iceberg-lakehouse', 'data-modeling', 'ai-engineering', 'rag-systems', 'llms-local-finetuning', 'mlops'].includes(
+          c.topicSlug,
+        ) &&
+        !/btree|b-tree|explain/i.test(c.title)
+      ) {
+        bucket = 'data_ai';
+      } else if (c.topicSlug === 'dsa-python' && !/big-o|memory internals/i.test(c.title)) {
+        bucket = classifyTopicBucket(`${c.title} ${c.focusTag}`);
+      }
+
+      bucketLectures[bucket].push({
+        id: `course-${i}-${c.topicSlug}-${c.lessonId}`,
+        sectionId: secIdFor(bucket),
+        kind: 'course',
+        title: stripDayPrefix(c.title),
+        badge: `Lecture · ${c.courseLabel}${lesson?.duration ? ` · ${lesson.duration}` : ''}`,
+        ref: c,
+        topic,
+        lesson,
+      });
+    });
+
+    // 3. DSA Pattern lessons (NO "Day X:" prefix — pure topic name inside its topic section!)
+    for (const d of activeRole.dsaDays) {
+      const { topic, lesson } = findLesson('python-dsa-105', d.lessonId);
+      const cleanTitle = stripDayPrefix(d.title);
+      const bucket = classifyTopicBucket(`${cleanTitle} ${d.pattern}`);
+      const targetBucket = bucket === 'foundations' ? 'arrays_strings' : bucket;
+      bucketLectures[targetBucket].push({
+        id: `dsa-${d.lessonId}`,
+        sectionId: secIdFor(targetBucket),
+        kind: 'dsa',
+        title: cleanTitle,
+        badge: `Pattern · ${d.tier} · ${d.pattern}`,
+        dsa: d,
+        topic,
+        lesson,
       });
     }
 
-    if (activeRole.courseLessons.length > 0) {
-      list.push({
-        id: 'sec-1-courses',
-        title: 'Section 2 · Core Engineering & Architecture',
-        subtitle: `${company.name} role-specific lectures & hands-on code`,
-        items: activeRole.courseLessons.map((c, i) => {
-          const { topic, lesson } = findLesson(c.topicSlug, c.lessonId);
-          return {
-            id: `course-${i}-${c.topicSlug}-${c.lessonId}`,
-            sectionId: 'sec-1-courses',
-            kind: 'course',
-            title: c.title,
-            badge: `${c.courseLabel} · ${lesson?.duration ?? c.focusTag}`,
-            ref: c,
-            topic,
-            lesson,
-          };
-        }),
+    // 4. Runnable IDE / SQL Problems -> placed right after lectures inside their matching topic section!
+    for (const ref of activeRole.problems) {
+      const problem = problemsById.get(ref.id);
+      if (!problem) continue;
+      const lcMeta = lcByProblemId.get(problem.id);
+      let bucket: TopicBucketKey;
+      if (problem.kind === 'sql' || /^(de-|co-compaction|co-bpe|co-top-k-cosine|co-token-bucket)/.test(problem.id)) {
+        bucket = 'data_ai';
+      } else {
+        bucket = classifyTopicBucket(`${problem.title} ${problem.category} ${problem.pattern ?? ''}`);
+        if (bucket === 'foundations' || bucket === 'hld') bucket = 'arrays_strings';
+      }
+
+      bucketTasks[bucket].push({
+        id: `prob-${problem.id}`,
+        altIds: lcMeta ? [`lc-${lcMeta.number}-${lcMeta.slug}`] : undefined,
+        sectionId: secIdFor(bucket),
+        kind: 'problem',
+        title: `Task · ${problem.title}`,
+        badge: `${problem.difficulty}${lcMeta ? ` · LC #${lcMeta.number}` : ''} · ${problem.kind === 'sql' ? 'SQL IDE' : 'Coding Task'}`,
+        whyAsked: ref.whyAsked,
+        problem,
+        lcMeta,
       });
     }
 
-    if (activeRole.dsaDays.length > 0) {
-      list.push({
-        id: 'sec-2-dsa',
-        title: `Section 3 · ${company.name} High-Frequency DSA`,
-        subtitle: 'Tiered patterns from Basic to Advanced',
-        items: activeRole.dsaDays.map((d) => {
-          const { topic, lesson } = findLesson('python-dsa-105', d.lessonId);
-          return {
-            id: `dsa-${d.lessonId}`,
-            sectionId: 'sec-2-dsa',
-            kind: 'dsa',
-            title: `Day ${d.dayNumber}: ${d.title}`,
-            badge: `${d.tier} · ${d.pattern}`,
-            dsa: d,
-            topic,
-            lesson,
-          };
-        }),
+    // 5. Remaining unmapped LeetCode questions (those without a portalProblemId) -> placed in matching topic section with Sandbox IDE!
+    for (const q of activeRole.externalQuestions) {
+      if (q.portalProblemId && problemsById.has(q.portalProblemId)) continue;
+      let bucket = classifyTopicBucket(`${q.title} ${q.pattern}`);
+      if (bucket === 'foundations' || bucket === 'hld') bucket = 'arrays_strings';
+      bucketTasks[bucket].push({
+        id: `lc-${q.number}-${q.slug}`,
+        sectionId: secIdFor(bucket),
+        kind: 'leetcode',
+        title: `Task · ${q.title}`,
+        badge: `${q.difficulty} · LC #${q.number} · ${q.pattern}`,
+        lc: q,
       });
     }
 
-    if (activeRole.hldModules.length > 0 || activeRole.lldModules.length > 0) {
-      list.push({
-        id: 'sec-3-design',
-        title: 'Section 4 · System Design (HLD) & Machine Coding (LLD)',
-        subtitle: 'Distributed architecture prompts, tradeoffs & class design',
-        items: [
-          ...activeRole.hldModules.map((h) => {
-            const linked = h.lessonRef ? findLesson(h.lessonRef.topicSlug, h.lessonRef.lessonId) : {};
-            return {
-              id: `hld-${h.id}`,
-              sectionId: 'sec-3-design',
-              kind: 'hld' as const,
-              title: `HLD: ${h.title}`,
-              badge: h.scaleTarget,
-              hld: h,
-              refTopic: linked.topic,
-              refLesson: linked.lesson,
-            };
-          }),
-          ...activeRole.lldModules.map((l) => {
-            const linked = l.lessonRef ? findLesson(l.lessonRef.topicSlug, l.lessonRef.lessonId) : {};
-            return {
-              id: `lld-${l.id}`,
-              sectionId: 'sec-3-design',
-              kind: 'lld' as const,
-              title: `LLD: ${l.title}`,
-              badge: l.patterns.slice(0, 2).join(' · '),
-              lld: l,
-              refTopic: linked.topic,
-              refLesson: linked.lesson,
-            };
-          }),
-        ],
+    // 6. HLD Modules
+    for (const h of activeRole.hldModules) {
+      const linked = h.lessonRef ? findLesson(h.lessonRef.topicSlug, h.lessonRef.lessonId) : {};
+      bucketTasks.hld.push({
+        id: `hld-${h.id}`,
+        sectionId: secIdFor('hld'),
+        kind: 'hld',
+        title: `HLD · ${h.title}`,
+        badge: h.scaleTarget,
+        hld: h,
+        refTopic: linked.topic,
+        refLesson: linked.lesson,
       });
     }
 
-    const ideItems: CurriculumItem[] = activeRole.problems
-      .map((ref) => {
-        const problem = problemsById.get(ref.id);
-        if (!problem) return null;
-        return {
-          id: `prob-${problem.id}`,
-          sectionId: 'sec-4-ide',
-          kind: 'problem' as const,
-          title: `${problem.number}. ${problem.title}`,
-          badge: `${problem.difficulty} · ${problem.kind === 'sql' ? 'DuckDB SQL' : 'Python / JS / Rust'}`,
-          whyAsked: ref.whyAsked,
-          problem,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => Boolean(x));
-
-    if (ideItems.length > 0) {
-      list.push({
-        id: 'sec-4-ide',
-        title: `Section 5 · ${company.name} Coding & SQL IDE Gauntlet`,
-        subtitle: 'Write, run & auto-grade directly inside this tab',
-        items: ideItems,
+    // 7. LLD Modules
+    for (const l of activeRole.lldModules) {
+      const linked = l.lessonRef ? findLesson(l.lessonRef.topicSlug, l.lessonRef.lessonId) : {};
+      bucketTasks.lld.push({
+        id: `lld-${l.id}`,
+        sectionId: secIdFor('lld'),
+        kind: 'lld',
+        title: `LLD · ${l.title}`,
+        badge: `Machine Coding · ${l.patterns.slice(0, 2).join(' · ')}`,
+        lld: l,
+        refTopic: linked.topic,
+        refLesson: linked.lesson,
       });
     }
 
-    if (activeRole.externalQuestions.length > 0) {
-      list.push({
-        id: 'sec-5-lc',
-        title: `Section 6 · ${company.name} Tagged LeetCode Master Bank`,
-        subtitle: 'Frequency-ranked OA & technical loop questions',
-        items: activeRole.externalQuestions.map((q) => ({
-          id: `lc-${q.number}-${q.slug}`,
-          sectionId: 'sec-5-lc',
-          kind: 'leetcode' as const,
-          title: `LC #${q.number}: ${q.title}`,
-          badge: `${q.difficulty} · ${q.frequency} · ${q.pattern}`,
-          lc: q,
-          portalProblem: q.portalProblemId ? problemsById.get(q.portalProblemId) : undefined,
-        })),
-      });
-    }
-
-    const stage7Items: CurriculumItem[] = [
-      ...activeRole.behavioralPrompts.map((b, i) => ({
+    // 8. Behavioral + Mocks
+    activeRole.behavioralPrompts.forEach((b, i) => {
+      bucketTasks.final_mocks.push({
         id: `beh-${activeRole.roleKey}-${i}`,
-        sectionId: 'sec-6-final',
-        kind: 'behavioral' as const,
-        title: `STAR Story: ${b.signal}`,
-        badge: 'Behavioral Loop',
+        sectionId: secIdFor('final_mocks'),
+        kind: 'behavioral',
+        title: `STAR · ${b.signal}`,
+        badge: 'Behavioral Story',
         behavioral: b,
         behIdx: i,
-      })),
-      ...activeRole.mocks.map((m) => ({
+      });
+    });
+    for (const m of activeRole.mocks) {
+      bucketTasks.final_mocks.push({
         id: `mock-${m.kind}-${m.slug}`,
-        sectionId: 'sec-6-final',
-        kind: 'mock' as const,
-        title: m.label,
-        badge: m.kind === 'cert' ? 'Cert Readiness' : 'Timed Mock Quiz',
+        sectionId: secIdFor('final_mocks'),
+        kind: 'mock',
+        title: `Mock · ${m.label}`,
+        badge: m.kind === 'cert' ? 'Cert Readiness' : 'In-Page Timed Mock',
         mock: m,
-      })),
-    ];
-
-    if (stage7Items.length > 0) {
-      list.push({
-        id: 'sec-6-final',
-        title: 'Section 7 · STAR Behavioral Loop & Final Mocks',
-        subtitle: 'Culture signals, OA constraints & readiness checkpoints',
-        items: stage7Items,
       });
     }
 
-    return list;
-  }, [activeRole, company.name, findLesson, problemsById]);
+    const built: CurriculumSection[] = [];
+    let secNum = 1;
+    for (const key of BUCKET_ORDER) {
+      const items = [...bucketLectures[key], ...bucketTasks[key]];
+      if (items.length === 0) continue;
+      const meta = SECTION_META[key];
+      built.push({
+        id: secIdFor(key),
+        title: `Section ${secNum} · ${meta.title}`,
+        subtitle: meta.subtitle,
+        items,
+      });
+      secNum++;
+    }
+    return built;
+  }, [activeRole, findLesson, problemsById]);
 
   const flatItems = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
@@ -431,12 +607,12 @@ export default function CompanyUdemyPlayer({
         case 'lld':
           return checkedDesigns.has(item.lld.id);
         case 'problem':
-          return solvedSet.has(item.problem.id);
-        case 'leetcode':
           return (
-            solvedLcSet.has(`${company.id}:${item.lc.number}`) ||
-            Boolean(item.portalProblem && solvedSet.has(item.portalProblem.id))
+            solvedSet.has(item.problem.id) ||
+            Boolean(item.lcMeta && solvedLcSet.has(`${company.id}:${item.lcMeta.number}`))
           );
+        case 'leetcode':
+          return solvedLcSet.has(`${company.id}:${item.lc.number}`);
         case 'behavioral':
           return checkedDesigns.has(`${activeRole.roleKey}-beh-${item.behIdx}`);
         case 'mock':
@@ -470,10 +646,10 @@ export default function CompanyUdemyPlayer({
           break;
         case 'problem':
           if (done) progress.markSolved(item.problem.id);
+          if (item.lcMeta) setLcDone(item.lcMeta, done);
           break;
         case 'leetcode':
           setLcDone(item.lc, done);
-          if (done && item.portalProblem) progress.markSolved(item.portalProblem.id);
           break;
         case 'behavioral':
           setDesignDone(`${activeRole.roleKey}-beh-${item.behIdx}`, done);
@@ -495,7 +671,9 @@ export default function CompanyUdemyPlayer({
 
   const activeIndex = useMemo(() => {
     if (requestedItemId) {
-      const idx = flatItems.findIndex((i) => i.id === requestedItemId);
+      const idx = flatItems.findIndex(
+        (i) => i.id === requestedItemId || Boolean(i.altIds?.includes(requestedItemId)),
+      );
       if (idx >= 0) return idx;
     }
     const firstUndone = flatItems.findIndex((i) => !isItemDone(i));
@@ -506,10 +684,10 @@ export default function CompanyUdemyPlayer({
   const prevItem = activeIndex > 0 ? flatItems[activeIndex - 1] : null;
   const nextItem = activeIndex < flatItems.length - 1 ? flatItems[activeIndex + 1] : null;
 
-  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(['sec-0-basics', 'sec-1-courses']));
+  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(['sec-foundations', 'sec-arrays_strings']));
   const [sidebarFilter, setSidebarFilter] = useState<'all' | 'todo'>('all');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // Auto-open section of active item
   useEffect(() => {
     if (activeItem?.sectionId) {
       setOpenSections((prev) => {
@@ -521,7 +699,7 @@ export default function CompanyUdemyPlayer({
     }
   }, [activeItem?.sectionId]);
 
-  // Inline Lesson IDE state
+  // Inline Practice IDE State
   const [ideLang, setIdeLang] = useState<IdeLang>(() => (localStorage.getItem('tj:lang') as IdeLang) || 'py');
   const [code, setCode] = useState('');
   const [running, setRunning] = useState(false);
@@ -535,12 +713,9 @@ export default function CompanyUdemyPlayer({
   const [mockSubmitted, setMockSubmitted] = useState(false);
   const [noteText, setNoteText] = useState('');
 
-  // Resolve inline coding/SQL target for active item
   const activeProblem: Problem | undefined = useMemo(() => {
     if (!activeItem) return undefined;
-    if (activeItem.kind === 'problem') return activeItem.problem;
-    if (activeItem.kind === 'leetcode' && activeItem.portalProblem) return activeItem.portalProblem;
-    return undefined;
+    return activeItem.kind === 'problem' ? activeItem.problem : undefined;
   }, [activeItem]);
 
   const activeLesson: Lesson | undefined = useMemo(() => {
@@ -551,8 +726,12 @@ export default function CompanyUdemyPlayer({
     return undefined;
   }, [activeItem]);
 
-  const hasPracticeIde = Boolean(activeProblem || activeLesson?.practice);
+  const isSandboxIde = Boolean(activeItem && (activeItem.kind === 'leetcode' || activeItem.kind === 'lld'));
+  const hasPracticeIde = Boolean(activeProblem || activeLesson?.practice || isSandboxIde);
   const isSqlIde = Boolean(activeProblem?.kind === 'sql');
+  const isSplitCodingStudio = Boolean(
+    activeItem && (activeItem.kind === 'problem' || activeItem.kind === 'leetcode' || activeItem.kind === 'lld'),
+  );
 
   useEffect(() => {
     setCodeOutput(null);
@@ -569,7 +748,7 @@ export default function CompanyUdemyPlayer({
     }
   }, [activeItem?.id]);
 
-  // Populate editor code cleanly when active item or language switches
+  // Populate editor code cleanly inside the exact same page
   useEffect(() => {
     if (!activeItem) return;
     if (isSqlIde && activeProblem) {
@@ -591,6 +770,19 @@ export default function CompanyUdemyPlayer({
       setCode(localStorage.getItem(key) ?? starter);
       return;
     }
+    if (activeItem.kind === 'leetcode') {
+      const key = `tj:lc-code:${activeItem.lc.slug}:${ideLang}`;
+      setCode(localStorage.getItem(key) ?? buildSandboxStarter(activeItem.lc.title, activeItem.lc.hint, ideLang, false));
+      return;
+    }
+    if (activeItem.kind === 'lld') {
+      const key = `tj:lld-code:${activeItem.lld.id}:${ideLang}`;
+      setCode(
+        localStorage.getItem(key) ??
+          buildSandboxStarter(activeItem.lld.title, activeItem.lld.coreClasses.join(', '), ideLang, true),
+      );
+      return;
+    }
     if (activeLesson?.practice) {
       const pNames = extractParamNames(activeLesson.practice.starter.py, activeLesson.practice.tests[0]?.input.length ?? 0);
       const key = `tj:lesson-code:${activeLesson.id}:${ideLang}`;
@@ -605,12 +797,41 @@ export default function CompanyUdemyPlayer({
 
   const handleCodeChange = (val: string) => {
     setCode(val);
+    if (!activeItem) return;
     if (isSqlIde && activeProblem) {
       localStorage.setItem(`tj:sql:${activeProblem.id}`, val);
     } else if (activeProblem) {
       localStorage.setItem(`tj:code:${activeProblem.id}:${ideLang}`, val);
+    } else if (activeItem.kind === 'leetcode') {
+      localStorage.setItem(`tj:lc-code:${activeItem.lc.slug}:${ideLang}`, val);
+    } else if (activeItem.kind === 'lld') {
+      localStorage.setItem(`tj:lld-code:${activeItem.lld.id}:${ideLang}`, val);
     } else if (activeLesson) {
       localStorage.setItem(`tj:lesson-code:${activeLesson.id}:${ideLang}`, val);
+    }
+  };
+
+  const resetCurrentCode = () => {
+    if (!activeItem) return;
+    setCodeOutput(null);
+    setSqlOutput(null);
+    setShowSolution(false);
+    if (isSqlIde && activeProblem) setCode(activeProblem.starterSql ?? '');
+    else if (activeProblem) {
+      const pNames = activeProblem.params ?? extractParamNames(activeProblem.starter.py, activeProblem.tests[0]?.input.length ?? 0);
+      setCode(
+        ideLang === 'js' && activeProblem.starter.js
+          ? activeProblem.starter.js
+          : ideLang === 'rs'
+            ? buildRustStarter(activeProblem.fn.py, pNames, activeProblem.tests)
+            : activeProblem.starter.py,
+      );
+    } else if (activeItem.kind === 'leetcode') {
+      setCode(buildSandboxStarter(activeItem.lc.title, activeItem.lc.hint, ideLang, false));
+    } else if (activeItem.kind === 'lld') {
+      setCode(buildSandboxStarter(activeItem.lld.title, activeItem.lld.coreClasses.join(', '), ideLang, true));
+    } else if (activeLesson?.practice) {
+      setCode(activeLesson.practice.starter[ideLang] ?? activeLesson.practice.starter.py);
     }
   };
 
@@ -642,7 +863,7 @@ export default function CompanyUdemyPlayer({
 
     if (activeProblem) {
       const pNames = activeProblem.params ?? extractParamNames(activeProblem.starter.py, activeProblem.tests[0]?.input.length ?? 0);
-      const cases = isSubmit ? activeProblem.tests : activeProblem.tests.slice(0, 3);
+      const cases = isSubmit ? activeProblem.tests : activeProblem.tests.slice(0, 2);
       const effectiveLang: IdeLang =
         ideLang === 'js' && !(activeProblem.fn.js && activeProblem.starter.js) ? 'py' : ideLang;
       const fn = effectiveLang === 'js' ? (activeProblem.fn.js ?? activeProblem.fn.py) : activeProblem.fn.py;
@@ -656,6 +877,22 @@ export default function CompanyUdemyPlayer({
       setRunning(false);
       if (isSubmit && !out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
         progress.recordAttempt(activeProblem.id, true);
+        setItemDone(activeItem, true);
+      }
+      return;
+    }
+
+    if (isSandboxIde) {
+      const sandboxCases = [{ input: [], expected: true }];
+      const out =
+        ideLang === 'js'
+          ? await runJavaScript(code, 'verify', sandboxCases)
+          : ideLang === 'rs'
+            ? await runRust(code, 'verify', [], sandboxCases)
+            : await runPython(code, 'verify', sandboxCases);
+      setCodeOutput(out);
+      setRunning(false);
+      if (isSubmit && !out.fatal && out.results.every((r) => r.pass)) {
         setItemDone(activeItem, true);
       }
       return;
@@ -732,11 +969,161 @@ export default function CompanyUdemyPlayer({
     }
   };
 
+  // Shared In-Place CodeMirror Workbench rendered side-by-side in Practice Studio or below Lesson Video
+  const renderIdeWorkbench = (editorHeight: string) => (
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#fafafa] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-apple-text">
+            {isSqlIde ? (
+              <Database className="h-3.5 w-3.5 text-[#008c7a]" />
+            ) : (
+              <Code2 className="h-3.5 w-3.5 text-apple-blue" />
+            )}
+            {isSqlIde
+              ? 'DuckDB SQL IDE'
+              : activeItem.kind === 'lld'
+                ? 'OOP Coding Playground'
+                : 'In-Place Practice IDE'}
+          </span>
+
+          {!isSqlIde && (
+            <div className="flex rounded-full bg-apple-bg p-0.5">
+              {(['py', 'js', 'rs'] as IdeLang[])
+                .filter((l) => !(activeProblem && l === 'js' && !(activeProblem.fn.js && activeProblem.starter.js)))
+                .map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setIdeLang(l)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      ideLang === l ? 'bg-white text-apple-text shadow-2xs' : 'text-apple-gray'
+                    }`}
+                  >
+                    {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {activeLesson?.practice && ideLang !== 'rs' && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowSolution(true);
+                setCode(activeLesson.practice.solution[ideLang]);
+              }}
+              className="text-xs font-semibold text-apple-blue hover:underline"
+            >
+              {showSolution ? 'Loaded' : 'Solution'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={resetCurrentCode}
+            className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-2.5 py-1 text-xs font-medium text-apple-gray hover:text-apple-text"
+          >
+            <RotateCcw className="h-3 w-3" /> Reset
+          </button>
+          {(activeProblem || isSandboxIde) && (
+            <button
+              type="button"
+              disabled={running}
+              onClick={() => void runInlineTests(false)}
+              className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1 text-xs font-semibold text-apple-text hover:bg-apple-bg disabled:opacity-50"
+            >
+              <Play className="h-3 w-3 text-apple-blue" /> Run
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => void runInlineTests(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2cbb5d] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#26a651] disabled:opacity-50"
+          >
+            {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+            {running ? 'Running...' : activeProblem ? 'Submit & Grade' : isSandboxIde ? 'Verify & Complete' : 'Run & Grade'}
+          </button>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-auto">
+        <CodeMirror
+          value={code}
+          height={editorHeight}
+          theme="light"
+          extensions={cmExtensions}
+          onChange={handleCodeChange}
+          basicSetup={{ tabSize: 4 }}
+        />
+      </div>
+
+      {(codeOutput || sqlOutput) && (
+        <div className="max-h-52 overflow-y-auto border-t border-black/[0.06] bg-apple-bg/60 p-3.5 text-xs">
+          {codeOutput?.fatal && (
+            <pre className="overflow-x-auto rounded-xl bg-[#ffe8ed] p-3 font-mono text-[#d91b42]">
+              {codeOutput.fatal}
+            </pre>
+          )}
+          {sqlOutput?.fatal && (
+            <pre className="overflow-x-auto rounded-xl bg-[#ffe8ed] p-3 font-mono text-[#d91b42]">
+              {sqlOutput.fatal}
+            </pre>
+          )}
+          {codeOutput && !codeOutput.fatal && (
+            <div className="space-y-2">
+              {isSandboxIde ? (
+                <p className="font-semibold text-[#16a34a]">
+                  Sandbox executed cleanly ({codeOutput.results[0]?.pass ? 'Verified ✓' : 'Check output below'})
+                </p>
+              ) : (
+                <p className="font-semibold text-apple-text">
+                  Passed {codeOutput.results.filter((r) => r.pass).length} / {codeOutput.results.length} test cases
+                  {codeOutput.results.every((r) => r.pass) ? ` · Saved to ${company.name} Readiness!` : ''}
+                </p>
+              )}
+
+              {codeOutput.logs.length > 0 && (
+                <pre className="overflow-x-auto rounded-xl bg-[#141417] p-2.5 font-mono text-[11px] text-[#e5e5ea]">
+                  {codeOutput.logs.join('\n')}
+                </pre>
+              )}
+
+              {!isSandboxIde && (
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {codeOutput.results.map((r) => (
+                    <div
+                      key={r.index}
+                      className={`rounded-xl border px-3 py-2 font-mono text-[11px] ${
+                        r.pass
+                          ? 'border-[#86efac] bg-[#f0fdf4] text-[#166534]'
+                          : 'border-[#fda4af] bg-[#ffe8ed] text-[#d91b42]'
+                      }`}
+                    >
+                      Case {r.index + 1}: {r.pass ? 'PASS ✓' : `FAIL — got ${show(r.got ?? r.error)}, expected ${show(r.expected)}`}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {sqlOutput && !sqlOutput.fatal && (
+            <p className="font-semibold text-[#008c7a]">
+              Passed {sqlOutput.results.filter((r) => r.pass).length} / {sqlOutput.results.length} SQL datasets!
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div ref={theaterTopRef} className="grid items-start gap-6 lg:grid-cols-12">
-      {/* LEFT MAIN PLAYER (8 COLS) — Everything renders cleanly IN-PAGE */}
-      <div className="min-w-0 space-y-5 lg:col-span-8">
-        {/* Top Lecture Control Strip (Udemy Previous / Mark Complete / Complete & Next) */}
+    <div ref={theaterTopRef} className="grid items-start gap-5 lg:grid-cols-12">
+      {/* LEFT MAIN PLAYER (8 COLS or 12 COLS IN FOCUS MODE) — Never leaves this page */}
+      <div className={`min-w-0 space-y-4 ${sidebarOpen ? 'lg:col-span-8' : 'lg:col-span-12'}`}>
+        {/* Top Lecture / Task Control Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-apple-bg font-mono text-xs font-bold text-apple-text">
@@ -751,6 +1138,16 @@ export default function CompanyUdemyPlayer({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              title={sidebarOpen ? 'Expand workspace width' : 'Show course curriculum sidebar'}
+              className="hidden items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-2 text-xs font-semibold text-apple-gray transition hover:text-apple-text lg:inline-flex"
+            >
+              {sidebarOpen ? <Maximize2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
+              {sidebarOpen ? 'Focus' : 'Curriculum'}
+            </button>
+
             <button
               type="button"
               disabled={!prevItem}
@@ -778,306 +1175,338 @@ export default function CompanyUdemyPlayer({
               onClick={completeAndNext}
               className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-bluehover"
             >
-              {nextItem ? 'Complete & Next' : 'Finish Curriculum'}
+              {nextItem ? 'Complete & Next' : 'Finish'}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* MAIN LECTURE BODY BY KIND */}
-        <div className="space-y-5 rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm sm:p-7">
-          {/* KIND 1 & 2 & 3: LESSON / FOUNDATION / DSA */}
-          {(activeItem.kind === 'foundation' || activeItem.kind === 'course' || activeItem.kind === 'dsa') && (
-            <>
-              {activeLesson ? (
+        {/* MAIN BODY — SPLIT PRACTICE STUDIO FOR PROBLEMS / LEETCODE / LLD; STRUCTURED STAGE FOR LESSONS / HLD / MOCKS */}
+        {isSplitCodingStudio ? (
+          <div className="grid gap-4 xl:grid-cols-12">
+            {/* LEFT PANE: PROBLEM SPEC, EXAMPLES, HINTS, TESTS */}
+            <div className="min-w-0 space-y-4 rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm xl:col-span-5">
+              {activeItem.kind === 'problem' && (
                 <>
-                  {resolveVideoUrl(activeLesson.videoUrl || activeLesson.videoId || activeItem.topic?.playlistId)
-                    .kind !== 'empty' && (
-                    <VideoPlayer
-                      url={activeLesson.videoUrl || activeLesson.videoId || activeItem.topic?.playlistId}
-                      title={activeItem.title}
-                    />
-                  )}
-
-                  {activeLesson.chapterIntro && (
-                    <div className="rounded-2xl border border-apple-blue/15 bg-[#f0f7ff]/70 p-4 text-xs leading-relaxed text-apple-text">
-                      <span className="font-bold uppercase tracking-wider text-apple-blue">Why {company.name} Asks This: </span>
-                      {activeLesson.chapterIntro}
-                    </div>
-                  )}
-
-                  <p className="text-sm leading-relaxed text-apple-text">{activeLesson.summary}</p>
-
-                  <div className="grid gap-4 lg:grid-cols-12">
-                    <div className="rounded-2xl bg-apple-bg/60 p-4 lg:col-span-6">
-                      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-gray">
-                        <BookOpen className="h-3.5 w-3.5 text-apple-blue" /> Key Takeaways
-                      </p>
-                      <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-apple-text">
-                        {activeLesson.keyPoints.map((kp, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apple-blue" />
-                            <span>{kp}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="min-w-0 rounded-2xl bg-[#141417] p-4 text-white lg:col-span-6">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#56ccf2]">
-                        {activeLesson.codeSnippet.label}
-                      </p>
-                      <pre className="mt-2 max-h-60 overflow-auto font-mono text-xs leading-relaxed text-white/90">
-                        {activeLesson.codeSnippet.code}
-                      </pre>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DIFF_BADGE[activeItem.problem.difficulty]}`}>
+                      {activeItem.problem.difficulty}
+                    </span>
+                    <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-xs font-medium text-apple-text">
+                      {activeItem.problem.category}
+                    </span>
+                    {activeItem.lcMeta && (
+                      <span className="rounded-full bg-[#ffe8ed] px-2.5 py-0.5 text-xs font-semibold text-[#d91b42]">
+                        LC #{activeItem.lcMeta.number} · {activeItem.lcMeta.frequency}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Quick Inline Concept Check Quiz */}
-                  {activeLesson.miniQuiz && activeLesson.miniQuiz.length > 0 && (
-                    <div className="space-y-3 rounded-2xl border border-black/[0.06] bg-apple-bg/40 p-4">
-                      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
-                        <Sparkles className="h-3.5 w-3.5" /> Concept Check
+                  <div className="rounded-2xl bg-[#f0f7ff] px-3.5 py-2.5 text-xs leading-relaxed text-apple-text">
+                    <strong className="text-apple-blue">Why {company.name} asks this: </strong>
+                    {activeItem.whyAsked}
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-apple-text">{activeItem.problem.description}</p>
+
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">Examples</p>
+                    <pre className="mt-1.5 overflow-x-auto rounded-2xl bg-apple-bg p-3 font-mono text-xs text-apple-text">
+                      {activeItem.problem.examples}
+                    </pre>
+                  </div>
+
+                  {activeItem.lcMeta?.hint && (
+                    <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowLcHint((v) => !v)}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b45309]"
+                      >
+                        <Lightbulb className="h-3.5 w-3.5" />
+                        {showLcHint ? 'Hide Optimal Hint' : 'Reveal Optimal Pattern Hint'}
+                      </button>
+                      {showLcHint && (
+                        <p className="mt-2 rounded-xl bg-[#fffbeb] p-2.5 text-xs leading-relaxed text-[#92400e]">
+                          {activeItem.lcMeta.hint}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {activeItem.problem.tests.length > 0 && !isSqlIde && (
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                        Sample Test Cases ({activeItem.problem.tests.length} total)
                       </p>
-                      {activeLesson.miniQuiz.map((q) => {
-                        const chosen = miniQuizPick[q.id];
-                        return (
-                          <div key={q.id} className="space-y-2 rounded-xl bg-white p-3.5 text-xs">
-                            <p className="font-semibold text-apple-text">{q.question}</p>
-                            <div className="grid gap-1.5 sm:grid-cols-2">
-                              {q.options.map((opt, oi) => {
-                                const picked = chosen === oi;
-                                const correct = oi === q.correctIndex;
-                                return (
-                                  <button
-                                    key={oi}
-                                    type="button"
-                                    onClick={() => setMiniQuizPick((prev) => ({ ...prev, [q.id]: oi }))}
-                                    className={`rounded-xl border px-3 py-2 text-left transition ${
-                                      picked
-                                        ? correct
-                                          ? 'border-[#16a34a] bg-[#f0fdf4] font-semibold text-[#166534]'
-                                          : 'border-[#d91b42] bg-[#ffe8ed] font-semibold text-[#d91b42]'
-                                        : 'border-black/[0.07] hover:bg-apple-bg'
-                                    }`}
-                                  >
-                                    {opt}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {chosen !== undefined && (
-                              <p className="text-[11px] text-apple-gray">{q.explanation}</p>
-                            )}
+                      <div className="mt-1.5 space-y-1.5">
+                        {activeItem.problem.tests.slice(0, 2).map((tc, i) => (
+                          <div key={i} className="rounded-xl bg-apple-bg/60 px-3 py-2 font-mono text-[11px] text-apple-text">
+                            in: {show(tc.input)} {'->'} out: <strong>{show(tc.expected)}</strong>
                           </div>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
                   )}
                 </>
-              ) : (
-                <p className="text-sm text-apple-gray">Lesson syllabus ready — review notes and click Complete &amp; Next.</p>
-              )}
-            </>
-          )}
-
-          {/* KIND 4: HLD MODULE */}
-          {activeItem.kind === 'hld' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#e0f2fe] px-3 py-1 font-mono text-xs font-bold text-[#0369a1]">
-                  Scale Target: {activeItem.hld.scaleTarget}
-                </span>
-                <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-semibold text-apple-text">
-                  {company.name} High-Level System Design
-                </span>
-              </div>
-              <p className="text-base leading-relaxed text-apple-text">{activeItem.hld.prompt}</p>
-
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">Core Building Blocks</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {activeItem.hld.keyComponents.map((comp) => (
-                    <span
-                      key={comp}
-                      className="rounded-xl border border-black/[0.07] bg-apple-bg/60 px-3 py-1.5 text-xs font-semibold text-apple-text"
-                    >
-                      {comp}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#bae6fd] bg-[#f0f9ff] p-4 text-xs leading-relaxed text-apple-text">
-                <span className="font-bold text-[#0369a1]">Key {company.name} Architectural Tradeoffs: </span>
-                {activeItem.hld.tradeoffs}
-              </div>
-
-              {activeItem.refLesson && (
-                <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowRefLesson((v) => !v)}
-                    className="flex w-full items-center justify-between text-xs font-bold text-apple-blue"
-                  >
-                    <span>
-                      Inline Deep Dive: {activeItem.refLesson.title} ({activeItem.refLesson.duration})
-                    </span>
-                    <ChevronDown className={`h-4 w-4 transition ${showRefLesson ? 'rotate-180' : ''}`} />
-                  </button>
-                  {showRefLesson && (
-                    <div className="mt-3 space-y-3 border-t border-black/[0.06] pt-3">
-                      <p className="text-xs text-apple-text">{activeItem.refLesson.summary}</p>
-                      <pre className="overflow-x-auto rounded-xl bg-[#141417] p-3 font-mono text-xs text-white/90">
-                        {activeItem.refLesson.codeSnippet.code}
-                      </pre>
-                    </div>
-                  )}
-                </div>
               )}
 
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
-                  Your Architecture Whiteboard Scratchpad (Auto-Saved)
-                </label>
-                <textarea
-                  value={noteText}
-                  onChange={(e) => {
-                    setNoteText(e.target.value);
-                    saveNote(activeItem.id, e.target.value);
-                  }}
-                  placeholder="Sketch capacity math (QPS, storage/yr), API endpoints, shard keys, and bottleneck mitigation..."
-                  className="mt-2 h-32 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3.5 text-sm text-apple-text outline-none focus:border-apple-blue focus:bg-white"
-                />
-              </div>
-            </div>
-          )}
+              {activeItem.kind === 'leetcode' && (
+                <>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DIFF_BADGE[activeItem.lc.difficulty]}`}>
+                      {activeItem.lc.difficulty}
+                    </span>
+                    <span className="rounded-full bg-[#ffe8ed] px-2.5 py-0.5 text-xs font-semibold text-[#d91b42]">
+                      LC #{activeItem.lc.number} · {activeItem.lc.frequency}
+                    </span>
+                    <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 text-xs font-semibold text-[#6d28d9]">
+                      {activeItem.lc.pattern}
+                    </span>
+                  </div>
 
-          {/* KIND 5: LLD MODULE */}
-          {activeItem.kind === 'lld' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-1.5">
-                {activeItem.lld.patterns.map((pat) => (
-                  <span
-                    key={pat}
-                    className="rounded-full bg-[#f3e8ff] px-3 py-1 text-xs font-semibold text-[#6d28d9]"
-                  >
-                    {pat}
-                  </span>
-                ))}
-              </div>
-              <p className="text-base leading-relaxed text-apple-text">{activeItem.lld.prompt}</p>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-apple-gray">Core Classes:</span>
-                {activeItem.lld.coreClasses.map((cls) => (
-                  <code
-                    key={cls}
-                    className="rounded-lg border border-black/[0.07] bg-apple-bg px-2.5 py-1 font-mono text-xs font-bold text-apple-text"
-                  >
-                    {cls}
-                  </code>
-                ))}
-              </div>
-
-              <div className="rounded-2xl border border-[#ddd6fe] bg-[#f5f3ff] p-4 text-xs leading-relaxed text-apple-text">
-                <span className="font-bold text-[#6d28d9]">Concurrency &amp; Edge Cases to Handle: </span>
-                {activeItem.lld.edgeCases}
-              </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
-                  Class Interfaces &amp; Locking Notes (Auto-Saved)
-                </label>
-                <textarea
-                  value={noteText}
-                  onChange={(e) => {
-                    setNoteText(e.target.value);
-                    saveNote(activeItem.id, e.target.value);
-                  }}
-                  placeholder="Write your class signatures, interfaces, concurrency primitives, and edge-case tests..."
-                  className="mt-2 h-32 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3.5 font-mono text-xs text-apple-text outline-none focus:border-apple-blue focus:bg-white"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* KIND 6 & 7: PROBLEM OR LEETCODE DETAILS */}
-          {activeItem.kind === 'problem' && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DIFF_BADGE[activeItem.problem.difficulty]}`}>
-                  {activeItem.problem.difficulty}
-                </span>
-                <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-xs font-medium text-apple-text">
-                  {activeItem.problem.category}
-                </span>
-                {activeItem.problem.pattern && (
-                  <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 text-xs font-semibold text-[#6d28d9]">
-                    {activeItem.problem.pattern}
-                  </span>
-                )}
-              </div>
-              <p className="rounded-2xl bg-[#f0f7ff] px-4 py-2.5 text-xs text-apple-text">
-                <strong className="text-apple-blue">Why {company.name} asks this: </strong>
-                {activeItem.whyAsked}
-              </p>
-              <p className="text-sm leading-relaxed text-apple-text">{activeItem.problem.description}</p>
-              <pre className="overflow-x-auto rounded-2xl bg-apple-bg p-3.5 font-mono text-xs text-apple-text">
-                {activeItem.problem.examples}
-              </pre>
-            </div>
-          )}
-
-          {activeItem.kind === 'leetcode' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DIFF_BADGE[activeItem.lc.difficulty]}`}>
-                    {activeItem.lc.difficulty}
-                  </span>
-                  <span className="rounded-full bg-[#ffe8ed] px-2.5 py-0.5 text-xs font-semibold text-[#d91b42]">
-                    {activeItem.lc.frequency} Frequency
-                  </span>
-                  <span className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 text-xs font-semibold text-[#6d28d9]">
-                    {activeItem.lc.pattern}
-                  </span>
-                </div>
-                <a
-                  href={`https://leetcode.com/problems/${activeItem.lc.slug}/`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-black/[0.09] bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-text hover:bg-apple-bg"
-                >
-                  Open on LeetCode <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-
-              <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4">
-                <button
-                  type="button"
-                  onClick={() => setShowLcHint((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b45309]"
-                >
-                  <Lightbulb className="h-4 w-4" />
-                  {showLcHint ? 'Hide Optimal Pattern Hint' : 'Reveal Optimal Pattern Hint'}
-                </button>
-                {showLcHint && (
-                  <p className="mt-2 rounded-xl bg-[#fffbeb] p-3 text-xs leading-relaxed text-[#92400e]">
-                    {activeItem.lc.hint}
+                  <p className="text-sm leading-relaxed text-apple-text">
+                    Implement and test your solution for <strong>{activeItem.lc.title}</strong> directly in the coding workbench beside this panel. Use <code className="rounded bg-apple-bg px-1 py-0.5 font-mono text-xs">verify()</code> with sample assertions to run live test cases in-page.
                   </p>
-                )}
-              </div>
 
-              {activeProblem ? (
-                <div className="space-y-2 rounded-2xl border border-[#86efac] bg-[#f0fdf4]/50 p-4 text-xs text-apple-text">
-                  <p className="font-bold text-[#166534]">In-Page IDE Ready Below!</p>
-                  <p>{activeProblem.description}</p>
+                  <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowLcHint((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b45309]"
+                    >
+                      <Lightbulb className="h-4 w-4" />
+                      {showLcHint ? 'Hide Pattern Hint' : 'Reveal Optimal Pattern Hint'}
+                    </button>
+                    {showLcHint && (
+                      <p className="mt-2 rounded-xl bg-[#fffbeb] p-3 text-xs leading-relaxed text-[#92400e]">
+                        {activeItem.lc.hint}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                      Time/Space Complexity Notes
+                    </label>
+                    <textarea
+                      value={noteText}
+                      onChange={(e) => {
+                        setNoteText(e.target.value);
+                        saveNote(activeItem.id, e.target.value);
+                      }}
+                      placeholder="Jot down your invariant, Big-O time/space, and edge cases..."
+                      className="mt-1.5 h-24 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3 text-xs text-apple-text outline-none focus:border-apple-blue focus:bg-white"
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeItem.kind === 'lld' && (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeItem.lld.patterns.map((pat) => (
+                      <span
+                        key={pat}
+                        className="rounded-full bg-[#f3e8ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#6d28d9]"
+                      >
+                        {pat}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-apple-text">{activeItem.lld.prompt}</p>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">Classes:</span>
+                    {activeItem.lld.coreClasses.map((cls) => (
+                      <code
+                        key={cls}
+                        className="rounded-lg border border-black/[0.07] bg-apple-bg px-2 py-0.5 font-mono text-[11px] font-bold text-apple-text"
+                      >
+                        {cls}
+                      </code>
+                    ))}
+                  </div>
+
+                  <div className="rounded-2xl border border-[#ddd6fe] bg-[#f5f3ff] p-3.5 text-xs leading-relaxed text-apple-text">
+                    <span className="font-bold text-[#6d28d9]">Concurrency &amp; Edge Cases: </span>
+                    {activeItem.lld.edgeCases}
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                      UML / API Design Scratchpad
+                    </label>
+                    <textarea
+                      value={noteText}
+                      onChange={(e) => {
+                        setNoteText(e.target.value);
+                        saveNote(activeItem.id, e.target.value);
+                      }}
+                      placeholder="Sketch class fields, locking boundaries, and state transitions..."
+                      className="mt-1.5 h-24 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3 font-mono text-xs text-apple-text outline-none focus:border-apple-blue focus:bg-white"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* RIGHT PANE: LIVE IN-PLACE CODE EDITOR + CONSOLE */}
+            <div className="min-w-0 xl:col-span-7">{renderIdeWorkbench('410px')}</div>
+          </div>
+        ) : (
+          <div className="space-y-5 rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm sm:p-7">
+            {(activeItem.kind === 'foundation' || activeItem.kind === 'course' || activeItem.kind === 'dsa') && (
+              <>
+                {activeLesson ? (
+                  <>
+                    {resolveVideoUrl(activeLesson.videoUrl || activeLesson.videoId || activeItem.topic?.playlistId)
+                      .kind !== 'empty' && (
+                      <VideoPlayer
+                        url={activeLesson.videoUrl || activeLesson.videoId || activeItem.topic?.playlistId}
+                        title={activeItem.title}
+                      />
+                    )}
+
+                    {activeLesson.chapterIntro && (
+                      <div className="rounded-2xl border border-apple-blue/15 bg-[#f0f7ff]/70 p-4 text-xs leading-relaxed text-apple-text">
+                        <span className="font-bold uppercase tracking-wider text-apple-blue">Why {company.name} Asks This: </span>
+                        {activeLesson.chapterIntro}
+                      </div>
+                    )}
+
+                    <p className="text-sm leading-relaxed text-apple-text">{activeLesson.summary}</p>
+
+                    <div className="grid gap-4 lg:grid-cols-12">
+                      <div className="rounded-2xl bg-apple-bg/60 p-4 lg:col-span-6">
+                        <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-gray">
+                          <BookOpen className="h-3.5 w-3.5 text-apple-blue" /> Key Takeaways
+                        </p>
+                        <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-apple-text">
+                          {activeLesson.keyPoints.map((kp, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apple-blue" />
+                              <span>{kp}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="min-w-0 rounded-2xl bg-[#141417] p-4 text-white lg:col-span-6">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#56ccf2]">
+                          {activeLesson.codeSnippet.label}
+                        </p>
+                        <pre className="mt-2 max-h-60 overflow-auto font-mono text-xs leading-relaxed text-white/90">
+                          {activeLesson.codeSnippet.code}
+                        </pre>
+                      </div>
+                    </div>
+
+                    {activeLesson.miniQuiz && activeLesson.miniQuiz.length > 0 && (
+                      <div className="space-y-3 rounded-2xl border border-black/[0.06] bg-apple-bg/40 p-4">
+                        <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
+                          <Sparkles className="h-3.5 w-3.5" /> Concept Check
+                        </p>
+                        {activeLesson.miniQuiz.map((q) => {
+                          const chosen = miniQuizPick[q.id];
+                          return (
+                            <div key={q.id} className="space-y-2 rounded-xl bg-white p-3.5 text-xs">
+                              <p className="font-semibold text-apple-text">{q.question}</p>
+                              <div className="grid gap-1.5 sm:grid-cols-2">
+                                {q.options.map((opt, oi) => {
+                                  const picked = chosen === oi;
+                                  const correct = oi === q.correctIndex;
+                                  return (
+                                    <button
+                                      key={oi}
+                                      type="button"
+                                      onClick={() => setMiniQuizPick((prev) => ({ ...prev, [q.id]: oi }))}
+                                      className={`rounded-xl border px-3 py-2 text-left transition ${
+                                        picked
+                                          ? correct
+                                            ? 'border-[#16a34a] bg-[#f0fdf4] font-semibold text-[#166534]'
+                                            : 'border-[#d91b42] bg-[#ffe8ed] font-semibold text-[#d91b42]'
+                                          : 'border-black/[0.07] hover:bg-apple-bg'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {chosen !== undefined && <p className="text-[11px] text-apple-gray">{q.explanation}</p>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-apple-gray">Lesson syllabus ready — click Complete &amp; Next to advance.</p>
+                )}
+
+                {hasPracticeIde && renderIdeWorkbench('260px')}
+              </>
+            )}
+
+            {activeItem.kind === 'hld' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#e0f2fe] px-3 py-1 font-mono text-xs font-bold text-[#0369a1]">
+                    Scale Target: {activeItem.hld.scaleTarget}
+                  </span>
+                  <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-semibold text-apple-text">
+                    {company.name} High-Level System Design
+                  </span>
                 </div>
-              ) : (
+                <p className="text-base leading-relaxed text-apple-text">{activeItem.hld.prompt}</p>
+
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-apple-gray">Core Building Blocks</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {activeItem.hld.keyComponents.map((comp) => (
+                      <span
+                        key={comp}
+                        className="rounded-xl border border-black/[0.07] bg-apple-bg/60 px-3 py-1.5 text-xs font-semibold text-apple-text"
+                      >
+                        {comp}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#bae6fd] bg-[#f0f9ff] p-4 text-xs leading-relaxed text-apple-text">
+                  <span className="font-bold text-[#0369a1]">Key {company.name} Architectural Tradeoffs: </span>
+                  {activeItem.hld.tradeoffs}
+                </div>
+
+                {activeItem.refLesson && (
+                  <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4">
+                    <button
+                      type="button"
+                      onClick={() => setShowRefLesson((v) => !v)}
+                      className="flex w-full items-center justify-between text-xs font-bold text-apple-blue"
+                    >
+                      <span>
+                        Inline Deep Dive: {activeItem.refLesson.title} ({activeItem.refLesson.duration})
+                      </span>
+                      <ChevronDown className={`h-4 w-4 transition ${showRefLesson ? 'rotate-180' : ''}`} />
+                    </button>
+                    {showRefLesson && (
+                      <div className="mt-3 space-y-3 border-t border-black/[0.06] pt-3">
+                        <p className="text-xs text-apple-text">{activeItem.refLesson.summary}</p>
+                        <pre className="overflow-x-auto rounded-xl bg-[#141417] p-3 font-mono text-xs text-white/90">
+                          {activeItem.refLesson.codeSnippet.code}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
-                    Your Approach &amp; Complexity Notes (Auto-Saved)
+                    Architecture Whiteboard Scratchpad (Auto-Saved)
                   </label>
                   <textarea
                     value={noteText}
@@ -1085,432 +1514,311 @@ export default function CompanyUdemyPlayer({
                       setNoteText(e.target.value);
                       saveNote(activeItem.id, e.target.value);
                     }}
-                    placeholder="Write time/space complexity, key invariant, and test edge cases before marking solved..."
-                    className="mt-2 h-28 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3.5 text-sm text-apple-text outline-none focus:border-apple-blue focus:bg-white"
+                    placeholder="Sketch capacity math (QPS, storage/yr), API endpoints, shard keys, and bottleneck mitigation..."
+                    className="mt-2 h-32 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3.5 text-sm text-apple-text outline-none focus:border-apple-blue focus:bg-white"
                   />
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {/* KIND 8: BEHAVIORAL STAR PROMPT */}
-          {activeItem.kind === 'behavioral' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#e8f1fd] px-3 py-1 text-xs font-bold text-apple-blue">
-                  Rubric Signal: {activeItem.behavioral.signal}
-                </span>
-                <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-semibold text-apple-text">
-                  {company.cultureTitle}
-                </span>
-              </div>
-              <blockquote className="rounded-2xl border-l-4 border-apple-blue bg-apple-bg/50 p-4 text-base font-semibold leading-relaxed text-apple-text">
-                "{activeItem.behavioral.prompt}"
-              </blockquote>
-              <div className="rounded-2xl bg-[#f0f7ff] p-4 text-xs leading-relaxed text-apple-text">
-                <span className="font-bold text-apple-blue">How to structure your STAR response: </span>
-                {activeItem.behavioral.frameworkHint}
-              </div>
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
-                  Draft Your STAR Story (Situation · Task · Action · Quantified Result)
-                </label>
-                <textarea
-                  value={noteText}
-                  onChange={(e) => {
-                    setNoteText(e.target.value);
-                    saveNote(activeItem.id, e.target.value);
-                  }}
-                  placeholder="S: Context & scale...\nT: Your exact ownership...\nA: Technical tradeoff & execution...\nR: Metric delta (% latency, $ saved, reliability)..."
-                  className="mt-2 h-36 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3.5 text-sm text-apple-text outline-none focus:border-apple-blue focus:bg-white"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* KIND 9: TIMED MOCK + OA CHEATSHEET */}
-          {activeItem.kind === 'mock' && (
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-black/[0.06] bg-apple-bg/50 p-4">
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
-                  <Terminal className="h-3.5 w-3.5" /> {company.oaPlatform} Constraint Cheat Sheet
-                </p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {OA_CHEATSHEET.map((row) => (
-                    <div key={row.n} className="rounded-xl bg-white px-3 py-2 text-xs shadow-2xs">
-                      <div className="flex items-center justify-between font-mono">
-                        <strong className="text-apple-text">{row.n}</strong>
-                        <span className="font-bold text-apple-blue">{row.complexity}</span>
-                      </div>
-                      <p className="mt-0.5 text-[11px] text-apple-gray">{row.algo}</p>
-                    </div>
-                  ))}
+            {activeItem.kind === 'behavioral' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#e8f1fd] px-3 py-1 text-xs font-bold text-apple-blue">
+                    Rubric Signal: {activeItem.behavioral.signal}
+                  </span>
+                  <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-semibold text-apple-text">
+                    {company.cultureTitle}
+                  </span>
+                </div>
+                <blockquote className="rounded-2xl border-l-4 border-apple-blue bg-apple-bg/50 p-4 text-base font-semibold leading-relaxed text-apple-text">
+                  "{activeItem.behavioral.prompt}"
+                </blockquote>
+                <div className="rounded-2xl bg-[#f0f7ff] p-4 text-xs leading-relaxed text-apple-text">
+                  <span className="font-bold text-apple-blue">How to structure your STAR response: </span>
+                  {activeItem.behavioral.frameworkHint}
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
+                    Draft Your STAR Story (Situation · Task · Action · Quantified Result)
+                  </label>
+                  <textarea
+                    value={noteText}
+                    onChange={(e) => {
+                      setNoteText(e.target.value);
+                      saveNote(activeItem.id, e.target.value);
+                    }}
+                    placeholder="S: Context & scale...\nT: Your exact ownership...\nA: Technical tradeoff & execution...\nR: Metric delta (% latency, $ saved, reliability)..."
+                    className="mt-2 h-36 w-full rounded-2xl border border-black/[0.08] bg-apple-bg/40 p-3.5 text-sm text-apple-text outline-none focus:border-apple-blue focus:bg-white"
+                  />
                 </div>
               </div>
+            )}
 
-              {activeItem.mock.kind === 'quiz' ? (
-                (() => {
-                  const bank = getQuizBySlug(activeItem.mock.slug);
-                  if (!bank) {
-                    return <p className="text-sm text-apple-gray">Mock readiness checkpoint ready.</p>;
-                  }
-                  const qs = bank.questions.slice(0, 6);
-                  const score = qs.filter((q) => mockAnswers[q.id] === q.correctIndex).length;
-                  const pct = Math.round((score / qs.length) * 100);
-                  return (
-                    <div className="space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h4 className="text-base font-semibold text-apple-text">{bank.examTitle}</h4>
-                          <p className="text-xs text-apple-gray">
-                            In-page checkpoint ({qs.length} questions · pass {bank.passingScore}%)
-                          </p>
+            {activeItem.kind === 'mock' && (
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-black/[0.06] bg-apple-bg/50 p-4">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
+                    <Terminal className="h-3.5 w-3.5" /> {company.oaPlatform} Constraint Cheat Sheet
+                  </p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {OA_CHEATSHEET.map((row) => (
+                      <div key={row.n} className="rounded-xl bg-white px-3 py-2 text-xs shadow-2xs">
+                        <div className="flex items-center justify-between font-mono">
+                          <strong className="text-apple-text">{row.n}</strong>
+                          <span className="font-bold text-apple-blue">{row.complexity}</span>
                         </div>
-                        {mockSubmitted && (
-                          <span
-                            className={`rounded-full px-3 py-1 font-mono text-xs font-bold ${
-                              pct >= bank.passingScore
-                                ? 'bg-[#e6f7f5] text-[#008c7a]'
-                                : 'bg-[#ffe8ed] text-[#d91b42]'
-                            }`}
-                          >
-                            Score: {score}/{qs.length} ({pct}%)
-                          </span>
-                        )}
+                        <p className="mt-0.5 text-[11px] text-apple-gray">{row.algo}</p>
                       </div>
+                    ))}
+                  </div>
+                </div>
 
-                      <div className="space-y-3">
-                        {qs.map((q, qi) => (
-                          <div key={q.id} className="rounded-2xl border border-black/[0.07] bg-apple-bg/30 p-4 text-xs">
-                            <p className="font-semibold text-apple-text">
-                              {qi + 1}. {q.question}
+                {activeItem.mock.kind === 'quiz' ? (
+                  (() => {
+                    const bank = getQuizBySlug(activeItem.mock.slug);
+                    if (!bank) {
+                      return <p className="text-sm text-apple-gray">Mock readiness checkpoint ready.</p>;
+                    }
+                    const qs = bank.questions.slice(0, 6);
+                    const score = qs.filter((q) => mockAnswers[q.id] === q.correctIndex).length;
+                    const pct = Math.round((score / qs.length) * 100);
+                    return (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-base font-semibold text-apple-text">{bank.examTitle}</h4>
+                            <p className="text-xs text-apple-gray">
+                              In-page checkpoint ({qs.length} questions · pass {bank.passingScore}%)
                             </p>
-                            {q.code && (
-                              <pre className="mt-2 overflow-x-auto rounded-xl bg-[#141417] p-3 font-mono text-[11px] text-white/90">
-                                {q.code}
-                              </pre>
-                            )}
-                            <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
-                              {q.options.map((opt, oi) => {
-                                const selected = mockAnswers[q.id] === oi;
-                                const isRight = oi === q.correctIndex;
-                                return (
-                                  <button
-                                    key={oi}
-                                    type="button"
-                                    disabled={mockSubmitted}
-                                    onClick={() => setMockAnswers((p) => ({ ...p, [q.id]: oi }))}
-                                    className={`rounded-xl border px-3 py-2 text-left transition ${
-                                      mockSubmitted
-                                        ? isRight
-                                          ? 'border-[#16a34a] bg-[#f0fdf4] font-semibold text-[#166534]'
-                                          : selected
-                                            ? 'border-[#d91b42] bg-[#ffe8ed] text-[#d91b42]'
-                                            : 'border-black/[0.06] bg-white opacity-70'
-                                        : selected
-                                          ? 'border-apple-blue bg-[#f0f7ff] font-semibold text-apple-blue'
-                                          : 'border-black/[0.07] bg-white hover:bg-apple-bg'
-                                    }`}
-                                  >
-                                    {opt}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {mockSubmitted && (
-                              <p className="mt-2 text-[11px] text-apple-gray">{q.explanation}</p>
-                            )}
                           </div>
-                        ))}
-                      </div>
+                          {mockSubmitted && (
+                            <span
+                              className={`rounded-full px-3 py-1 font-mono text-xs font-bold ${
+                                pct >= bank.passingScore
+                                  ? 'bg-[#e6f7f5] text-[#008c7a]'
+                                  : 'bg-[#ffe8ed] text-[#d91b42]'
+                              }`}
+                            >
+                              Score: {score}/{qs.length} ({pct}%)
+                            </span>
+                          )}
+                        </div>
 
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMockSubmitted(true);
-                            if (pct >= bank.passingScore) setItemDone(activeItem, true);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white hover:bg-apple-bluehover"
-                        >
-                          <ShieldCheck className="h-4 w-4" /> Grade Checkpoint
-                        </button>
-                        {mockSubmitted && (
+                        <div className="space-y-3">
+                          {qs.map((q, qi) => (
+                            <div key={q.id} className="rounded-2xl border border-black/[0.07] bg-apple-bg/30 p-4 text-xs">
+                              <p className="font-semibold text-apple-text">
+                                {qi + 1}. {q.question}
+                              </p>
+                              {q.code && (
+                                <pre className="mt-2 overflow-x-auto rounded-xl bg-[#141417] p-3 font-mono text-[11px] text-white/90">
+                                  {q.code}
+                                </pre>
+                              )}
+                              <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+                                {q.options.map((opt, oi) => {
+                                  const selected = mockAnswers[q.id] === oi;
+                                  const isRight = oi === q.correctIndex;
+                                  return (
+                                    <button
+                                      key={oi}
+                                      type="button"
+                                      disabled={mockSubmitted}
+                                      onClick={() => setMockAnswers((p) => ({ ...p, [q.id]: oi }))}
+                                      className={`rounded-xl border px-3 py-2 text-left transition ${
+                                        mockSubmitted
+                                          ? isRight
+                                            ? 'border-[#16a34a] bg-[#f0fdf4] font-semibold text-[#166534]'
+                                            : selected
+                                              ? 'border-[#d91b42] bg-[#ffe8ed] text-[#d91b42]'
+                                              : 'border-black/[0.06] bg-white opacity-70'
+                                          : selected
+                                            ? 'border-apple-blue bg-[#f0f7ff] font-semibold text-apple-blue'
+                                            : 'border-black/[0.07] bg-white hover:bg-apple-bg'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {mockSubmitted && <p className="mt-2 text-[11px] text-apple-gray">{q.explanation}</p>}
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <button
                             type="button"
                             onClick={() => {
-                              setMockAnswers({});
-                              setMockSubmitted(false);
+                              setMockSubmitted(true);
+                              if (pct >= bank.passingScore) setItemDone(activeItem, true);
                             }}
-                            className="rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white hover:bg-apple-bluehover"
                           >
-                            Retry Quiz
+                            <ShieldCheck className="h-4 w-4" /> Grade Checkpoint
                           </button>
-                        )}
+                          {mockSubmitted && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMockAnswers({});
+                                setMockSubmitted(false);
+                              }}
+                              className="rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                            >
+                              Retry Quiz
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })()
-              ) : (
-                <div className="rounded-2xl bg-[#141417] p-5 text-white">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">Certification Benchmark</p>
-                  <h4 className="mt-1 text-lg font-semibold">{activeItem.mock.label}</h4>
-                  <p className="mt-1.5 text-xs text-white/75">
-                    This track reinforces {company.name} cloud/data architecture depth. Mark complete once you finish the full certification domain exam.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* INLINE IN-PAGE IDE WORKBENCH (FOR LESSONS, IDE PROBLEMS, & MAPPED LEETCODE) */}
-          {hasPracticeIde && (
-            <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#fafafa] px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-apple-text">
-                    {isSqlIde ? (
-                      <Database className="h-3.5 w-3.5 text-[#008c7a]" />
-                    ) : (
-                      <Code2 className="h-3.5 w-3.5 text-apple-blue" />
-                    )}
-                    {isSqlIde ? 'DuckDB SQL Workbench' : activeProblem ? 'In-Page Coding IDE' : 'Hands-On Lesson Exercise'}
-                  </span>
-
-                  {!isSqlIde && (
-                    <div className="flex rounded-full bg-apple-bg p-0.5">
-                      {(['py', 'js', 'rs'] as IdeLang[])
-                        .filter((l) => !(activeProblem && l === 'js' && !(activeProblem.fn.js && activeProblem.starter.js)))
-                        .map((l) => (
-                          <button
-                            key={l}
-                            type="button"
-                            onClick={() => setIdeLang(l)}
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                              ideLang === l ? 'bg-white text-apple-text shadow-2xs' : 'text-apple-gray'
-                            }`}
-                          >
-                            {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
-                          </button>
-                        ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {activeLesson?.practice && ideLang !== 'rs' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowSolution(true);
-                        setCode(activeLesson.practice.solution[ideLang]);
-                      }}
-                      className="text-xs font-semibold text-apple-blue hover:underline"
-                    >
-                      {showSolution ? 'Loaded' : 'Solution'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeOutput(null);
-                      setSqlOutput(null);
-                      if (isSqlIde && activeProblem) setCode(activeProblem.starterSql ?? '');
-                      else if (activeProblem) setCode(activeProblem.starter.py);
-                      else if (activeLesson?.practice) setCode(activeLesson.practice.starter[ideLang] ?? activeLesson.practice.starter.py);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-2.5 py-1 text-xs font-medium text-apple-gray hover:text-apple-text"
-                  >
-                    <RotateCcw className="h-3 w-3" /> Reset
-                  </button>
-                  <button
-                    type="button"
-                    disabled={running}
-                    onClick={() => void runInlineTests(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2cbb5d] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#26a651] disabled:opacity-50"
-                  >
-                    {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-                    {running ? 'Running...' : 'Run & Grade'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="max-h-80 overflow-auto">
-                <CodeMirror
-                  value={code}
-                  height="260px"
-                  theme="light"
-                  extensions={cmExtensions}
-                  onChange={handleCodeChange}
-                  basicSetup={{ tabSize: 4 }}
-                />
-              </div>
-
-              {(codeOutput || sqlOutput) && (
-                <div className="border-t border-black/[0.06] bg-apple-bg/50 p-3.5 text-xs">
-                  {codeOutput?.fatal && (
-                    <pre className="overflow-x-auto rounded-xl bg-[#ffe8ed] p-3 font-mono text-[#d91b42]">
-                      {codeOutput.fatal}
-                    </pre>
-                  )}
-                  {sqlOutput?.fatal && (
-                    <pre className="overflow-x-auto rounded-xl bg-[#ffe8ed] p-3 font-mono text-[#d91b42]">
-                      {sqlOutput.fatal}
-                    </pre>
-                  )}
-                  {codeOutput && !codeOutput.fatal && (
-                    <div className="space-y-1.5">
-                      <p className="font-semibold text-apple-text">
-                        Passed {codeOutput.results.filter((r) => r.pass).length} / {codeOutput.results.length} test cases
-                        {codeOutput.results.every((r) => r.pass) ? ` · Saved to ${company.name} Readiness!` : ''}
-                      </p>
-                      <div className="grid gap-1.5 sm:grid-cols-2">
-                        {codeOutput.results.map((r) => (
-                          <div
-                            key={r.index}
-                            className={`rounded-xl border px-3 py-2 font-mono text-[11px] ${
-                              r.pass
-                                ? 'border-[#86efac] bg-[#f0fdf4] text-[#166534]'
-                                : 'border-[#fda4af] bg-[#ffe8ed] text-[#d91b42]'
-                            }`}
-                          >
-                            Case {r.index + 1}: {r.pass ? 'PASS ✓' : `FAIL — got ${show(r.got ?? r.error)}, expected ${show(r.expected)}`}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {sqlOutput && !sqlOutput.fatal && (
-                    <p className="font-semibold text-[#008c7a]">
-                      Passed {sqlOutput.results.filter((r) => r.pass).length} / {sqlOutput.results.length} SQL datasets!
+                    );
+                  })()
+                ) : (
+                  <div className="rounded-2xl bg-[#141417] p-5 text-white">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">Certification Benchmark</p>
+                    <h4 className="mt-1 text-lg font-semibold">{activeItem.mock.label}</h4>
+                    <p className="mt-1.5 text-xs text-white/75">
+                      Mark complete once you finish the full certification domain exam.
                     </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* RIGHT SIDEBAR (4 COLS) — UDEMY-STYLE TOP-TO-BOTTOM ACCORDION CURRICULUM */}
-      <aside className="min-w-0 lg:sticky lg:top-20 lg:col-span-4">
-        <div className="overflow-hidden rounded-3xl border border-black/[0.07] bg-white shadow-sm">
-          <div className="border-b border-black/[0.06] bg-[#141417] p-4 text-white">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
-                {company.name} Course Content
+      {/* RIGHT SIDEBAR (4 COLS) — UDEMY-STYLE TOPIC-BY-TOPIC CURRICULUM */}
+      {sidebarOpen ? (
+        <aside className="min-w-0 lg:sticky lg:top-20 lg:col-span-4">
+          <div className="overflow-hidden rounded-3xl border border-black/[0.07] bg-white shadow-sm">
+            <div className="border-b border-black/[0.06] bg-[#141417] p-4 text-white">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
+                  {company.name} Topic Curriculum
+                </p>
+                <span className="font-mono text-sm font-bold text-[#30d158]">{readinessPct}%</span>
+              </div>
+              <p className="mt-0.5 text-xs text-white/75">
+                {completedCount} of {totalCount} steps mastered · In-page IDE
               </p>
-              <span className="font-mono text-sm font-bold text-[#30d158]">{readinessPct}%</span>
-            </div>
-            <p className="mt-0.5 text-xs text-white/75">
-              {completedCount} of {totalCount} steps mastered · Stay in-page
-            </p>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-[#30d158] transition-all duration-500" style={{ width: `${readinessPct}%` }} />
-            </div>
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-[#30d158] transition-all duration-500" style={{ width: `${readinessPct}%` }} />
+              </div>
 
-            <div className="mt-3 flex gap-1.5">
-              {(['all', 'todo'] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setSidebarFilter(f)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                    sidebarFilter === f ? 'bg-white text-[#141417]' : 'bg-white/10 text-white/80 hover:bg-white/20'
-                  }`}
-                >
-                  {f === 'all' ? `All (${flatItems.length})` : 'Remaining Only'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="max-h-[68vh] divide-y divide-black/[0.06] overflow-y-auto">
-            {sections.map((sec) => {
-              const secDone = sec.items.filter(isItemDone).length;
-              const isOpen = openSections.has(sec.id);
-              const visibleItems =
-                sidebarFilter === 'todo' ? sec.items.filter((i) => !isItemDone(i)) : sec.items;
-
-              return (
-                <div key={sec.id}>
+              <div className="mt-3 flex gap-1.5">
+                {(['all', 'todo'] as const).map((f) => (
                   <button
+                    key={f}
                     type="button"
-                    onClick={() => toggleSection(sec.id)}
-                    className="flex w-full items-start justify-between gap-2 bg-apple-bg/50 px-4 py-3 text-left transition hover:bg-apple-bg"
+                    onClick={() => setSidebarFilter(f)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      sidebarFilter === f ? 'bg-white text-[#141417]' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                    }`}
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-apple-text">{sec.title}</p>
-                      <p className="mt-0.5 truncate text-[11px] text-apple-gray">
-                        {secDone}/{sec.items.length} done · {sec.subtitle}
-                      </p>
-                    </div>
-                    {isOpen ? (
-                      <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-apple-gray" />
-                    ) : (
-                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-apple-gray" />
-                    )}
+                    {f === 'all' ? `All Topics (${flatItems.length})` : 'Remaining Only'}
                   </button>
+                ))}
+              </div>
+            </div>
 
-                  {isOpen && (
-                    <div className="divide-y divide-black/[0.04]">
-                      {visibleItems.map((item) => {
-                        const globalIdx = flatItems.findIndex((f) => f.id === item.id);
-                        const done = isItemDone(item);
-                        const active = item.id === activeItem.id;
-                        return (
-                          <div
-                            key={item.id}
-                            className={`flex items-start gap-2.5 px-3.5 py-2.5 transition ${
-                              active ? 'bg-[#eef4ff]' : 'hover:bg-apple-bg/40'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => toggleItemDone(item)}
-                              aria-label={`Toggle completion for ${item.title}`}
-                              className="mt-0.5 shrink-0"
-                            >
-                              {done ? (
-                                <CheckCircle2 className="h-4 w-4 text-[#16a34a]" />
-                              ) : (
-                                <Circle className="h-4 w-4 text-black/20 hover:text-apple-blue" />
-                              )}
-                            </button>
+            <div className="max-h-[70vh] divide-y divide-black/[0.06] overflow-y-auto">
+              {sections.map((sec) => {
+                const secDone = sec.items.filter(isItemDone).length;
+                const isOpen = openSections.has(sec.id);
+                const visibleItems =
+                  sidebarFilter === 'todo' ? sec.items.filter((i) => !isItemDone(i)) : sec.items;
 
-                            <button
-                              type="button"
-                              onClick={() => selectAndScroll(item.id)}
-                              className="min-w-0 flex-1 text-left"
-                            >
-                              <p
-                                className={`text-xs font-semibold leading-snug ${
-                                  active ? 'text-apple-blue' : done ? 'text-apple-gray line-through' : 'text-apple-text'
-                                }`}
-                              >
-                                {globalIdx + 1}. {item.title}
-                              </p>
-                              <div className="mt-1 flex items-center gap-1.5 text-[10.5px] text-apple-gray">
-                                {iconForKind(item.kind)}
-                                <span className="truncate">{item.badge}</span>
-                              </div>
-                            </button>
-
-                            {done && <Check className="mt-0.5 h-3 w-3 shrink-0 text-[#16a34a]" />}
-                          </div>
-                        );
-                      })}
-                      {visibleItems.length === 0 && (
-                        <p className="px-4 py-3 text-[11px] text-[#16a34a]">All items in this section completed!</p>
+                return (
+                  <div key={sec.id}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(sec.id)}
+                      className="flex w-full items-start justify-between gap-2 bg-apple-bg/50 px-4 py-3 text-left transition hover:bg-apple-bg"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-apple-text">{sec.title}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-apple-gray">
+                          {secDone}/{sec.items.length} done · {sec.subtitle}
+                        </p>
+                      </div>
+                      {isOpen ? (
+                        <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-apple-gray" />
+                      ) : (
+                        <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-apple-gray" />
                       )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    </button>
+
+                    {isOpen && (
+                      <div className="divide-y divide-black/[0.04]">
+                        {visibleItems.map((item) => {
+                          const globalIdx = flatItems.findIndex((f) => f.id === item.id);
+                          const done = isItemDone(item);
+                          const active = item.id === activeItem.id;
+                          return (
+                            <div
+                              key={item.id}
+                              className={`flex items-start gap-2.5 px-3.5 py-2.5 transition ${
+                                active ? 'bg-[#eef4ff]' : 'hover:bg-apple-bg/40'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => toggleItemDone(item)}
+                                aria-label={`Toggle completion for ${item.title}`}
+                                className="mt-0.5 shrink-0"
+                              >
+                                {done ? (
+                                  <CheckCircle2 className="h-4 w-4 text-[#16a34a]" />
+                                ) : (
+                                  <Circle className="h-4 w-4 text-black/20 hover:text-apple-blue" />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => selectAndScroll(item.id)}
+                                className="min-w-0 flex-1 text-left"
+                              >
+                                <p
+                                  className={`text-xs font-semibold leading-snug ${
+                                    active ? 'text-apple-blue' : done ? 'text-apple-gray line-through' : 'text-apple-text'
+                                  }`}
+                                >
+                                  {globalIdx + 1}. {item.title}
+                                </p>
+                                <div className="mt-1 flex items-center gap-1.5 text-[10.5px] text-apple-gray">
+                                  {iconForKind(item.kind)}
+                                  <span className="truncate">{item.badge}</span>
+                                </div>
+                              </button>
+
+                              {done && <Check className="mt-0.5 h-3 w-3 shrink-0 text-[#16a34a]" />}
+                            </div>
+                          );
+                        })}
+                        {visibleItems.length === 0 && (
+                          <p className="px-4 py-3 text-[11px] text-[#16a34a]">All tasks in this section completed!</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#141417] px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:bg-apple-blue"
+        >
+          <PanelRightOpen className="h-4 w-4 text-[#56ccf2]" /> Open Curriculum ({readinessPct}%)
+        </button>
+      )}
     </div>
   );
 }

@@ -12,7 +12,6 @@ import {
   Compass,
   Cpu,
   Database,
-  ExternalLink,
   Eye,
   EyeOff,
   Flame,
@@ -895,7 +894,7 @@ export default function InterviewPrep() {
                 <Cpu className="h-3.5 w-3.5" /> Stage 2 · {company.name} Tiered DSA Roadmap
               </span>
               <h3 className="mt-1 text-xl font-semibold text-apple-text">
-                105-Day Interactive DSA Track — Basic to Advanced
+                Interactive DSA Pattern Track — Basic to Advanced
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -939,12 +938,9 @@ export default function InterviewPrep() {
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-apple-blue">Day {d.dayNumber}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${TIER_BADGE[d.tier]}`}>
-                          {d.tier}
-                        </span>
-                      </div>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${TIER_BADGE[d.tier]}`}>
+                        {d.tier}
+                      </span>
                       {done ? (
                         <span className="inline-flex items-center gap-1 font-semibold text-[#16a34a]">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Mastered
@@ -955,7 +951,9 @@ export default function InterviewPrep() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-sm font-semibold text-apple-text">{d.title}</p>
+                    <p className="mt-2 text-sm font-semibold text-apple-text">
+                      {d.title.replace(/^Day\s+\d+\s*[:·-]\s*/i, '')}
+                    </p>
                   </div>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-apple-blue">
                     Open In Course Player <ArrowRight className="h-3.5 w-3.5" />
@@ -1024,12 +1022,13 @@ export default function InterviewPrep() {
                       {h.tradeoffs}
                     </div>
                     {h.lessonRef && (
-                      <Link
-                        to={`/learn/${h.lessonRef.topicSlug}/${h.lessonRef.lessonId}`}
+                      <button
+                        type="button"
+                        onClick={() => selectItemInPlayer(`hld-${h.id}`)}
                         className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-apple-blue hover:underline"
                       >
-                        <Compass className="h-3.5 w-3.5" /> Open {h.lessonRef.label} <ArrowRight className="h-3 w-3" />
-                      </Link>
+                        <Compass className="h-3.5 w-3.5" /> Practice {h.lessonRef.label} In Player <ArrowRight className="h-3 w-3" />
+                      </button>
                     )}
                   </div>
                 );
@@ -1094,12 +1093,13 @@ export default function InterviewPrep() {
                       {l.edgeCases}
                     </div>
                     {l.lessonRef && (
-                      <Link
-                        to={`/learn/${l.lessonRef.topicSlug}/${l.lessonRef.lessonId}`}
+                      <button
+                        type="button"
+                        onClick={() => selectItemInPlayer(`lld-${l.id}`)}
                         className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#6d28d9] hover:underline"
                       >
-                        <Terminal className="h-3.5 w-3.5" /> Open {l.lessonRef.label} <ArrowRight className="h-3 w-3" />
-                      </Link>
+                        <Terminal className="h-3.5 w-3.5" /> Code {l.title} In Player <ArrowRight className="h-3 w-3" />
+                      </button>
                     )}
                   </div>
                 );
@@ -1323,17 +1323,8 @@ export default function InterviewPrep() {
                             onClick={() => selectItemInPlayer(`lc-${q.number}-${q.slug}`)}
                             className="inline-flex items-center gap-1 rounded-full bg-[#e8f1fd] px-3 py-1.5 text-xs font-semibold text-apple-blue hover:bg-[#d8e8fc]"
                           >
-                            {q.portalProblemId ? 'Solve in IDE' : 'Open In Player'} <ArrowRight className="h-3 w-3" />
+                            {q.portalProblemId ? 'Solve In-Page IDE' : 'Open In Practice Studio'} <ArrowRight className="h-3 w-3" />
                           </button>
-
-                          <a
-                            href={`https://leetcode.com/problems/${q.slug}/`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-black/[0.09] bg-white px-3 py-1.5 text-xs font-semibold text-apple-text hover:bg-apple-bg"
-                          >
-                            LeetCode <ExternalLink className="h-3 w-3" />
-                          </a>
                         </div>
                       </div>
 
@@ -1425,12 +1416,15 @@ export default function InterviewPrep() {
                 })}
               </div>
 
-              <Link
-                to="/learn/interview/interview-lesson-1"
-                className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-apple-blue hover:underline"
-              >
-                Open Full STAR Behavioral &amp; Resume Lesson <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              {activeRole.behavioralPrompts[0] && (
+                <button
+                  type="button"
+                  onClick={() => selectItemInPlayer(`beh-${activeRole.roleKey}-0`)}
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-apple-blue hover:underline"
+                >
+                  Practice STAR Drafts In Course Player <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
             {/* Timed Mocks */}
