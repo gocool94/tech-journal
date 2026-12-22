@@ -522,12 +522,14 @@ export default function CompanyUdemyPlayer({
     // 1. Foundation lessons -> always Section 1 Foundations
     activeRole.foundationLessons.forEach((f, i) => {
       const { topic, lesson } = findLesson(f.topicSlug, f.lessonId);
+      const cleanTitle = stripDayPrefix(f.title);
+      const cleanBadge = stripDayPrefix(f.focusTag);
       bucketLectures.foundations.push({
         id: `found-${i}-${f.topicSlug}-${f.lessonId}`,
         sectionId: secIdFor('foundations'),
         kind: 'foundation',
-        title: f.title,
-        badge: `Basics · ${f.courseLabel}${lesson?.duration ? ` · ${lesson.duration}` : ''}`,
+        title: cleanTitle,
+        badge: `${f.courseLabel} · ${cleanBadge}${lesson?.duration ? ` · ${lesson.duration}` : ''}`,
         ref: f,
         topic,
         lesson,
@@ -556,7 +558,7 @@ export default function CompanyUdemyPlayer({
         sectionId: secIdFor(bucket),
         kind: 'course',
         title: stripDayPrefix(c.title),
-        badge: `Lecture · ${c.courseLabel}${lesson?.duration ? ` · ${lesson.duration}` : ''}`,
+        badge: `${c.courseLabel}${lesson?.duration ? ` · ${lesson.duration}` : ''}`,
         ref: c,
         topic,
         lesson,
@@ -786,7 +788,9 @@ export default function CompanyUdemyPlayer({
   const nextItem = activeIndex < flatItems.length - 1 ? flatItems[activeIndex + 1] : null;
 
   const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(['sec-foundations', 'sec-arrays_strings']));
-  const [sidebarFilter, setSidebarFilter] = useState<'all' | 'todo' | 'Easy' | 'Medium' | 'Hard'>('all');
+  const [sidebarFilter, setSidebarFilter] = useState<
+    'all' | 'todo' | 'videos' | 'tasks' | 'hld' | 'Easy' | 'Medium' | 'Hard'
+  >('all');
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -1053,23 +1057,100 @@ export default function CompanyUdemyPlayer({
   const iconForKind = (kind: CurriculumItem['kind']) => {
     switch (kind) {
       case 'foundation':
-        return <Sprout className="h-3.5 w-3.5 shrink-0 text-[#0284c7]" />;
+        return <Sprout className="h-3.5 w-3.5 shrink-0 text-[#1d4ed8]" />;
       case 'course':
-        return <PlayCircle className="h-3.5 w-3.5 shrink-0 text-apple-blue" />;
+        return <PlayCircle className="h-3.5 w-3.5 shrink-0 text-[#0284c7]" />;
       case 'dsa':
-        return <Cpu className="h-3.5 w-3.5 shrink-0 text-[#7c3aed]" />;
+        return <Cpu className="h-3.5 w-3.5 shrink-0 text-[#6d28d9]" />;
       case 'hld':
-        return <Layers className="h-3.5 w-3.5 shrink-0 text-[#0284c7]" />;
+        return <Layers className="h-3.5 w-3.5 shrink-0 text-[#b45309]" />;
       case 'lld':
-        return <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#6d28d9]" />;
+        return <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#be123c]" />;
       case 'problem':
-        return <Code2 className="h-3.5 w-3.5 shrink-0 text-[#008c7a]" />;
+        return <Code2 className="h-3.5 w-3.5 shrink-0 text-[#047857]" />;
       case 'leetcode':
-        return <Flame className="h-3.5 w-3.5 shrink-0 text-[#d91b42]" />;
+        return <Flame className="h-3.5 w-3.5 shrink-0 text-[#047857]" />;
       case 'behavioral':
-        return <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 text-apple-blue" />;
+        return <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 text-[#0f766e]" />;
       case 'mock':
-        return <Award className="h-3.5 w-3.5 shrink-0 text-[#d97706]" />;
+        return <Award className="h-3.5 w-3.5 shrink-0 text-[#c2410c]" />;
+    }
+  };
+
+  /** Visual category badge & subtle accent tint so Video Courses, Patterns, Coding Tasks, HLDs, and LLDs read clearly at a glance */
+  const itemVisualStyle = (item: CurriculumItem) => {
+    switch (item.kind) {
+      case 'foundation':
+        return {
+          tag: 'BASICS VIDEO',
+          pillClass: 'bg-[#dbeafe] text-[#1d4ed8]',
+          borderAccent: 'border-l-[#2563eb]',
+          rowBg: 'bg-[#eff6ff]/35',
+        };
+      case 'course':
+        return {
+          tag: 'VIDEO COURSE',
+          pillClass: 'bg-[#e0f2fe] text-[#0369a1]',
+          borderAccent: 'border-l-[#0284c7]',
+          rowBg: 'bg-[#f0f9ff]/40',
+        };
+      case 'dsa':
+        return {
+          tag: 'PATTERN VIDEO',
+          pillClass: 'bg-[#f3e8ff] text-[#6d28d9]',
+          borderAccent: 'border-l-[#7c3aed]',
+          rowBg: 'bg-[#faf5ff]/40',
+        };
+      case 'problem':
+        if (item.problem.kind === 'sql') {
+          return {
+            tag: 'SQL TASK',
+            pillClass: 'bg-[#cffafe] text-[#0e7490]',
+            borderAccent: 'border-l-[#0891b2]',
+            rowBg: 'bg-[#ecfeff]/40',
+          };
+        }
+        return {
+          tag: 'CODING TASK',
+          pillClass: 'bg-[#d1fae5] text-[#047857]',
+          borderAccent: 'border-l-[#10b981]',
+          rowBg: 'bg-[#ecfdf5]/35',
+        };
+      case 'leetcode':
+        return {
+          tag: 'CODING TASK',
+          pillClass: 'bg-[#d1fae5] text-[#047857]',
+          borderAccent: 'border-l-[#10b981]',
+          rowBg: 'bg-[#ecfdf5]/35',
+        };
+      case 'hld':
+        return {
+          tag: 'HLD DESIGN',
+          pillClass: 'bg-[#fef3c7] text-[#b45309]',
+          borderAccent: 'border-l-[#f59e0b]',
+          rowBg: 'bg-[#fffbeb]/45',
+        };
+      case 'lld':
+        return {
+          tag: 'LLD OOP',
+          pillClass: 'bg-[#ffe4e6] text-[#be123c]',
+          borderAccent: 'border-l-[#f43f5e]',
+          rowBg: 'bg-[#fff1f2]/45',
+        };
+      case 'behavioral':
+        return {
+          tag: 'STAR STORY',
+          pillClass: 'bg-[#ccfbf1] text-[#0f766e]',
+          borderAccent: 'border-l-[#14b8a6]',
+          rowBg: 'bg-[#f0fdfa]/45',
+        };
+      case 'mock':
+        return {
+          tag: 'MOCK EXAM',
+          pillClass: 'bg-[#ffedd5] text-[#c2410c]',
+          borderAccent: 'border-l-[#f97316]',
+          rowBg: 'bg-[#fff7ed]/45',
+        };
     }
   };
 
@@ -1234,10 +1315,15 @@ export default function CompanyUdemyPlayer({
               {activeIndex + 1}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-                {company.name} · {activeItem.badge}
-              </p>
-              <h3 className="truncate text-base font-semibold text-apple-text sm:text-lg">{activeItem.title}</h3>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${itemVisualStyle(activeItem).pillClass}`}>
+                  {itemVisualStyle(activeItem).tag}
+                </span>
+                <p className="truncate text-[11px] font-semibold text-apple-gray">
+                  {company.name} · {activeItem.badge}
+                </p>
+              </div>
+              <h3 className="mt-0.5 truncate text-base font-semibold text-apple-text sm:text-lg">{activeItem.title}</h3>
             </div>
           </div>
 
@@ -1972,24 +2058,40 @@ export default function CompanyUdemyPlayer({
               </div>
 
               <div className="mt-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                  <span className="rounded px-1.5 py-0.5 bg-[#0284c7]/30 text-[#bae6fd]">Video Course</span>
+                  <span className="rounded px-1.5 py-0.5 bg-[#7c3aed]/35 text-[#ddd6fe]">Pattern Lab</span>
+                  <span className="rounded px-1.5 py-0.5 bg-[#10b981]/30 text-[#a7f3d0]">Coding Task</span>
+                  <span className="rounded px-1.5 py-0.5 bg-[#f59e0b]/30 text-[#fde68a]">HLD Design</span>
+                  <span className="rounded px-1.5 py-0.5 bg-[#f43f5e]/30 text-[#fecdd3]">LLD OOP</span>
+                </div>
                 <input
                   type="text"
                   value={sidebarQuery}
                   onChange={(e) => setSidebarQuery(e.target.value)}
-                  placeholder="Filter topics, problems, HLDs..."
+                  placeholder="Filter topics, tasks, HLDs..."
                   className="w-full rounded-full bg-white/10 px-3.5 py-1.5 text-xs text-white placeholder:text-white/50 outline-none ring-1 ring-white/15 focus:bg-white/15 focus:ring-[#56ccf2]"
                 />
                 <div className="no-scrollbar flex gap-1 overflow-x-auto pb-0.5">
-                  {(['all', 'todo', 'Easy', 'Medium', 'Hard'] as const).map((f) => (
+                  {([
+                    { id: 'all', label: `All (${flatItems.length})` },
+                    { id: 'videos', label: 'Videos' },
+                    { id: 'tasks', label: 'Tasks' },
+                    { id: 'hld', label: 'HLD' },
+                    { id: 'todo', label: 'Remaining' },
+                    { id: 'Easy', label: 'Easy' },
+                    { id: 'Medium', label: 'Medium' },
+                    { id: 'Hard', label: 'Hard' },
+                  ] as const).map((f) => (
                     <button
-                      key={f}
+                      key={f.id}
                       type="button"
-                      onClick={() => setSidebarFilter(f)}
+                      onClick={() => setSidebarFilter(f.id)}
                       className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                        sidebarFilter === f ? 'bg-white text-[#141417]' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                        sidebarFilter === f.id ? 'bg-white text-[#141417]' : 'bg-white/10 text-white/80 hover:bg-white/20'
                       }`}
                     >
-                      {f === 'all' ? `All (${flatItems.length})` : f === 'todo' ? 'Remaining' : f}
+                      {f.label}
                     </button>
                   ))}
                 </div>
@@ -2003,6 +2105,9 @@ export default function CompanyUdemyPlayer({
                 const isSearching = qLower.length > 0 || sidebarFilter !== 'all';
                 const visibleItems = sec.items.filter((i) => {
                   if (sidebarFilter === 'todo' && isItemDone(i)) return false;
+                  if (sidebarFilter === 'videos' && !(i.kind === 'foundation' || i.kind === 'course' || i.kind === 'dsa')) return false;
+                  if (sidebarFilter === 'tasks' && !(i.kind === 'problem' || i.kind === 'leetcode' || i.kind === 'lld')) return false;
+                  if (sidebarFilter === 'hld' && i.kind !== 'hld') return false;
                   if (sidebarFilter === 'Easy' || sidebarFilter === 'Medium' || sidebarFilter === 'Hard') {
                     const diffMatch =
                       (i.kind === 'problem' && i.problem.difficulty === sidebarFilter) ||
@@ -2041,17 +2146,19 @@ export default function CompanyUdemyPlayer({
                           const globalIdx = flatItems.findIndex((f) => f.id === item.id);
                           const done = isItemDone(item);
                           const active = item.id === activeItem.id;
+                          const vis = itemVisualStyle(item);
+                          const cleanTitle = item.title.replace(/^Task\s*·\s*/i, '');
                           return (
                             <div
                               key={item.id}
-                              className={`flex items-start gap-2.5 px-3.5 py-2.5 transition ${
-                                active ? 'bg-[#eef4ff]' : 'hover:bg-apple-bg/40'
+                              className={`flex items-start gap-2.5 border-l-4 px-3 py-2.5 transition ${vis.borderAccent} ${
+                                active ? 'bg-[#e8f0fe] ring-1 ring-inset ring-apple-blue/20' : `${vis.rowBg} hover:bg-apple-bg/60`
                               }`}
                             >
                               <button
                                 type="button"
                                 onClick={() => toggleItemDone(item)}
-                                aria-label={`Toggle completion for ${item.title}`}
+                                aria-label={`Toggle completion for ${cleanTitle}`}
                                 className="mt-0.5 shrink-0"
                               >
                                 {done ? (
@@ -2066,17 +2173,29 @@ export default function CompanyUdemyPlayer({
                                 onClick={() => selectAndScroll(item.id)}
                                 className="min-w-0 flex-1 text-left"
                               >
+                                <div className="mb-1 flex flex-wrap items-center gap-1">
+                                  <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wide ${vis.pillClass}`}>
+                                    {iconForKind(item.kind)}
+                                    {vis.tag}
+                                  </span>
+                                  {(item.kind === 'problem' || item.kind === 'leetcode') && (
+                                    <span
+                                      className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold ${
+                                        DIFF_BADGE[item.kind === 'problem' ? item.problem.difficulty : item.lc.difficulty]
+                                      }`}
+                                    >
+                                      {item.kind === 'problem' ? item.problem.difficulty : item.lc.difficulty}
+                                    </span>
+                                  )}
+                                </div>
                                 <p
                                   className={`text-xs font-semibold leading-snug ${
                                     active ? 'text-apple-blue' : done ? 'text-apple-gray line-through' : 'text-apple-text'
                                   }`}
                                 >
-                                  {globalIdx + 1}. {item.title}
+                                  {globalIdx + 1}. {cleanTitle}
                                 </p>
-                                <div className="mt-1 flex items-center gap-1.5 text-[10.5px] text-apple-gray">
-                                  {iconForKind(item.kind)}
-                                  <span className="truncate">{item.badge}</span>
-                                </div>
+                                <p className="mt-0.5 truncate text-[10.5px] text-apple-gray">{item.badge}</p>
                               </button>
 
                               {done && <Check className="mt-0.5 h-3 w-3 shrink-0 text-[#16a34a]" />}
