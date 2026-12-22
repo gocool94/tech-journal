@@ -1447,6 +1447,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   <input
                     value={drawerQuery}
                     onChange={(e) => setDrawerQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setDrawerOpen(false);
+                      } else if (e.key === 'Enter' && drawerProblems[0]) {
+                        e.preventDefault();
+                        navigate(`/practice/${drawerProblems[0].id}`);
+                        setDrawerOpen(false);
+                      }
+                    }}
                     placeholder="Search problem title or #..."
                     className="w-full rounded-xl border border-black/[0.08] bg-apple-bg/70 py-2 pl-9 pr-3 text-sm outline-none focus:border-apple-blue focus:bg-white"
                   />
