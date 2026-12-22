@@ -12,6 +12,14 @@ interface ThemePalette {
 
 function getCourseTheme(slug: string): ThemePalette {
   switch (slug) {
+    case 'google':
+      return {
+        bg: 'from-[#eef4ff] via-[#f8fbff] to-[#fef9e7]',
+        glowA: 'bg-[#4285F4]/25',
+        glowB: 'bg-[#34A853]/25',
+        accent: '#4285F4',
+        tag: 'GOOGLE · L3–L5',
+      };
     case 'python':
     case 'dsa-python':
       return {

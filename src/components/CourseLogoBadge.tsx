@@ -459,6 +459,23 @@ export default function CourseLogoBadge({ slug, size = 'md' }: CourseLogoBadgePr
           </svg>
         );
 
+      case 'google':
+        return (
+          <svg viewBox="0 0 40 40" className="h-full w-full" aria-label="Google Mastery logo">
+            <rect width="40" height="40" rx="11" fill="#F8FAFF" />
+            <motion.g
+              animate={{ scale: [1, 1.07, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ transformOrigin: '20px 20px' }}
+            >
+              <path d="M29.4 20.2c0-.7-.1-1.3-.2-2H20v3.8h5.3c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 2.9-4.3 2.9-7.3z" fill="#4285F4" />
+              <path d="M20 29.8c2.6 0 4.9-.9 6.5-2.4l-3.2-2.5c-.9.6-2 .9-3.3.9-2.5 0-4.7-1.7-5.5-4h-3.3v2.6c1.6 3.2 5 5.4 8.8 5.4z" fill="#34A853" />
+              <path d="M14.5 21.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8v-2.6h-3.3c-.7 1.3-1.1 2.8-1.1 4.4s.4 3.1 1.1 4.4l3.3-2.6z" fill="#FBBC05" />
+              <path d="M20 14.2c1.4 0 2.7.5 3.7 1.5l2.8-2.8C24.9 11.4 22.6 10.2 20 10.2c-3.8 0-7.2 2.2-8.8 5.4l3.3 2.6c.8-2.3 3-4 5.5-4z" fill="#EA4335" />
+            </motion.g>
+          </svg>
+        );
+
       case 'system-design':
       case 'interview':
       default:
