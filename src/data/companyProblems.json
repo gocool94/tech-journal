@@ -639,5 +639,270 @@
       { "input": [[["n1", 10], ["n2", 50]], [5, 10, 25, 60]], "expected": ["n1", "n1", "n2", "n1"] },
       { "input": [[["s2", 30], ["s1", 10]], [0, 31]], "expected": ["s1", "s1"] }
     ]
+  },
+  {
+    "id": "co-google-insert-interval",
+    "title": "Insert Interval (Sorted Interval Coalesce)",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Intervals",
+    "pattern": "Intervals & Sorting",
+    "companies": ["google", "meta"],
+    "description": "Given non-overlapping sorted `intervals` and a `new_interval`, insert `new_interval` merging any overlapping intervals cleanly and return the sorted result.",
+    "examples": "insert_interval([[1, 3], [6, 9]], [2, 5]) -> [[1, 5], [6, 9]]",
+    "fn": "insert_interval",
+    "jsFn": "insertInterval",
+    "params": ["intervals", "new_interval"],
+    "starter": "def insert_interval(intervals, new_interval):\n    # add left non-overlapping, merge overlapping, append right\n    pass\n",
+    "jsStarter": "function insertInterval(intervals, newInterval) {\n  // emit left, merge overlaps, append right\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 3], [6, 9]], [2, 5]], "expected": [[1, 5], [6, 9]] },
+      { "input": [[[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]], "expected": [[1, 2], [3, 10], [12, 16]] },
+      { "input": [[], [5, 7]], "expected": [[5, 7]] }
+    ]
+  },
+  {
+    "id": "co-google-non-overlapping-intervals",
+    "title": "Non-Overlapping Intervals (Greedy Removal Count)",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Intervals / Greedy Scheduling",
+    "pattern": "Intervals & Sorting",
+    "companies": ["google", "amazon", "meta"],
+    "description": "Return the minimum number of intervals you must remove so the remaining intervals do not overlap (touching endpoints like `[1, 2]` and `[2, 3]` are valid).",
+    "examples": "erase_overlap_intervals([[1, 2], [2, 3], [3, 4], [1, 3]]) -> 1",
+    "fn": "erase_overlap_intervals",
+    "jsFn": "eraseOverlapIntervals",
+    "params": ["intervals"],
+    "starter": "def erase_overlap_intervals(intervals):\n    # sort by end time ascending and greedily keep compatible meetings\n    pass\n",
+    "jsStarter": "function eraseOverlapIntervals(intervals) {\n  // sort by end time ascending\n  \n}\n",
+    "tests": [
+      { "input": [[[1, 2], [2, 3], [3, 4], [1, 3]]], "expected": 1 },
+      { "input": [[[1, 2], [1, 2], [1, 2]]], "expected": 2 },
+      { "input": [[[1, 2], [2, 3]]], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-google-interval-intersections",
+    "title": "Interval List Intersections",
+    "difficulty": "Medium",
+    "category": "Two Pointers & Sliding Window",
+    "topic": "Two-Pointer Interval Sweep",
+    "pattern": "Intervals & Sorting",
+    "companies": ["google", "meta", "uber"],
+    "description": "Given two pairwise-disjoint sorted interval lists `first_list` and `second_list`, return the sorted list of all intersections `[max(s1, s2), min(e1, e2)]`.",
+    "examples": "interval_intersection([[0,2],[5,10]], [[1,5],[8,12]]) -> [[1,2],[5,5],[8,10]]",
+    "fn": "interval_intersection",
+    "jsFn": "intervalIntersection",
+    "params": ["first_list", "second_list"],
+    "starter": "def interval_intersection(first_list, second_list):\n    # two pointers i, j; advance pointer with smaller end time\n    pass\n",
+    "jsStarter": "function intervalIntersection(firstList, secondList) {\n  // two pointers advancing smaller end bound\n  \n}\n",
+    "tests": [
+      {
+        "input": [[[0, 2], [5, 10], [13, 23], [24, 25]], [[1, 5], [8, 12], [15, 24], [25, 26]]],
+        "expected": [[1, 2], [5, 5], [8, 10], [15, 23], [24, 24], [25, 25]]
+      },
+      { "input": [[[1, 3], [5, 9]], []], "expected": [] }
+    ]
+  },
+  {
+    "id": "co-google-my-calendar-ii",
+    "title": "My Calendar II (Prevent Triple Bookings)",
+    "difficulty": "Medium",
+    "category": "Sorting & Searching",
+    "topic": "Sweep Line / Calendar Design",
+    "pattern": "Intervals & Sorting",
+    "companies": ["google"],
+    "description": "Process booking requests `[start, end)` sequentially. Accept a booking (`true`) if it does NOT create a triple booking (3 events overlapping at any point); otherwise reject it (`false`) and roll back. Return booleans for each request.",
+    "examples": "book_calendar_ii([[10,20],[50,60],[10,40],[5,15],[5,10],[25,55]]) -> [true,true,true,false,true,true]",
+    "fn": "book_calendar_ii",
+    "jsFn": "bookCalendarIi",
+    "params": ["bookings"],
+    "starter": "def book_calendar_ii(bookings):\n    # track single intervals vs double-booked overlap regions\n    pass\n",
+    "jsStarter": "function bookCalendarIi(bookings) {\n  // check overlap list first, then record new overlaps\n  \n}\n",
+    "tests": [
+      {
+        "input": [[[10, 20], [50, 60], [10, 40], [5, 15], [5, 10], [25, 55]]],
+        "expected": [true, true, true, false, true, true]
+      }
+    ]
+  },
+  {
+    "id": "co-google-network-delay-time",
+    "title": "Network Delay Time (Dijkstra Shortest Path)",
+    "difficulty": "Medium",
+    "category": "Lists & Arrays",
+    "topic": "Graphs / Dijkstra Min-Heap",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "amazon", "netflix"],
+    "description": "Given directed weighted edges `times` `[u, v, w]` across `n` nodes `1..n` and start signal node `k`, return the minimum time for ALL nodes to receive the signal using Dijkstra's algorithm, or `-1` if any node is unreachable.",
+    "examples": "network_delay_time([[2,1,1],[2,3,1],[3,4,1]], 4, 2) -> 2",
+    "fn": "network_delay_time",
+    "jsFn": "networkDelayTime",
+    "params": ["times", "n", "k"],
+    "starter": "def network_delay_time(times, n, k):\n    # run Dijkstra with a min-heap from node k\n    pass\n",
+    "jsStarter": "function networkDelayTime(times, n, k) {\n  // Dijkstra shortest paths from node k\n  \n}\n",
+    "tests": [
+      { "input": [[[2, 1, 1], [2, 3, 1], [3, 4, 1]], 4, 2], "expected": 2 },
+      { "input": [[[1, 2, 1]], 2, 1], "expected": 1 },
+      { "input": [[[1, 2, 1]], 2, 2], "expected": -1 }
+    ]
+  },
+  {
+    "id": "co-google-min-cost-connect-points",
+    "title": "Min Cost to Connect All Points (Prim / Kruskal MST)",
+    "difficulty": "Medium",
+    "category": "Lists & Arrays",
+    "topic": "Graphs / Minimum Spanning Tree",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "microsoft", "uber"],
+    "description": "Given 2D coordinates `points` (`[x, y]`) where edge cost between points `i` and `j` is Manhattan distance `|xi - xj| + |yi - yj|`, return the minimum total cost to connect every point via a Minimum Spanning Tree.",
+    "examples": "min_cost_connect_points([[0,0],[2,2],[3,10],[5,2],[7,0]]) -> 20",
+    "fn": "min_cost_connect_points",
+    "jsFn": "minCostConnectPoints",
+    "params": ["points"],
+    "starter": "def min_cost_connect_points(points):\n    # Prim's O(n^2) dense MST algorithm\n    pass\n",
+    "jsStarter": "function minCostConnectPoints(points) {\n  // Prim's dense MST tracking minDist array\n  \n}\n",
+    "tests": [
+      { "input": [[[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]], "expected": 20 },
+      { "input": [[[3, 12], [-2, 5], [-4, 1]]], "expected": 18 }
+    ]
+  },
+  {
+    "id": "co-google-alien-dictionary",
+    "title": "Alien Dictionary Lexicographic Order",
+    "difficulty": "Hard",
+    "category": "Strings",
+    "topic": "Graphs / Topological Sort",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "meta", "amazon"],
+    "description": "Given a sorted list of words in an alien alphabet, derive a valid character ordering string. Tie-break lexicographically among zero-indegree characters, and return `\"\"` if an invalid prefix or cycle contradicts ordering.",
+    "examples": "alien_order([\"wrt\",\"wrf\",\"er\",\"ett\",\"rftt\"]) -> \"wertf\"",
+    "fn": "alien_order",
+    "jsFn": "alienOrder",
+    "params": ["words"],
+    "starter": "def alien_order(words):\n    # build precedence graph from adjacent word mismatches + prefix guard\n    pass\n",
+    "jsStarter": "function alienOrder(words) {\n  // compare adjacent words and Kahn topological sort\n  \n}\n",
+    "tests": [
+      { "input": [["wrt", "wrf", "er", "ett", "rftt"]], "expected": "wertf" },
+      { "input": [["z", "x"]], "expected": "zx" },
+      { "input": [["z", "x", "z"]], "expected": "" },
+      { "input": [["abc", "ab"]], "expected": "" }
+    ]
+  },
+  {
+    "id": "co-google-longest-increasing-subseq",
+    "title": "Longest Increasing Subsequence (O(N log N) Patience)",
+    "difficulty": "Medium",
+    "category": "Dynamic Programming",
+    "topic": "DP / Binary Search Patience",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google", "microsoft", "amazon"],
+    "description": "Return the length of the longest strictly increasing subsequence in `nums`. Solve in $O(N \\log N)$ using a sorted `tails` array and binary search.",
+    "examples": "length_of_lis([10, 9, 2, 5, 3, 7, 101, 18]) -> 4",
+    "fn": "length_of_lis",
+    "jsFn": "lengthOfLis",
+    "params": ["nums"],
+    "starter": "def length_of_lis(nums):\n    # maintain tails[k] = min tail of LIS length k+1 via bisect_left\n    pass\n",
+    "jsStarter": "function lengthOfLis(nums) {\n  // patience sorting tails array + binary search\n  \n}\n",
+    "tests": [
+      { "input": [[10, 9, 2, 5, 3, 7, 101, 18]], "expected": 4 },
+      { "input": [[0, 1, 0, 3, 2, 3]], "expected": 4 },
+      { "input": [[7, 7, 7, 7]], "expected": 1 }
+    ]
+  },
+  {
+    "id": "co-google-burst-balloons",
+    "title": "Burst Balloons (Interval Dynamic Programming)",
+    "difficulty": "Hard",
+    "category": "Dynamic Programming",
+    "topic": "Interval DP",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google"],
+    "description": "Given balloon values `nums` (padded implicitly by `1` on both ends), bursting balloon `k` last inside range `(left, right)` earns `nums[left] * nums[k] * nums[right]`. Return the maximum total coins achievable.",
+    "examples": "max_coins([3, 1, 5, 8]) -> 167",
+    "fn": "max_coins",
+    "jsFn": "maxCoins",
+    "params": ["nums"],
+    "starter": "def max_coins(nums):\n    # pad [1] + nums + [1]; dp[l][r] = max picking last k in (l, r)\n    pass\n",
+    "jsStarter": "function maxCoins(nums) {\n  // interval DP picking the last balloon k in (left, right)\n  \n}\n",
+    "tests": [
+      { "input": [[3, 1, 5, 8]], "expected": 167 },
+      { "input": [[1, 5]], "expected": 10 }
+    ]
+  },
+  {
+    "id": "co-google-lcs",
+    "title": "Longest Common Subsequence",
+    "difficulty": "Medium",
+    "category": "Dynamic Programming",
+    "topic": "2D Grid DP",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google", "amazon", "microsoft"],
+    "description": "Return the length of the longest common subsequence shared by `text1` and `text2`.",
+    "examples": "longest_common_subsequence(\"abcde\", \"ace\") -> 3",
+    "fn": "longest_common_subsequence",
+    "jsFn": "longestCommonSubsequence",
+    "params": ["text1", "text2"],
+    "starter": "def longest_common_subsequence(text1, text2):\n    # 2D DP matching characters\n    pass\n",
+    "jsStarter": "function longestCommonSubsequence(text1, text2) {\n  // 2D DP table\n  \n}\n",
+    "tests": [
+      { "input": ["abcde", "ace"], "expected": 3 },
+      { "input": ["abc", "abc"], "expected": 3 },
+      { "input": ["abc", "def"], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-google-max-area-island",
+    "title": "Max Area of Island",
+    "difficulty": "Medium",
+    "category": "Matrix & Grids",
+    "topic": "Grid DFS / Connected Components",
+    "pattern": "Graphs & Topological Sort",
+    "companies": ["google", "meta", "amazon"],
+    "description": "Given a binary `grid` where `1` is land and `0` is water, return the maximum area of an island (4-directionally connected `1`s), or `0` if none exists.",
+    "examples": "max_area_of_island([[0,0,1],[1,1,1]]) -> 4",
+    "fn": "max_area_of_island",
+    "jsFn": "maxAreaOfIsland",
+    "params": ["grid"],
+    "starter": "def max_area_of_island(grid):\n    # flood-fill each land cell iteratively/recursively and track max area\n    pass\n",
+    "jsStarter": "function maxAreaOfIsland(grid) {\n  // DFS/BFS grid components\n  \n}\n",
+    "tests": [
+      {
+        "input": [[
+          [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
+          [0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0],
+          [0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0]
+        ]],
+        "expected": 6
+      },
+      { "input": [[[0, 0, 0, 0]]], "expected": 0 }
+    ]
+  },
+  {
+    "id": "co-google-distinct-subseq",
+    "title": "Distinct Subsequences (String Alignment DP)",
+    "difficulty": "Hard",
+    "category": "Dynamic Programming",
+    "topic": "2D String Counting DP",
+    "pattern": "Dynamic Programming & Recursion",
+    "companies": ["google"],
+    "description": "Return the number of distinct subsequences of string `s` that equal target string `t`.",
+    "examples": "num_distinct(\"rabbbit\", \"rabbit\") -> 3",
+    "fn": "num_distinct",
+    "jsFn": "numDistinct",
+    "params": ["s", "t"],
+    "starter": "def num_distinct(s, t):\n    # dp[j] = ways to match t[:j] while scanning characters of s\n    pass\n",
+    "jsStarter": "function numDistinct(s, t) {\n  // reverse-loop 1D DP over t\n  \n}\n",
+    "tests": [
+      { "input": ["rabbbit", "rabbit"], "expected": 3 },
+      { "input": ["babgbag", "bag"], "expected": 5 },
+      { "input": ["abc", "d"], "expected": 0 }
+    ]
   }
 ]
