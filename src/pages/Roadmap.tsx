@@ -17,6 +17,7 @@ import {
 import roadmapsData from '../data/roadmaps.json';
 import { progress, useProgress } from '../lib/progress';
 import { Reveal, Words, ease } from '../components/motion';
+import CourseLogoBadge from '../components/CourseLogoBadge';
 
 export interface RoadmapBranch {
   id: string;
@@ -231,9 +232,12 @@ export default function Roadmap() {
                       <div>
                         {/* Card Top Badges */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-apple-blue/10 px-3 py-1 text-[11px] font-semibold text-apple-blue">
-                            {item.category}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <CourseLogoBadge slug={item.id} size="sm" />
+                            <span className="rounded-full bg-apple-blue/10 px-2.5 py-0.5 text-[11px] font-semibold text-apple-blue">
+                              {item.category}
+                            </span>
+                          </div>
                           <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
                             <Clock className="h-3.5 w-3.5" />
                             {item.duration}

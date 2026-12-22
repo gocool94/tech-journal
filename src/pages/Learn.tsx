@@ -20,6 +20,7 @@ import { recordCourseUsage, resetCourseUsage, sortTopicsByUsage, useCourseUsage 
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { Reveal, Words, ease } from '../components/motion';
+import CourseLogoBadge from '../components/CourseLogoBadge';
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
@@ -289,16 +290,21 @@ export default function Learn() {
                           </div>
                         </div>
 
-                        {/* Title & description strictly clamped for uniform box heights */}
+                        {/* Title & description with Course Logo Animation */}
                         <Link
                           to={`/learn/${topic.slug}`}
                           onClick={() => recordCourseUsage(topic.slug, 1)}
-                          className="group mt-3 block"
+                          className="group mt-3.5 block"
                         >
-                          <h3 className="line-clamp-1 text-xl font-semibold tracking-tight transition-colors group-hover:text-apple-blue sm:text-2xl">
-                            {topic.title}
-                          </h3>
-                          <p className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm text-apple-gray">{topic.blurb}</p>
+                          <div className="flex items-start gap-3">
+                            <CourseLogoBadge slug={topic.slug} size="md" />
+                            <div className="min-w-0 flex-1">
+                              <h3 className="line-clamp-2 text-lg font-semibold tracking-tight transition-colors group-hover:text-apple-blue sm:text-xl">
+                                {topic.title}
+                              </h3>
+                            </div>
+                          </div>
+                          <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sm text-apple-gray">{topic.blurb}</p>
                         </Link>
 
                         {/* Progress bar */}

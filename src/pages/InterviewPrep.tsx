@@ -379,7 +379,7 @@ export default function InterviewPrep() {
                 }`}
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white p-0.5 shadow-2xs">
-                  <CompanyLogo companyId={c.id} className="h-5 w-5" />
+                  <CompanyLogo companyId={c.id} className="h-5 w-5" animated />
                 </span>
                 <span>{c.name}</span>
               </button>
@@ -398,7 +398,7 @@ export default function InterviewPrep() {
           <div className="min-w-0 lg:col-span-8">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-md sm:h-14 sm:w-14">
-                <CompanyLogo companyId={company.id} className="h-full w-full" />
+                <CompanyLogo companyId={company.id} className="h-full w-full" animated />
               </div>
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">

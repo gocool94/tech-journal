@@ -39,6 +39,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import CompanyLogo from '../components/CompanyLogo';
+import ChallengeLogoBadge from '../components/ChallengeLogoBadge';
 import { COMPANY_BLUEPRINTS, type CompanyId } from '../data/companyPrep';
 import {
   CATEGORIES,
@@ -656,21 +657,44 @@ function ProblemCatalog() {
       </AnimatePresence>
 
       {/* Top Study Plans Row */}
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => handleSelectTrack('company')}
+          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <ChallengeLogoBadge kind="company" size="sm" />
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-[11px] font-semibold">
+                <Briefcase className="h-3.5 w-3.5" /> {companyTaggedProblems.length} Problems
+              </span>
+            </div>
+            <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
+          </div>
+          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Company-Asked Patterns</h2>
+          <p className="mt-1 text-xs text-white/90">
+            Google, Amazon, Meta, Uber, Stripe, Netflix &amp; AI Lab pattern drills.
+          </p>
+        </button>
+
         <button
           type="button"
           onClick={() => handleSelectTrack('sql')}
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#008c7a] to-[#00b8a3] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
-              <Database className="h-3.5 w-3.5" /> SQL Arena
-            </span>
+            <div className="flex items-center gap-2.5">
+              <ChallengeLogoBadge kind="sql" size="sm" />
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
+                <Database className="h-3.5 w-3.5" /> SQL Arena
+              </span>
+            </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Analytical SQL ({sqlProblems.length} Problems)</h2>
+          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Analytical SQL ({sqlProblems.length})</h2>
           <p className="mt-1 text-xs text-white/85">
-            Basic SELECT to Window Functions, CTEs, ETL Cleaning, Sessionization &amp; Analytics queries.
+            Basic SELECT to Window Functions, CTEs, ETL Cleaning &amp; Sessionization.
           </p>
         </button>
 
@@ -680,12 +704,15 @@ function ProblemCatalog() {
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1d1d1f] to-[#343438] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
-              <Sparkles className="h-3.5 w-3.5 text-[#30d158]" /> Job Track
-            </span>
+            <div className="flex items-center gap-2.5">
+              <ChallengeLogoBadge kind="de" size="sm" />
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
+                <Sparkles className="h-3.5 w-3.5 text-[#30d158]" /> Job Track
+              </span>
+            </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Python for Data Engineering</h2>
+          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Data Engineering Python</h2>
           <p className="mt-1 text-xs text-white/80">
             Pipeline wrangling: deduping, flattening JSON, log parsing &amp; joins.
           </p>
@@ -697,12 +724,15 @@ function ProblemCatalog() {
           className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0071e3] to-[#2997ff] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
-              <Code2 className="h-3.5 w-3.5" /> 306 Python Challenges
-            </span>
+            <div className="flex items-center gap-2.5">
+              <ChallengeLogoBadge kind="code" size="sm" />
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
+                <Code2 className="h-3.5 w-3.5" /> {pythonProblems.length} Challenges
+              </span>
+            </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Python Fundamentals &amp; DSA</h2>
+          <h2 className="mt-4 text-lg font-semibold sm:text-xl">Python, JS &amp; Rust DSA</h2>
           <p className="mt-1 text-xs text-white/85">
             Loops, Hash Maps, Two Pointers, Recursion &amp; Dynamic Programming.
           </p>
@@ -803,7 +833,7 @@ function ProblemCatalog() {
                           : 'border-black/[0.06] bg-white text-apple-text hover:bg-apple-bg'
                       }`}
                     >
-                      <CompanyLogo companyId={c.id} className="h-3.5 w-3.5 shrink-0" />
+                      <CompanyLogo companyId={c.id} className="h-4 w-4 shrink-0" animated />
                       <span>{c.name}</span>
                       <span className="font-mono text-[10px] text-apple-gray">{cnt}</span>
                     </button>
@@ -968,6 +998,10 @@ function ProblemCatalog() {
                         </td>
                         <td className="py-3.5 px-3">
                           <div className="flex flex-wrap items-center gap-2">
+                            <ChallengeLogoBadge
+                              kind={isSql ? 'sql' : p.companies?.length ? 'company' : p.category === 'Data Engineering' ? 'de' : 'code'}
+                              size="sm"
+                            />
                             <span className="font-semibold text-apple-text hover:text-apple-blue">
                               {p.number}. {p.title}
                             </span>

@@ -26,6 +26,10 @@ import { recordCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/cou
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
+import CourseLogoBadge from '../components/CourseLogoBadge';
+import CompanyLogo from '../components/CompanyLogo';
+import ChallengeLogoBadge from '../components/ChallengeLogoBadge';
+import { COMPANY_BLUEPRINTS } from '../data/companyPrep';
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
@@ -323,9 +327,7 @@ export default function Home() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-apple-bg text-xs font-bold text-apple-text">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
+                      <CourseLogoBadge slug={topic.slug} size="md" />
                       <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${levelStyle[topic.level]}`}>
                         {topic.level}
                       </span>
@@ -423,6 +425,41 @@ export default function Home() {
         </div>
       </section>
 
+      {/* COMPANY-SPECIFIC END-TO-END PREP STRIP */}
+      <section className="rounded-3xl border border-black/[0.06] bg-apple-bg/50 p-6 sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
+              Target Company Roadmaps &amp; Pay Scales
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">
+              Prepare End-to-End for Top Tech Loops
+            </h2>
+          </div>
+          <Link to="/interview-prep" className="btn btn-dark !px-4 !py-2 text-xs">
+            Open Company Hub <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
+          {COMPANY_BLUEPRINTS.map((c) => (
+            <Link
+              key={c.id}
+              to={`/interview-prep/${c.id}`}
+              className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.06] bg-white p-3.5 text-center shadow-xs transition hover:-translate-y-1 hover:border-apple-blue/50 hover:shadow-md"
+            >
+              <CompanyLogo companyId={c.id} className="h-10 w-10" animated />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-apple-text group-hover:text-apple-blue">
+                  {c.name}
+                </p>
+                <p className="truncate text-[10px] text-apple-gray">{c.roles.length} role path(s)</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* BENTO SPLIT: CODING PRACTICE ARENA + BLOG NOTES & TRAININGS */}
       <section className="grid gap-6 lg:grid-cols-12">
         {/* Practice Arena Bento */}
@@ -468,38 +505,50 @@ export default function Home() {
             </div>
 
             <div className="mt-5 space-y-2.5">
-              {problems.slice(0, 5).map((pr, idx) => {
+              {problems.slice(0, 5).map((pr) => {
                 const isSolved = p.solved.includes(pr.id);
+                const badgeKind =
+                  pr.kind === 'sql'
+                    ? 'sql'
+                    : pr.companies && pr.companies.length > 0
+                      ? 'company'
+                      : pr.category === 'Data Engineering'
+                        ? 'de'
+                        : 'code';
                 return (
                   <Link
                     key={pr.id}
                     to={`/practice/${pr.id}`}
                     className="group flex items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                   >
-                    <div className="flex items-center gap-3.5">
-                      {isSolved ? (
-                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#248a3d]" />
-                      ) : (
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-apple-bg text-xs font-semibold text-apple-gray">
-                          {idx + 1}
-                        </span>
-                      )}
-                      <div>
-                        <p className="text-sm font-semibold group-hover:text-apple-blue">{pr.title}</p>
-                        <p className="text-xs text-apple-gray">{pr.category} · {pr.topic}</p>
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <ChallengeLogoBadge kind={badgeKind} size="sm" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {isSolved && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#248a3d]" />}
+                          <p className="truncate text-sm font-semibold group-hover:text-apple-blue">{pr.title}</p>
+                        </div>
+                        <p className="truncate text-xs text-apple-gray">
+                          {pr.category} · {pr.pattern ?? pr.topic}
+                        </p>
                       </div>
                     </div>
-                    <span
-                      className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
-                        pr.difficulty === 'Easy'
-                          ? 'bg-[#e8f5e9] text-[#248a3d]'
-                          : pr.difficulty === 'Medium'
-                            ? 'bg-[#fff3e0] text-[#c93400]'
-                            : 'bg-[#fdecea] text-[#d70015]'
-                      }`}
-                    >
-                      {pr.difficulty}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {pr.companies?.[0] && (
+                        <CompanyLogo companyId={pr.companies[0]} className="h-5 w-5" animated />
+                      )}
+                      <span
+                        className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
+                          pr.difficulty === 'Easy'
+                            ? 'bg-[#e8f5e9] text-[#248a3d]'
+                            : pr.difficulty === 'Medium'
+                              ? 'bg-[#fff3e0] text-[#c93400]'
+                              : 'bg-[#fdecea] text-[#d70015]'
+                        }`}
+                      >
+                        {pr.difficulty}
+                      </span>
+                    </div>
                   </Link>
                 );
               })}
