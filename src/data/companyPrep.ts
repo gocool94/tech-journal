@@ -3,9 +3,9 @@ export type CompanyId =
   | 'amazon'
   | 'meta'
   | 'microsoft'
-  | 'netflix'
   | 'uber'
   | 'stripe'
+  | 'netflix'
   | 'snowflake-databricks'
   | 'ai-labs';
 
@@ -14,6 +14,14 @@ export type RoleCategory =
   | 'Data Engineer'
   | 'AI / ML Engineer'
   | 'Backend & Distributed';
+
+export interface PayScaleBand {
+  level: string;
+  titleExample: string;
+  indiaComp: string;
+  usComp: string;
+  breakdown: string;
+}
 
 export interface CourseLessonRef {
   topicSlug: string;
@@ -28,6 +36,7 @@ export interface DsaDayRef {
   dayNumber: number;
   title: string;
   pattern: string;
+  tier: 'Basic' | 'Intermediate' | 'Advanced';
 }
 
 export interface HldModule {
@@ -36,6 +45,7 @@ export interface HldModule {
   scaleTarget: string;
   prompt: string;
   keyComponents: string[];
+  tradeoffs: string;
   lessonRef?: { topicSlug: string; lessonId: string; label: string };
 }
 
@@ -45,12 +55,30 @@ export interface LldModule {
   prompt: string;
   patterns: string[];
   coreClasses: string[];
+  edgeCases: string;
   lessonRef?: { topicSlug: string; lessonId: string; label: string };
 }
 
 export interface ProblemRef {
   id: string;
   whyAsked: string;
+}
+
+export interface ExternalLeetCodeQuestion {
+  number: number;
+  title: string;
+  slug: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  pattern: string;
+  frequency: 'Very High' | 'High' | 'Medium';
+  hint: string;
+  portalProblemId?: string;
+}
+
+export interface BehavioralPromptItem {
+  prompt: string;
+  signal: string;
+  frameworkHint: string;
 }
 
 export interface MockCheckpoint {
@@ -68,24 +96,28 @@ export interface RolePrepPath {
   estimatedWeeks: number;
   summary: string;
   interviewFormat: string[];
+  foundationLessons: CourseLessonRef[];
   courseLessons: CourseLessonRef[];
   dsaDays: DsaDayRef[];
   hldModules: HldModule[];
   lldModules: LldModule[];
   problems: ProblemRef[];
+  externalQuestions: ExternalLeetCodeQuestion[];
   mocks: MockCheckpoint[];
-  behavioralPrompts: string[];
+  behavioralPrompts: BehavioralPromptItem[];
 }
 
 export interface CompanyBlueprint {
   id: CompanyId;
   name: string;
   shortTag: string;
-  badgeLetter: string;
+  headquarters: string;
+  oaPlatform: string;
   gradient: string;
-  accentBg: string;
-  accentText: string;
+  description: string;
   barSummary: string;
+  campusTips: string[];
+  payScales: PayScaleBand[];
   signalWeights: { label: string; pct: number }[];
   rounds: { name: string; duration: string; focus: string }[];
   cultureTitle: string;
@@ -101,96 +133,158 @@ export const ROLE_CATEGORIES: readonly ('All Roles' | RoleCategory)[] = [
   'Backend & Distributed',
 ];
 
+const CORE_SWE_FOUNDATIONS: CourseLessonRef[] = [
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-1', title: 'Day 1 · Python Variables, Types & Operators', courseLabel: 'DSA Basics', focusTag: 'Step 0 · Start Here' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-2', title: 'Day 2 · Control Flow, Loops & Conditionals', courseLabel: 'DSA Basics', focusTag: 'Syntax' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-3', title: 'Day 3 · Functions & Recursion Foundations', courseLabel: 'DSA Basics', focusTag: 'Recursion' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-4', title: 'Day 4 · Strings & String Manipulation', courseLabel: 'DSA Basics', focusTag: 'Strings' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-5', title: 'Day 5 · Lists, Tuples, Sets & Dictionaries', courseLabel: 'DSA Basics', focusTag: 'Containers' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-6', title: 'Day 6 · Time & Space Complexity (Big-O)', courseLabel: 'DSA Basics', focusTag: 'Complexity' },
+  { topicSlug: 'git-github', lessonId: 'git-github-lesson-1', title: 'Git & GitHub Version Control Workflow', courseLabel: 'Git & GitHub', focusTag: 'Dev Tooling' },
+  { topicSlug: 'linux', lessonId: 'linux-lesson-1', title: 'Linux Shell, Processes & Permissions', courseLabel: 'Linux', focusTag: 'CS Core' },
+  { topicSlug: 'sql', lessonId: 'sql-lesson-1', title: 'SQL Fundamentals & Relational Queries', courseLabel: 'SQL Mastery', focusTag: 'Databases' },
+];
+
+const CORE_DATA_FOUNDATIONS: CourseLessonRef[] = [
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-1', title: 'Day 1 · Python Basics & Data Types', courseLabel: 'Python Basics', focusTag: 'Step 0' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-5', title: 'Day 5 · Lists, Sets & Dictionaries in Python', courseLabel: 'Python Basics', focusTag: 'Collections' },
+  { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-6', title: 'Day 6 · Time & Space Complexity (Big-O)', courseLabel: 'DSA Basics', focusTag: 'Complexity' },
+  { topicSlug: 'sql', lessonId: 'sql-lesson-1', title: 'SQL Query & Engine Foundations', courseLabel: 'SQL Mastery', focusTag: 'Core SQL' },
+  { topicSlug: 'data-modeling', lessonId: 'data-modeling-lesson-1', title: 'Dimensional & Star Schema Foundations', courseLabel: 'Data Modeling', focusTag: 'Schemas' },
+  { topicSlug: 'git-github', lessonId: 'git-github-lesson-1', title: 'Git Branching & PR Workflows', courseLabel: 'Git & GitHub', focusTag: 'Dev Tooling' },
+];
+
 export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
   {
     id: 'google',
     name: 'Google',
     shortTag: 'FAANG · Algorithms, Scale & Googleyness',
-    badgeLetter: 'G',
+    headquarters: 'Mountain View, CA · Bengaluru / Hyderabad',
+    oaPlatform: 'Google Online Challenge / Proprietary IDE (no autocomplete)',
     gradient: 'from-[#0f172a] via-[#1a2942] to-[#174ea6]',
-    accentBg: 'bg-[#e8f0fe]',
-    accentText: 'text-[#174ea6]',
+    description:
+      'Google evaluates engineers on first-principles algorithmic depth, clean modular code written without heavy IDE assistance, distributed scalability (Search, YouTube, Spanner, MapReduce), and collaborative "Googleyness". For college students, strong graph/DP fluency and crisp verbal complexity analysis are the primary differentiators.',
     barSummary:
-      'Google heavily indexes on clean algorithmic thinking under ambiguity (graphs, trees, DP, tries), planetary-scale distributed design (L4/L5+), and collaborative Googleyness.',
+      'Expect 1–2 phone/OA screens followed by 4–5 onsite rounds: 3 DSA coding rounds (Trees, Graphs, DP, Sliding Window, Tries), 1 System Design round (L4+ or New Grad architecture discussion), and 1 Googleyness & Leadership round.',
+    campusTips: [
+      'Apply early via STEP Internship (2nd year), SWE Intern (3rd year), or University Grad L3 (4th year) with a 1-page impact-quantified resume.',
+      'Google interviews often run inside a barebones text doc—practice coding cleanly without relying on autocomplete or debugger.',
+      'Always state brute-force first, optimize Big-O step-by-step, and trace a non-trivial edge case line-by-line.',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SWE Intern', indiaComp: '₹1.1L – ₹1.4L / mo', usComp: '$8,500 – $10,500 / mo', breakdown: 'Monthly stipend + relocation/housing bonus' },
+      { level: 'New Grad / Entry', titleExample: 'L3 (SWE I)', indiaComp: '₹40 – ₹52 LPA', usComp: '$180K – $215K', breakdown: 'Base + 15% target bonus + 4-yr GSU equity' },
+      { level: 'Mid-Level', titleExample: 'L4 (SWE II)', indiaComp: '₹65 – ₹95 LPA', usComp: '$265K – $345K', breakdown: 'Higher GSU refreshers + annual bonus' },
+      { level: 'Senior', titleExample: 'L5 (Senior SWE)', indiaComp: '₹1.1 Cr – ₹1.6 Cr', usComp: '$380K – $490K', breakdown: 'Heavy equity component + leadership scope' },
+    ],
     signalWeights: [
       { label: 'DSA & Optimal Complexity', pct: 45 },
-      { label: 'HLD & Scale', pct: 25 },
-      { label: 'LLD & Clean Code', pct: 15 },
+      { label: 'HLD & Distributed Scale', pct: 25 },
+      { label: 'LLD & Clean Modular Code', pct: 15 },
       { label: 'Googleyness & Leadership', pct: 15 },
     ],
     rounds: [
-      { name: 'Technical Phone Screen', duration: '45 min', focus: '1–2 Graph/Tree/String DSA problems with dry runs & edge cases.' },
-      { name: 'Onsite Coding Loop (×3)', duration: '45 min ea', focus: 'Optimal Big-O, clean decomposition, follow-up scale constraints.' },
-      { name: 'System Design (L4/L5+)', duration: '45 min', focus: 'HLD/LLD trade-offs: sharding, caching, consistency, estimation.' },
-      { name: 'Googleyness & Leadership', duration: '45 min', focus: 'Navigating ambiguity, inclusive collaboration, constructive dissent.' },
+      { name: 'Online Assessment / Phone Screen', duration: '45–60 min', focus: '2 OA problems or 1–2 live Graph/Tree/String problems with follow-up constraints.' },
+      { name: 'Onsite Coding Loop (×3)', duration: '45 min ea', focus: 'Medium-to-Hard DSA: BFS/DFS, Dijkstra, Union-Find, DP, Tries, Intervals.' },
+      { name: 'System Design (L4+ / Architecture)', duration: '45 min', focus: 'Search Autocomplete, YouTube Streaming, Distributed Lock / Rate Limiter.' },
+      { name: 'Googleyness & Leadership', duration: '45 min', focus: 'Ambiguity navigation, ethical judgment, inclusive teamwork, ownership.' },
     ],
     cultureTitle: 'Googleyness & Engineering Signals',
     culturePrinciples: [
-      'Clarify ambiguous specs before writing code—state assumptions explicitly.',
-      'Explain time & space Big-O trade-offs unprompted and test boundary cases.',
-      'Show intellectual humility when receiving hints and iterate collaboratively.',
+      'Clarify ambiguous constraints upfront (input size, duplicates, negative values, UTF-8 vs ASCII).',
+      'Think out loud continuously—interviewers grade your thought process, not silent typing.',
+      'Accept hints gracefully and incorporate edge-case feedback without defensiveness.',
     ],
     roles: [
       {
         roleKey: 'google-swe',
         roleCategory: 'Software Engineer',
-        roleTitle: 'Software Engineer (L3 – L5)',
-        targetLevel: 'L3 / L4 / L5',
-        estimatedWeeks: 8,
-        summary: 'Deep graph/DP problem solving paired with distributed systems HLD and crisp object-oriented LLD.',
-        interviewFormat: ['Phone Screen (DSA)', '3× Coding Rounds', '1× System Design (L4+)', '1× Googleyness'],
+        roleTitle: 'Software Engineer (New Grad L3 – L5)',
+        targetLevel: 'Intern / L3 / L4 / L5',
+        estimatedWeeks: 12,
+        summary: 'Zero-to-offer roadmap for college students and SWEs: Python & Big-O basics → complete DSA patterns → HLD/LLD → 25+ Google-tagged LeetCode & IDE problems.',
+        interviewFormat: ['OA / Phone Screen', '3× DSA Coding', 'System Design (HLD/LLD)', 'Googleyness'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-1', title: 'Back-of-the-Envelope Estimation (Interactive)', courseLabel: 'System Design', focusTag: 'Capacity Math' },
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-2', title: 'Load Balancers & Consistent Hashing (Interactive)', courseLabel: 'System Design', focusTag: 'Traffic Routing' },
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-3', title: 'CAP Theorem, PACELC & Consistency', courseLabel: 'System Design', focusTag: 'Distributed DB' },
-          { topicSlug: 'dsa-python', lessonId: 'dsa-python-lesson-10', title: 'Graphs: Topological Sort, Shortest Path & DSU', courseLabel: 'DSA Python', focusTag: 'Graph Mastery' },
-          { topicSlug: 'interview', lessonId: 'interview-lesson-3', title: 'Python Coding Rounds: Clean, Bug-Free Style', courseLabel: 'Interview Prep', focusTag: 'Code Quality' },
+          { topicSlug: 'dsa-python', lessonId: 'dsa-python-lesson-1', title: 'Big-O Complexity & Python Memory Internals', courseLabel: 'DSA Python', focusTag: 'Complexity' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-1', title: 'Napkin Math: QPS, Storage & Bandwidth (Interactive)', courseLabel: 'System Design', focusTag: 'Estimation' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-2', title: 'Load Balancers & Consistent Hashing (Interactive)', courseLabel: 'System Design', focusTag: 'Routing' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-3', title: 'CAP Theorem, PACELC & Strong Consistency', courseLabel: 'System Design', focusTag: 'Distributed DB' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-6', title: 'Caching Strategies & Stampede Protection', courseLabel: 'System Design', focusTag: 'Caching' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-10', title: 'Distributed Consensus, Raft & Fencing Tokens', courseLabel: 'System Design', focusTag: 'Consensus' },
+          { topicSlug: 'interview', lessonId: 'interview-lesson-3', title: 'Python Coding Rounds: Edge Cases & Dry Runs', courseLabel: 'Interview Prep', focusTag: 'Coding Bar' },
+          { topicSlug: 'interview', lessonId: 'interview-lesson-1', title: 'Resume Architecture & STAR Storytelling', courseLabel: 'Interview Prep', focusTag: 'Resume + HR' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-9', dayNumber: 9, title: 'Sliding Window Technique', pattern: 'Substrings & Contiguous Arrays' },
-          { lessonId: 'dsa-day-12', dayNumber: 12, title: 'Binary Search on Answer', pattern: 'Monotonic Feasibility' },
-          { lessonId: 'dsa-day-23', dayNumber: 23, title: 'Trie Data Structure', pattern: 'Autocomplete & Prefix Search' },
-          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'Hash Map + Doubly Linked List' },
-          { lessonId: 'dsa-day-41', dayNumber: 41, title: 'Lowest Common Ancestor', pattern: 'Tree Recursion' },
-          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'DAG Dependencies' },
-          { lessonId: 'dsa-day-55', dayNumber: 55, title: 'Union Find (Disjoint Set)', pattern: 'Dynamic Connectivity' },
-          { lessonId: 'dsa-day-58', dayNumber: 58, title: "Shortest Path - Dijkstra's", pattern: 'Weighted Graphs' },
-          { lessonId: 'dsa-day-76', dayNumber: 76, title: 'DP - 0/1 Knapsack', pattern: 'State Compression' },
-          { lessonId: 'dsa-day-93', dayNumber: 93, title: 'Greedy - Huffman Coding (Interactive)', pattern: 'Min-Heap Greedy' },
+          { lessonId: 'dsa-day-7', dayNumber: 7, title: 'Arrays - Basics & Operations', pattern: 'Arrays', tier: 'Basic' },
+          { lessonId: 'dsa-day-8', dayNumber: 8, title: 'Two Pointers Technique', pattern: 'Two Pointers', tier: 'Basic' },
+          { lessonId: 'dsa-day-9', dayNumber: 9, title: 'Sliding Window Technique', pattern: 'Sliding Window', tier: 'Basic' },
+          { lessonId: 'dsa-day-10', dayNumber: 10, title: 'Prefix Sum & Difference Array', pattern: 'Prefix Sums', tier: 'Basic' },
+          { lessonId: 'dsa-day-11', dayNumber: 11, title: 'Linear & Binary Search', pattern: 'Binary Search', tier: 'Basic' },
+          { lessonId: 'dsa-day-12', dayNumber: 12, title: 'Binary Search on Answer', pattern: 'Monotonic Search', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'O(1) Lookup', tier: 'Basic' },
+          { lessonId: 'dsa-day-23', dayNumber: 23, title: 'Trie Data Structure', pattern: 'Prefix Tree', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-27', dayNumber: 27, title: 'Linked List Reversal Patterns', pattern: 'Pointers', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-32', dayNumber: 32, title: 'Monotonic Stack', pattern: 'Nearest Greater', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'Hash + DLL', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-38', dayNumber: 38, title: 'Binary Tree - BFS Level Order', pattern: 'Tree BFS', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-41', dayNumber: 41, title: 'Lowest Common Ancestor', pattern: 'Tree Recursion', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-45', dayNumber: 45, title: 'Tree Serialization & Deserialization', pattern: 'Codec', tier: 'Advanced' },
+          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Lists/Arrays', pattern: 'Min-Heap', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS Traversal', pattern: 'Shortest Unweighted', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'DAG Ordering', tier: 'Advanced' },
+          { lessonId: 'dsa-day-55', dayNumber: 55, title: 'Union Find (Disjoint Set)', pattern: 'Connectivity', tier: 'Advanced' },
+          { lessonId: 'dsa-day-58', dayNumber: 58, title: "Shortest Path - Dijkstra's", pattern: 'Weighted Graph', tier: 'Advanced' },
+          { lessonId: 'dsa-day-64', dayNumber: 64, title: 'Backtracking - N-Queens & Search', pattern: 'Constraint Search', tier: 'Advanced' },
+          { lessonId: 'dsa-day-76', dayNumber: 76, title: 'DP - 0/1 Knapsack', pattern: 'Dynamic Programming', tier: 'Advanced' },
+          { lessonId: 'dsa-day-93', dayNumber: 93, title: 'Greedy - Huffman Coding (Interactive)', pattern: 'Heap Greedy', tier: 'Advanced' },
         ],
         hldModules: [
           {
             id: 'g-hld-search',
             title: 'Design Google Search Autocomplete (Typeahead)',
             scaleTarget: '100K+ QPS · <50ms p99',
-            prompt: 'Serve top-5 prefix suggestions globally with real-time trending updates and typo tolerance.',
-            keyComponents: ['Distributed Trie Shards', 'Redis Hot Prefix Cache', 'MapReduce/Flink Frequency Aggregator', 'Edge CDN'],
+            prompt: 'Serve top-5 prefix suggestions globally with real-time trending queries, typo tolerance, and personalization.',
+            keyComponents: ['Sharded Trie Nodes', 'Redis Hot Prefix Cache', 'Streaming Frequency Aggregator', 'Edge CDN'],
+            tradeoffs: 'Store top-K precomputed strings inside each Trie node (trades memory for O(L) read speed) vs traversing subtree on every keystroke.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-6', label: 'Caching & Stampede Protection' },
           },
           {
             id: 'g-hld-youtube',
             title: 'Design YouTube Video Streaming & Transcoding',
             scaleTarget: '1B+ daily views · Multi-PB storage',
-            prompt: 'Ingest raw 4K uploads, transcode into adaptive ABR segments (HLS/DASH), and stream with minimal rebuffering.',
+            prompt: 'Ingest raw 4K video uploads, transcode into adaptive ABR segments (HLS/DASH), and stream with minimal rebuffering.',
             keyComponents: ['Presigned Chunked Upload', 'DAG Transcode Pipeline', 'Object Store + Global CDN', 'Consistent Metadata DB'],
+            tradeoffs: 'Pre-transcode popular resolutions eagerly while lazy-transcoding obscure codecs/resolutions for long-tail videos.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-1', label: 'Napkin Math Interactive Lab' },
           },
           {
-            id: 'g-hld-consensus',
-            title: 'Design Distributed Lock & Coordination Service (Chubby)',
-            scaleTarget: 'Strong Linearizability · Multi-AZ',
-            prompt: 'Provide coarse-grained distributed locks and leader election safe against GC pauses and network splits.',
-            keyComponents: ['Raft/Paxos Quorum (3 or 5 nodes)', 'Monotonic Fencing Tokens', 'Session Leases', 'Watch Notifications'],
-            lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-10', label: 'Consensus & Fencing Tokens' },
+            id: 'g-hld-gdocs',
+            title: 'Design Google Docs Real-Time Collaboration',
+            scaleTarget: '10M+ concurrent editors · Conflict-free sync',
+            prompt: 'Allow multiple users to edit the same document concurrently with sub-100ms cursor sync and full revision history.',
+            keyComponents: ['CRDT / OT Engine', 'Sticky WebSocket Servers', 'Append-Only Operation Log', 'Periodic S3 Snapshots'],
+            tradeoffs: 'Operational Transform requires central server sequencing; CRDTs support peer/offline merges at higher metadata cost.',
+            lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-10', label: 'Consensus & Ordering' },
+          },
+          {
+            id: 'g-hld-crawler',
+            title: 'Design a Planetary Web Crawler (Googlebot)',
+            scaleTarget: '10B+ pages/month · Politeness & Dedupe',
+            prompt: 'Crawl the web respectfully without DDoSing hosts, avoid infinite crawler traps, and deduplicate near-identical HTML.',
+            keyComponents: ['Priority Frontier Queue', 'Per-Host Politeness Queues', 'Bloom Filter / SimHash Dedupe', 'Distributed DNS Cache'],
+            tradeoffs: 'Separate front-queue (priority) from back-queue (one host per queue) to prevent one slow domain from stalling others.',
+            lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-7', label: 'Queues & Backpressure' },
           },
         ],
         lldModules: [
           {
             id: 'g-lld-ratelimiter',
             title: 'Design a Thread-Safe Rate Limiter Library',
-            prompt: 'Implement Token Bucket and Sliding Window Log behind a clean RateLimiter interface supporting per-tenant quotas.',
+            prompt: 'Implement Token Bucket and Sliding Window Log behind a clean RateLimiter interface supporting per-user quotas.',
             patterns: ['Strategy Pattern', 'Factory', 'Atomic / Lock-Free Guard'],
             coreClasses: ['RateLimiter', 'TokenBucketStrategy', 'SlidingWindowStrategy', 'QuotaConfig'],
+            edgeCases: 'Clock skew, burst allowance vs steady refill, thread safety under concurrent allow() calls.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-8', label: 'Token Bucket & Rate Limiters' },
           },
           {
@@ -199,18 +293,61 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Support get(key), put(key, val, ttl), and deterministic eviction under capacity constraints.',
             patterns: ['Doubly Linked List + HashMap', 'Strategy (EvictionPolicy)'],
             coreClasses: ['Cache<K,V>', 'Node<K,V>', 'EvictionPolicy', 'ClockProvider'],
+            edgeCases: 'Capacity = 0, updating existing key refreshes recency, lazy vs active TTL expiration.',
             lessonRef: { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-35', label: 'Day 35 · LRU Cache Design' },
+          },
+          {
+            id: 'g-lld-autocomplete',
+            title: 'Design Search Autocomplete System (In-Memory OOP)',
+            prompt: 'Record user query sentences with frequencies and return top-3 historical matches sorted by frequency & ASCII.',
+            patterns: ['Trie + Min-Heap', 'Comparator'],
+            coreClasses: ['AutocompleteSystem', 'TrieNode', 'HotSentenceHeap'],
+            edgeCases: 'Empty prefix, tie-breaking lexicographically, incremental character input(# resets sentence).',
+            lessonRef: { topicSlug: 'python-dsa-105', lessonId: 'dsa-day-23', label: 'Day 23 · Trie Data Structure' },
           },
         ],
         problems: [
-          { id: 'two-sum', whyAsked: 'Hash-map warm-up & complexity baseline' },
-          { id: 'str-minimum-window-substring', whyAsked: 'Classic Google sliding-window frequency tracking' },
-          { id: 'lst-merge-intervals', whyAsked: 'Interval sweeps & calendar/scheduling follow-ups' },
-          { id: 'lst-merge-k-sorted', whyAsked: 'Heap K-way merge for distributed log streams' },
-          { id: 'map-lru-cache', whyAsked: 'Core LLD + O(1) data structure design' },
-          { id: 'dp-edit-distance', whyAsked: '2D DP for spell-check & diff engines' },
-          { id: 'dp-coin-change-min', whyAsked: 'Unbounded DP transition clarity' },
-          { id: 'lst-trapping-rain-water', whyAsked: 'Monotonic stack / two-pointer O(1) space optimization' },
+          { id: 'two-sum', whyAsked: 'Hash-map O(N) baseline & duplicate handling' },
+          { id: 'dp-best-time-stock', whyAsked: 'Single-pass running minimum greedy warmup' },
+          { id: 'lst-three-sum', whyAsked: 'Sorted two-pointer duplicate-skipping pattern' },
+          { id: 'lst-container-water', whyAsked: 'Greedy two-pointer area proof' },
+          { id: 'stk-valid-parentheses', whyAsked: 'Stack matching warmup' },
+          { id: 'mat-number-of-islands', whyAsked: 'Grid DFS/BFS connected components staple' },
+          { id: 'lst-merge-intervals', whyAsked: 'Calendar & meeting room interval sweeps' },
+          { id: 'map-lru-cache', whyAsked: 'O(1) data structure design classic' },
+          { id: 'str-minimum-window-substring', whyAsked: 'Variable sliding window hard favorite' },
+          { id: 'lst-merge-k-sorted', whyAsked: 'Min-heap K-way merge for distributed logs' },
+          { id: 'lst-trapping-rain-water', whyAsked: 'Monotonic stack / two-pointer O(1) space' },
+          { id: 'dp-edit-distance', whyAsked: '2D DP for diff & spell-check engines' },
+          { id: 'dp-coin-change-min', whyAsked: 'Unbounded DP state transitions' },
+          { id: 'srt-twice-median-two-sorted', whyAsked: 'Binary search partition hard classic' },
+        ],
+        externalQuestions: [
+          { number: 1, title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', pattern: 'Hash Map', frequency: 'Very High', hint: 'Store num -> index as you scan once.', portalProblemId: 'two-sum' },
+          { number: 121, title: 'Best Time to Buy and Sell Stock', slug: 'best-time-to-buy-and-sell-stock', difficulty: 'Easy', pattern: 'Greedy / Kadane', frequency: 'High', hint: 'Track running min_price and max(price - min_price).', portalProblemId: 'dp-best-time-stock' },
+          { number: 20, title: 'Valid Parentheses', slug: 'valid-parentheses', difficulty: 'Easy', pattern: 'Stack', frequency: 'High', hint: 'Push closing brackets or match top of stack.', portalProblemId: 'stk-valid-parentheses' },
+          { number: 3, title: 'Longest Substring Without Repeating Characters', slug: 'longest-substring-without-repeating-characters', difficulty: 'Medium', pattern: 'Sliding Window', frequency: 'Very High', hint: 'Advance left pointer to last_seen[ch] + 1 when repeated.' },
+          { number: 15, title: '3Sum', slug: '3sum', difficulty: 'Medium', pattern: 'Two Pointers', frequency: 'High', hint: 'Sort array, fix i, skip duplicate nums[i], run two pointers.', portalProblemId: 'lst-three-sum' },
+          { number: 53, title: 'Maximum Subarray', slug: 'maximum-subarray', difficulty: 'Medium', pattern: 'Kadane / DP', frequency: 'High', hint: 'Reset current sum to x whenever cur + x < x.', portalProblemId: 'max-subarray' },
+          { number: 56, title: 'Merge Intervals', slug: 'merge-intervals', difficulty: 'Medium', pattern: 'Intervals', frequency: 'Very High', hint: 'Sort by start time and merge if next.start <= last.end.', portalProblemId: 'lst-merge-intervals' },
+          { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'Design (Hash + DLL)', frequency: 'Very High', hint: 'HashMap key -> Node + Doubly Linked List head/tail.', portalProblemId: 'map-lru-cache' },
+          { number: 200, title: 'Number of Islands', slug: 'number-of-islands', difficulty: 'Medium', pattern: 'Graph BFS/DFS', frequency: 'Very High', hint: 'Sink visited land cells ("0") during BFS/DFS flood fill.', portalProblemId: 'mat-number-of-islands' },
+          { number: 207, title: 'Course Schedule', slug: 'course-schedule', difficulty: 'Medium', pattern: 'Topological Sort', frequency: 'Very High', hint: 'Kahn’s algorithm with indegree == 0 queue; check visited == n.' },
+          { number: 210, title: 'Course Schedule II', slug: 'course-schedule-ii', difficulty: 'Medium', pattern: 'Topological Sort', frequency: 'High', hint: 'Return topological order array if no cycle exists.' },
+          { number: 253, title: 'Meeting Rooms II', slug: 'meeting-rooms-ii', difficulty: 'Medium', pattern: 'Heap / Sweep Line', frequency: 'Very High', hint: 'Sort by start, min-heap of end times tracks active rooms.' },
+          { number: 347, title: 'Top K Frequent Elements', slug: 'top-k-frequent-elements', difficulty: 'Medium', pattern: 'Bucket Sort / Heap', frequency: 'High', hint: 'Bucket sort by frequency achieves true O(N) time.', portalProblemId: 'map-top-k-frequent' },
+          { number: 394, title: 'Decode String', slug: 'decode-string', difficulty: 'Medium', pattern: 'Stack / Recursion', frequency: 'Very High', hint: 'Push (prev_str, k) onto stack on "[" and pop on "]".', portalProblemId: 'stk-decode-string' },
+          { number: 399, title: 'Evaluate Division', slug: 'evaluate-division', difficulty: 'Medium', pattern: 'Weighted Graph / DSU', frequency: 'Very High', hint: 'Build directed weighted edges a->b (val) and b->a (1/val), run BFS.' },
+          { number: 528, title: 'Random Pick with Weight', slug: 'random-pick-with-weight', difficulty: 'Medium', pattern: 'Prefix Sum + Binary Search', frequency: 'Very High', hint: 'Build prefix weights and bisect_left a random target.' },
+          { number: 300, title: 'Longest Increasing Subsequence', slug: 'longest-increasing-subsequence', difficulty: 'Medium', pattern: 'DP / Binary Search', frequency: 'High', hint: 'Patience sorting tails[] with bisect_left gives O(N log N).' },
+          { number: 4, title: 'Median of Two Sorted Arrays', slug: 'median-of-two-sorted-arrays', difficulty: 'Hard', pattern: 'Binary Search Partition', frequency: 'High', hint: 'Binary search partition index in the smaller array.', portalProblemId: 'srt-twice-median-two-sorted' },
+          { number: 23, title: 'Merge k Sorted Lists', slug: 'merge-k-sorted-lists', difficulty: 'Hard', pattern: 'Min-Heap', frequency: 'Very High', hint: 'Keep a heap of size K with (node.val, idx, node).', portalProblemId: 'lst-merge-k-sorted' },
+          { number: 42, title: 'Trapping Rain Water', slug: 'trapping-rain-water', difficulty: 'Hard', pattern: 'Two Pointers', frequency: 'Very High', hint: 'Advance whichever side has smaller left_max / right_max.', portalProblemId: 'lst-trapping-rain-water' },
+          { number: 76, title: 'Minimum Window Substring', slug: 'minimum-window-substring', difficulty: 'Hard', pattern: 'Sliding Window', frequency: 'Very High', hint: 'Expand right until all char counts met, then shrink left.', portalProblemId: 'str-minimum-window-substring' },
+          { number: 127, title: 'Word Ladder', slug: 'word-ladder', difficulty: 'Hard', pattern: 'Shortest Path BFS', frequency: 'Very High', hint: 'Wildcard patterns h*t -> [hot, hit] speed up BFS transitions.' },
+          { number: 269, title: 'Alien Dictionary', slug: 'alien-dictionary', difficulty: 'Hard', pattern: 'Topological Sort', frequency: 'Very High', hint: 'Compare adjacent words’ first differing char; catch invalid prefix.' },
+          { number: 295, title: 'Find Median from Data Stream', slug: 'find-median-from-data-stream', difficulty: 'Hard', pattern: 'Two Heaps', frequency: 'High', hint: 'Max-heap for lower half, min-heap for upper half; keep sizes ±1.' },
+          { number: 642, title: 'Design Search Autocomplete System', slug: 'design-search-autocomplete-system', difficulty: 'Hard', pattern: 'Trie + Top-3', frequency: 'High', hint: 'Cache top sentences or DFS node subtree on each typed char.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'python-dsa-105', label: 'DSA 105 Proctored Checkpoint', mode: 'proctored' },
@@ -218,30 +355,33 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { kind: 'quiz', slug: 'dsa-phase-10-13', label: 'DP, Backtracking & Greedy Quiz', mode: 'practice' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you solved an ambiguous technical problem without clear specs.',
-          'Describe a disagreement on architecture with a senior teammate and how you reached consensus.',
+          { prompt: 'Tell me about a time you solved an ambiguous problem where requirements kept shifting.', signal: 'Comfort with Ambiguity', frameworkHint: 'Show how you interviewed stakeholders, narrowed scope into an MVP, and shipped safely.' },
+          { prompt: 'Describe a technical disagreement with a peer or senior engineer. How did you resolve it?', signal: 'Collaborative Dissent', frameworkHint: 'Focus on data, prototypes/benchmarks, and disagreeing respectfully without ego.' },
+          { prompt: 'Tell me about a time you noticed a gap or broken process nobody owned and fixed it.', signal: 'Proactive Ownership', frameworkHint: 'Quantify the before/after impact (latency, bugs prevented, hours saved).' },
         ],
       },
       {
         roleKey: 'google-de',
         roleCategory: 'Data Engineer',
         roleTitle: 'Data Engineer / Analytics Eng',
-        targetLevel: 'L4 – L5',
-        estimatedWeeks: 6,
-        summary: 'Advanced SQL windowing/sessionization, petabyte batch/stream pipelines, dimensional modeling, and Python ETL.',
-        interviewFormat: ['SQL & Python Screen', '2× Data Modeling & Pipeline Rounds', '1× Distributed Data HLD', '1× Googleyness'],
+        targetLevel: 'New Grad L3 – L5',
+        estimatedWeeks: 9,
+        summary: 'Zero-to-offer Data Engineering path: SQL & Python basics → analytical window functions → petabyte BigQuery/PubSub pipelines → Data Modeling + SQL/Python IDE drills.',
+        interviewFormat: ['SQL & Python Screen', '2× Data Modeling & Pipeline Rounds', 'Distributed Data HLD', 'Googleyness'],
+        foundationLessons: CORE_DATA_FOUNDATIONS,
         courseLessons: [
-          { topicSlug: 'sql', lessonId: 'sql-lesson-1', title: 'SQL Query & Engine Foundations', courseLabel: 'SQL Mastery', focusTag: 'Analytics' },
-          { topicSlug: 'data-engineering', lessonId: 'data-engineering-lesson-1', title: 'End-to-End Pipeline Architecture', courseLabel: 'Data Engineering', focusTag: 'Medallion' },
-          { topicSlug: 'kafka', lessonId: 'kafka-lesson-1', title: 'Kafka Partitioning & Streaming', courseLabel: 'Apache Kafka', focusTag: 'Streaming' },
-          { topicSlug: 'interview', lessonId: 'interview-lesson-2', title: 'SQL Interview Patterns: Windows & Gaps', courseLabel: 'Interview Prep', focusTag: 'SQL Patterns' },
-          { topicSlug: 'interview', lessonId: 'interview-lesson-5', title: 'Debugging Slow SQL & Skewed Spark Joins', courseLabel: 'Interview Prep', focusTag: 'Tuning' },
+          { topicSlug: 'sql', lessonId: 'sql-lesson-2', title: 'SQL Joins, Aggregations & Window Functions', courseLabel: 'SQL Mastery', focusTag: 'Analytics' },
+          { topicSlug: 'data-engineering', lessonId: 'data-engineering-lesson-1', title: 'Bronze-Silver-Gold Medallion Architecture', courseLabel: 'Data Engineering', focusTag: 'Pipelines' },
+          { topicSlug: 'kafka', lessonId: 'kafka-lesson-1', title: 'Event Streaming & Partitioning', courseLabel: 'Apache Kafka', focusTag: 'Streaming' },
+          { topicSlug: 'pyspark', lessonId: 'pyspark-lesson-1', title: 'Distributed Spark Transformations & Skew', courseLabel: 'PySpark', focusTag: 'Big Data' },
+          { topicSlug: 'interview', lessonId: 'interview-lesson-2', title: 'SQL Interview Patterns: Windows, Gaps & Retention', courseLabel: 'Interview Prep', focusTag: 'SQL Rounds' },
+          { topicSlug: 'interview', lessonId: 'interview-lesson-5', title: 'Debugging Slow SQL & Skewed Joins', courseLabel: 'Interview Prep', focusTag: 'Tuning' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-10', dayNumber: 10, title: 'Prefix Sum & Difference Array', pattern: 'Rolling Aggregates' },
-          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'Joins & Deduplication' },
-          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Lists/Arrays', pattern: 'External Merge Sort' },
-          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'DAG Task Scheduling' },
+          { lessonId: 'dsa-day-10', dayNumber: 10, title: 'Prefix Sum & Difference Array', pattern: 'Rolling Aggregates', tier: 'Basic' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'Joins & Deduplication', tier: 'Basic' },
+          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Lists/Arrays', pattern: 'External Merge Sort', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'DAG Task Scheduling', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -249,7 +389,8 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             title: 'Design Planetary Clickstream & Attribution Pipeline',
             scaleTarget: '1M+ events/sec · Exactly-Once',
             prompt: 'Ingest mobile & web events, deduplicate late-arriving records, and power sub-minute funnel dashboards.',
-            keyComponents: ['Kafka / PubSub Partitioned Log', 'Event-Time Watermarks', 'Iceberg / BigQuery Merge', 'OLAP Rollup Marts'],
+            keyComponents: ['Pub/Sub Partitioned Log', 'Event-Time Watermarks', 'Iceberg / BigQuery Merge', 'OLAP Rollup Marts'],
+            tradeoffs: 'Micro-batching lowers compute cost vs true streaming for sub-second fraud/alerting.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-9', label: 'Real-Time Analytics Ingestion' },
           },
           {
@@ -258,6 +399,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: 'TB/day Incremental Backfills',
             prompt: 'Model Slowly Changing Dimensions, handle GDPR deletes, and guarantee idempotent partition reruns.',
             keyComponents: ['Write-Audit-Publish (WAP)', 'SCD Type 2 MERGE', 'Partition Pruning', 'Data Contracts'],
+            tradeoffs: 'Normalized Star Schema eliminates update anomalies vs OBT reducing runtime joins.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-4', label: 'Star Schema vs OBT & SCD2' },
           },
         ],
@@ -268,6 +410,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Process out-of-order INSERT/UPDATE/DELETE log events into clean latest-state snapshots.',
             patterns: ['State Machine', 'Command / Event Envelope'],
             coreClasses: ['CdcEvent', 'WatermarkTracker', 'Compactor', 'DeadLetterSink'],
+            edgeCases: 'Delete tombstone arriving before insert, duplicate sequence numbers, schema evolution.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-9', label: 'Event Envelope & Dedupe' },
           },
         ],
@@ -276,8 +419,20 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'sql-ses-peak-concurrent-sessions', whyAsked: 'Sweep-line / event concurrency SQL favorite' },
           { id: 'sql-win-consecutive-streak', whyAsked: 'Islands & gaps retention pattern' },
           { id: 'sql-win-rolling-7d-active-spend', whyAsked: 'Calendar-based rolling window aggregation' },
+          { id: 'sql-cte-manager-hierarchy', whyAsked: 'Recursive CTE org hierarchy depth' },
           { id: 'de-sessionize', whyAsked: 'Python 30-min inactivity sessionization' },
           { id: 'de-apply-cdc-log', whyAsked: 'Ordered event-log state replay in Python' },
+          { id: 'de-merge-intervals', whyAsked: 'Python time-window merging' },
+        ],
+        externalQuestions: [
+          { number: 176, title: 'Second Highest Salary', slug: 'second-highest-salary', difficulty: 'Medium', pattern: 'SQL Ranking / Null Handling', frequency: 'High', hint: 'Wrap subquery or DENSE_RANK() so empty returns NULL.' },
+          { number: 185, title: 'Department Top Three Salaries', slug: 'department-top-three-salaries', difficulty: 'Hard', pattern: 'SQL DENSE_RANK', frequency: 'Very High', hint: 'PARTITION BY departmentId ORDER BY salary DESC with DENSE_RANK <= 3.', portalProblemId: 'sql-bas-top-three-salaries' },
+          { number: 262, title: 'Trips and Users', slug: 'trips-and-users', difficulty: 'Hard', pattern: 'SQL Joins & Conditional Agg', frequency: 'High', hint: 'Filter both client and driver banned = "No" before grouping.' },
+          { number: 550, title: 'Game Play Analysis IV', slug: 'game-play-analysis-iv', difficulty: 'Medium', pattern: 'SQL Retention / First Login', frequency: 'High', hint: 'Find MIN(event_date) per player and check +1 day existence.' },
+          { number: 601, title: 'Human Traffic of Stadium', slug: 'human-traffic-of-stadium', difficulty: 'Hard', pattern: 'SQL Islands & Gaps', frequency: 'High', hint: 'Subtract ROW_NUMBER() from id for rows with people >= 100.' },
+          { number: 1164, title: 'Product Price at a Given Date', slug: 'product-price-at-a-given-date', difficulty: 'Medium', pattern: 'SQL As-Of / Latest Row', frequency: 'High', hint: 'ROW_NUMBER() on <= target date + UNION default 10 for never-changed.', portalProblemId: 'sql-exchange-rate-asof-join' },
+          { number: 56, title: 'Merge Intervals', slug: 'merge-intervals', difficulty: 'Medium', pattern: 'Python ETL Intervals', frequency: 'Very High', hint: 'Sort by start time and coalesce overlapping windows.', portalProblemId: 'de-merge-intervals' },
+          { number: 347, title: 'Top K Frequent Elements', slug: 'top-k-frequent-elements', difficulty: 'Medium', pattern: 'Python Aggregations', frequency: 'High', hint: 'Counter + heap / bucket sort.', portalProblemId: 'map-top-k-frequent' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'data-engineering', label: 'Data Engineering Proctored Exam', mode: 'proctored' },
@@ -285,28 +440,31 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { kind: 'quiz', slug: 'interview', label: 'Tech & DE Interview Exam', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a silent data corruption bug you caught before or after it hit executive dashboards.',
-          'How do you decide between building a custom pipeline vs adopting a managed platform?',
+          { prompt: 'Tell me about a silent data corruption bug you caught and how you prevented it permanently.', signal: 'Data Quality Ownership', frameworkHint: 'Describe adding Write-Audit-Publish checks, schema contracts, and alerts.' },
+          { prompt: 'How do you choose between batch vs streaming when stakeholders always ask for "real-time"?', signal: 'Pragmatic Engineering', frameworkHint: 'Compare SLA latency requirements against cost, complexity, and backfill pain.' },
         ],
       },
       {
         roleKey: 'google-ai',
         roleCategory: 'AI / ML Engineer',
         roleTitle: 'AI / ML Systems Engineer',
-        targetLevel: 'L4 – L5',
-        estimatedWeeks: 6,
-        summary: 'Combine strong DSA foundations with Hybrid RAG, LLM evaluation harnesses, agent guardrails, and serving latency.',
-        interviewFormat: ['Coding Screen (Python/DSA)', '2× ML/AI Systems & Coding', '1× ML/AI HLD', '1× Googleyness'],
+        targetLevel: 'New Grad L3 – L5',
+        estimatedWeeks: 10,
+        summary: 'Combine Python & DSA fundamentals with Hybrid RAG, LLM evaluation pipelines, MCP tool-using agents, and serving latency.',
+        interviewFormat: ['Python/DSA Screen', '2× AI/ML Coding & Evals', 'ML/AI System HLD', 'Googleyness'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
-          { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-1', title: 'LLM Foundations & Structured Outputs', courseLabel: 'AI Engineering', focusTag: 'Project 1' },
+          { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-1', title: 'LLM Foundations & Structured JSON Outputs', courseLabel: 'AI Engineering', focusTag: 'Project 1' },
           { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-6', title: 'Hybrid RAG: BM25 + Vector + RRF Fusion', courseLabel: 'AI Engineering', focusTag: 'Project 2' },
           { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-12', title: 'MCP Servers & Tool-Calling Agents', courseLabel: 'AI Engineering', focusTag: 'Project 3' },
           { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-20', title: 'Automated Evals & LLM-as-a-Judge CI Gates', courseLabel: 'AI Engineering', focusTag: 'Evals' },
+          { topicSlug: 'mlops', lessonId: 'mlops-lesson-1', title: 'MLOps Model Registry & Serving Pipelines', courseLabel: 'MLOps', focusTag: 'Production ML' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-23', dayNumber: 23, title: 'Trie Data Structure', pattern: 'Token & Prefix Retrieval' },
-          { lessonId: 'dsa-day-48', dayNumber: 48, title: 'Kth Largest/Smallest Patterns', pattern: 'Top-K Similarity Search' },
-          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS Traversal', pattern: 'Agent State Search' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Sets', pattern: 'Inverted Index / BM25', tier: 'Basic' },
+          { lessonId: 'dsa-day-23', dayNumber: 23, title: 'Trie Data Structure', pattern: 'Token & Prefix Retrieval', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-48', dayNumber: 48, title: 'Kth Largest / Top-K Patterns', pattern: 'Vector Reranking', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS Traversal', pattern: 'Agent State Graph', tier: 'Intermediate' },
         ],
         hldModules: [
           {
@@ -314,8 +472,9 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             title: 'Design Enterprise Grounded RAG & Semantic Cache Platform',
             scaleTarget: '100M docs · <400ms TTFT',
             prompt: 'Serve citation-verified answers with ACL document permissions, hybrid retrieval, and semantic caching.',
-            keyComponents: ['Async Chunking Pipeline', 'Hybrid BM25 + HNSW Index', 'Reranker Tier', 'LLM Eval & Guardrail Gateway'],
-            lessonRef: { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-24', label: 'Production AI Copilot Capstone' },
+            keyComponents: ['Async Chunking Pipeline', 'Hybrid BM25 + HNSW Index', 'Cross-Encoder Reranker', 'Guardrail Gateway'],
+            tradeoffs: 'Pre-filter ACLs inside vector search vs post-filtering (which can drop recall below K).',
+            lessonRef: { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-24', label: 'AI Copilot Capstone' },
           },
         ],
         lldModules: [
@@ -325,22 +484,28 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Route requests across cheap/frontier models with circuit breakers, retries, and streaming SSE.',
             patterns: ['Chain of Responsibility', 'Circuit Breaker', 'Strategy'],
             coreClasses: ['ModelRouter', 'TokenBudgetGuard', 'ProviderAdapter', 'EvalLogger'],
+            edgeCases: 'Mid-stream disconnect, token rate-limit 429 backoff, PII redaction before logging.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-7', label: 'API Retries & Circuit Breakers' },
           },
         ],
         problems: [
           { id: 'map-top-k-frequent', whyAsked: 'Top-K ranking & heap scoring' },
-          { id: 'map-subarray-sum-k', whyAsked: 'Sliding/prefix context window math' },
-          { id: 'dp-edit-distance', whyAsked: 'Fuzzy string & eval similarity metric' },
-          { id: 'str-decode-string', whyAsked: 'Parser/stack logic for structured tool calls' },
+          { id: 'map-subarray-sum-k', whyAsked: 'Prefix / context window sum' },
+          { id: 'dp-edit-distance', whyAsked: 'String similarity & eval metrics' },
+          { id: 'stk-decode-string', whyAsked: 'Nested parser logic for tool arguments' },
+        ],
+        externalQuestions: [
+          { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'Prompt / KV Cache', frequency: 'Very High', hint: 'O(1) eviction for hot embeddings/KV blocks.', portalProblemId: 'map-lru-cache' },
+          { number: 347, title: 'Top K Frequent Elements', slug: 'top-k-frequent-elements', difficulty: 'Medium', pattern: 'Top-K Retrieval', frequency: 'Very High', hint: 'Heap or bucket sort for K highest scores.', portalProblemId: 'map-top-k-frequent' },
+          { number: 208, title: 'Implement Trie (Prefix Tree)', slug: 'implement-trie-prefix-tree', difficulty: 'Medium', pattern: 'Token Prefix Match', frequency: 'High', hint: 'Nested dict children + is_end flag.' },
+          { number: 295, title: 'Find Median from Data Stream', slug: 'find-median-from-data-stream', difficulty: 'Hard', pattern: 'Latency Percentile', frequency: 'High', hint: 'Two heaps maintain streaming p50 latency.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'ai-engineering', label: 'AI Engineering Proctored Exam', mode: 'proctored' },
           { kind: 'quiz', slug: 'rag-systems', label: 'RAG Systems Quiz', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'How did you measure whether an AI feature actually improved user outcomes vs hallucinating?',
-          'Describe debugging a flaky or non-deterministic ML/LLM production regression.',
+          { prompt: 'How did you evaluate whether an LLM feature was safe and reliable enough to launch?', signal: 'Eval Rigor', frameworkHint: 'Describe offline golden sets, LLM-judge calibration, and online shadow traffic.' },
         ],
       },
     ],
@@ -350,53 +515,73 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'amazon',
     name: 'Amazon',
     shortTag: 'OA + OOD/LLD + 16 Leadership Principles',
-    badgeLetter: 'A',
+    headquarters: 'Seattle, WA · Bengaluru / Hyderabad / Chennai',
+    oaPlatform: 'HackerRank / SHL (2 Coding + Workstyle Assessment)',
     gradient: 'from-[#131921] via-[#1f2937] to-[#b45309]',
-    accentBg: 'bg-[#fff4e0]',
-    accentText: 'text-[#b45309]',
+    description:
+      'Amazon is one of the largest college recruiters globally via SDE Internships and New Grad SDE-1 (L4) loops. Every single interview round splits roughly 50/50 between technical bar (DSA, SOLID Object-Oriented LLD, AWS-style Distributed HLD) and behavioral stories mapped to Amazon’s 16 Leadership Principles.',
     barSummary:
-      'Every Amazon round tests 50% technical bar and 50% Leadership Principles (Customer Obsession, Ownership, Dive Deep, Bias for Action), with heavy emphasis on Object-Oriented LLD.',
+      'OA (2 DSA + Workstyle) → 3–4 Virtual/Onsite Rounds covering Coding/DSA, Object-Oriented Machine Design (Parking Lot, Locker, Vending Machine), Distributed HLD, and Bar Raiser LP grilling.',
+    campusTips: [
+      'Amazon OA heavily repeats arrays, intervals, heaps, BFS on grids (Rotting Oranges/Islands), and custom string sorting.',
+      'Write 8–10 STAR stories BEFORE interviewing—every single round starts with 15–20 minutes of Leadership Principle questions.',
+      'In LLD rounds, always clarify requirements, list core entities/enums, apply SOLID patterns (Strategy/Factory/State), and keep code extensible.',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SDE Intern', indiaComp: '₹1.1L / mo', usComp: '$9,000 – $10,200 / mo', breakdown: 'Monthly stipend + housing/relocation stipend' },
+      { level: 'New Grad / Entry', titleExample: 'SDE-1 (L4)', indiaComp: '₹28 – ₹45 LPA', usComp: '$160K – $192K', breakdown: 'Base + Yr 1/2 cash sign-on; RSU vests 5/15/40/40%' },
+      { level: 'Mid-Level', titleExample: 'SDE-2 (L5)', indiaComp: '₹55 – ₹82 LPA', usComp: '$245K – $320K', breakdown: 'Base + sign-on + RSUs' },
+      { level: 'Senior', titleExample: 'SDE-3 (L6)', indiaComp: '₹95L – ₹1.45 Cr', usComp: '$360K – $460K', breakdown: 'Base + substantial equity scope' },
+    ],
     signalWeights: [
-      { label: 'DSA & Problem Solving', pct: 30 },
-      { label: 'OOD / LLD Machine Design', pct: 20 },
-      { label: 'HLD / AWS Scale', pct: 25 },
-      { label: 'Leadership Principles (STAR)', pct: 25 },
+      { label: 'DSA & OA Speed', pct: 30 },
+      { label: 'OOD / LLD Class Design', pct: 20 },
+      { label: 'HLD & AWS Scalability', pct: 25 },
+      { label: '16 Leadership Principles (STAR)', pct: 25 },
     ],
     rounds: [
-      { name: 'Online Assessment (OA)', duration: '90 min', focus: '2 coding questions (trees/arrays/greedy/DP) + Workstyle survey.' },
-      { name: 'Coding & Data Structures', duration: '60 min', focus: '15m LP behavioral + 40m DSA (BFS/DFS, heaps, intervals).' },
-      { name: 'Object-Oriented LLD', duration: '60 min', focus: 'Clean extensible classes & SOLID patterns (Parking Lot, Locker, Elevator).' },
-      { name: 'System Design & Bar Raiser', duration: '60 min', focus: 'High-scale HLD (S3/DynamoDB/SQS style) + deep-dive LP probing.' },
+      { name: 'Online Assessment (OA)', duration: '90 min', focus: '2 coding questions (intervals, trees, greedy, BFS) + Workstyle survey.' },
+      { name: 'Coding & Data Structures', duration: '60 min', focus: '20m LPs + 40m DSA (heaps, sliding window, trees/graphs).' },
+      { name: 'Object-Oriented LLD', duration: '60 min', focus: 'Extensible classes & SOLID patterns (Amazon Locker, Parking Lot, Elevator).' },
+      { name: 'System Design & Bar Raiser', duration: '60 min', focus: 'High-scale distributed HLD (Prime Day, Notifications) + deep LP probing.' },
     ],
     cultureTitle: 'Amazon 16 Leadership Principles Checklist',
     culturePrinciples: [
-      'Prepare 8–10 crisp STAR stories with hard numbers (latency, $, SLA) mapped to Ownership, Dive Deep, Disagree & Commit.',
-      'In LLD rounds, define interfaces, SOLID responsibilities, and extensibility before coding methods.',
-      'Always address failure modes, idempotency, and operational alarms in HLD.',
+      'Customer Obsession, Ownership, Dive Deep, Bias for Action, Disagree & Commit, and Frugality appear in almost every SDE loop.',
+      'Never say "we"—use "I" so the Bar Raiser clearly sees YOUR individual technical contribution.',
+      'In HLD, explain SQS/SNS decoupling, DynamoDB partition keys, and dead-letter queues.',
     ],
     roles: [
       {
         roleKey: 'amazon-sde',
         roleCategory: 'Software Engineer',
-        roleTitle: 'SDE I / SDE II (L4 – L5)',
-        targetLevel: 'L4 / L5',
-        estimatedWeeks: 7,
-        summary: 'Balanced DSA + SOLID Object-Oriented LLD + resilient AWS-style HLD + deep STAR stories.',
-        interviewFormat: ['Online Assessment', 'DSA Coding', 'OOD / LLD', 'Distributed HLD', 'Bar Raiser (LPs)'],
+        roleTitle: 'SDE-1 / SDE-2 (L4 – L5)',
+        targetLevel: 'Intern / L4 / L5',
+        estimatedWeeks: 10,
+        summary: 'Complete college-to-SDE path: Python & Big-O basics → Amazon OA patterns → SOLID LLD design → AWS-style HLD → Top 20 Amazon LeetCode bank + LP stories.',
+        interviewFormat: ['OA (2 Qs + Workstyle)', 'DSA Coding', 'OOD / LLD', 'Distributed HLD', 'Bar Raiser (LPs)'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-5', title: 'Horizontal Sharding & Hotspot Mitigation', courseLabel: 'System Design', focusTag: 'Partitioning' },
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-7', title: 'Message Queues, Kafka & Outbox Pattern', courseLabel: 'System Design', focusTag: 'Async SQS/Events' },
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-11', title: 'Saga Pattern & Distributed Transactions', courseLabel: 'System Design', focusTag: 'Checkout Flows' },
-          { topicSlug: 'interview', lessonId: 'interview-lesson-1', title: 'STAR Behavioral Storytelling & Metrics', courseLabel: 'Interview Prep', focusTag: 'LPs' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-1', title: 'Napkin Math: QPS & Storage Sizing (Interactive)', courseLabel: 'System Design', focusTag: 'Estimation' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-5', title: 'Horizontal Sharding, Partition Keys & Hotspots', courseLabel: 'System Design', focusTag: 'DynamoDB Style' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-7', title: 'Message Queues, Kafka & Outbox Pattern', courseLabel: 'System Design', focusTag: 'SQS / Async' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-11', title: 'Saga Pattern & Distributed Checkout Tx', courseLabel: 'System Design', focusTag: 'E-Commerce' },
+          { topicSlug: 'cloud', lessonId: 'cloud-lesson-1', title: 'Cloud Architecture, VPC, IAM & Serverless', courseLabel: 'Cloud Basics', focusTag: 'AWS' },
+          { topicSlug: 'interview', lessonId: 'interview-lesson-1', title: 'STAR Storytelling & Quantified Impact', courseLabel: 'Interview Prep', focusTag: '16 LPs' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-8', dayNumber: 8, title: 'Two Pointers Technique', pattern: 'In-Place Linear Scans' },
-          { lessonId: 'dsa-day-32', dayNumber: 32, title: 'Monotonic Stack', pattern: 'Next Greater / Histogram' },
-          { lessonId: 'dsa-day-38', dayNumber: 38, title: 'Binary Tree - BFS Level Order', pattern: 'Tree & Matrix BFS' },
-          { lessonId: 'dsa-day-48', dayNumber: 48, title: 'Kth Largest / Top-K Patterns', pattern: 'Priority Queue' },
-          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS Traversal', pattern: 'Rotting Oranges / Grid' },
-          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'Build / Order Dependencies' },
-          { lessonId: 'dsa-day-77', dayNumber: 77, title: 'DP - Unbounded Knapsack', pattern: 'Coin & Partition DP' },
+          { lessonId: 'dsa-day-7', dayNumber: 7, title: 'Arrays & Prefix Basics', pattern: 'Arrays', tier: 'Basic' },
+          { lessonId: 'dsa-day-8', dayNumber: 8, title: 'Two Pointers Technique', pattern: 'Two Pointers', tier: 'Basic' },
+          { lessonId: 'dsa-day-9', dayNumber: 9, title: 'Sliding Window Technique', pattern: 'Sliding Window', tier: 'Basic' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'Hashing', tier: 'Basic' },
+          { lessonId: 'dsa-day-30', dayNumber: 30, title: 'Stack Operations & Parsing', pattern: 'Stack', tier: 'Basic' },
+          { lessonId: 'dsa-day-32', dayNumber: 32, title: 'Monotonic Stack', pattern: 'Next Greater / Rain', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'O(1) Cache LLD', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-38', dayNumber: 38, title: 'Binary Tree - BFS Level Order', pattern: 'Tree BFS', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-48', dayNumber: 48, title: 'Kth Largest / Top-K Patterns', pattern: 'Heap', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS (Grid / Rotting Oranges)', pattern: 'Multi-Source BFS', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'Order Dependencies', tier: 'Advanced' },
+          { lessonId: 'dsa-day-77', dayNumber: 77, title: 'DP - Unbounded Knapsack & Coins', pattern: 'DP', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -405,6 +590,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '100K+ orders/min · Zero overselling',
             prompt: 'Prevent double-charging or negative inventory during flash sales while decoupling payment and fulfillment.',
             keyComponents: ['Idempotency Keys', 'Optimistic Locking / Lease Inventory', 'Transactional Outbox + SQS', 'Orchestrated Saga'],
+            tradeoffs: 'Short-TTL inventory reservations (10m cart hold) vs decrement-on-checkout to balance conversion & UX.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-11', label: 'Saga Pattern & Outbox' },
           },
           {
@@ -412,7 +598,8 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             title: 'Design Multi-Channel Notification & Alerting Platform',
             scaleTarget: '50M notifications/hr · Priority queues',
             prompt: 'Dispatch SMS, Push, and Email reliably with rate limits, user preferences, and dead-letter retries.',
-            keyComponents: ['Priority Kafka/SQS Topics', 'Template Service', 'Worker Rate Limiters', 'DLQ & Exponential Backoff'],
+            keyComponents: ['Priority SQS Topics', 'Template Service', 'Worker Rate Limiters', 'DLQ & Exponential Backoff'],
+            tradeoffs: 'Separate queues per channel & priority prevents slow SMS providers from blocking OTP/security alerts.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-7', label: 'Queues & Event Logs' },
           },
         ],
@@ -420,28 +607,56 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           {
             id: 'amz-lld-locker',
             title: 'Design Amazon Locker & Package Delivery System',
-            prompt: 'Assign optimal locker sizes (S/M/L), generate pickup codes, handle expiration, and open compartments cleanly.',
+            prompt: 'Assign optimal smallest fitting locker (S/M/L), generate 6-digit pickup codes, handle expiration, and open compartments.',
             patterns: ['Strategy (SlotAssignment)', 'State Pattern', 'Factory'],
             coreClasses: ['LockerHub', 'Compartment', 'Package', 'SlotAssignmentStrategy', 'PickupCode'],
+            edgeCases: 'Package larger than max compartment, expired code reclamation, concurrent courier drops.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-7', label: 'Clean API & State Contracts' },
           },
           {
             id: 'amz-lld-parking',
             title: 'Design a Multi-Floor Parking Lot & Pricing Engine',
-            prompt: 'Support multiple vehicle types, entry/exit gates, concurrency safety, and pluggable hourly/surge pricing.',
+            prompt: 'Support motorcycle/car/EV/truck spots, entry/exit gates, concurrency locks, and pluggable hourly/surge pricing.',
             patterns: ['Strategy (Pricing)', 'Observer (DisplayBoard)', 'Singleton/Registry'],
             coreClasses: ['ParkingLot', 'Floor', 'ParkingSpot', 'Ticket', 'PricingStrategy'],
+            edgeCases: 'Two cars arriving at same spot concurrently, EV charger billing, full-floor display update.',
           },
         ],
         problems: [
           { id: 'two-sum', whyAsked: 'Core hash lookup speed check' },
-          { id: 'map-lru-cache', whyAsked: 'Amazon top-3 most frequent SDE coding/LLD problem' },
-          { id: 'lst-merge-intervals', whyAsked: 'OA favorite for scheduling windows' },
-          { id: 'map-top-k-frequent', whyAsked: 'Top-K frequent items / recommendations' },
-          { id: 'lst-product-except-self', whyAsked: 'Prefix/suffix O(1) space without division' },
+          { id: 'dp-best-time-stock', whyAsked: 'Top Amazon Easy OA warmup' },
           { id: 'stk-valid-parentheses', whyAsked: 'Clean stack parsing OA warmup' },
+          { id: 'lst-merge-sorted', whyAsked: 'Linked-list / sorted merge baseline' },
+          { id: 'map-lru-cache', whyAsked: 'Amazon top-3 most frequent SDE coding/LLD problem' },
+          { id: 'mat-number-of-islands', whyAsked: 'Grid DFS/BFS staple' },
+          { id: 'lst-merge-intervals', whyAsked: 'OA favorite for scheduling windows' },
+          { id: 'map-top-k-frequent', whyAsked: 'Top-K frequent items / product rankings' },
+          { id: 'lst-product-except-self', whyAsked: 'Prefix/suffix O(1) space without division' },
           { id: 'dp-house-robber-circular', whyAsked: 'State-transition DP classic' },
+          { id: 'lst-trapping-rain-water', whyAsked: 'Hard pointer/stack filter' },
           { id: 'lst-sliding-window-max', whyAsked: 'Monotonic deque OA hard filter' },
+        ],
+        externalQuestions: [
+          { number: 1, title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', pattern: 'Hash Map', frequency: 'Very High', hint: 'One-pass dictionary complement lookup.', portalProblemId: 'two-sum' },
+          { number: 20, title: 'Valid Parentheses', slug: 'valid-parentheses', difficulty: 'Easy', pattern: 'Stack', frequency: 'Very High', hint: 'Stack matches open/close pairs.', portalProblemId: 'stk-valid-parentheses' },
+          { number: 21, title: 'Merge Two Sorted Lists', slug: 'merge-two-sorted-lists', difficulty: 'Easy', pattern: 'Linked List', frequency: 'High', hint: 'Dummy sentinel node simplifies head handling.', portalProblemId: 'lst-merge-sorted' },
+          { number: 121, title: 'Best Time to Buy and Sell Stock', slug: 'best-time-to-buy-and-sell-stock', difficulty: 'Easy', pattern: 'Greedy', frequency: 'Very High', hint: 'Maintain lowest price seen so far.', portalProblemId: 'dp-best-time-stock' },
+          { number: 3, title: 'Longest Substring Without Repeating Characters', slug: 'longest-substring-without-repeating-characters', difficulty: 'Medium', pattern: 'Sliding Window', frequency: 'Very High', hint: 'Move left pointer past duplicate index.' },
+          { number: 5, title: 'Longest Palindromic Substring', slug: 'longest-palindromic-substring', difficulty: 'Medium', pattern: 'Expand Around Center', frequency: 'High', hint: 'Expand odd (i,i) and even (i,i+1) centers.', portalProblemId: 'str-longest-palindromic-substring' },
+          { number: 46, title: 'Permutations', slug: 'permutations', difficulty: 'Medium', pattern: 'Backtracking', frequency: 'High', hint: 'Track used set or swap in-place.', portalProblemId: 'rec-permutations' },
+          { number: 53, title: 'Maximum Subarray', slug: 'maximum-subarray', difficulty: 'Medium', pattern: 'Kadane', frequency: 'High', hint: 'cur = max(x, cur + x).', portalProblemId: 'max-subarray' },
+          { number: 78, title: 'Subsets', slug: 'subsets', difficulty: 'Medium', pattern: 'Backtracking', frequency: 'High', hint: 'Include / exclude branch recursion.', portalProblemId: 'rec-subsets' },
+          { number: 138, title: 'Copy List with Random Pointer', slug: 'copy-list-with-random-pointer', difficulty: 'Medium', pattern: 'Linked List / Hash', frequency: 'Very High', hint: 'Map old_node -> new_node, then wire next & random.' },
+          { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'Design (Hash + DLL)', frequency: 'Very High', hint: 'O(1) get/put with OrderedDict or custom DLL.', portalProblemId: 'map-lru-cache' },
+          { number: 200, title: 'Number of Islands', slug: 'number-of-islands', difficulty: 'Medium', pattern: 'Graph BFS/DFS', frequency: 'Very High', hint: 'Mark visited cells in-place on grid.', portalProblemId: 'mat-number-of-islands' },
+          { number: 253, title: 'Meeting Rooms II', slug: 'meeting-rooms-ii', difficulty: 'Medium', pattern: 'Min-Heap / Sweep', frequency: 'Very High', hint: 'Heap top is earliest-ending meeting.' },
+          { number: 348, title: 'Design Tic-Tac-Toe', slug: 'design-tic-tac-toe', difficulty: 'Medium', pattern: 'LLD / O(1) Counters', frequency: 'High', hint: 'Track row[r], col[c], diag, antiDiag sums (+1/-1).' },
+          { number: 937, title: 'Reorder Data in Log Files', slug: 'reorder-data-in-log-files', difficulty: 'Medium', pattern: 'Custom Sort', frequency: 'Very High', hint: 'Tuple sort key: (0, content, id) vs (1,).' },
+          { number: 994, title: 'Rotting Oranges', slug: 'rotting-oranges', difficulty: 'Medium', pattern: 'Multi-Source BFS', frequency: 'Very High', hint: 'Seed queue with all initially rotten cells at minute 0.' },
+          { number: 42, title: 'Trapping Rain Water', slug: 'trapping-rain-water', difficulty: 'Hard', pattern: 'Two Pointers', frequency: 'Very High', hint: 'Two pointers converging from ends.', portalProblemId: 'lst-trapping-rain-water' },
+          { number: 239, title: 'Sliding Window Maximum', slug: 'sliding-window-maximum', difficulty: 'Hard', pattern: 'Monotonic Deque', frequency: 'Very High', hint: 'Pop smaller elements from back, stale indices from front.', portalProblemId: 'lst-sliding-window-max' },
+          { number: 297, title: 'Serialize and Deserialize Binary Tree', slug: 'serialize-and-deserialize-binary-tree', difficulty: 'Hard', pattern: 'Tree Preorder / BFS', frequency: 'High', hint: 'Encode nulls explicitly with "#" markers.' },
+          { number: 1274, title: 'Number of Ships in a Rectangle', slug: 'number-of-ships-in-a-rectangle', difficulty: 'Hard', pattern: '2D Divide & Conquer', frequency: 'High', hint: 'Quadtree split into 4 quadrants; prune when !hasShips.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'system-design', label: 'System Design Proctored Exam', mode: 'proctored' },
@@ -449,8 +664,9 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { kind: 'quiz', slug: 'dsa-phase-7-9', label: 'Heaps & Graphs Checkpoint', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you took ownership of a broken system outside your team’s responsibility.',
-          'Describe a decision you made with incomplete data under tight deadline (Bias for Action).',
+          { prompt: 'Tell me about a time you took ownership of a broken system outside your immediate scope.', signal: 'Ownership', frameworkHint: 'Highlight proactive triage, fixing root cause, and building automated safeguards.' },
+          { prompt: 'Describe a time you had to make a quick technical decision with incomplete data.', signal: 'Bias for Action', frameworkHint: 'Explain how you evaluated reversible vs irreversible risk (one-way vs two-way door).' },
+          { prompt: 'Tell me about a time you disagreed with your manager or senior engineer.', signal: 'Disagree & Commit', frameworkHint: 'Show respectful data-backed debate, and full commitment once the decision was made.' },
         ],
       },
       {
@@ -458,9 +674,10 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
         roleCategory: 'Data Engineer',
         roleTitle: 'Data Engineer (AWS / Lakehouse)',
         targetLevel: 'L4 – L6',
-        estimatedWeeks: 6,
-        summary: 'SQL analytical joins & windows, AWS lakehouse modeling, Spark skew tuning, and Customer Obsession LPs.',
+        estimatedWeeks: 8,
+        summary: 'SQL analytical joins & windows, AWS S3/Redshift/Glue lakehouse modeling, Spark skew tuning, and Customer Obsession LPs.',
         interviewFormat: ['SQL + Python Screen', 'Data Modeling Round', 'AWS Pipeline Design', 'LPs & Bar Raiser'],
+        foundationLessons: CORE_DATA_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'data-engineering', lessonId: 'data-engineering-lesson-1', title: 'Medallion & Pipeline Architecture', courseLabel: 'Data Engineering', focusTag: 'Lakehouse' },
           { topicSlug: 'pyspark', lessonId: 'pyspark-lesson-1', title: 'PySpark Partitioning & Shuffle Optimization', courseLabel: 'PySpark', focusTag: 'Big Data' },
@@ -468,8 +685,8 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { topicSlug: 'interview', lessonId: 'interview-lesson-6', title: 'Batch vs Streaming & Late Data', courseLabel: 'Interview Prep', focusTag: 'Pipelines' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'In-Memory Joins' },
-          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Lists', pattern: 'K-Way Compaction' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'In-Memory Joins', tier: 'Basic' },
+          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Lists', pattern: 'K-Way Compaction', tier: 'Intermediate' },
         ],
         hldModules: [
           {
@@ -477,7 +694,8 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             title: 'Design an AWS S3 + Iceberg + Redshift Lakehouse',
             scaleTarget: '50 TB/day · Sub-hour SLA',
             prompt: 'Unify Kinesis clickstreams and RDS CDC into Bronze/Silver/Gold Iceberg tables with cost-aware compaction.',
-            keyComponents: ['Kinesis / Kafka', 'Spark Structured Streaming', 'Iceberg Compaction & Z-Order', 'Glue/Horizon Governance'],
+            keyComponents: ['Kinesis / Kafka', 'Spark Structured Streaming', 'Iceberg Compaction & Z-Order', 'Glue Catalog'],
+            tradeoffs: 'Z-Order clustering speeds multi-column analytics vs compaction compute budget.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-8', label: 'Data Quality & WAP Gates' },
           },
         ],
@@ -488,6 +706,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Run null-rate, schema-drift, and freshness assertions on batches before swapping production partitions.',
             patterns: ['Rule / Specification Pattern', 'Builder'],
             coreClasses: ['QualitySuite', 'ExpectationRule', 'AuditReport', 'PublisherGate'],
+            edgeCases: 'Zero-row empty partition, backwards-incompatible column rename.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-8', label: 'Write-Audit-Publish Gate' },
           },
         ],
@@ -498,13 +717,18 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'sql-cte-multi-step-funnel', whyAsked: 'Checkout conversion funnel SQL' },
           { id: 'de-merge-intervals', whyAsked: 'Python SLA window merging' },
         ],
+        externalQuestions: [
+          { number: 180, title: 'Consecutive Numbers', slug: 'consecutive-numbers', difficulty: 'Medium', pattern: 'SQL LAG/LEAD', frequency: 'Very High', hint: 'Compare num with LAG(num, 1) and LAG(num, 2).', portalProblemId: 'sql-win-consecutive-streak' },
+          { number: 570, title: 'Managers with at Least 5 Direct Reports', slug: 'managers-with-at-least-5-direct-reports', difficulty: 'Medium', pattern: 'SQL Self Join / Group By', frequency: 'High', hint: 'GROUP BY managerId HAVING COUNT(*) >= 5.' },
+          { number: 1174, title: 'Immediate Food Delivery II', slug: 'immediate-food-delivery-ii', difficulty: 'Medium', pattern: 'SQL First Order', frequency: 'High', hint: 'Filter to first order per customer_id using ROW_NUMBER() = 1.' },
+          { number: 1934, title: 'Confirmation Rate', slug: 'confirmation-rate', difficulty: 'Medium', pattern: 'SQL Left Join + AVG', frequency: 'High', hint: 'LEFT JOIN Confirmations and AVG(CASE WHEN action="confirmed" THEN 1 ELSE 0 END).' },
+        ],
         mocks: [
           { kind: 'cert', slug: 'aws-dea-c01', label: 'AWS Data Engineer (DEA-C01) Simulator', mode: 'proctored' },
           { kind: 'quiz', slug: 'pyspark', label: 'PySpark Tuning Proctored Quiz', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you dove deep into metrics to find a root cause everyone else missed.',
-          'Describe how you cut cloud compute or storage costs while improving pipeline reliability (Frugality).',
+          { prompt: 'Tell me about a time you dove deep into pipeline metrics to catch a root cause everyone missed.', signal: 'Dive Deep', frameworkHint: 'Describe inspecting query plans, skew distributions, or row-level lineage.' },
         ],
       },
     ],
@@ -514,51 +738,66 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'meta',
     name: 'Meta',
     shortTag: 'High-Speed Coding (2 Qs / 45m) + Product Infra',
-    badgeLetter: 'M',
+    headquarters: 'Menlo Park, CA · Bengaluru / London',
+    oaPlatform: 'CodeSignal / CoderPad (No code execution in live loops)',
     gradient: 'from-[#0b1f3a] via-[#113b75] to-[#0064e0]',
-    accentBg: 'bg-[#e7f3ff]',
-    accentText: 'text-[#0064e0]',
+    description:
+      'Meta interviews are famous for speed and precision: candidates are expected to solve TWO medium coding problems cleanly in 45 minutes with manual dry-run tracing (often without pressing Run), followed by Product/Infrastructure System Design and Jedi behavioral rounds.',
     barSummary:
-      'Meta coding loops emphasize speed, bug-free dry runs, and solving 2 medium-level DSA questions in 45 minutes—plus focused Product Architecture or SQL+Python DE screens.',
+      '1× Screening (2 Qs in 45m) → 2× Coding Onsite (2 Qs in 45m ea) → 1× Product/Infra Design → 1× Jedi Behavioral.',
+    campusTips: [
+      'Practice solving 2 medium problems in 35 minutes flat—spend max 15–18 minutes on Question 1.',
+      'Meta almost always asks tree BFS/DFS (Right Side View, Vertical Order, LCA) and interval/string pointers (Valid Palindrome II, Merge Intervals).',
+      'Always hand-trace your code on a 3-element test case before declaring you are done.',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SWE Intern', indiaComp: '₹1.2L+ / mo', usComp: '$9,000 – $10,500 / mo', breakdown: 'Monthly stipend + corporate housing' },
+      { level: 'New Grad / Entry', titleExample: 'E3 (SWE I)', indiaComp: '₹40 – ₹52 LPA', usComp: '$180K – $225K', breakdown: 'Base ~$145K + sign-on + strong Y1 RSUs' },
+      { level: 'Mid-Level', titleExample: 'E4 (SWE II)', indiaComp: '₹70 – ₹1.0 Cr', usComp: '$275K – $365K', breakdown: 'Base + 10% bonus + RSU grants' },
+      { level: 'Senior', titleExample: 'E5 (Senior SWE)', indiaComp: '₹1.2 Cr – ₹1.8 Cr', usComp: '$420K – $540K', breakdown: 'High equity + PSC performance multipliers' },
+    ],
     signalWeights: [
       { label: 'Speed Coding (2 Qs / 45m)', pct: 45 },
       { label: 'Product / Infra HLD', pct: 30 },
-      { label: 'SQL / Data Modeling (for DE)', pct: 15 },
+      { label: 'Manual Dry-Run & Edge Cases', pct: 15 },
       { label: 'Behavioral (Move Fast)', pct: 10 },
     ],
     rounds: [
-      { name: 'Coding Screen', duration: '45 min', focus: '2 coding questions (arrays, strings, trees, BFS) solved cleanly with no IDE run.' },
-      { name: 'Onsite Coding (×2)', duration: '45 min ea', focus: 'Optimal time/space + instant manual trace on edge cases.' },
-      { name: 'Product / Infra Design', duration: '45 min', focus: 'News Feed, Messenger, Live Reactions, or Ad Attribution.' },
+      { name: 'Coding Screen', duration: '45 min', focus: '2 coding questions (arrays, strings, trees, BFS) solved with manual trace.' },
+      { name: 'Onsite Coding (×2)', duration: '45 min ea', focus: 'Optimal Big-O + zero off-by-one bugs.' },
+      { name: 'Product / Infra Design', duration: '45 min', focus: 'News Feed, Messenger, Live Reactions, or Ad Click Aggregation.' },
       { name: 'Behavioral (Jedi)', duration: '45 min', focus: 'Conflict resolution, shipping fast, learning from failure.' },
     ],
     cultureTitle: 'Meta Execution Signals',
     culturePrinciples: [
-      'Pace yourself: finish Question 1 in ~15–18 minutes so Question 2 gets full attention.',
-      'Meta often asks without running code—always hand-trace every branch and null check.',
-      'For Data Engineer roles, nail 5 rapid SQL + 5 Python questions in the screening round.',
+      'Pace strictly: Q1 done by minute 18, Q2 done by minute 38, leaving time for questions.',
+      'For Data Engineer roles, nail 5 rapid SQL + 5 rapid Python questions in the screening round.',
     ],
     roles: [
       {
         roleKey: 'meta-swe',
         roleCategory: 'Software Engineer',
-        roleTitle: 'Software Engineer (E4 – E5)',
-        targetLevel: 'E4 / E5',
-        estimatedWeeks: 6,
-        summary: 'Fast, clean Python/DSA execution + high-fanout social product HLD (News Feed & Chat).',
-        interviewFormat: ['2-Q Coding Screen', '2× Coding Onsite', 'Product/Infra Design', 'Behavioral'],
+        roleTitle: 'Software Engineer (New Grad E3 – E5)',
+        targetLevel: 'Intern / E3 / E4 / E5',
+        estimatedWeeks: 10,
+        summary: 'Fast, clean Python/DSA execution from basics + high-fanout social product HLD (News Feed & Chat) + Top 20 Meta LeetCode speed bank.',
+        interviewFormat: ['2-Q Coding Screen', '2× Coding Onsite', 'Product/Infra Design', 'Behavioral (Jedi)'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-1', title: 'Napkin Math: QPS, Storage & Bandwidth (Interactive)', courseLabel: 'System Design', focusTag: 'Feed Sizing' },
-          { topicSlug: 'system-design', lessonId: 'system-design-lesson-6', title: 'Caching Strategies & Stampede Protection', courseLabel: 'System Design', focusTag: 'TAO / Memcache' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-6', title: 'Caching Strategies & Stampede Protection', courseLabel: 'System Design', focusTag: 'Memcache/TAO' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-5', title: 'Horizontal Sharding & Celebrity Hotspots', courseLabel: 'System Design', focusTag: 'Fan-out' },
           { topicSlug: 'dsa-python', lessonId: 'dsa-python-lesson-8', title: 'Trees, BFS Level Order & DFS', courseLabel: 'DSA Python', focusTag: 'Tree Speed' },
+          { topicSlug: 'interview', lessonId: 'interview-lesson-3', title: 'Live Coding Speed & Clean Dry-Run Style', courseLabel: 'Interview Prep', focusTag: 'Speed' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-8', dayNumber: 8, title: 'Two Pointers Technique', pattern: 'String & Array Scans' },
-          { lessonId: 'dsa-day-32', dayNumber: 32, title: 'Monotonic Stack', pattern: 'Buildings / Calculator' },
-          { lessonId: 'dsa-day-38', dayNumber: 38, title: 'Binary Tree - BFS Level Order', pattern: 'Right Side / Vertical Order' },
-          { lessonId: 'dsa-day-41', dayNumber: 41, title: 'Lowest Common Ancestor', pattern: 'Parent Pointers / DFS' },
-          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS Traversal', pattern: 'Shortest Path in Binary Matrix' },
-          { lessonId: 'dsa-day-66', dayNumber: 66, title: 'Backtracking - Subsets', pattern: 'Combinatorial Search' },
+          { lessonId: 'dsa-day-8', dayNumber: 8, title: 'Two Pointers Technique', pattern: 'String & Array Scans', tier: 'Basic' },
+          { lessonId: 'dsa-day-10', dayNumber: 10, title: 'Prefix Sum & Subarray Sum', pattern: 'Prefix Hashing', tier: 'Basic' },
+          { lessonId: 'dsa-day-32', dayNumber: 32, title: 'Monotonic Stack', pattern: 'Buildings / Calculator', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-38', dayNumber: 38, title: 'Binary Tree - BFS Level Order', pattern: 'Right Side / Vertical Order', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-41', dayNumber: 41, title: 'Lowest Common Ancestor', pattern: 'Parent Pointers / DFS', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-51', dayNumber: 51, title: 'Graph BFS Traversal', pattern: 'Shortest Path in Binary Matrix', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-66', dayNumber: 66, title: 'Backtracking - Subsets', pattern: 'Combinatorial Search', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -567,6 +806,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '500M DAU · Hybrid Fan-Out',
             prompt: 'Balance fan-out-on-write for normal users with fan-out-on-read for celebrities (10M+ followers).',
             keyComponents: ['Post Write Service', 'Hybrid Fan-out Workers', 'Redis Timeline Cache', 'ML Ranking Hydration'],
+            tradeoffs: 'Pure push overwhelms queues on celebrity posts; hybrid push/pull keeps read latency <100ms.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-5', label: 'Hotspot Mitigation' },
           },
           {
@@ -575,6 +815,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '100B msgs/day · E2E & Presence',
             prompt: 'Maintain persistent WebSocket gateways, offline message queues, read receipts, and group fan-out.',
             keyComponents: ['Stateful WebSocket Gateways', 'Service Discovery', 'Partitioned Message Store', 'Push Fallback'],
+            tradeoffs: 'At-least-once delivery with client message sequence IDs ensures ordering & zero lost messages.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-4', label: 'Storage Engines & Replication' },
           },
         ],
@@ -585,41 +826,62 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Build deterministic cursor pagination unaffected by live inserts/deletes in chronological feeds.',
             patterns: ['Iterator Pattern', 'Cursor Encoding'],
             coreClasses: ['FeedCursor', 'TimelinePage', 'FeedService', 'RankHydrator'],
+            edgeCases: 'Deleted cursor anchor item, duplicate timestamps, empty feed page.',
           },
         ],
         problems: [
           { id: 'ptr-valid-palindrome-ii', whyAsked: 'Top Meta phone-screen classic (1 deletion allowed)' },
+          { id: 'ptr-move-zeroes', whyAsked: 'Fast in-place two-pointer warmup' },
           { id: 'map-subarray-sum-k', whyAsked: 'Prefix-sum + hashmap top Meta question' },
           { id: 'lst-merge-intervals', whyAsked: 'Interval merge / intersection speed drill' },
+          { id: 'lst-product-except-self', whyAsked: 'O(N) prefix/suffix array product' },
           { id: 'stk-decode-string', whyAsked: 'Stack parsing speed test' },
           { id: 'rec-generate-parentheses', whyAsked: 'Clean backtracking under time limit' },
           { id: 'srt-kth-largest', whyAsked: 'Quickselect / heap O(N) average discussion' },
+        ],
+        externalQuestions: [
+          { number: 125, title: 'Valid Palindrome', slug: 'valid-palindrome', difficulty: 'Easy', pattern: 'Two Pointers', frequency: 'Very High', hint: 'Skip non-alphanumeric chars from both ends.', portalProblemId: 'valid-palindrome' },
+          { number: 278, title: 'First Bad Version', slug: 'first-bad-version', difficulty: 'Easy', pattern: 'Binary Search', frequency: 'High', hint: 'Lower-bound binary search mid = lo + (hi - lo)//2.' },
+          { number: 283, title: 'Move Zeroes', slug: 'move-zeroes', difficulty: 'Easy', pattern: 'Two Pointers', frequency: 'Very High', hint: 'Swap non-zeros forward using write pointer.', portalProblemId: 'ptr-move-zeroes' },
+          { number: 349, title: 'Intersection of Two Arrays', slug: 'intersection-of-two-arrays', difficulty: 'Easy', pattern: 'Hash Set', frequency: 'High', hint: 'Set intersection or sorted two pointers.', portalProblemId: 'map-intersection-unique' },
+          { number: 415, title: 'Add Strings', slug: 'add-strings', difficulty: 'Easy', pattern: 'Math / String', frequency: 'Very High', hint: 'Add digits right-to-left with carry.' },
+          { number: 680, title: 'Valid Palindrome II', slug: 'valid-palindrome-ii', difficulty: 'Easy', pattern: 'Two Pointers', frequency: 'Very High', hint: 'On mismatch, check s[l+1..r] or s[l..r-1].', portalProblemId: 'ptr-valid-palindrome-ii' },
+          { number: 56, title: 'Merge Intervals', slug: 'merge-intervals', difficulty: 'Medium', pattern: 'Intervals', frequency: 'Very High', hint: 'Sort by start; merge overlapping intervals.', portalProblemId: 'lst-merge-intervals' },
+          { number: 71, title: 'Simplify Path', slug: 'simplify-path', difficulty: 'Medium', pattern: 'Stack', frequency: 'Very High', hint: 'Split by "/", pop on "..", skip "." and "".' },
+          { number: 133, title: 'Clone Graph', slug: 'clone-graph', difficulty: 'Medium', pattern: 'Graph DFS/BFS', frequency: 'Very High', hint: 'HashMap old_node -> cloned_node avoids cycles.' },
+          { number: 199, title: 'Binary Tree Right Side View', slug: 'binary-tree-right-side-view', difficulty: 'Medium', pattern: 'Tree BFS', frequency: 'Very High', hint: 'Record last node popped at each BFS level.' },
+          { number: 215, title: 'Kth Largest Element in an Array', slug: 'kth-largest-element-in-an-array', difficulty: 'Medium', pattern: 'Quickselect / Heap', frequency: 'Very High', hint: 'Min-heap of size K or randomized Quickselect.', portalProblemId: 'srt-kth-largest' },
+          { number: 236, title: 'Lowest Common Ancestor of a Binary Tree', slug: 'lowest-common-ancestor-of-a-binary-tree', difficulty: 'Medium', pattern: 'Tree Recursion', frequency: 'Very High', hint: 'Return root if root==p or q, or both left & right non-null.' },
+          { number: 314, title: 'Binary Tree Vertical Order Traversal', slug: 'binary-tree-vertical-order-traversal', difficulty: 'Medium', pattern: 'BFS + Column Map', frequency: 'Very High', hint: 'BFS tracks (node, col) from min_col to max_col.' },
+          { number: 560, title: 'Subarray Sum Equals K', slug: 'subarray-sum-equals-k', difficulty: 'Medium', pattern: 'Prefix Sum + Hash', frequency: 'Very High', hint: 'Count prefix_sum - k occurrences in dict.', portalProblemId: 'map-subarray-sum-k' },
+          { number: 986, title: 'Interval List Intersections', slug: 'interval-list-intersections', difficulty: 'Medium', pattern: 'Two Pointers', frequency: 'Very High', hint: 'Intersection is [max(a0,b0), min(a1,b1)]; advance smaller end.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'dsa-python', label: 'DSA Python Speed Quiz', mode: 'proctored' },
           { kind: 'quiz', slug: 'system-design', label: 'System Design Proctored Exam', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a project you shipped quickly and what trade-offs you consciously accepted.',
-          'Describe receiving tough feedback and how it changed how you build.',
+          { prompt: 'Tell me about a project you shipped quickly and what trade-offs you consciously accepted.', signal: 'Move Fast', frameworkHint: 'Highlight iteration speed, feature flags, and follow-up hardening.' },
+          { prompt: 'Describe receiving constructive criticism from a teammate and how you acted on it.', signal: 'Feedback Culture', frameworkHint: 'Demonstrate openness, concrete behavioral change, and improved outcome.' },
         ],
       },
       {
         roleKey: 'meta-de',
         roleCategory: 'Data Engineer',
         roleTitle: 'Data Engineer (Product Analytics)',
-        targetLevel: 'IC4 – IC5',
-        estimatedWeeks: 5,
+        targetLevel: 'IC3 – IC5',
+        estimatedWeeks: 7,
         summary: 'Rapid-fire SQL + Python data manipulation paired with product schema design (News Feed, Marketplace, Reels).',
         interviewFormat: ['50-min SQL + Python Screen', '2× Product Sense & Data Modeling', 'Pipeline Coding', 'Behavioral'],
+        foundationLessons: CORE_DATA_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'data-modeling', lessonId: 'data-modeling-lesson-1', title: 'Dimensional & Event Data Modeling', courseLabel: 'Data Modeling', focusTag: 'Star Schema' },
           { topicSlug: 'interview', lessonId: 'interview-lesson-2', title: 'SQL Interview Patterns: Windows & Retention', courseLabel: 'Interview Prep', focusTag: 'SQL Speed' },
           { topicSlug: 'interview', lessonId: 'interview-lesson-4', title: 'Star Schema vs OBT & Grain Selection', courseLabel: 'Interview Prep', focusTag: 'Modeling' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-5', dayNumber: 5, title: 'Lists, Tuples, Sets & Dictionaries', pattern: 'Python Data Manipulation' },
-          { lessonId: 'dsa-day-20', dayNumber: 20, title: 'Frequency Counting Pattern', pattern: 'Metric Aggregation' },
+          { lessonId: 'dsa-day-5', dayNumber: 5, title: 'Lists, Tuples, Sets & Dictionaries', pattern: 'Python Data Manipulation', tier: 'Basic' },
+          { lessonId: 'dsa-day-20', dayNumber: 20, title: 'Frequency Counting Pattern', pattern: 'Metric Aggregation', tier: 'Basic' },
         ],
         hldModules: [
           {
@@ -628,6 +890,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '10B+ events/day',
             prompt: 'Define exact fact table grains, handle video pause/seek heartbeats, and compute DAU/WAU stickiness.',
             keyComponents: ['Heartbeat Sessionizer', 'Fact_Video_Watches', 'Dim_Creator & Dim_Content', 'Pre-Aggregated Cube'],
+            tradeoffs: 'Accumulating snapshot vs event-level fact table for funnel attribution.',
             lessonRef: { topicSlug: 'interview', lessonId: 'interview-lesson-9', label: 'Event Tracking HLD' },
           },
         ],
@@ -638,6 +901,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Process unsorted event dictionaries into daily retention cohorts and flag >20% metric drops.',
             patterns: ['Pipeline / Filter Chain'],
             coreClasses: ['EventCleaner', 'CohortBuilder', 'AnomalyChecker'],
+            edgeCases: 'Zero-traffic days, timezone midnight splits, late-arriving mobile batches.',
           },
         ],
         problems: [
@@ -648,12 +912,17 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'de-log-level-counts', whyAsked: 'Fast Python dictionary aggregation' },
           { id: 'de-sessionize', whyAsked: 'Python user session grouping' },
         ],
+        externalQuestions: [
+          { number: 1141, title: 'User Activity for the Past 30 Days I', slug: 'user-activity-for-the-past-30-days-i', difficulty: 'Easy', pattern: 'SQL Date Filter', frequency: 'High', hint: 'COUNT(DISTINCT user_id) between date range.', portalProblemId: 'sql-adv-rolling-7d-wau' },
+          { number: 602, title: 'Friend Requests II: Who Has the Most Friends', slug: 'friend-requests-ii-who-has-the-most-friends', difficulty: 'Medium', pattern: 'SQL UNION ALL', frequency: 'Very High', hint: 'UNION ALL requester_id and accepter_id, then count.' },
+          { number: 1321, title: 'Restaurant Growth', slug: 'restaurant-growth', difficulty: 'Medium', pattern: 'SQL 7-Day Rolling Window', frequency: 'High', hint: 'Aggregate per day first, then ROWS BETWEEN 6 PRECEDING AND CURRENT ROW.', portalProblemId: 'sql-win-rolling-7d-active-spend' },
+        ],
         mocks: [
           { kind: 'quiz', slug: 'data-modeling', label: 'Data Modeling Exam', mode: 'proctored' },
           { kind: 'quiz', slug: 'sql', label: 'SQL Mastery Proctored Quiz', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'What product metric would you choose to measure success for a brand-new feature, and what guardrail metric protects it?',
+          { prompt: 'What product metric would you choose to measure success for a brand-new feature, and what guardrail protects it?', signal: 'Product Sense', frameworkHint: 'Pair a North Star engagement metric with a latency/spam/churn guardrail.' },
         ],
       },
     ],
@@ -663,47 +932,61 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'microsoft',
     name: 'Microsoft',
     shortTag: 'Practical Coding + OOD/LLD + Cloud & AI',
-    badgeLetter: 'MS',
+    headquarters: 'Redmond, WA · Hyderabad / Bengaluru / Noida',
+    oaPlatform: 'Codility / HackerRank (2–3 Practical Coding Tasks)',
     gradient: 'from-[#111827] via-[#1e293b] to-[#0078d4]',
-    accentBg: 'bg-[#e6f2fb]',
-    accentText: 'text-[#0067b8]',
+    description:
+      'Microsoft is a top campus recruiter across India and the US, valuing clean, bug-free modular code, strong Linked List / Matrix / Tree fundamentals, Object-Oriented Design, and collaborative Growth Mindset.',
     barSummary:
-      'Microsoft focuses on clean, readable production code, object-oriented design, Azure/Cloud architecture, and collaborative growth-mindset problem solving.',
+      'Codility OA → 3–4 Virtual/Onsite Loops covering practical DSA (strings, matrices, linked lists, trees), OOD/LLD, Cloud/System Architecture, and As-Appropriate final round.',
+    campusTips: [
+      'Microsoft Codility OAs heavily test edge-case correctness on strings, matrices, and greedy arrays—write thorough boundary tests.',
+      'Microsoft Engage / SWE Internships convert at high rates when you demonstrate clean code structure and mentorship receptiveness.',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SWE Intern', indiaComp: '₹1.0L – ₹1.25L / mo', usComp: '$8,200 – $9,800 / mo', breakdown: 'Monthly stipend + housing/relocation' },
+      { level: 'New Grad / Entry', titleExample: 'L59 / L60 (SWE I)', indiaComp: '₹26 – ₹42 LPA', usComp: '$145K – $182K', breakdown: 'Base + 0–20% bonus + 4-yr MSFT stock' },
+      { level: 'Mid-Level', titleExample: 'L61 / L62 (SWE II)', indiaComp: '₹45 – ₹72 LPA', usComp: '$210K – $275K', breakdown: 'Base + bonus + annual stock refresh' },
+      { level: 'Senior', titleExample: 'L63 / L64 (Senior SWE)', indiaComp: '₹80L – ₹1.25 Cr', usComp: '$300K – $410K', breakdown: 'Strong stability + equity growth' },
+    ],
     signalWeights: [
-      { label: 'Practical DSA & Debugging', pct: 35 },
+      { label: 'Practical DSA & Edge Cases', pct: 35 },
       { label: 'LLD / Clean OOP', pct: 25 },
       { label: 'Cloud / HLD Architecture', pct: 25 },
       { label: 'Growth Mindset & Teamwork', pct: 15 },
     ],
     rounds: [
-      { name: 'Screening / OA', duration: '60 min', focus: 'Strings, linked lists, trees, hash maps, and debugging.' },
-      { name: 'Coding & LLD Loops (×3)', duration: '45–60 min', focus: 'Maintainable OOP APIs, tree/graph traversals, test cases.' },
-      { name: 'Architecture & As-Appropriate', duration: '60 min', focus: 'Cloud/Fabric/AI architecture + senior leadership fit.' },
+      { name: 'Codility OA', duration: '90 min', focus: 'Strings, arrays, greedy, matrices with hidden edge-case suites.' },
+      { name: 'Coding & LLD Loops (×3)', duration: '45–60 min', focus: 'Maintainable OOP APIs, linked list / tree traversals, test cases.' },
+      { name: 'As-Appropriate (AA) Final', duration: '60 min', focus: 'Architecture design + leadership culture check with Group Manager.' },
     ],
     cultureTitle: 'Microsoft Growth Mindset Signals',
     culturePrinciples: [
-      'Write clean, modular classes with meaningful names and unit-testable boundaries.',
-      'Discuss backwards compatibility, observability, and incremental rollouts.',
+      'Write readable, modular classes with clear method signatures and unit-testable boundaries.',
+      'Discuss backwards compatibility, observability, and phased feature rollouts.',
     ],
     roles: [
       {
         roleKey: 'ms-swe',
         roleCategory: 'Software Engineer',
-        roleTitle: 'Software Engineer (L60 – L63)',
-        targetLevel: 'L60 – L63',
-        estimatedWeeks: 6,
-        summary: 'Clean OOP design, linked lists/trees/strings, and Azure-scale distributed architecture.',
-        interviewFormat: ['Phone/OA Screen', '2× Coding + LLD', '1× System Design', 'As-Appropriate'],
+        roleTitle: 'Software Engineer (L59 – L63)',
+        targetLevel: 'Intern / L59 / L60 / L62',
+        estimatedWeeks: 9,
+        summary: 'Zero-to-offer Microsoft path: Python/DSA basics → strings, matrices & trees → SOLID LLD → Cloud/Collab HLD → Top 20 Microsoft LeetCode list.',
+        interviewFormat: ['Codility OA', '2× Coding + LLD', 'System Design', 'As-Appropriate'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-2', title: 'Load Balancers & Reverse Proxies (Interactive)', courseLabel: 'System Design', focusTag: 'Routing' },
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-12', title: 'Multi-Region Active-Active & Disaster Recovery', courseLabel: 'System Design', focusTag: 'Geo-DR' },
           { topicSlug: 'fastapi-backend', lessonId: 'fastapi-backend-lesson-1', title: 'Type-Safe REST APIs & Validation', courseLabel: 'FastAPI Backend', focusTag: 'API Craft' },
+          { topicSlug: 'cloud', lessonId: 'cloud-lesson-1', title: 'Cloud Compute, Networking & Containers', courseLabel: 'Cloud', focusTag: 'Azure / Cloud' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-27', dayNumber: 27, title: 'Linked List Reversal Patterns', pattern: 'Pointer Rewiring' },
-          { lessonId: 'dsa-day-37', dayNumber: 37, title: 'Binary Tree - DFS Traversals', pattern: 'Tree Recursion' },
-          { lessonId: 'dsa-day-45', dayNumber: 45, title: 'Tree Serialization & Deserialization', pattern: 'Codec Design' },
-          { lessonId: 'dsa-day-55', dayNumber: 55, title: 'Union Find (Disjoint Set)', pattern: 'Graph Components' },
+          { lessonId: 'dsa-day-17', dayNumber: 17, title: 'Matrix / 2D Array Traversal', pattern: 'Spiral & Rotate', tier: 'Basic' },
+          { lessonId: 'dsa-day-27', dayNumber: 27, title: 'Linked List Reversal Patterns', pattern: 'Pointer Rewiring', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-37', dayNumber: 37, title: 'Binary Tree - DFS Traversals', pattern: 'Tree Recursion', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-45', dayNumber: 45, title: 'Tree Serialization & Deserialization', pattern: 'Codec Design', tier: 'Advanced' },
+          { lessonId: 'dsa-day-55', dayNumber: 55, title: 'Union Find (Disjoint Set)', pattern: 'Graph Components', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -712,6 +995,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: 'Millions of concurrent docs · Conflict-free sync',
             prompt: 'Synchronize concurrent edits across users with low latency, presence cursors, and version history.',
             keyComponents: ['CRDT / Operational Transform Engine', 'WebSocket Pub/Sub', 'Snapshot + Delta Log Store', 'Region Affinity'],
+            tradeoffs: 'Delta-log compression vs full document snapshots on save.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-12', label: 'Multi-Region Active-Active' },
           },
         ],
@@ -722,39 +1006,59 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Support querying files by size, extension, and regex using composable filter specifications.',
             patterns: ['Composite Pattern', 'Specification Pattern'],
             coreClasses: ['Entry', 'FileNode', 'DirectoryNode', 'FilterSpec', 'AndFilter'],
+            edgeCases: 'Symlink cycles, empty directories, deep recursion limits.',
           },
         ],
         problems: [
           { id: 'lst-merge-sorted', whyAsked: 'Clean pointer manipulation classic' },
           { id: 'str-group-anagrams', whyAsked: 'Hashing & canonical key design' },
+          { id: 'mat-rotate-clockwise', whyAsked: 'In-place 2D matrix transpose + reverse' },
+          { id: 'mat-spiral-order', whyAsked: 'Boundary-shrinking matrix traversal' },
+          { id: 'mat-set-zeroes', whyAsked: 'O(1) space matrix marker trick' },
           { id: 'str-longest-palindromic-substring', whyAsked: 'Expand-around-center clean implementation' },
           { id: 'map-lru-cache', whyAsked: 'Core LLD interview question' },
           { id: 'dp-decode-ways', whyAsked: '1D DP edge-case test' },
+        ],
+        externalQuestions: [
+          { number: 141, title: 'Linked List Cycle', slug: 'linked-list-cycle', difficulty: 'Easy', pattern: 'Fast/Slow Pointers', frequency: 'Very High', hint: 'Tortoise and hare meet if cycle exists.' },
+          { number: 206, title: 'Reverse Linked List', slug: 'reverse-linked-list', difficulty: 'Easy', pattern: 'Linked List', frequency: 'Very High', hint: 'Iterative prev/cur/nxt three-pointer swap.' },
+          { number: 543, title: 'Diameter of Binary Tree', slug: 'diameter-of-binary-tree', difficulty: 'Easy', pattern: 'Tree DFS', frequency: 'High', hint: 'Update global max with left_h + right_h at each node.' },
+          { number: 8, title: 'String to Integer (atoi)', slug: 'string-to-integer-atoi', difficulty: 'Medium', pattern: 'String Parsing', frequency: 'Very High', hint: 'Trim spaces, read sign, clamp 32-bit INT overflow.' },
+          { number: 48, title: 'Rotate Image', slug: 'rotate-image', difficulty: 'Medium', pattern: 'Matrix', frequency: 'Very High', hint: 'Transpose matrix then reverse each row.', portalProblemId: 'mat-rotate-clockwise' },
+          { number: 54, title: 'Spiral Matrix', slug: 'spiral-matrix', difficulty: 'Medium', pattern: 'Matrix', frequency: 'Very High', hint: 'Track top/bottom/left/right boundaries.', portalProblemId: 'mat-spiral-order' },
+          { number: 73, title: 'Set Matrix Zeroes', slug: 'set-matrix-zeroes', difficulty: 'Medium', pattern: 'Matrix O(1) Space', frequency: 'High', hint: 'Use first row and column as in-place zero flags.', portalProblemId: 'mat-set-zeroes' },
+          { number: 79, title: 'Word Search', slug: 'word-search', difficulty: 'Medium', pattern: 'Backtracking Grid', frequency: 'High', hint: 'DFS 4 directions with temporary visited marker.' },
+          { number: 139, title: 'Word Break', slug: 'word-break', difficulty: 'Medium', pattern: 'DP + Hash Set', frequency: 'Very High', hint: 'dp[i] = any(dp[j] and s[j:i] in wordSet).' },
+          { number: 151, title: 'Reverse Words in a String', slug: 'reverse-words-in-a-string', difficulty: 'Medium', pattern: 'Strings', frequency: 'High', hint: 'Split on whitespace and join reversed tokens.', portalProblemId: 'str-reverse-words' },
+          { number: 240, title: 'Search a 2D Matrix II', slug: 'search-a-2d-matrix-ii', difficulty: 'Medium', pattern: 'Stepwise Search', frequency: 'High', hint: 'Start top-right: go left if > target, down if < target.' },
+          { number: 380, title: 'Insert Delete GetRandom O(1)', slug: 'insert-delete-getrandom-o1', difficulty: 'Medium', pattern: 'Design (Array + Map)', frequency: 'Very High', hint: 'Swap removed element with last array item before pop.' },
+          { number: 295, title: 'Find Median from Data Stream', slug: 'find-median-from-data-stream', difficulty: 'Hard', pattern: 'Two Heaps', frequency: 'High', hint: 'Keep balanced min-heap & max-heap.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'cloud', label: 'Cloud Architecture Exam', mode: 'proctored' },
           { kind: 'quiz', slug: 'dsa-phase-4-6', label: 'Linked Lists, Stacks & Trees Quiz', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you learned from a major project mistake and changed your engineering habits.',
+          { prompt: 'Tell me about a time you learned from a major project mistake and changed your engineering habits.', signal: 'Growth Mindset', frameworkHint: 'Focus on reflection, systemic guardrails added, and teaching teammates.' },
         ],
       },
       {
         roleKey: 'ms-de',
         roleCategory: 'Data Engineer',
         roleTitle: 'Data & Fabric Engineer',
-        targetLevel: 'L61 – L63',
-        estimatedWeeks: 5,
-        summary: 'Microsoft Fabric Lakehouse, Spark, SQL tuning, and DP-600/DP-700 certification readiness.',
+        targetLevel: 'L60 – L63',
+        estimatedWeeks: 7,
+        summary: 'Microsoft Fabric OneLake, Spark, SQL tuning, and DP-600/DP-700 certification readiness.',
         interviewFormat: ['SQL & Python Screen', 'Lakehouse Modeling', 'Fabric/Spark Architecture', 'Behavioral'],
+        foundationLessons: CORE_DATA_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'microsoft-fabric', lessonId: 'microsoft-fabric-lesson-1', title: 'Microsoft Fabric OneLake & Lakehouse', courseLabel: 'Microsoft Fabric', focusTag: 'OneLake' },
           { topicSlug: 'power-bi', lessonId: 'power-bi-lesson-1', title: 'DirectLake & Semantic Modeling', courseLabel: 'Power BI', focusTag: 'BI Layer' },
           { topicSlug: 'data-engineering', lessonId: 'data-engineering-lesson-1', title: 'Bronze-Silver-Gold Architecture', courseLabel: 'Data Engineering', focusTag: 'Medallion' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'Lookup & Joins' },
-          { lessonId: 'dsa-day-20', dayNumber: 20, title: 'Frequency Counting Pattern', pattern: 'Aggregations' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Hash Sets', pattern: 'Lookup & Joins', tier: 'Basic' },
+          { lessonId: 'dsa-day-20', dayNumber: 20, title: 'Frequency Counting Pattern', pattern: 'Aggregations', tier: 'Basic' },
         ],
         hldModules: [
           {
@@ -763,6 +1067,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: 'Multi-TB Delta Parquet · Zero data copy to BI',
             prompt: 'Land CDC & API data into OneLake Delta tables, enforce quality gates, and serve sub-second Power BI DirectLake.',
             keyComponents: ['Data Factory Pipelines', 'Spark Notebooks (Delta)', 'V-Order Optimization', 'DirectLake Semantic Model'],
+            tradeoffs: 'DirectLake eliminates Import memory refreshes while keeping DAX speed near In-Memory.',
           },
         ],
         lldModules: [
@@ -772,6 +1077,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Detect breaking vs additive column changes before promoting Silver Delta tables.',
             patterns: ['Adapter', 'Validator Chain'],
             coreClasses: ['SchemaSnapshot', 'DiffChecker', 'CompatibilityPolicy'],
+            edgeCases: 'Type widening (int -> bigint) vs breaking nullability changes.',
           },
         ],
         problems: [
@@ -780,12 +1086,16 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'sql-etl-forward-fill-metrics', whyAsked: 'Time-series LOCF analytics' },
           { id: 'de-forward-fill', whyAsked: 'Python gap-filling ETL' },
         ],
+        externalQuestions: [
+          { number: 185, title: 'Department Top Three Salaries', slug: 'department-top-three-salaries', difficulty: 'Hard', pattern: 'SQL DENSE_RANK', frequency: 'High', hint: 'Rank within department partitions.', portalProblemId: 'sql-bas-top-three-salaries' },
+          { number: 1179, title: 'Reformat Department Table', slug: 'reformat-department-table', difficulty: 'Easy', pattern: 'SQL Pivot', frequency: 'High', hint: 'Conditional SUM(CASE WHEN month=... THEN revenue END).' },
+        ],
         mocks: [
           { kind: 'cert', slug: 'microsoft-dp-700', label: 'Microsoft DP-700 Data Engineer Simulator', mode: 'proctored' },
           { kind: 'cert', slug: 'microsoft-dp-600', label: 'Microsoft DP-600 Fabric Analytics Simulator', mode: 'practice' },
         ],
         behavioralPrompts: [
-          'How do you align data engineering SLAs with non-technical business stakeholders?',
+          { prompt: 'How do you align data engineering SLAs with non-technical business stakeholders?', signal: 'Customer Empathy', frameworkHint: 'Tie technical freshness SLAs to clear business reporting decisions.' },
         ],
       },
     ],
@@ -795,46 +1105,61 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'uber',
     name: 'Uber',
     shortTag: 'Geo-Distributed HLD + Real-Time Streams + Machine Coding',
-    badgeLetter: 'U',
+    headquarters: 'San Francisco, CA · Bengaluru / Hyderabad',
+    oaPlatform: 'CodeSignal General Coding Assessment (70m, 4 Qs)',
     gradient: 'from-[#09090b] via-[#18181b] to-[#115e59]',
-    accentBg: 'bg-[#e6f7f5]',
-    accentText: 'text-[#0f766e]',
+    description:
+      'Uber interviews focus heavily on real-time spatial indexing (H3 hexagons), high-throughput event streaming (Kafka/Flink), graph/shortest-path/heap algorithms, and practical machine coding rounds.',
     barSummary:
-      'Uber interviews test real-time spatial indexing, high-throughput event streaming (Kafka/Flink), graph/heap algorithms, and practical machine coding.',
+      'CodeSignal OA (high score 750+ / 600 scale) → Graph/Intervals Coding → Machine Coding / LLD → Geo-Distributed System Design.',
+    campusTips: [
+      'Uber uses CodeSignal GCA for college screening—practice solving Q1 & Q2 in under 15 minutes and Q3 (2D matrix simulation) cleanly.',
+      'Study H3 / Quadtree spatial indexing and Kafka streaming for the HLD round.',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SWE Intern', indiaComp: '₹1.6L / mo', usComp: '$9,000 – $10,000 / mo', breakdown: 'Highest tier India internship stipend' },
+      { level: 'New Grad / Entry', titleExample: 'SDE-1 (L3)', indiaComp: '₹45 – ₹58 LPA', usComp: '$170K – $205K', breakdown: 'Base + annual bonus + UBER RSUs' },
+      { level: 'Mid-Level', titleExample: 'SDE-2 (L4)', indiaComp: '₹72 – ₹1.05 Cr', usComp: '$265K – $350K', breakdown: 'Base + equity refreshers' },
+      { level: 'Senior', titleExample: 'Senior SWE (L5A)', indiaComp: '₹1.2 Cr – ₹1.7 Cr', usComp: '$390K – $500K', breakdown: 'High RSU & scope ownership' },
+    ],
     signalWeights: [
-      { label: 'Graphs, Heaps & Coding', pct: 35 },
+      { label: 'Graphs, Heaps & CodeSignal DSA', pct: 35 },
       { label: 'Real-Time Geo / Stream HLD', pct: 35 },
       { label: 'Machine Coding / LLD', pct: 20 },
       { label: 'Culture & Ownership', pct: 10 },
     ],
     rounds: [
-      { name: 'Coding Screen', duration: '45 min', focus: 'Graphs, shortest path, heaps, intervals, or quadtree logic.' },
+      { name: 'CodeSignal OA / Screen', duration: '60–70 min', focus: 'Graphs, shortest path, heaps, intervals, or 2D matrix simulation.' },
       { name: 'Machine Coding / LLD', duration: '60 min', focus: 'Working state machine / dispatching / rate limiter implementation.' },
       { name: 'Architecture HLD', duration: '60 min', focus: 'Uber Dispatch, Surge Pricing, ETA Routing, or Live Trip Telemetry.' },
     ],
     cultureTitle: 'Uber Engineering Signals',
     culturePrinciples: [
       'Think in real-time geospatial partitions (H3 / S2 cells) and streaming windows.',
-      'Reason clearly about failure recovery when driver phones drop connectivity mid-trip.',
+      'Handle mobile network drops, duplicate GPS pings, and driver concurrency locks.',
     ],
     roles: [
       {
         roleKey: 'uber-backend',
         roleCategory: 'Backend & Distributed',
         roleTitle: 'Backend / Distributed Systems SWE',
-        targetLevel: 'L4 – L5A',
-        estimatedWeeks: 6,
-        summary: 'Spatial HLD, Dijkstra/heaps/intervals, and clean dispatch state machines.',
-        interviewFormat: ['Coding Screen', 'Machine Coding / LLD', 'Geo-Distributed HLD', 'Hiring Manager'],
+        targetLevel: 'Intern / L3 / L4 / L5A',
+        estimatedWeeks: 9,
+        summary: 'CodeSignal prep from basics → Dijkstra, heaps & intervals → Ride Dispatch HLD & LLD → Top Uber LeetCode list.',
+        interviewFormat: ['CodeSignal OA', 'DSA Coding', 'Machine Coding / LLD', 'Geo-Distributed HLD'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-9', title: 'Real-Time Analytics & Ingestion Pipelines', courseLabel: 'System Design', focusTag: 'Telemetry' },
           { topicSlug: 'kafka', lessonId: 'kafka-lesson-1', title: 'Kafka Partitioning & Consumer Groups', courseLabel: 'Apache Kafka', focusTag: 'Event Bus' },
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-8', title: 'Rate Limiters & Sliding Windows', courseLabel: 'System Design', focusTag: 'Protection' },
+          { topicSlug: 'system-design', lessonId: 'system-design-lesson-5', title: 'Sharding & Hotspot Mitigation', courseLabel: 'System Design', focusTag: 'Geo-Sharding' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-48', dayNumber: 48, title: 'Kth Largest / Nearest Neighbors', pattern: 'Min-Heap Top-K' },
-          { lessonId: 'dsa-day-58', dayNumber: 58, title: "Shortest Path - Dijkstra's", pattern: 'Routing & ETAs' },
-          { lessonId: 'dsa-day-55', dayNumber: 55, title: 'Union Find', pattern: 'Connected Regions' },
+          { lessonId: 'dsa-day-17', dayNumber: 17, title: 'Matrix / 2D Array Traversal', pattern: 'CodeSignal Q3 Prep', tier: 'Basic' },
+          { lessonId: 'dsa-day-48', dayNumber: 48, title: 'Kth Largest / Nearest Drivers', pattern: 'Min-Heap Top-K', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-53', dayNumber: 53, title: "Topological Sort (Kahn's)", pattern: 'Route Dependencies', tier: 'Advanced' },
+          { lessonId: 'dsa-day-58', dayNumber: 58, title: "Shortest Path - Dijkstra's", pattern: 'Routing & ETAs', tier: 'Advanced' },
+          { lessonId: 'dsa-day-55', dayNumber: 55, title: 'Union Find', pattern: 'Connected Regions', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -843,6 +1168,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '1M+ active drivers · 4s GPS pings',
             prompt: 'Ingest millions of driver GPS updates per second, index by H3 hex cells, and match nearby drivers without double-booking.',
             keyComponents: ['Stateless Location Ingest', 'H3 Cell Sharded In-Memory Grid', 'Kafka Telemetry Stream', 'Distributed Dispatch Lock'],
+            tradeoffs: 'H3 hex indexing gives uniform neighbor distances compared to stretched lat/lon Quadtrees near poles.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-5', label: 'Sharding & Hotspots' },
           },
         ],
@@ -853,6 +1179,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Enforce valid transitions (REQUESTED → ASSIGNED → IN_PROGRESS → COMPLETED/CANCELLED) with pluggable surge rules.',
             patterns: ['State Pattern', 'Strategy Pattern', 'Observer'],
             coreClasses: ['Trip', 'TripState', 'DriverMatcher', 'FareStrategy'],
+            edgeCases: 'Driver cancels mid-pickup, concurrent match offer to two riders.',
           },
         ],
         problems: [
@@ -860,13 +1187,22 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'lst-merge-k-sorted', whyAsked: 'Merging regional location/event streams' },
           { id: 'map-top-k-frequent', whyAsked: 'Top surge zones & hot routes' },
           { id: 'dp-coin-change-min', whyAsked: 'Optimal dispatch/step DP' },
+          { id: 'mat-number-of-islands', whyAsked: 'Grid flood-fill / region connectivity' },
+        ],
+        externalQuestions: [
+          { number: 79, title: 'Word Search', slug: 'word-search', difficulty: 'Medium', pattern: 'Grid Backtracking', frequency: 'Very High', hint: 'DFS 4 directions with visited set.' },
+          { number: 210, title: 'Course Schedule II', slug: 'course-schedule-ii', difficulty: 'Medium', pattern: 'Topological Sort', frequency: 'Very High', hint: 'Kahn’s BFS topological order.' },
+          { number: 787, title: 'Cheapest Flights Within K Stops', slug: 'cheapest-flights-within-k-stops', difficulty: 'Medium', pattern: 'Bellman-Ford / BFS', frequency: 'Very High', hint: 'Run k+1 Bellman-Ford relaxations copying dist array.' },
+          { number: 981, title: 'Time Based Key-Value Store', slug: 'time-based-key-value-store', difficulty: 'Medium', pattern: 'Design + Binary Search', frequency: 'Very High', hint: 'Append (timestamp, val) per key and bisect_right.' },
+          { number: 2402, title: 'Meeting Rooms III', slug: 'meeting-rooms-iii', difficulty: 'Hard', pattern: 'Two Min-Heaps', frequency: 'Very High', hint: 'Maintain unused_rooms heap and busy (end_time, room) heap.' },
+          { number: 332, title: 'Reconstruct Itinerary', slug: 'reconstruct-itinerary', difficulty: 'Hard', pattern: 'Eulerian Path (Hierholzer)', frequency: 'High', hint: 'Sort adjacency edges lex-descending, pop in post-order DFS.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'kafka', label: 'Apache Kafka Proctored Quiz', mode: 'proctored' },
           { kind: 'quiz', slug: 'system-design', label: 'System Design Proctored Exam', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about debugging a high-severity real-time latency spike under load.',
+          { prompt: 'Tell me about debugging a high-severity real-time latency spike under load.', signal: 'Operational Rigor', frameworkHint: 'Describe telemetry dashboards, bottleneck isolation, and safe mitigation.' },
         ],
       },
     ],
@@ -876,12 +1212,23 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'stripe',
     name: 'Stripe',
     shortTag: 'Practical Integration + Idempotency + Bug Squash',
-    badgeLetter: 'S',
+    headquarters: 'South San Francisco, CA · Dublin / Bengaluru',
+    oaPlatform: 'HackerRank / Live CoderPad (Real-World Multi-Part Coding)',
     gradient: 'from-[#0a2540] via-[#1e1b4b] to-[#635bff]',
-    accentBg: 'bg-[#eef2ff]',
-    accentText: 'text-[#4f46e5]',
+    description:
+      'Stripe is famous for skipping abstract trick DP puzzles. Instead, they test practical multi-part feature coding (HTTP header parsers, FX currency converters, split-payment ledgers), reading & debugging an existing repo ("Bug Squash"), and rock-solid payments System Design.',
     barSummary:
-      'Stripe famously skips trick Dynamic Programming in favor of practical multi-part string/JSON parsing, debugging real codebases, API design, and rock-solid payment consistency.',
+      'Practical Coding Screen (incremental 3–4 part prompt) → Bug Squash / Integration Round → Payments & Ledger HLD → Hiring Manager.',
+    campusTips: [
+      'Stripe cares deeply about clean helper functions, readable variable names, and writing unit tests after each part.',
+      'Practice parsing comma-separated strings, nested maps, and currency FX conversion chains.',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SWE Intern', indiaComp: '₹1.3L+ / mo', usComp: '$9,500 – $10,800 / mo', breakdown: 'Monthly stipend + housing/travel' },
+      { level: 'New Grad / Entry', titleExample: 'L1 (SWE)', indiaComp: '₹42 – ₹55 LPA', usComp: '$200K – $250K', breakdown: 'High base + private equity grant' },
+      { level: 'Mid-Level', titleExample: 'L2 (SWE)', indiaComp: '₹70 – ₹1.05 Cr', usComp: '$285K – $380K', breakdown: 'Base + semi-liquid Stripe equity' },
+      { level: 'Senior', titleExample: 'L3 (Senior SWE)', indiaComp: '₹1.2 Cr – ₹1.8 Cr', usComp: '$420K – $550K', breakdown: 'Base + substantial equity grant' },
+    ],
     signalWeights: [
       { label: 'Practical Multi-Part Coding', pct: 40 },
       { label: 'Bug Squash / Code Integration', pct: 25 },
@@ -889,24 +1236,25 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
       { label: 'Users-First Craft', pct: 10 },
     ],
     rounds: [
-      { name: 'Practical Coding Screen', duration: '60 min', focus: '3–4 incremental parts building a parser, router, or ledger engine.' },
-      { name: 'Bug Squash / Integration', duration: '60 min', focus: 'Read an unfamiliar repo, find subtle bugs, and write clean fixes + tests.' },
+      { name: 'Practical Coding Screen', duration: '60 min', focus: '3–4 incremental parts building a parser, router, or FX converter.' },
+      { name: 'Bug Squash / Integration', duration: '60 min', focus: 'Read an unfamiliar repo, isolate subtle bugs, and write clean fixes + tests.' },
       { name: 'System Design (Payments)', duration: '60 min', focus: 'Idempotency keys, webhooks, double-entry ledgers, rate limiting.' },
     ],
     cultureTitle: 'Stripe Craft & Reliability Signals',
     culturePrinciples: [
-      'Write super clean, incremental, well-tested helper functions after each sub-requirement.',
-      'In System Design, obsess over idempotency, double-entry accounting invariants, and webhook retries.',
+      'Write clean, incremental, well-tested helper functions after every sub-requirement.',
+      'In System Design, obsess over idempotency keys, double-entry ledger invariants, and webhook retries.',
     ],
     roles: [
       {
         roleKey: 'stripe-backend',
         roleCategory: 'Backend & Distributed',
         roleTitle: 'Backend / Payments Engineer',
-        targetLevel: 'L2 – L4',
-        estimatedWeeks: 5,
-        summary: 'Practical Python/API parsing, idempotent ledger consistency, rate limiters, and webhook delivery.',
+        targetLevel: 'Intern / L1 / L2 / L3',
+        estimatedWeeks: 8,
+        summary: 'Practical Python/API parsing from basics → idempotent ledger consistency → rate limiters → Stripe multi-part coding bank.',
         interviewFormat: ['Incremental Coding', 'Bug Squash / Integration', 'Payments HLD', 'Hiring Manager'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'fastapi-backend', lessonId: 'fastapi-backend-lesson-2', title: 'Path/Query Validation & Status Codes', courseLabel: 'FastAPI Backend', focusTag: 'API Contracts' },
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-8', title: 'Rate Limiters & Redis Lua Atomicity', courseLabel: 'System Design', focusTag: 'Gateway' },
@@ -914,9 +1262,10 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { topicSlug: 'interview', lessonId: 'interview-lesson-7', title: 'API Idempotency & Exponential Backoff', courseLabel: 'Interview Prep', focusTag: 'Retries' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-4', dayNumber: 4, title: 'Strings & Parsing', pattern: 'HTTP Headers / Currency Parsing' },
-          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Sets', pattern: 'Ledger & Replay Lookup' },
-          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'Idempotency Key Cache' },
+          { lessonId: 'dsa-day-4', dayNumber: 4, title: 'Strings & Parsing', pattern: 'HTTP Headers / Currency Parsing', tier: 'Basic' },
+          { lessonId: 'dsa-day-19', dayNumber: 19, title: 'Hash Maps & Sets', pattern: 'Ledger & Replay Lookup', tier: 'Basic' },
+          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'Idempotency Key Cache', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-58', dayNumber: 58, title: 'Shortest Path / FX Graph', pattern: 'Currency Arbitrage / FX Rates', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -925,6 +1274,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: 'Zero double-charges · 99.999% ledger accuracy',
             prompt: 'Accept concurrent payment retries safely using idempotency keys, record double-entry ledger rows, and deliver webhooks reliably.',
             keyComponents: ['Idempotency Key Locking Store', 'Double-Entry ACID Ledger', 'Transactional Outbox', 'Signed Webhook Retrier + DLQ'],
+            tradeoffs: 'Synchronous ledger commit before returning 200 vs async webhook fanout with exponential backoff.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-7', label: 'Transactional Outbox' },
           },
         ],
@@ -935,21 +1285,30 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Parse comma-separated headers, support wildcard fallbacks, and resolve exact vs regional tags cleanly.',
             patterns: ['Chain of Responsibility', 'Clean Parser'],
             coreClasses: ['HeaderParser', 'LocaleMatcher', 'RateQuotaGuard'],
+            edgeCases: 'Malformed whitespace, case-insensitivity ("en-us" vs "en-US"), "*" wildcard priority.',
           },
         ],
         problems: [
-          { id: 'str-decode-string', whyAsked: 'Nested parsing & clean edge-case discipline' },
+          { id: 'stk-decode-string', whyAsked: 'Nested parsing & clean edge-case discipline' },
           { id: 'str-group-anagrams', whyAsked: 'Canonical normalization & dictionary grouping' },
           { id: 'de-apply-cdc-log', whyAsked: 'Incremental state log replay (Stripe-style multi-part!)' },
           { id: 'sql-exchange-rate-asof-join', whyAsked: 'Exact FX currency conversion as-of timestamp' },
           { id: 'sql-payment-reconciliation-mismatches', whyAsked: 'Invoice & ledger discrepancy audit' },
+        ],
+        externalQuestions: [
+          { number: 65, title: 'Valid Number', slug: 'valid-number', difficulty: 'Hard', pattern: 'State Parsing', frequency: 'High', hint: 'Track seen_digit, seen_dot, seen_exp flags cleanly.' },
+          { number: 224, title: 'Basic Calculator', slug: 'basic-calculator', difficulty: 'Hard', pattern: 'Stack Expression', frequency: 'Very High', hint: 'Push running result & sign when hitting "(".' },
+          { number: 227, title: 'Basic Calculator II', slug: 'basic-calculator-ii', difficulty: 'Medium', pattern: 'Stack Parsing', frequency: 'Very High', hint: 'Evaluate * and / immediately on stack; sum at end.' },
+          { number: 339, title: 'Nested List Weight Sum', slug: 'nested-list-weight-sum', difficulty: 'Medium', pattern: 'Recursion / BFS', frequency: 'High', hint: 'Pass depth + 1 recursively through nested lists.' },
+          { number: 399, title: 'Evaluate Division', slug: 'evaluate-division', difficulty: 'Medium', pattern: 'FX Rate Graph BFS', frequency: 'Very High', hint: 'Models multi-hop currency FX conversions (USD -> EUR -> GBP).' },
+          { number: 2483, title: 'Minimum Penalty for a Shop', slug: 'minimum-penalty-for-a-shop', difficulty: 'Medium', pattern: 'Prefix / Suffix Sweep', frequency: 'Very High', hint: 'Classic Stripe server-log penalty calculation in 1 pass!' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'fastapi-backend', label: 'Backend API Design Quiz', mode: 'proctored' },
           { kind: 'quiz', slug: 'interview', label: 'API & Debugging Interview Exam', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you raised the bar on developer experience or API clarity for your users.',
+          { prompt: 'Tell me about a time you raised the bar on API clarity or developer experience for your users.', signal: 'Users First', frameworkHint: 'Highlight error message clarity, backwards compatibility, and docs/examples.' },
         ],
       },
     ],
@@ -959,12 +1318,22 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'netflix',
     name: 'Netflix',
     shortTag: 'High-Throughput Streaming + Chaos Resilience + Culture',
-    badgeLetter: 'N',
+    headquarters: 'Los Gatos, CA',
+    oaPlatform: 'CodeSignal / Technical Screen (Systems + Practical Coding)',
     gradient: 'from-[#141414] via-[#2b090c] to-[#b91c1c]',
-    accentBg: 'bg-[#fee2e2]',
-    accentText: 'text-[#b91c1c]',
+    description:
+      'Netflix hires engineers who reason deeply about resilient microservices, active-active multi-region failover, Kafka/Iceberg streaming, and the Netflix Culture Memo ("Freedom and Responsibility").',
     barSummary:
-      'Netflix hires senior/staff engineers who reason deeply about resilient microservices, active-active multi-region failover, Kafka/Iceberg streaming, and the Netflix Culture Memo.',
+      'Technical Screen → Deep Distributed Systems & Chaos HLD → Culture & Leadership Panels.',
+    campusTips: [
+      'Netflix occasionally offers early-career/intern cohorts in US—focus on open-source distributed projects, Kafka/Iceberg, and resilience patterns.',
+      'Read the Netflix Culture Memo and prepare candid examples of high-stakes trade-offs and ownership.',
+    ],
+    payScales: [
+      { level: 'Intern (Select US)', titleExample: 'SWE / Data Intern', indiaComp: 'N/A', usComp: '$9,500 – $11,000 / mo', breakdown: 'Limited US campus intern cohorts' },
+      { level: 'New Grad (Select L3)', titleExample: 'SWE L3', indiaComp: 'N/A', usComp: '$210K – $245K', breakdown: 'All-cash high base salary model' },
+      { level: 'Senior (Core Band)', titleExample: 'Senior SWE (L5)', indiaComp: 'N/A (US-centric)', usComp: '$420K – $620K+', breakdown: 'Top-of-market all-cash + optional stock options' },
+    ],
     signalWeights: [
       { label: 'Distributed Resilience & HLD', pct: 40 },
       { label: 'Streaming & Data Architecture', pct: 25 },
@@ -986,10 +1355,11 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
         roleKey: 'netflix-de',
         roleCategory: 'Data Engineer',
         roleTitle: 'Senior Data / Streaming Engineer',
-        targetLevel: 'Senior / L5+',
-        estimatedWeeks: 5,
+        targetLevel: 'Mid – Senior / L5',
+        estimatedWeeks: 8,
         summary: 'Petabyte Iceberg lakehouses, Kafka backpressure, and active-active telemetry serving.',
         interviewFormat: ['Streaming & SQL Screen', 'Lakehouse HLD', 'Data Reliability & Chaos', 'Culture Panels'],
+        foundationLessons: CORE_DATA_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'iceberg-lakehouse', lessonId: 'iceberg-lakehouse-lesson-1', title: 'Apache Iceberg Architecture & Time Travel', courseLabel: 'Iceberg Lakehouse', focusTag: 'Open Table' },
           { topicSlug: 'kafka', lessonId: 'kafka-lesson-1', title: 'Kafka Throughput & Consumer Lag Tuning', courseLabel: 'Apache Kafka', focusTag: 'Streaming' },
@@ -997,8 +1367,8 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { topicSlug: 'interview', lessonId: 'interview-lesson-10', title: 'Incident Postmortems & SLOs', courseLabel: 'Interview Prep', focusTag: 'Reliability' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-34', dayNumber: 34, title: 'Queue & Sliding Window Max', pattern: 'Stream Telemetry Windows' },
-          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Streams', pattern: 'Multi-Partition Merge' },
+          { lessonId: 'dsa-day-34', dayNumber: 34, title: 'Queue & Sliding Window Max', pattern: 'Stream Telemetry Windows', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-49', dayNumber: 49, title: 'Merge K Sorted Streams', pattern: 'Multi-Partition Merge', tier: 'Intermediate' },
         ],
         hldModules: [
           {
@@ -1006,7 +1376,8 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             title: 'Design Netflix Playback Telemetry & Concurrent Stream Limiter',
             scaleTarget: '250M+ subscribers · Multi-Region Active-Active',
             prompt: 'Track active device streams per account globally and degrade gracefully during regional outages.',
-            keyComponents: ['Edge Zuul/API Gateway', 'Cassandra / EVCache Multi-Region', 'Kafka Playback Events', 'Iceberg Warehouse'],
+            keyComponents: ['Edge API Gateway', 'Cassandra / EVCache Multi-Region', 'Kafka Playback Events', 'Iceberg Warehouse'],
+            tradeoffs: 'Fail-open on telemetry limiter outage so paying subscribers never get blocked from watching.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-12', label: 'Active-Active DR' },
           },
         ],
@@ -1017,6 +1388,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Trip open after N failures in a sliding window, serve stale cached recommendations, and half-open probe.',
             patterns: ['State Pattern (Closed/Open/Half-Open)', 'Decorator'],
             coreClasses: ['CircuitBreaker', 'SlidingErrorWindow', 'FallbackProvider'],
+            edgeCases: 'Thundering herd during half-open state transition.',
           },
         ],
         problems: [
@@ -1025,12 +1397,18 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'de-sessionize', whyAsked: 'Playback session boundary detection' },
           { id: 'lst-sliding-window-max', whyAsked: 'Real-time sliding peak bitrate / latency window' },
         ],
+        externalQuestions: [
+          { number: 3, title: 'Longest Substring Without Repeating Characters', slug: 'longest-substring-without-repeating-characters', difficulty: 'Medium', pattern: 'Sliding Window', frequency: 'Very High', hint: 'Track window start cleanly.' },
+          { number: 133, title: 'Clone Graph', slug: 'clone-graph', difficulty: 'Medium', pattern: 'Graph BFS/DFS', frequency: 'High', hint: 'Map old -> cloned node.' },
+          { number: 347, title: 'Top K Frequent Elements', slug: 'top-k-frequent-elements', difficulty: 'Medium', pattern: 'Heap / Top-K', frequency: 'Very High', hint: 'Top trending titles by watch count.', portalProblemId: 'map-top-k-frequent' },
+          { number: 212, title: 'Word Search II', slug: 'word-search-ii', difficulty: 'Hard', pattern: 'Trie + Backtracking', frequency: 'High', hint: 'Prune Trie branches once matched.' },
+        ],
         mocks: [
           { kind: 'quiz', slug: 'iceberg-lakehouse', label: 'Apache Iceberg Proctored Exam', mode: 'proctored' },
           { kind: 'quiz', slug: 'kafka', label: 'Kafka Streaming Exam', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you disagreed strongly with a leadership decision and voiced candid feedback.',
+          { prompt: 'Tell me about a time you disagreed strongly with a leadership decision and voiced candid feedback.', signal: 'Candor', frameworkHint: 'Focus on constructive intent, clear data, and mutual respect.' },
         ],
       },
     ],
@@ -1040,26 +1418,37 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'snowflake-databricks',
     name: 'Snowflake & Databricks',
     shortTag: 'Storage Engines + SQL Internals + Lakehouse Certifications',
-    badgeLetter: 'SD',
+    headquarters: 'Bozeman, MT / San Francisco · Bengaluru / Pune',
+    oaPlatform: 'HackerRank / CodeSignal (Medium-Hard DSA + Concurrency)',
     gradient: 'from-[#06233d] via-[#0c4a6e] to-[#0284c7]',
-    accentBg: 'bg-[#e0f2fe]',
-    accentText: 'text-[#0369a1]',
+    description:
+      'Data infrastructure leaders Snowflake and Databricks look for mastery over B-Tree/LSM storage engines, micro-partition pruning, concurrency/locks, distributed query optimization, and Iceberg/Delta Lakehouse formats.',
     barSummary:
-      'Targeted path for Snowflake, Databricks, and enterprise Cloud Data Platform roles—combining query internals, micro-partition pruning, Iceberg/Delta, and SnowPro Core (COF-C03) mastery.',
+      'Harder-than-average DSA/Concurrency OA → Coding (Cache, Trees, Heaps, Locks) → Storage/Query Internals HLD → Behavioral.',
+    campusTips: [
+      'Databricks and Snowflake pay among the highest fresher packages in India (₹45–70+ LPA) and US ($210K–$260K).',
+      'Expect concurrency/thread-safety questions and data structure design (LRU/LFU Cache, Time-Based KV Store, Snapshot Array).',
+    ],
+    payScales: [
+      { level: 'Intern (College)', titleExample: 'SWE / Core Intern', indiaComp: '₹1.2L – ₹1.5L / mo', usComp: '$9,200 – $11,000 / mo', breakdown: 'Top-tier infra internship stipend' },
+      { level: 'New Grad / Entry', titleExample: 'SDE-1 / L3', indiaComp: '₹45 – ₹70+ LPA', usComp: '$210K – $260K', breakdown: 'High base + aggressive equity grants' },
+      { level: 'Mid-Level', titleExample: 'Senior / L4', indiaComp: '₹80L – ₹1.25 Cr', usComp: '$310K – $410K', breakdown: 'Strong RSU appreciation & bonuses' },
+      { level: 'Senior / Staff', titleExample: 'Staff / Principal', indiaComp: '₹1.4 Cr – ₹2.2 Cr', usComp: '$480K – $650K', breakdown: 'High equity + architecture ownership' },
+    ],
     signalWeights: [
       { label: 'Storage & Query Internals', pct: 35 },
-      { label: 'SQL & PySpark Optimization', pct: 30 },
-      { label: 'Data Governance & Sharing', pct: 20 },
-      { label: 'DSA / Python Coding', pct: 15 },
+      { label: 'DSA, Concurrency & Design', pct: 30 },
+      { label: 'SQL & PySpark Optimization', pct: 20 },
+      { label: 'Data Governance & FinOps', pct: 15 },
     ],
     rounds: [
-      { name: 'SQL & Coding Screen', duration: '60 min', focus: 'Window functions, CDC merge SQL, and clean Python algorithms.' },
+      { name: 'Coding & Concurrency Screen', duration: '60 min', focus: 'Window functions, Cache/Snapshot design, or clean Python/C++ algorithms.' },
       { name: 'Data Architecture & Internals', duration: '60 min', focus: 'Micro-partitions, clustering, Iceberg/Delta, caching, workload isolation.' },
       { name: 'Certification & Scenario Bar', duration: '60 min', focus: 'RBAC, Zero-Copy Cloning, Snowpipe Streaming, Cost FinOps.' },
     ],
     cultureTitle: 'Data Platform Engineering Signals',
     culturePrinciples: [
-      'Always separate storage vs compute costs and explain pruning / shuffle reduction.',
+      'Separate storage vs compute costs and explain pruning, Z-ordering, and shuffle reduction.',
       'Pair every pipeline design with governance (RBAC, masking, lineage, FinOps budgets).',
     ],
     roles: [
@@ -1067,10 +1456,11 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
         roleKey: 'snow-de',
         roleCategory: 'Data Engineer',
         roleTitle: 'Cloud Data Platform / Snowflake Engineer',
-        targetLevel: 'Mid – Staff',
-        estimatedWeeks: 5,
-        summary: 'Complete SnowPro Core (COF-C03) 6,401-Q prep + Iceberg + PySpark + dbt + DuckDB SQL mastery.',
-        interviewFormat: ['SQL & Python Coding', 'Warehouse Internals', 'Lakehouse HLD', 'COF-C03 Scenario Drills'],
+        targetLevel: 'Intern / New Grad / Staff',
+        estimatedWeeks: 9,
+        summary: 'Zero-to-offer Data Platform prep: SQL & Big-O basics → Storage internals → Complete SnowPro Core (COF-C03) 6,401-Q bank + Databricks/Iceberg.',
+        interviewFormat: ['SQL & Coding Screen', 'Warehouse Internals', 'Lakehouse HLD', 'COF-C03 Scenario Drills'],
+        foundationLessons: CORE_DATA_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'snowflake', lessonId: 'snowflake-lesson-1', title: 'Snowflake Architecture & Virtual Warehouses', courseLabel: 'Snowflake', focusTag: 'Core Engine' },
           { topicSlug: 'dbt', lessonId: 'dbt-lesson-1', title: 'dbt Incremental Models & Tests', courseLabel: 'dbt Core', focusTag: 'Transformations' },
@@ -1078,8 +1468,9 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { topicSlug: 'system-design', lessonId: 'system-design-lesson-4', title: 'B-Trees vs LSM-Trees & Read Replicas', courseLabel: 'System Design', focusTag: 'Storage Engines' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-14', dayNumber: 14, title: 'Merge Sort & Quick Sort', pattern: 'External Partition Sorting' },
-          { lessonId: 'dsa-day-44', dayNumber: 44, title: 'Fenwick / Range Metadata', pattern: 'Min-Max Zone Maps' },
+          { lessonId: 'dsa-day-14', dayNumber: 14, title: 'Merge Sort & Quick Sort', pattern: 'External Partition Sorting', tier: 'Basic' },
+          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'Buffer Pool Eviction', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-44', dayNumber: 44, title: 'Fenwick / Range Metadata', pattern: 'Min-Max Zone Maps', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -1088,6 +1479,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '100+ TB · Isolated Compute Fleets',
             prompt: 'Isolate BI vs ETL compute, avoid small-file metadata explosion, and enforce row/column masking across regions.',
             keyComponents: ['Separate Warehouses', 'Micro-Partition Clustering', 'Iceberg / External Volume', 'RBAC + Masking + Resource Monitors'],
+            tradeoffs: 'Auto-clustering serverless credits vs query scan savings on high-cardinality filter keys.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-1', label: 'Napkin Math Interactive Lab' },
           },
         ],
@@ -1098,13 +1490,23 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Given partition metadata [min_ts, max_ts] and query predicates, skip non-overlapping partitions in O(P).',
             patterns: ['Interval Pruning', 'Visitor / Predicate Pushdown'],
             coreClasses: ['MicroPartitionMeta', 'Predicate', 'PartitionPruner'],
+            edgeCases: 'NULL min/max handling, non-sargable function wrapping on columns.',
           },
         ],
         problems: [
+          { id: 'map-lru-cache', whyAsked: 'Warehouse buffer-pool eviction design' },
           { id: 'sql-win-dedup-cdc-stream', whyAsked: 'Snowflake Stream / MERGE CDC deduplication' },
           { id: 'sql-cte2-plan-tier-upgrades', whyAsked: 'Complex SaaS subscription state transitions' },
           { id: 'sql-adv-inventory-stockout-days', whyAsked: 'Warehouse analytical forecasting SQL' },
           { id: 'de-clean-int-column', whyAsked: 'Python ingestion type sanitization' },
+        ],
+        externalQuestions: [
+          { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'Design', frequency: 'Very High', hint: 'Buffer pool eviction classic.', portalProblemId: 'map-lru-cache' },
+          { number: 295, title: 'Find Median from Data Stream', slug: 'find-median-from-data-stream', difficulty: 'Hard', pattern: 'Two Heaps', frequency: 'Very High', hint: 'Streaming percentile estimation.' },
+          { number: 297, title: 'Serialize and Deserialize Binary Tree', slug: 'serialize-and-deserialize-binary-tree', difficulty: 'Hard', pattern: 'Tree Codec', frequency: 'High', hint: 'Preorder with null markers.' },
+          { number: 460, title: 'LFU Cache', slug: 'lfu-cache', difficulty: 'Hard', pattern: 'Design (Freq DLL)', frequency: 'Very High', hint: 'Hash key -> node + freq -> OrderedDict.' },
+          { number: 895, title: 'Maximum Frequency Stack', slug: 'maximum-frequency-stack', difficulty: 'Hard', pattern: 'Design', frequency: 'High', hint: 'Map freq -> stack of elements at that freq.' },
+          { number: 1146, title: 'Snapshot Array', slug: 'snapshot-array', difficulty: 'Medium', pattern: 'Time-Travel Binary Search', frequency: 'Very High', hint: 'Store [(snap_id, val)] per index and bisect_right (just like Snowflake Time Travel!).' },
         ],
         mocks: [
           { kind: 'cert', slug: 'snowflake-core-cof-c03', label: 'SnowPro Core (COF-C03) 6,401-Q Bank', mode: 'proctored' },
@@ -1112,7 +1514,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { kind: 'quiz', slug: 'snowflake', label: 'Snowflake Track Quiz', mode: 'proctored' },
         ],
         behavioralPrompts: [
-          'Walk through how you reduced cloud warehouse credit spend by 40%+ without hurting query SLAs.',
+          { prompt: 'Walk through how you reduced cloud warehouse credit spend by 40%+ without hurting query SLAs.', signal: 'FinOps Craft', frameworkHint: 'Mention warehouse right-sizing, auto-suspend, partition pruning, and query tuning.' },
         ],
       },
     ],
@@ -1122,12 +1524,22 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
     id: 'ai-labs',
     name: 'OpenAI & Anthropic',
     shortTag: 'AI Systems + Agents + Evals + Inference Latency',
-    badgeLetter: 'AI',
+    headquarters: 'San Francisco, CA',
+    oaPlatform: 'Live Systems Coding (In-Memory KV Stores, Iterators, Concurrency)',
     gradient: 'from-[#18181b] via-[#311042] to-[#7c3aed]',
-    accentBg: 'bg-[#f3e8ff]',
-    accentText: 'text-[#6d28d9]',
+    description:
+      'Frontier AI labs skip rote LeetCode tricks in favor of high-velocity practical systems coding (transactional KV stores, resumable iterators, web crawlers, token rate limiters), RAG & Agent evaluation harnesses, and low-latency LLM serving.',
     barSummary:
-      'Frontier AI labs test pragmatic systems coding (async queues, token rate limiters, concurrency), RAG & Agent evaluation harnesses, and low-latency LLM serving.',
+      'Practical Systems Coding (60m) → AI/Agent/RAG Architecture HLD → Safety & Evals Deep Dive → Values Loop.',
+    campusTips: [
+      'Build end-to-end projects with measurable evals (Hybrid RAG, MCP tool agents, vLLM quantization) to stand out from standard resumes.',
+      'Practice implementing transactional in-memory stores (begin/commit/rollback) and async bounded worker queues cleanly in Python.',
+    ],
+    payScales: [
+      { level: 'Fellowship / Intern', titleExample: 'AI Eng Intern / Residency', indiaComp: 'Remote / US Hubs', usComp: '$10,000 – $12,000 / mo', breakdown: 'Research & applied engineering stipends' },
+      { level: 'New Grad / Entry', titleExample: 'Member of Technical Staff (L1)', indiaComp: 'Global Remote / Reloc', usComp: '$300K – $450K+', breakdown: 'Base ~$200K + structured equity grant' },
+      { level: 'Mid / Senior', titleExample: 'MTS / Senior AI Eng', indiaComp: 'Global Hubs', usComp: '$500K – $850K+', breakdown: 'Competitive base + high-growth equity' },
+    ],
     signalWeights: [
       { label: 'Python Systems & Concurrency', pct: 35 },
       { label: 'AI / Agent / RAG Architecture', pct: 35 },
@@ -1135,13 +1547,13 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
       { label: 'Mission & Judgment', pct: 10 },
     ],
     rounds: [
-      { name: 'Practical Coding Screen', duration: '60 min', focus: 'Async workers, caching, trie/prefix search, or tokenizer/JSON repair.' },
+      { name: 'Practical Systems Coding', duration: '60 min', focus: 'In-memory KV store with transactions, async crawler, or token bucket limiter.' },
       { name: 'AI Systems & Inference HLD', duration: '60 min', focus: 'KV-cache routing, batching, hybrid RAG, tool-execution sandboxes.' },
       { name: 'Applied Evals & Safety', duration: '45 min', focus: 'Deterministic + LLM-judge eval pyramids, prompt injection defense.' },
     ],
     cultureTitle: 'AI Engineering Signals',
     culturePrinciples: [
-      'Always anchor LLM quality claims in reproducible eval datasets, not vibes.',
+      'Always anchor LLM quality claims in reproducible eval datasets, not anecdotal prompts.',
       'Design strict sandboxing, permission scopes, and timeouts around every agent tool call.',
     ],
     roles: [
@@ -1149,10 +1561,11 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
         roleKey: 'ailabs-eng',
         roleCategory: 'AI / ML Engineer',
         roleTitle: 'AI Systems & Applied ML Engineer',
-        targetLevel: 'Mid – Staff',
-        estimatedWeeks: 6,
-        summary: 'Complete 24-lesson AI Engineering track (RAG, MCP Agents, QLoRA/vLLM, Evals) + Python systems coding.',
+        targetLevel: 'Residency / MTS / Applied AI',
+        estimatedWeeks: 9,
+        summary: 'Zero-to-offer AI path: Python basics → 24-lesson AI Engineering track (RAG, MCP Agents, QLoRA/vLLM, Evals) → Python systems coding.',
         interviewFormat: ['Python Systems Screen', 'Agent / RAG Design', 'Inference & Evals Deep Dive', 'Values Loop'],
+        foundationLessons: CORE_SWE_FOUNDATIONS,
         courseLessons: [
           { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-6', title: 'Hybrid RAG + RRF Fusion (Project 2)', courseLabel: 'AI Engineering', focusTag: 'Retrieval' },
           { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-12', title: 'MCP Tool Servers & Sandboxed Agents (Project 3)', courseLabel: 'AI Engineering', focusTag: 'Agents' },
@@ -1161,9 +1574,9 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { topicSlug: 'rag-systems', lessonId: 'rag-systems-lesson-1', title: 'Chunking, Embeddings & Vector Search', courseLabel: 'RAG Systems', focusTag: 'Vector DB' },
         ],
         dsaDays: [
-          { lessonId: 'dsa-day-23', dayNumber: 23, title: 'Trie Data Structure', pattern: 'BPE / Prefix Cache Matching' },
-          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'KV-Cache Block Eviction' },
-          { lessonId: 'dsa-day-53', dayNumber: 53, title: 'Topological Sort', pattern: 'Agent Tool DAG Execution' },
+          { lessonId: 'dsa-day-23', dayNumber: 23, title: 'Trie Data Structure', pattern: 'BPE / Prefix Cache Matching', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-35', dayNumber: 35, title: 'LRU Cache Design', pattern: 'KV-Cache Block Eviction', tier: 'Intermediate' },
+          { lessonId: 'dsa-day-53', dayNumber: 53, title: 'Topological Sort', pattern: 'Agent Tool DAG Execution', tier: 'Advanced' },
         ],
         hldModules: [
           {
@@ -1172,6 +1585,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             scaleTarget: '10K+ req/min · Streaming SSE · 99.9% guardrailed',
             prompt: 'Orchestrate hybrid RAG, semantic caching, cheap-vs-frontier model routing, HITL tool approvals, and CI eval gates.',
             keyComponents: ['Guardrail & PII Proxy', 'Prefix-Aware Semantic Cache', 'Model Router', 'Sandboxed MCP Runner', 'LLM-as-a-Judge Pipeline'],
+            tradeoffs: 'Prefix-aware KV cache reuse saves 50–90% input token cost vs dynamic system prompt timestamps.',
             lessonRef: { topicSlug: 'ai-engineering', lessonId: 'ai-engineering-lesson-24', label: 'AI Copilot Capstone' },
           },
         ],
@@ -1182,13 +1596,20 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             prompt: 'Prevent infinite tool loops with max_steps, schema-validated tool dispatch, and sliding token-budget memory.',
             patterns: ['Command (Tool)', 'State Machine', 'Decorator (Retry/Guard)'],
             coreClasses: ['AgentRunner', 'ToolRegistry', 'MemoryCompactor', 'GuardrailHook'],
+            edgeCases: 'Malformed tool JSON args, infinite retry cycle, context window overflow.',
           },
         ],
         problems: [
           { id: 'map-lru-cache', whyAsked: 'Prompt prefix / KV-cache eviction policy' },
-          { id: 'str-decode-string', whyAsked: 'Structured token/output parsing' },
+          { id: 'stk-decode-string', whyAsked: 'Structured token/output parsing' },
           { id: 'map-top-k-frequent', whyAsked: 'Top-K reranking & BM25 scoring' },
           { id: 'de-sessionize', whyAsked: 'Conversation turn compaction & windowing' },
+        ],
+        externalQuestions: [
+          { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'KV Cache Design', frequency: 'Very High', hint: 'O(1) eviction for hot blocks.', portalProblemId: 'map-lru-cache' },
+          { number: 981, title: 'Time Based Key-Value Store', slug: 'time-based-key-value-store', difficulty: 'Medium', pattern: 'Versioned KV Store', frequency: 'Very High', hint: 'Classic OpenAI/Anthropic systems coding task!' },
+          { number: 1188, title: 'Design Bounded Blocking Queue', slug: 'design-bounded-blocking-queue', difficulty: 'Medium', pattern: 'Concurrency / Locks', frequency: 'Very High', hint: 'Condition variable / Semaphore producer-consumer.' },
+          { number: 1242, title: 'Web Crawler Multithreaded', slug: 'web-crawler-multithreaded', difficulty: 'Medium', pattern: 'Async / ThreadPool', frequency: 'Very High', hint: 'Thread-safe visited set + ThreadPoolExecutor BFS.' },
         ],
         mocks: [
           { kind: 'quiz', slug: 'ai-engineering', label: 'AI Engineering Proctored Exam', mode: 'proctored' },
@@ -1196,7 +1617,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { kind: 'quiz', slug: 'mlops', label: 'MLOps & Serving Quiz', mode: 'practice' },
         ],
         behavioralPrompts: [
-          'Tell me about a time you caught a subtle evaluation flaw where accuracy looked high on paper but failed users.',
+          { prompt: 'Tell me about a time you caught a subtle evaluation flaw where accuracy looked high on paper but failed users.', signal: 'Eval Judgment', frameworkHint: 'Explain data leakage, metric gaming, or silent edge-case failure.' },
         ],
       },
     ],
