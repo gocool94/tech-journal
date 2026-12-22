@@ -65,6 +65,7 @@ type IdeLang = 'py' | 'js' | 'rs';
 
 type TopicBucketKey =
   | 'foundations'
+  | 'math_bits'
   | 'arrays_strings'
   | 'search_matrix'
   | 'stacks_lists'
@@ -264,6 +265,9 @@ function classifyTopicBucket(text: string): TopicBucketKey {
   if (/(sql|bigquery|dataflow|pub\/sub|spark|kafka|dbt|iceberg|lakehouse|etl|cdc|sessioniz|cohort|ai|rag|llm|vector|bpe|cosine|mlops|vllm|feature store|data engineering|data modeling)/.test(s)) {
     return 'data_ai';
   }
+  if (/(math|number theory|prime|gcd|lcm|factorial|fibonacci|modulo|bit manipulation|bitmask|xor|power of|digits)/.test(s)) {
+    return 'math_bits';
+  }
   if (/(system design|hld|sharding|caching|consistent hash|cap theorem|consensus|raft|multi-region|rate limit|analytics ingestion|estimation|napkin)/.test(s)) {
     return 'hld';
   }
@@ -272,8 +276,12 @@ function classifyTopicBucket(text: string): TopicBucketKey {
 
 const SECTION_META: Record<TopicBucketKey, { title: string; subtitle: string }> = {
   foundations: {
-    title: 'Foundations · Language, OS, Networks & DBMS',
-    subtitle: 'CS fundamentals, Linux concurrency, networking & SQL internals',
+    title: 'Foundations · Language, Basics, OS, Networks & DBMS',
+    subtitle: 'Syntax warmups, CS fundamentals, Linux concurrency, networking & SQL internals',
+  },
+  math_bits: {
+    title: 'Math, Number Theory & Bit Manipulation',
+    subtitle: 'Primes, modular arithmetic, bitmasks & fast bitwise tricks',
   },
   arrays_strings: {
     title: 'Arrays, Hashing, Two Pointers & Sliding Window',
@@ -323,6 +331,7 @@ const SECTION_META: Record<TopicBucketKey, { title: string; subtitle: string }> 
 
 const BUCKET_ORDER: TopicBucketKey[] = [
   'foundations',
+  'math_bits',
   'arrays_strings',
   'search_matrix',
   'stacks_lists',
@@ -388,6 +397,7 @@ export default function CompanyUdemyPlayer({
   const sections = useMemo<CurriculumSection[]>(() => {
     const bucketLectures: Record<TopicBucketKey, CurriculumItem[]> = {
       foundations: [],
+      math_bits: [],
       arrays_strings: [],
       search_matrix: [],
       stacks_lists: [],
@@ -402,6 +412,7 @@ export default function CompanyUdemyPlayer({
     };
     const bucketTasks: Record<TopicBucketKey, CurriculumItem[]> = {
       foundations: [],
+      math_bits: [],
       arrays_strings: [],
       search_matrix: [],
       stacks_lists: [],
@@ -495,6 +506,8 @@ export default function CompanyUdemyPlayer({
       let bucket: TopicBucketKey;
       if (problem.kind === 'sql' || /^(de-|co-compaction|co-bpe|co-top-k-cosine|co-token-bucket)/.test(problem.id)) {
         bucket = 'data_ai';
+      } else if (problem.category === 'Python Basics') {
+        bucket = 'foundations';
       } else {
         bucket = classifyTopicBucket(`${problem.title} ${problem.category} ${problem.pattern ?? ''}`);
         if (bucket === 'foundations' || bucket === 'hld') bucket = 'arrays_strings';
@@ -691,7 +704,8 @@ export default function CompanyUdemyPlayer({
   const nextItem = activeIndex < flatItems.length - 1 ? flatItems[activeIndex + 1] : null;
 
   const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(['sec-foundations', 'sec-arrays_strings']));
-  const [sidebarFilter, setSidebarFilter] = useState<'all' | 'todo'>('all');
+  const [sidebarFilter, setSidebarFilter] = useState<'all' | 'todo' | 'Easy' | 'Medium' | 'Hard'>('all');
+  const [sidebarQuery, setSidebarQuery] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
@@ -1267,15 +1281,38 @@ export default function CompanyUdemyPlayer({
                     </div>
                   )}
 
+                  {activeItem.problem.sqlTests && activeItem.problem.sqlTests.length > 0 && isSqlIde && (
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                        Sample Input Schema &amp; Expected Output ({activeItem.problem.sqlTests[0].name})
+                      </p>
+                      <pre className="mt-1.5 max-h-44 overflow-auto rounded-2xl bg-apple-bg/60 p-3 font-mono text-[11px] text-apple-text">
+                        Input Tables:{' '}
+                        {activeItem.problem.sqlTests[0].tables
+                          .map((t) => `${t.name}(${t.columns.map((c) => c.name).join(', ')})`)
+                          .join(' · ')}
+                        {'\n'}Sample Input Rows ({activeItem.problem.sqlTests[0].tables[0]?.name}):{' '}
+                        {show(activeItem.problem.sqlTests[0].tables[0]?.rows.slice(0, 3) ?? [])}
+                        {'\n'}Expected Output ({activeItem.problem.sqlTests[0].expectedColumns.join(', ')}):{' '}
+                        {show(activeItem.problem.sqlTests[0].expectedRows.slice(0, 3))}
+                      </pre>
+                    </div>
+                  )}
+
                   {activeItem.problem.tests.length > 0 && !isSqlIde && (
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
-                        Sample Test Cases ({activeItem.problem.tests.length} total)
+                        Sample Inputs &amp; Expected Outputs ({activeItem.problem.tests.length} cases)
                       </p>
                       <div className="mt-1.5 space-y-1.5">
-                        {activeItem.problem.tests.slice(0, 2).map((tc, i) => (
+                        {activeItem.problem.tests.slice(0, 3).map((tc, i) => (
                           <div key={i} className="rounded-xl bg-apple-bg/60 px-3 py-2 font-mono text-[11px] text-apple-text">
-                            in: {show(tc.input)} {'->'} out: <strong>{show(tc.expected)}</strong>
+                            <div>
+                              <span className="font-bold text-apple-gray">Input:</span> {show(tc.input)}
+                            </div>
+                            <div>
+                              <span className="font-bold text-[#008c7a]">Expected Output:</span> <strong>{show(tc.expected)}</strong>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -1523,7 +1560,69 @@ export default function CompanyUdemyPlayer({
                   <p className="text-sm text-apple-gray">Lesson syllabus ready — click Complete &amp; Next to advance.</p>
                 )}
 
-                {hasPracticeIde && renderIdeWorkbench('260px')}
+                {hasPracticeIde && activeLesson?.practice && (
+                  <div className="grid gap-4 rounded-2xl border border-black/[0.08] bg-[#f8fbff] p-4 xl:grid-cols-12">
+                    <div className="min-w-0 space-y-3 xl:col-span-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+                          <Code2 className="h-3.5 w-3.5" /> Hands-On Lesson Exercise
+                        </span>
+                        <code className="rounded-lg bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-apple-text ring-1 ring-black/[0.06]">
+                          fn: {activeLesson.practice.fn[ideLang === 'rs' ? 'py' : ideLang]}()
+                        </code>
+                      </div>
+
+                      <h4 className="text-base font-semibold text-apple-text">{activeLesson.practice.title}</h4>
+
+                      <p className="text-xs leading-relaxed text-apple-text">
+                        {activeLesson.practice.prompt.split('`').map((part, i) =>
+                          i % 2 ? (
+                            <code
+                              key={i}
+                              className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-apple-blue"
+                            >
+                              {part}
+                            </code>
+                          ) : (
+                            <span key={i}>{part}</span>
+                          ),
+                        )}
+                      </p>
+
+                      {activeLesson.practice.example && (
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">Example</p>
+                          <pre className="mt-1 overflow-x-auto rounded-xl bg-white p-3 font-mono text-[11px] text-apple-text ring-1 ring-black/[0.06]">
+                            {activeLesson.practice.example}
+                          </pre>
+                        </div>
+                      )}
+
+                      {activeLesson.practice.tests.length > 0 && (
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                            Sample Inputs &amp; Expected Outputs ({activeLesson.practice.tests.length} cases)
+                          </p>
+                          <div className="mt-1.5 space-y-1.5">
+                            {activeLesson.practice.tests.slice(0, 3).map((tc, i) => (
+                              <div key={i} className="rounded-xl bg-white px-3 py-2 font-mono text-[11px] text-apple-text ring-1 ring-black/[0.05]">
+                                <div>
+                                  <span className="font-bold text-apple-gray">Input:</span> {show(tc.input)}
+                                </div>
+                                <div>
+                                  <span className="font-bold text-[#008c7a]">Expected Output:</span>{' '}
+                                  <strong>{show(tc.expected)}</strong>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 xl:col-span-7">{renderIdeWorkbench('300px')}</div>
+                  </div>
+                )}
               </>
             )}
 
@@ -1790,28 +1889,49 @@ export default function CompanyUdemyPlayer({
                 <div className="h-full rounded-full bg-[#30d158] transition-all duration-500" style={{ width: `${readinessPct}%` }} />
               </div>
 
-              <div className="mt-3 flex gap-1.5">
-                {(['all', 'todo'] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setSidebarFilter(f)}
-                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                      sidebarFilter === f ? 'bg-white text-[#141417]' : 'bg-white/10 text-white/80 hover:bg-white/20'
-                    }`}
-                  >
-                    {f === 'all' ? `All Topics (${flatItems.length})` : 'Remaining Only'}
-                  </button>
-                ))}
+              <div className="mt-3 space-y-2">
+                <input
+                  type="text"
+                  value={sidebarQuery}
+                  onChange={(e) => setSidebarQuery(e.target.value)}
+                  placeholder="Filter topics, problems, HLDs..."
+                  className="w-full rounded-full bg-white/10 px-3.5 py-1.5 text-xs text-white placeholder:text-white/50 outline-none ring-1 ring-white/15 focus:bg-white/15 focus:ring-[#56ccf2]"
+                />
+                <div className="no-scrollbar flex gap-1 overflow-x-auto pb-0.5">
+                  {(['all', 'todo', 'Easy', 'Medium', 'Hard'] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setSidebarFilter(f)}
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                        sidebarFilter === f ? 'bg-white text-[#141417]' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                      }`}
+                    >
+                      {f === 'all' ? `All (${flatItems.length})` : f === 'todo' ? 'Remaining' : f}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             <div className="max-h-[70vh] divide-y divide-black/[0.06] overflow-y-auto">
               {sections.map((sec) => {
                 const secDone = sec.items.filter(isItemDone).length;
-                const isOpen = openSections.has(sec.id);
-                const visibleItems =
-                  sidebarFilter === 'todo' ? sec.items.filter((i) => !isItemDone(i)) : sec.items;
+                const qLower = sidebarQuery.trim().toLowerCase();
+                const isSearching = qLower.length > 0 || sidebarFilter !== 'all';
+                const visibleItems = sec.items.filter((i) => {
+                  if (sidebarFilter === 'todo' && isItemDone(i)) return false;
+                  if (sidebarFilter === 'Easy' || sidebarFilter === 'Medium' || sidebarFilter === 'Hard') {
+                    const diffMatch =
+                      (i.kind === 'problem' && i.problem.difficulty === sidebarFilter) ||
+                      (i.kind === 'leetcode' && i.lc.difficulty === sidebarFilter);
+                    if (!diffMatch) return false;
+                  }
+                  if (qLower && !`${i.title} ${i.badge}`.toLowerCase().includes(qLower)) return false;
+                  return true;
+                });
+                if (isSearching && visibleItems.length === 0) return null;
+                const isOpen = isSearching || openSections.has(sec.id);
 
                 return (
                   <div key={sec.id}>
