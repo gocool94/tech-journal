@@ -31,6 +31,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import CompanyLogo from '../components/CompanyLogo';
+import CompanyUdemyPlayer from '../components/CompanyUdemyPlayer';
 import {
   COMPANY_BLUEPRINTS,
   ROLE_CATEGORIES,
@@ -118,6 +119,7 @@ export default function InterviewPrep() {
   const p = useProgress();
 
   const [roleFilter, setRoleFilter] = useState<'All Roles' | RoleCategory>('All Roles');
+  const [viewMode, setViewMode] = useState<'player' | 'dossier'>('player');
   const [stageTab, setStageTab] = useState<PrepStageTab>('all');
   const [dsaTierFilter, setDsaTierFilter] = useState<DsaTierFilter>('All');
   const [problemFilter, setProblemFilter] = useState<ProblemFilter>('All');
@@ -178,11 +180,30 @@ export default function InterviewPrep() {
   const solvedSet = useMemo(() => new Set(p.solved), [p.solved]);
   const lessonSet = useMemo(() => new Set(p.lessons), [p.lessons]);
 
+  const requestedItemId = searchParams.get('item');
+
+  const selectItemInPlayer = (itemId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('item', itemId);
+    setSearchParams(next, { replace: true });
+    setViewMode('player');
+  };
+
   const toggleDesignCheck = (id: string) => {
     setCheckedDesigns((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      saveIdSet(PREP_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
+  const setDesignDone = (id: string, done: boolean) => {
+    setCheckedDesigns((prev) => {
+      const next = new Set(prev);
+      if (done) next.add(id);
+      else next.delete(id);
       saveIdSet(PREP_STORAGE_KEY, next);
       return next;
     });
@@ -196,6 +217,17 @@ export default function InterviewPrep() {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
       else next.add(key);
+      saveIdSet(LC_SOLVED_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
+  const setLcDone = (q: ExternalLeetCodeQuestion, done: boolean) => {
+    const key = lcKey(q);
+    setSolvedLcSet((prev) => {
+      const next = new Set(prev);
+      if (done) next.add(key);
+      else next.delete(key);
       saveIdSet(LC_SOLVED_STORAGE_KEY, next);
       return next;
     });
@@ -228,6 +260,7 @@ export default function InterviewPrep() {
       ...activeRole.hldModules.map((h) => h.id),
       ...activeRole.lldModules.map((l) => l.id),
       ...activeRole.behavioralPrompts.map((_, i) => `${activeRole.roleKey}-beh-${i}`),
+      ...activeRole.mocks.map((m) => `mock:${company.id}:${m.slug}`),
     ];
     const designDone = designItems.filter((id) => checkedDesigns.has(id)).length;
 
@@ -326,6 +359,7 @@ export default function InterviewPrep() {
   const selectRole = (roleKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set('role', roleKey);
+    next.delete('item');
     setSearchParams(next, { replace: true });
   };
 
@@ -448,31 +482,42 @@ export default function InterviewPrep() {
               </div>
             )}
 
-            {/* Quick Start Buttons */}
+            {/* Quick Start Buttons — Stay In-Page Inside Udemy Player */}
             <div className="mt-5 flex flex-wrap gap-2.5">
               {activeRole.foundationLessons[0] && (
-                <Link
-                  to={`/learn/${activeRole.foundationLessons[0].topicSlug}/${activeRole.foundationLessons[0].lessonId}`}
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectItemInPlayer(
+                      `found-0-${activeRole.foundationLessons[0].topicSlug}-${activeRole.foundationLessons[0].lessonId}`,
+                    )
+                  }
                   className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#141417] transition hover:opacity-90 sm:text-sm"
                 >
                   <Sprout className="h-4 w-4 text-[#16a34a]" /> Start From Basics
-                </Link>
+                </button>
               )}
               {activeRole.courseLessons[0] && (
-                <Link
-                  to={`/learn/${activeRole.courseLessons[0].topicSlug}/${activeRole.courseLessons[0].lessonId}`}
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectItemInPlayer(
+                      `course-0-${activeRole.courseLessons[0].topicSlug}-${activeRole.courseLessons[0].lessonId}`,
+                    )
+                  }
                   className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/25 sm:text-sm"
                 >
                   <PlayCircle className="h-4 w-4 text-[#56ccf2]" /> Core Courses
-                </Link>
+                </button>
               )}
               {readiness.resolvedProblems[0] && (
-                <Link
-                  to={`/practice/${readiness.resolvedProblems[0].problem.id}`}
+                <button
+                  type="button"
+                  onClick={() => selectItemInPlayer(`prob-${readiness.resolvedProblems[0].problem.id}`)}
                   className="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/25 sm:text-sm"
                 >
-                  <Code2 className="h-4 w-4 text-[#56ccf2]" /> Solve First Problem
-                </Link>
+                  <Code2 className="h-4 w-4 text-[#56ccf2]" /> Practice IDE
+                </button>
               )}
             </div>
           </div>
@@ -528,6 +573,55 @@ export default function InterviewPrep() {
         </div>
       </section>
 
+      {/* Top Mode Switcher: Udemy In-Page Course Player vs Pay Scales & Full Loop Dossier */}
+      <div className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-apple-bg p-1.5 sm:w-fit sm:rounded-full">
+        <button
+          type="button"
+          onClick={() => setViewMode('player')}
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold transition ${
+            viewMode === 'player' ? 'bg-apple-text text-white shadow-sm' : 'text-apple-gray hover:text-apple-text'
+          }`}
+        >
+          <PlayCircle className="h-3.5 w-3.5 text-[#56ccf2]" />
+          In-Page Udemy Course Player ({readiness.pct}% Ready)
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('dossier')}
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold transition ${
+            viewMode === 'dossier' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
+          }`}
+        >
+          <IndianRupee className="h-3.5 w-3.5 text-apple-blue" />
+          Pay Scales, Campus Playbook &amp; All Modules Overview
+        </button>
+      </div>
+
+      {/* MODE 1: UDEMY-STYLE IN-PAGE COURSE PLAYER (NEVER LEAVES COMPANY TAB) */}
+      {viewMode === 'player' && (
+        <CompanyUdemyPlayer
+          company={company}
+          activeRole={activeRole}
+          problemsById={problemsById}
+          lessonSet={lessonSet}
+          solvedSet={solvedSet}
+          checkedDesigns={checkedDesigns}
+          solvedLcSet={solvedLcSet}
+          toggleDesignCheck={toggleDesignCheck}
+          setDesignDone={setDesignDone}
+          toggleLcSolved={toggleLcSolved}
+          setLcDone={setLcDone}
+          requestedItemId={requestedItemId}
+          onSelectItemId={selectItemInPlayer}
+          readinessPct={readiness.pct}
+          completedCount={readiness.completedItems}
+          totalCount={readiness.totalItems}
+        />
+      )}
+
+      {/* MODE 2: COMPANY DOSSIER (PAY SCALES, CAMPUS STRATEGY, LOOP & BROWSEABLE INDEX) */}
+      {viewMode === 'dossier' && (
+        <>
       {/* Company Dossier: Pay Scales (India & US), Campus Strategy, Loop & Culture */}
       <section className="grid gap-5 lg:grid-cols-12">
         {/* Left: Compensation Bands + College Playbook */}
@@ -707,10 +801,11 @@ export default function InterviewPrep() {
             {activeRole.foundationLessons.map((f, idx) => {
               const done = lessonSet.has(lessonKey(f.topicSlug, f.lessonId));
               return (
-                <Link
+                <button
                   key={`${f.topicSlug}:${f.lessonId}`}
-                  to={`/learn/${f.topicSlug}/${f.lessonId}`}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 transition hover:border-[#0284c7]/60 hover:shadow-sm ${
+                  type="button"
+                  onClick={() => selectItemInPlayer(`found-${idx}-${f.topicSlug}-${f.lessonId}`)}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-[#0284c7]/60 hover:shadow-sm ${
                     done ? 'border-[#86efac] bg-[#f0fdf4]/80' : 'border-black/[0.07] bg-white'
                   }`}
                 >
@@ -730,9 +825,9 @@ export default function InterviewPrep() {
                     <p className="mt-2.5 text-sm font-semibold text-apple-text">{f.title}</p>
                   </div>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0284c7]">
-                    Start Basic Lesson <ArrowRight className="h-3.5 w-3.5" />
+                    Open In Course Player <ArrowRight className="h-3.5 w-3.5" />
                   </span>
-                </Link>
+                </button>
               );
             })}
           </div>
@@ -757,13 +852,14 @@ export default function InterviewPrep() {
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {activeRole.courseLessons.map((c) => {
+            {activeRole.courseLessons.map((c, idx) => {
               const done = lessonSet.has(lessonKey(c.topicSlug, c.lessonId));
               return (
-                <Link
+                <button
                   key={`${c.topicSlug}:${c.lessonId}`}
-                  to={`/learn/${c.topicSlug}/${c.lessonId}`}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 transition hover:border-apple-blue/50 hover:shadow-sm ${
+                  type="button"
+                  onClick={() => selectItemInPlayer(`course-${idx}-${c.topicSlug}-${c.lessonId}`)}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-apple-blue/50 hover:shadow-sm ${
                     done ? 'border-[#86efac] bg-[#f0fdf4]/70' : 'border-black/[0.07] bg-apple-bg/40 hover:bg-white'
                   }`}
                 >
@@ -781,9 +877,9 @@ export default function InterviewPrep() {
                     <p className="mt-2.5 text-sm font-semibold text-apple-text">{c.title}</p>
                   </div>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-apple-blue">
-                    Open Lesson &amp; Video <ArrowRight className="h-3.5 w-3.5" />
+                    Open In Course Player <ArrowRight className="h-3.5 w-3.5" />
                   </span>
-                </Link>
+                </button>
               );
             })}
           </div>
@@ -833,10 +929,11 @@ export default function InterviewPrep() {
             {filteredDsaDays.map((d) => {
               const done = lessonSet.has(lessonKey('python-dsa-105', d.lessonId));
               return (
-                <Link
+                <button
                   key={d.lessonId}
-                  to={`/learn/python-dsa-105/${d.lessonId}`}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 transition hover:border-apple-blue/50 hover:shadow-sm ${
+                  type="button"
+                  onClick={() => selectItemInPlayer(`dsa-${d.lessonId}`)}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-apple-blue/50 hover:shadow-sm ${
                     done ? 'border-[#86efac] bg-[#f0fdf4]/70' : 'border-black/[0.07] bg-white hover:bg-[#f9fbff]'
                   }`}
                 >
@@ -861,9 +958,9 @@ export default function InterviewPrep() {
                     <p className="mt-2 text-sm font-semibold text-apple-text">{d.title}</p>
                   </div>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-apple-blue">
-                    Visual Lab &amp; Code <ArrowRight className="h-3.5 w-3.5" />
+                    Open In Course Player <ArrowRight className="h-3.5 w-3.5" />
                   </span>
-                </Link>
+                </button>
               );
             })}
           </div>
@@ -1077,10 +1174,11 @@ export default function InterviewPrep() {
                   const isSolved = solvedSet.has(problem.id);
                   const isSql = problem.kind === 'sql';
                   return (
-                    <Link
+                    <button
                       key={problem.id}
-                      to={`/practice/${problem.id}`}
-                      className={`flex items-start justify-between gap-3 rounded-2xl border p-4 transition hover:border-apple-blue/50 hover:shadow-sm ${
+                      type="button"
+                      onClick={() => selectItemInPlayer(`prob-${problem.id}`)}
+                      className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition hover:border-apple-blue/50 hover:shadow-sm ${
                         isSolved ? 'border-[#86efac] bg-[#f0fdf4]/60' : 'border-black/[0.07] bg-white'
                       }`}
                     >
@@ -1113,7 +1211,7 @@ export default function InterviewPrep() {
                           <ArrowRight className="h-4 w-4 text-apple-blue" />
                         )}
                       </span>
-                    </Link>
+                    </button>
                   );
                 })}
               </div>
@@ -1220,14 +1318,13 @@ export default function InterviewPrep() {
                             {hintVisible ? 'Hide Hint' : 'Hint'}
                           </button>
 
-                          {q.portalProblemId && (
-                            <Link
-                              to={`/practice/${q.portalProblemId}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#e8f1fd] px-3 py-1.5 text-xs font-semibold text-apple-blue hover:bg-[#d8e8fc]"
-                            >
-                              Solve in IDE <ArrowRight className="h-3 w-3" />
-                            </Link>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => selectItemInPlayer(`lc-${q.number}-${q.slug}`)}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#e8f1fd] px-3 py-1.5 text-xs font-semibold text-apple-blue hover:bg-[#d8e8fc]"
+                          >
+                            {q.portalProblemId ? 'Solve in IDE' : 'Open In Player'} <ArrowRight className="h-3 w-3" />
+                          </button>
 
                           <a
                             href={`https://leetcode.com/problems/${q.slug}/`}
@@ -1347,36 +1444,33 @@ export default function InterviewPrep() {
               </p>
 
               <div className="mt-5 space-y-3">
-                {activeRole.mocks.map((m) => {
-                  const to =
-                    m.kind === 'cert'
-                      ? `/certifications/${m.slug}`
-                      : `/quiz/${m.slug}?mode=${m.mode ?? 'proctored'}`;
-                  return (
-                    <Link
-                      key={`${m.kind}:${m.slug}`}
-                      to={to}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-4 transition hover:bg-white/[0.13]"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-apple-blue/20 text-[#56ccf2]">
-                          {m.kind === 'cert' ? <Award className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-white">{m.label}</p>
-                          <p className="text-[11px] text-white/60">
-                            {m.kind === 'cert' ? 'Certification Exam Simulator' : 'Proctored Timed Assessment'}
-                          </p>
-                        </div>
+                {activeRole.mocks.map((m) => (
+                  <button
+                    key={`${m.kind}:${m.slug}`}
+                    type="button"
+                    onClick={() => selectItemInPlayer(`mock-${m.kind}-${m.slug}`)}
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-4 text-left transition hover:bg-white/[0.13]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-apple-blue/20 text-[#56ccf2]">
+                        {m.kind === 'cert' ? <Award className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">{m.label}</p>
+                        <p className="text-[11px] text-white/60">
+                          {m.kind === 'cert' ? 'In-Page Cert Prep' : 'In-Page Timed Mock Quiz'}
+                        </p>
                       </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-[#56ccf2]" />
-                    </Link>
-                  );
-                })}
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#56ccf2]" />
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   );
