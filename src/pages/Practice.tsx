@@ -45,14 +45,16 @@ import {
   type Difficulty,
   type Problem,
 } from '../data/problems';
-import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
+import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
+import { rust } from '../lib/rustLang';
+import { buildRustStarter, formatRustSignature, inferRustSignature } from '../lib/rustHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
 import { progress, streak, useProgress } from '../lib/progress';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
-type Lang = 'py' | 'js';
+type Lang = 'py' | 'js' | 'rs';
 type TrackFilter = 'all' | 'python' | 'sql';
 type StatusFilter = 'All' | 'Todo' | 'Solved';
 
@@ -328,7 +330,7 @@ function ProblemCatalog() {
             }`}
           >
             <Code2 className="h-3.5 w-3.5" />
-            Python ({pythonProblems.length})
+            Coding: Python / JS / Rust ({pythonProblems.length})
           </button>
           <button
             type="button"
@@ -345,7 +347,7 @@ function ProblemCatalog() {
         </div>
 
         <p className="text-xs text-apple-gray">
-          Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript</strong> &amp;{' '}
+          Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript, Rust</strong> &amp;{' '}
           <strong className="text-[#008c7a]">Interactive SQL</strong>
         </p>
       </section>
@@ -813,10 +815,14 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const nextProblem = problemIndex < problems.length - 1 ? problems[problemIndex + 1] : null;
 
   const supportsJs = !isSql && Boolean(problem.fn.js && problem.starter.js);
+  const availableLangs: Lang[] = useMemo(
+    () => (isSql ? [] : supportsJs ? ['py', 'js', 'rs'] : ['py', 'rs']),
+    [isSql, supportsJs],
+  );
   const [preferredLang, setPreferredLang] = useState<Lang>(
     () => (localStorage.getItem('tj:lang') as Lang) || 'py',
   );
-  const lang: Lang = supportsJs ? preferredLang : 'py';
+  const lang: Lang = isSql ? 'py' : availableLangs.includes(preferredLang) ? preferredLang : 'py';
 
   const [code, setCode] = useState('');
   const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
@@ -833,21 +839,28 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const [drawerTrack, setDrawerTrack] = useState<TrackFilter>('all');
 
   const draftKey = isSql ? `tj:sql:${problem.id}` : `tj:code:${problem.id}:${lang}`;
-  const paramNames = useMemo(() => (isSql ? [] : getParamNames(problem, lang)), [isSql, problem, lang]);
+  const pyParamNames = useMemo(() => (isSql ? [] : getParamNames(problem, 'py')), [isSql, problem]);
+  const paramNames = useMemo(() => (isSql ? [] : getParamNames(problem, lang === 'rs' ? 'py' : lang)), [isSql, problem, lang]);
+  const rustSignature = useMemo(
+    () => (isSql ? '' : formatRustSignature(inferRustSignature(problem.fn.py, pyParamNames, problem.tests))),
+    [isSql, problem.fn.py, pyParamNames, problem.tests],
+  );
 
   useEffect(() => {
     const fallback = isSql
       ? problem.starterSql || ''
       : lang === 'js'
         ? (problem.starter.js ?? problem.starter.py)
-        : problem.starter.py;
+        : lang === 'rs'
+          ? buildRustStarter(problem.fn.py, pyParamNames, problem.tests)
+          : problem.starter.py;
     setCode(localStorage.getItem(draftKey) ?? fallback);
     setCodeOutput(null);
     setSqlOutput(null);
     setConsoleTab('testcase');
     setLeftTab('description');
     setActiveCaseIdx(0);
-  }, [draftKey, isSql, lang, problem]);
+  }, [draftKey, isSql, lang, problem, pyParamNames]);
 
   useEffect(() => {
     localStorage.setItem('tj:lang', preferredLang);
@@ -868,7 +881,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
   const extensions = useMemo(() => {
     if (isSql) return [sqlLang()];
-    return [lang === 'js' ? javascript() : python()];
+    if (lang === 'js') return [javascript()];
+    if (lang === 'rs') return [rust()];
+    return [python()];
   }, [isSql, lang]);
 
   const executeCode = async (isSubmit: boolean) => {
@@ -895,7 +910,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     const fn = lang === 'js' ? (problem.fn.js ?? problem.fn.py) : problem.fn.py;
     const cases = isSubmit ? problem.tests : problem.tests.slice(0, 3);
     const out =
-      lang === 'js' ? await runJavaScript(code, fn, cases) : await runPython(code, fn, cases);
+      lang === 'js'
+        ? await runJavaScript(code, fn, cases)
+        : lang === 'rs'
+          ? await runRust(code, problem.fn.py, pyParamNames, cases)
+          : await runPython(code, fn, cases);
     setCodeOutput(out);
     setRunning(false);
     setActiveCaseIdx(0);
@@ -922,7 +941,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
       ? problem.starterSql || ''
       : lang === 'js'
         ? (problem.starter.js ?? problem.starter.py)
-        : problem.starter.py;
+        : lang === 'rs'
+          ? buildRustStarter(problem.fn.py, pyParamNames, problem.tests)
+          : problem.starter.py;
     setCode(fallback);
     setCodeOutput(null);
     setSqlOutput(null);
@@ -1377,11 +1398,14 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                               function {problem.fn.js}({paramNames.join(', ')})
                             </pre>
                           )}
+                          <pre className="mt-1 overflow-x-auto font-mono text-xs text-[#c93400]">
+                            {rustSignature}
+                          </pre>
                         </div>
                         <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 text-xs leading-relaxed text-apple-gray">
                           <p className="font-semibold text-apple-text">Evaluation Environment</p>
                           <p className="mt-1">
-                            Your Python 3 solution runs inside Pyodide (WebAssembly Python) directly in your browser.
+                            Python 3 runs inside Pyodide (WASM), JavaScript in an isolated Web Worker, and Rust compiles &amp; executes cleanly via the stable Rust Playground compiler with `serde_json` preloaded.
                           </p>
                         </div>
                       </>
@@ -1407,9 +1431,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   <span className="rounded-lg bg-[#e6f7f5] px-2.5 py-1 text-xs font-semibold text-[#008c7a]">
                     DuckDB SQL
                   </span>
-                ) : supportsJs ? (
+                ) : (
                   <div className="flex rounded-xl bg-apple-bg p-0.5">
-                    {(['py', 'js'] as Lang[]).map((l) => (
+                    {availableLangs.map((l) => (
                       <button
                         key={l}
                         type="button"
@@ -1418,14 +1442,10 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                           lang === l ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
                         }`}
                       >
-                        {l === 'py' ? 'Python 3' : 'JavaScript'}
+                        {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
                       </button>
                     ))}
                   </div>
-                ) : (
-                  <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-apple-text shadow-sm">
-                    Python 3
-                  </span>
                 )}
               </div>
 

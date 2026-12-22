@@ -1,4 +1,5 @@
 import type { TestCase } from '../data/problems';
+import { buildRustHarnessProgram } from './rustHarness';
 
 export interface TestResult {
   index: number;
@@ -135,4 +136,111 @@ export async function runPython(code: string, fn: string, tests: TestCase[]): Pr
   });
   ns.destroy();
   return { results, logs };
+}
+
+/* ---------------- Rust (Official Rust Playground Compiler API) ---------------- */
+
+export async function runRust(
+  code: string,
+  fnName: string,
+  paramNames: string[],
+  tests: TestCase[],
+): Promise<RunOutput> {
+  if (/^\s*fn\s+main\s*\(/m.test(code)) {
+    return {
+      results: [],
+      logs: [],
+      fatal: `Define only pub fn ${fnName}(...) — the test runner provides main() automatically.`,
+    };
+  }
+
+  const wrappedCode = buildRustHarnessProgram(code, fnName, paramNames, tests);
+
+  try {
+    const response = await fetch('https://play.rust-lang.org/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        channel: 'stable',
+        mode: 'debug',
+        edition: '2021',
+        crateType: 'bin',
+        tests: false,
+        code: wrappedCode,
+      }),
+    });
+
+    if (!response.ok) {
+      return {
+        results: [],
+        logs: [],
+        fatal: `Rust Playground returned HTTP ${response.status}. Try again shortly.`,
+      };
+    }
+
+    const payload = (await response.json()) as {
+      success: boolean;
+      stdout?: string;
+      stderr?: string;
+    };
+
+    const stdout = payload.stdout ?? '';
+    const stderr = payload.stderr ?? '';
+    const logs: string[] = [];
+    const byIndex = new Map<number, unknown>();
+
+    for (const line of stdout.split('\n')) {
+      const m = line.match(/^__TJ_RES__:(\d+):(.*)$/);
+      if (m) {
+        try {
+          byIndex.set(Number(m[1]), JSON.parse(m[2]));
+        } catch {
+          byIndex.set(Number(m[1]), m[2]);
+        }
+      } else if (line.trim()) {
+        logs.push(line);
+      }
+    }
+
+    if (!payload.success) {
+      const cleanErr = stderr
+        .split('\n')
+        .filter((l) => !l.trim().startsWith('Compiling playground') && !l.trim().startsWith('Finished '))
+        .join('\n')
+        .trim();
+      return {
+        results: [],
+        logs,
+        fatal: cleanErr || 'Rust compilation or runtime error.',
+      };
+    }
+
+    const results: TestResult[] = tests.map((t, index) => {
+      if (!byIndex.has(index)) {
+        return {
+          index,
+          pass: false,
+          input: t.input,
+          expected: t.expected,
+          error: 'No output produced for test case',
+        };
+      }
+      const got = byIndex.get(index);
+      return {
+        index,
+        pass: JSON.stringify(got) === JSON.stringify(t.expected),
+        input: t.input,
+        expected: t.expected,
+        got,
+      };
+    });
+
+    return { results, logs };
+  } catch (e) {
+    return {
+      results: [],
+      logs: [],
+      fatal: `Could not reach Rust compiler service: ${(e as Error).message}`,
+    };
+  }
 }

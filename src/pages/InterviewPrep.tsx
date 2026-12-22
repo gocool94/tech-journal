@@ -1064,7 +1064,7 @@ export default function InterviewPrep() {
               <h4 className="text-sm font-bold text-apple-text">
                 4A · Solve Right Here in Tech Journal IDE ({readiness.ideDone}/{readiness.ideTotal})
               </h4>
-              <span className="text-xs text-apple-gray">Auto-graded Python / JS / SQL test runner</span>
+              <span className="text-xs text-apple-gray">Auto-graded Python / JS / Rust / SQL test runner</span>
             </div>
 
             {filteredIdeProblems.length === 0 ? (
@@ -1092,7 +1092,7 @@ export default function InterviewPrep() {
                             </span>
                           ) : (
                             <span className="rounded-full bg-[#e8f1fd] px-2 py-0.5 font-bold text-apple-blue">
-                              Python / JS
+                              Python / JS / Rust
                             </span>
                           )}
                           <span className={`rounded-full px-2 py-0.5 font-semibold ${DIFF_BADGE[problem.difficulty]}`}>

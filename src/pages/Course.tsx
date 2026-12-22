@@ -31,7 +31,9 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { loadPython, runJavaScript, runPython, show, type RunOutput } from '../lib/runner';
+import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
+import { rust } from '../lib/rustLang';
+import { buildRustStarter } from '../lib/rustHarness';
 import { lessonKey, progress, streak, useProgress } from '../lib/progress';
 import { recordCourseUsage } from '../lib/courseUsage';
 import { openAuthModal, useAuth } from '../lib/auth';
@@ -75,7 +77,18 @@ function getDsaChapterBrief(stage?: string): string {
   return hit?.focus ?? 'Understand how this chapter’s core pattern shrinks time and space complexity before coding.';
 }
 
-type Lang = 'py' | 'js';
+type Lang = 'py' | 'js' | 'rs';
+
+function extractPyParamNames(starterPy: string, testArgsCount: number): string[] {
+  const m = starterPy.match(/\(([^)]*)\)/);
+  if (m && m[1].trim()) {
+    return m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return Array.from({ length: testArgsCount }, (_, i) => `arg${i + 1}`);
+}
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
@@ -110,7 +123,9 @@ export default function Course() {
   const nextLesson = topic.lessons[lessonIndex + 1];
   const prevLesson = topic.lessons[lessonIndex - 1];
 
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('tj:lang') as Lang) || 'py');
+  const [lang, setLang] = useState<Lang>(
+    () => (localStorage.getItem('tj:lang') as Lang) || (slug === 'rust' ? 'rs' : 'py'),
+  );
   const [code, setCode] = useState('');
   const [output, setOutput] = useState<RunOutput | null>(null);
   const [running, setRunning] = useState(false);
@@ -275,12 +290,30 @@ export default function Course() {
     });
   }, [user, topic.slug, topic.title, lesson.id, lesson.number, lesson.title, lesson.videoUrl, lesson.videoId]);
 
+  const practiceParamNames = useMemo(
+    () => extractPyParamNames(lesson.practice.starter.py, lesson.practice.tests[0]?.input.length ?? 0),
+    [lesson.practice.starter.py, lesson.practice.tests],
+  );
+  const practiceFnName = useMemo(() => {
+    if (lang === 'rs') return lesson.practice.fn.rs ?? lesson.practice.fn.py;
+    return lesson.practice.fn[lang];
+  }, [lang, lesson.practice.fn]);
+  const practiceStarter = useMemo(() => {
+    if (lang === 'rs') {
+      return (
+        lesson.practice.starter.rs ??
+        buildRustStarter(lesson.practice.fn.rs ?? lesson.practice.fn.py, practiceParamNames, lesson.practice.tests)
+      );
+    }
+    return lesson.practice.starter[lang];
+  }, [lang, lesson.practice, practiceParamNames]);
+
   useEffect(() => {
-    setCode(localStorage.getItem(draftKey) ?? lesson.practice.starter[lang]);
+    setCode(localStorage.getItem(draftKey) ?? practiceStarter);
     setOutput(null);
     setShowSolution(false);
     setQuizAnswers({});
-  }, [draftKey, lesson.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draftKey, lesson.id, lang, practiceStarter]);
 
   useEffect(() => {
     localStorage.setItem('tj:lang', lang);
@@ -295,16 +328,20 @@ export default function Course() {
     [draftKey],
   );
 
-  const extensions = useMemo(() => [lang === 'js' ? javascript() : python()], [lang]);
+  const extensions = useMemo(
+    () => [lang === 'js' ? javascript() : lang === 'rs' ? rust() : python()],
+    [lang],
+  );
 
   const runPractice = async () => {
     setRunning(true);
     setOutput(null);
-    const fn = lesson.practice.fn[lang];
     const out =
       lang === 'js'
-        ? await runJavaScript(code, fn, lesson.practice.tests)
-        : await runPython(code, fn, lesson.practice.tests);
+        ? await runJavaScript(code, practiceFnName, lesson.practice.tests)
+        : lang === 'rs'
+          ? await runRust(code, practiceFnName, practiceParamNames, lesson.practice.tests)
+          : await runPython(code, practiceFnName, lesson.practice.tests);
     setOutput(out);
     setRunning(false);
     if (!out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
@@ -316,11 +353,18 @@ export default function Course() {
 
   const resetCode = () => {
     localStorage.removeItem(draftKey);
-    setCode(lesson.practice.starter[lang]);
+    setCode(practiceStarter);
     setOutput(null);
   };
 
+  const hasSolutionForLang = lang !== 'rs' || Boolean(lesson.practice.solution.rs);
   const fillSolution = () => {
+    if (lang === 'rs') {
+      if (!lesson.practice.solution.rs) return;
+      setShowSolution(true);
+      setCode(lesson.practice.solution.rs);
+      return;
+    }
     setShowSolution(true);
     setCode(lesson.practice.solution[lang]);
   };
@@ -973,18 +1017,24 @@ export default function Course() {
                     <p>
                       Write your solution in function{' '}
                       <code className="font-mono font-semibold text-apple-blue">
-                        {lesson.practice.fn[lang]}
+                        {practiceFnName}
                       </code>{' '}
                       and click <strong>Run &amp; Check</strong>.
                     </p>
-                    <button
-                      type="button"
-                      onClick={fillSolution}
-                      className="mt-2.5 inline-flex items-center gap-1.5 font-semibold text-apple-blue hover:underline"
-                    >
-                      <Lightbulb className="h-3.5 w-3.5" />
-                      {showSolution ? 'Solution loaded in editor' : 'Stuck? Load reference solution'}
-                    </button>
+                    {hasSolutionForLang ? (
+                      <button
+                        type="button"
+                        onClick={fillSolution}
+                        className="mt-2.5 inline-flex items-center gap-1.5 font-semibold text-apple-blue hover:underline"
+                      >
+                        <Lightbulb className="h-3.5 w-3.5" />
+                        {showSolution ? 'Solution loaded in editor' : 'Stuck? Load reference solution'}
+                      </button>
+                    ) : (
+                      <p className="mt-2 text-[11px] text-apple-gray">
+                        Tip: Rust runs live via rustc (`std` + `serde_json`). Switch to Python/JS if you want a prewritten reference solution.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -993,7 +1043,7 @@ export default function Course() {
                   <div className="overflow-hidden rounded-2xl border border-apple-line shadow-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-4 py-2.5">
                       <div className="flex rounded-full bg-white p-0.5">
-                        {(['py', 'js'] as Lang[]).map((l) => (
+                        {(['py', 'js', 'rs'] as Lang[]).map((l) => (
                           <button
                             key={l}
                             onClick={() => setLang(l)}
@@ -1001,7 +1051,7 @@ export default function Course() {
                               lang === l ? 'bg-apple-text text-white' : 'text-apple-gray hover:text-apple-text'
                             }`}
                           >
-                            {l === 'py' ? 'Python' : 'JavaScript'}
+                            {l === 'py' ? 'Python' : l === 'js' ? 'JavaScript' : 'Rust'}
                           </button>
                         ))}
                       </div>

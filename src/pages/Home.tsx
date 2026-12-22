@@ -440,7 +440,7 @@ export default function Home() {
               </Link>
             </div>
             <p className="mt-2 text-sm text-apple-gray">
-              Solve {problems.length}+ categorized Python &amp; JavaScript challenges with instant test verification.
+              Solve {problems.length}+ categorized Python, JavaScript, Rust &amp; SQL challenges with instant test verification.
             </p>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
