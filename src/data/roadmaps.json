@@ -5953,259 +5953,359 @@
     "id": "google",
     "title": "Google Software, Data & AI Engineer Complete Roadmap",
     "category": "Company Mastery",
-    "badge": "Google L3–L5",
-    "duration": "16 Weeks (Zero to Offer)",
-    "level": "Beginner to Advanced",
-    "subtitle": "End-to-end Google interview mastery: CS fundamentals (OS, Networks, DBMS), complete linear-to-DP algorithms, 52 HLD architectures, 14 OOP LLD rounds, 318 runnable DSA problems, Data/AI specializations & Googleyness.",
+    "badge": "Google L3–L5 · Zero to Offer",
+    "duration": "20 Weeks (Very Basic to Advanced)",
+    "level": "Very Basic to Advanced",
+    "subtitle": "Unbroken Basic-to-Advanced Google mastery mixing Video Lectures + Hands-On Tasks at every step: Syntax & Big-O → OS/Networks/DBMS → 318 Easy-to-Hard DSA Problems → 52 HLD Architectures → 14 OOP LLD Rounds → Data/AI & Mocks.",
     "courseUrl": "/interview-prep/google",
     "phases": [
       {
         "id": "google-p1",
         "step": "Phase 01",
-        "title": "CS Core: Language Internals, OS, Networks & DBMS",
-        "subtitle": "Build bulletproof computer science fundamentals expected in Google coding and systems loops",
+        "title": "Absolute Basics: Language Syntax, Big-O & Warmup Tasks",
+        "subtitle": "Start from zero: learn variables, loops, functions, hash containers & complexity before touching LeetCode",
         "branches": [
           {
             "id": "google-b1",
-            "title": "Python / Rust Memory, Big-O & Clean Code Hygiene",
+            "title": "Video + Task: Variables, Control Flow, Functions & Recursion Basics",
             "type": "core",
-            "description": "Master time/space tradeoffs, hash collision behavior, recursion stack limits, and barebones doc-style dry runs.",
+            "description": "Watch introductory video modules paired immediately with 25 beginner Python/JS/Rust syntax exercises.",
             "topics": [
-              "Big-O, Amortized Analysis & Python List/Dict Internals",
-              "Clean Modular Code Without Autocomplete or Debugger",
-              "Boundary Assertions, UTF-8 vs ASCII & Edge-Case Tracing"
+              "Video + Exercise: Variables, Data Types, Loops & Conditional Branching",
+              "Video + Exercise: Lists, Sets, Dicts, Tuples & Recursion Warmups",
+              "Solve Easy Coding Tasks: Two-Number Ops, Loops & String Formatting"
             ],
             "lessonUrl": "/interview-prep/google"
           },
           {
             "id": "google-b2",
-            "title": "Operating Systems, Concurrency & Linux Performance",
+            "title": "Video + Task: Big-O Time/Space Complexity, Math & Bit Manipulation",
             "type": "core",
-            "description": "Processes, threads, mutexes, virtual memory page faults, containers/cgroups, and multi-core scheduling.",
+            "description": "Master complexity analysis, modular math, GCD/primes, and bitwise masks via Easy -> Medium drills.",
             "topics": [
-              "Processes, Threads, Deadlocks & Mutex / Condition Variables",
-              "Virtual Memory, Page Faults, vmstat & iostat Profiling",
-              "Linux Namespaces, Cgroups & Kubernetes Pod Scheduling"
+              "Video + Exercise: Big-O Complexity, Amortized Lists & Memory Internals",
+              "Video + Exercise: Bit Manipulation Basics, Tricks & XOR Masks",
+              "Solve 35 Easy -> Medium Math, Primes & Bitwise Coding Tasks"
             ],
-            "lessonUrl": "/learn/linux/linux-lesson-6"
+            "lessonUrl": "/interview-prep/google"
           },
           {
             "id": "google-b3",
-            "title": "Computer Networks & Database Engine Internals",
+            "title": "Git Hygiene, Monorepo Code Reviews & Clean Coding Bar",
             "type": "core",
-            "description": "Trace packets end-to-end from DNS/TLS/HTTP2 to B-Tree indexes and ACID isolation levels.",
+            "description": "Write bug-free, readable code on barebones docs without relying on debugger or autocomplete.",
             "topics": [
-              "TCP 3-Way Handshake, TLS, DNS Resolution & HTTP/2 Multiplexing",
-              "B-Tree vs LSM-Tree Storage & EXPLAIN ANALYZE Query Plans",
-              "Partition Pruning, MVCC Snapshots & Isolation Anomalies"
+              "Video + Exercise: Git Internals, Branching, Rebasing & Clean Diffs",
+              "Video + Exercise: Writing Bug-Free Python/JS/Rust Under Constraints",
+              "Edge-Case Tracing Checklist (Nulls, Empty Inputs, Overflow)"
             ],
-            "lessonUrl": "/learn/linux/linux-lesson-9"
+            "lessonUrl": "/learn/git-github/git-github-lesson-1"
           }
         ]
       },
       {
         "id": "google-p2",
         "step": "Phase 02",
-        "title": "Core Algorithms: Arrays, Two Pointers, Stacks, Search & Heaps",
-        "subtitle": "Eliminate brute-force habits across the high-frequency Google screening patterns",
+        "title": "CS Core Systems: OS, Concurrency, Networks & DBMS",
+        "subtitle": "Master every systems fundamental probed alongside coding and design interviews",
         "branches": [
           {
             "id": "google-b4",
-            "title": "Arrays, Strings, Sliding Window & Prefix Sums",
+            "title": "Operating Systems, Threads, Deadlocks & Linux Profiling",
             "type": "core",
-            "description": "Variable sliding windows, run-length encoding, cyclic index swaps, and O(1) prefix lookups.",
+            "description": "Processes, kernel threads, mutex synchronization, virtual memory paging, and I/O bottlenecks.",
             "topics": [
-              "Minimum Window Substring (#76) & Longest Unique Substring (#3)",
-              "Expressive Words (#809), Text Justification (#68) & Next Permutation (#31)",
-              "First Missing Positive (#41) & Random Pick with Weight (#528)"
+              "Video + Lab: Linux Filesystem, grep/sed/awk, Processes & Signals",
+              "Video + Lab: Virtual Memory, Page Faults, Deadlocks & vmstat/iostat",
+              "Containers, Linux Namespaces/Cgroups & Kubernetes Pod Scheduling"
             ],
-            "lessonUrl": "/practice/str-minimum-window-substring"
+            "lessonUrl": "/learn/linux/linux-lesson-6"
           },
           {
             "id": "google-b5",
-            "title": "Monotonic Stacks, Deques, Tries & LRU/LFU Caches",
+            "title": "Computer Networks: DNS, TCP Handshake, HTTP/2 & VPCs",
             "type": "core",
-            "description": "Combine hash tables, doubly linked lists, prefix tries, and monotonic stacks/deques.",
+            "description": "Trace packets end-to-end across DNS resolution, TCP congestion, TLS, and cloud VPC peering.",
             "topics": [
-              "Trapping Rain Water (#42) & Largest Rectangle in Histogram (#84)",
-              "Decode String (#394), Sliding Window Max (#239) & LRU Cache (#146)",
-              "Prefix Trie & Top-3 Search Autocomplete (#642)"
+              "Video + Lab: TCP/IP, DNS, HTTP/2 & Socket Debugging (ss/curl/tcpdump)",
+              "Cloud Networking: VPCs, Subnets, NAT, Private Service Connect & Serverless",
+              "OpenTelemetry Logs, Metrics & P99 Tail Latency Alerts"
             ],
-            "lessonUrl": "/practice/map-lru-cache"
+            "lessonUrl": "/learn/linux/linux-lesson-9"
           },
           {
             "id": "google-b6",
-            "title": "Binary Search on Answer, Sweep Line & Dual Heaps",
-            "type": "advanced",
-            "description": "Google’s signature scheduling and parametric binary search interview problems.",
+            "title": "SQL Mastery, B-Tree Storage & Query Plan Tuning",
+            "type": "core",
+            "description": "Write analytics SQL and understand B-Tree indexes, partitioning & isolation anomalies.",
             "topics": [
-              "Split Array Largest Sum (#410), Median of Two Sorted Arrays (#4) & Koko (#875)",
-              "My Calendar II (#731), Employee Free Time (#759) & Insert Interval (#57)",
-              "Meeting Rooms II & III (#253, #2402) + Merge K Sorted Lists (#23)"
+              "Video + SQL IDE: Joins, Recursive CTEs & Window Functions",
+              "Video + SQL IDE: B-Tree vs LSM-Tree Indexes & EXPLAIN ANALYZE",
+              "Partition Pruning, Sargable Predicates & Gaps-and-Islands"
             ],
-            "lessonUrl": "/practice/co-google-min-meeting-rooms-iii"
+            "lessonUrl": "/learn/sql/sql-lesson-10"
           }
         ]
       },
       {
         "id": "google-p3",
         "step": "Phase 03",
-        "title": "Graphs, Trees, Union-Find & Dynamic Programming",
-        "subtitle": "Master Google’s highest-signal L3–L5 graph modeling and multi-dimensional DP rounds",
+        "title": "Arrays, Strings, Hashing & Two Pointers (Basic -> Hard Mix)",
+        "subtitle": "Watch pattern videos and solve 90+ Easy -> Medium -> Hard problems right inside the same view",
         "branches": [
           {
             "id": "google-b7",
-            "title": "Trees, LCA, Segment Trees, Fenwick & Codecs",
-            "type": "advanced",
-            "description": "Range queries, tree serialization, BST invariants, and dynamic prefix sums.",
+            "title": "Arrays, Strings, Hashing & Prefix Sums (Easy -> Hard)",
+            "type": "core",
+            "description": "Progress from basic list rotations to Google Hard in-place cyclic index & string hashing.",
             "topics": [
-              "Balanced Trees/AVL, LCA & Serialize/Deserialize Binary Tree",
-              "Segment Tree & Binary Indexed Tree (Fenwick) Range Queries",
-              "Suffix Array & LCP String Indexing"
+              "Videos + Easy Warmups: Two Sum (#1), Valid Anagram, Reverse Strings",
+              "Medium Drills: Product Except Self (#238), Group Anagrams (#49), Longest Consecutive (#128)",
+              "Hard Drills: First Missing Positive (#41), Text Justification (#68), KMP & Rabin-Karp"
             ],
-            "lessonUrl": "/learn/python-dsa-105/dsa-day-43"
+            "lessonUrl": "/interview-prep/google"
           },
           {
             "id": "google-b8",
-            "title": "Shortest Paths, Topological Sort, DSU & Grid DAGs",
-            "type": "advanced",
-            "description": "Model ambiguous word problems directly into directed, undirected, or weighted graphs.",
+            "title": "Two Pointers & Variable Sliding Window Mastery",
+            "type": "core",
+            "description": "Shrink O(N^2) nested loops down to crisp single-pass O(N) pointer invariants.",
             "topics": [
-              "Alien Dictionary (#269), Course Schedule I/II (#207/#210) & Word Ladder (#127)",
-              "Pacific Atlantic (#417), Longest Increasing Path (#329) & Max Path Quality (#2065)",
-              "Dijkstra (#743), Prim/Kruskal MST (#1584), Redundant Connection (#684) & Valid Tree (#261)"
+              "Video + Easy Warmups: Move Zeroes, Valid Palindrome II, Max Sum K",
+              "Medium Drills: 3Sum (#15), Container With Water (#11), Max Consecutive Ones III (#1004)",
+              "Hard Mastery: Minimum Window Substring (#76), Expressive Words (#809)"
             ],
-            "lessonUrl": "/practice/co-google-pacific-atlantic"
+            "lessonUrl": "/practice/str-minimum-window-substring"
           },
           {
             "id": "google-b9",
-            "title": "Backtracking, Knapsack, String & Interval DP",
+            "title": "Binary Search, Sorting & 2D Matrix Grids",
             "type": "advanced",
-            "description": "Write crystal-clear recurrence relations and optimize 2D state tables down to O(N) space.",
+            "description": "Master parametric binary search on answer bounds and 2D matrix transformations.",
             "topics": [
-              "Burst Balloons (#312), Regex Matching (#10) & Distinct Subsequences (#115)",
-              "Partition Equal Subset (#416), Coin Change (#322), Word Break (#139) & Edit Distance (#72)",
-              "Dungeon Game (#174), Stone Game (#877), Bitmask DP & O(N log N) LIS (#300)"
+              "Videos + Easy/Med: Search Rotated Array (#33), Koko Bananas (#875), Rotate/Spiral Matrix",
+              "Medium/Hard Geometry: Minimum Area Rectangle (#939), Random Pick with Weight (#528)",
+              "Hard Mastery: Split Array Largest Sum (#410), Median of Two Sorted Arrays (#4)"
             ],
-            "lessonUrl": "/practice/co-google-regex-match"
+            "lessonUrl": "/practice/srt-split-array-largest-sum"
           }
         ]
       },
       {
         "id": "google-p4",
         "step": "Phase 04",
-        "title": "Google-Scale System Design (10 HLD Case Studies)",
-        "subtitle": "Architect planetary systems using Spanner, Bigtable, Paxos/Raft, S2 spatial cells & CDN hierarchies",
+        "title": "Stacks, Linked Lists, Heaps & Calendar Intervals",
+        "subtitle": "Pair monotonically increasing stacks, LRU structures, and dual heaps with real scheduling problems",
         "branches": [
           {
             "id": "google-b10",
-            "title": "Distributed Consensus, Sharding & Caching Core",
+            "title": "Linked Lists, Monotonic Stacks & LRU Cache Design",
             "type": "core",
-            "description": "Master the building blocks behind every L4/L5 Google system design loop.",
+            "description": "Pointer reversals, nested expression evaluators, and O(1) cache structures.",
             "topics": [
-              "Napkin Math Capacity Estimation, Consistent Hashing & Hotspot Mitigation",
-              "CAP/PACELC, Raft/Paxos Consensus, Fencing Tokens & Multi-Region Active-Active",
-              "Cache Stampede Protection, Backpressure Queues & Global Rate Limiters"
+              "Videos + Easy/Med: Valid Parentheses (#20), Daily Temperatures (#739), Min Stack (#155)",
+              "Medium Drills: Decode String (#394), Asteroid Collision (#735), LRU Cache (#146)",
+              "Hard Mastery: Trapping Rain Water (#42), Histogram (#84), Basic Calculator (#224), Atoms (#726)"
             ],
-            "lessonUrl": "/learn/system-design/system-design-lesson-1"
+            "lessonUrl": "/practice/map-lru-cache"
           },
           {
             "id": "google-b11",
-            "title": "Google Product HLDs I: Search, YouTube, Maps & Photos",
-            "type": "project",
-            "description": "Design real consumer-scale Google flagships from API contract to global replication.",
+            "title": "Priority Queues, Merge-K & Google Calendar Intervals",
+            "type": "advanced",
+            "description": "Solve Google’s highest-frequency scheduling, sweep-line & multi-heap interview loops.",
             "topics": [
-              "Google Search Typeahead Autocomplete (<50ms p99) & Googlebot Crawler",
-              "YouTube 4K DAG Transcoding/CDN & Google Photos Async ML Clustering",
-              "Google Maps S2 Geometry, Contraction Hierarchies & Live Traffic ETA"
+              "Videos + Medium: Merge/Insert Intervals (#56/#57), Non-Overlapping (#435), My Calendar II (#731)",
+              "Heap Streaming: Top-K Frequent (#347), Meeting Rooms II (#253), Find Median (#295)",
+              "Hard Scheduling: Meeting Rooms III (#2402), Employee Free Time (#759), Merge K Lists (#23)"
             ],
-            "lessonUrl": "/interview-prep/google"
-          },
-          {
-            "id": "google-b12",
-            "title": "Google Product HLDs II: Spanner, Docs, Drive & Pub/Sub",
-            "type": "project",
-            "description": "Deep-dive into Google Cloud infrastructure primitives and real-time collaboration engines.",
-            "topics": [
-              "Google Cloud Spanner (TrueTime GPS + Atomic Clocks & 2PC over Paxos)",
-              "Google Docs Real-Time CRDT/OT Sync & Google Drive Delta Block Sync",
-              "Google Cloud Pub/Sub Global Ordering Keys & Distributed API Rate Limiter"
-            ],
-            "lessonUrl": "/interview-prep/google"
+            "lessonUrl": "/practice/co-google-min-meeting-rooms-iii"
           }
         ]
       },
       {
         "id": "google-p5",
         "step": "Phase 05",
-        "title": "Object-Oriented Machine Coding (9 LLD Rounds)",
-        "subtitle": "Deliver extensible SOLID class hierarchies, clean concurrency locks, and zero edge-case bugs",
+        "title": "Trees, Tries, Range Queries & Complete Graph Theory",
+        "subtitle": "Move seamlessly from BFS/DFS basics into Google’s signature L3–L5 graph modeling rounds",
         "branches": [
           {
-            "id": "google-b13",
-            "title": "Rate Limiter, Generic TTL Cache & Autocomplete Engine",
-            "type": "core",
-            "description": "Write production-grade OOP libraries with Strategy, Factory, and thread-safe locks.",
+            "id": "google-b12",
+            "title": "Binary Trees, BST, LCA, Segment/Fenwick & Tries",
+            "type": "advanced",
+            "description": "Master tree traversals, prefix tries, range query updates, and persistent versions.",
             "topics": [
-              "Thread-Safe Token Bucket / Sliding Window Rate Limiter",
-              "Generic O(1) LRU/LFU Cache with ReadWriteLock & Lazy/Active TTL",
-              "Incremental Trie + Min-Heap In-Memory Search Autocomplete"
+              "Videos + Lessons: Tree BFS/DFS, BST Validation, LCA, AVL Rotations & Codec",
+              "Hard Coding: Word Search II (#212), Count Smaller After Self (#315 · BIT/Merge Sort)",
+              "Advanced Range DS: Segment Tree Lazy Propagation, Suffix Array & LCP"
             ],
-            "lessonUrl": "/interview-prep/google"
+            "lessonUrl": "/practice/co-google-word-search-ii"
+          },
+          {
+            "id": "google-b13",
+            "title": "Graphs I: Grid BFS/DFS, Topological Sort & Union-Find",
+            "type": "advanced",
+            "description": "Solve islands, multi-source ocean flows, dependency DAGs, and cycle union-find.",
+            "topics": [
+              "Medium Classics: Number of Islands (#200), Pacific Atlantic (#417), Find All Recipes (#2115)",
+              "DSU & DAGs: Course Schedule I/II (#207/#210), Redundant Connection (#684), Valid Tree (#261)",
+              "Hard Grid BFS: Word Ladder (#127), Obstacles Elimination (#1293), Sliding Puzzle (#773)"
+            ],
+            "lessonUrl": "/practice/co-google-shortest-path-obstacles"
           },
           {
             "id": "google-b14",
-            "title": "Delayed Task Scheduler, Async Logger & State Machines",
+            "title": "Graphs II: Dijkstra, MST, Bellman-Ford, SCC & Route BFS",
             "type": "advanced",
-            "description": "Build concurrent runtime infrastructure and deterministic state controllers.",
+            "description": "Tackle Google Hard shortest-path state graphs, minimax elevations, and weighted circuits.",
             "topics": [
-              "PriorityBlockingQueue + Condition Variable Delayed Task Scheduler",
-              "Non-Blocking Ring-Buffer Async Structured Logger & Rolling Sinks",
-              "Splitwise Cash-Flow Graph, Multi-Car Elevator, Ticket Seat Hold & Vending Machine"
+              "Weighted Shortest Paths: Network Delay Time (#743), Bellman-Ford, Floyd-Warshall",
+              "Spanning Trees & Bridges: Prim/Kruskal (#1584), Tarjan SCCs, Detonate Bombs (#2101)",
+              "Hard Google Classics: Alien Dictionary (#269), Swim Rising Water (#778), Bus Routes (#815)"
             ],
-            "lessonUrl": "/interview-prep/google"
+            "lessonUrl": "/practice/co-google-bus-routes"
           }
         ]
       },
       {
         "id": "google-p6",
         "step": "Phase 06",
-        "title": "Role Specialization, Googleyness & Proctored Mocks",
-        "subtitle": "Complete Data/AI specialization tracks, STAR behavioral stories, and timed exam checkpoints",
+        "title": "Backtracking, Greedy & Multi-Dimensional DP",
+        "subtitle": "Write clean recurrence transitions from Climbing Stairs (Basic) to Burst Balloons (Hard)",
         "branches": [
           {
             "id": "google-b15",
+            "title": "Recursion & Combinatorial Backtracking",
+            "type": "core",
+            "description": "Prune exponential decision trees across subsets, permutations, and constraint boards.",
+            "topics": [
+              "Medium Drills: Subsets (#78), Permutations (#46), Combination Sum (#39), Word Search (#79)",
+              "Constraint Search: N-Queens (#51), Sudoku Solver (#37), Max Path Quality (#2065)",
+              "Greedy & Huffman Coding Interactive Module"
+            ],
+            "lessonUrl": "/practice/co-google-max-path-quality"
+          },
+          {
+            "id": "google-b16",
+            "title": "1D, Knapsack, String & 2D Alignment Dynamic Programming",
+            "type": "advanced",
+            "description": "Build bottom-up DP fluency across subsets, sequences, and predecessor DAGs.",
+            "topics": [
+              "Basic -> Medium: Climbing Stairs (#70), House Robber (#198), Coin Change (#322), Word Break (#139)",
+              "2D Alignment & Knapsack: Partition Equal Subset (#416), LCS (#1143), String Chain (#1048)",
+              "Hard Classics: Edit Distance (#72), Distinct Subsequences (#115), Russian Doll Envelopes (#354)"
+            ],
+            "lessonUrl": "/practice/co-google-russian-doll-envelopes"
+          },
+          {
+            "id": "google-b17",
+            "title": "Hard Interval, State Automaton, Race Car & Bitmask DP",
+            "type": "advanced",
+            "description": "Crack Google’s toughest dynamic programming interview problems.",
+            "topics": [
+              "Regex Matching (#10), Dungeon Game (#174), Stone Game (#877)",
+              "Burst Balloons (#312), Race Car (#818), Student Attendance Record II (#552)",
+              "DP on Trees, DP on Graphs & Bitmask Traveling Salesman DP"
+            ],
+            "lessonUrl": "/practice/co-google-race-car"
+          }
+        ]
+      },
+      {
+        "id": "google-p7",
+        "step": "Phase 07",
+        "title": "52 System Design (HLD) + 14 OOP Machine Coding (LLD) Studio",
+        "subtitle": "Watch architecture videos paired with every HLD tier and code OOP systems live in-browser",
+        "branches": [
+          {
+            "id": "google-b18",
+            "title": "HLD Tier 1–2: URL Shortener, Unique ID, KV Store, Cache & Locks",
+            "type": "core",
+            "description": "Watch Napkin Math, Consistent Hashing, CAP & Consensus lectures paired directly with core HLDs.",
+            "topics": [
+              "TinyURL, Pastebin, API Gateway, Distributed Snowflake ID Generator & CDN",
+              "Dynamo Key-Value Store, Redis Distributed Cache, Chubby/etcd Locks & Blob Store",
+              "Distributed Job Scheduler & Global Rate Limiter"
+            ],
+            "lessonUrl": "/learn/system-design/system-design-lesson-1"
+          },
+          {
+            "id": "google-b19",
+            "title": "HLD Tier 3–4: Real-Time Comms, Consumer Feeds, Geo & Payments",
+            "type": "project",
+            "description": "Master stateful WebSockets, spatial indexing, double-entry ledgers & zero-oversell booking.",
+            "topics": [
+              "WhatsApp Chat, Slack Workspaces, Notifications, Gmail, Google Calendar & Google Meet",
+              "Instagram/Twitter/TikTok Feeds, YouTube/Netflix/Spotify Streaming, Reddit Vote Trees",
+              "Google Maps/Uber/Yelp Spatial Dispatch, Ticketmaster, Stripe Ledger & Stock Exchange"
+            ],
+            "lessonUrl": "/interview-prep/google"
+          },
+          {
+            "id": "google-b20",
+            "title": "HLD Tier 5: Spanner, Search, Telemetry, AI Vector DB & Cloud Run",
+            "type": "project",
+            "description": "Architect planetary Google flagships with TrueTime, Dapper, Monarch, HNSW & Bazel CI.",
+            "topics": [
+              "Google Search, Typeahead, Googlebot Crawler, Docs CRDT, Drive Sync & Google Photos",
+              "Cloud Spanner, Bigtable, Cloud Pub/Sub, Prometheus Metrics, ELK Logs & Dapper Traces",
+              "Ad Click Aggregator, A/B Testing, Two-Stage Recommender, HNSW Vector DB & Cloud Run"
+            ],
+            "lessonUrl": "/interview-prep/google"
+          },
+          {
+            "id": "google-b21",
+            "title": "14 OOP LLD Machine Coding Rounds (Live In-Page OOP Sandbox)",
+            "type": "advanced",
+            "description": "Watch LLD videos and write Python/JS/Rust SOLID classes directly in the player.",
+            "topics": [
+              "Rate Limiter, Generic TTL LRU/LFU Cache, Search Autocomplete & Snapshot Array",
+              "Splitwise Cash-Flow, Multi-Car Elevator, Ticket Seat Hold & Smart Parking Lot",
+              "Delayed Task Scheduler, Async Ring-Buffer Logger, Vending Machine, Chess, In-Mem SQL & Unix FS"
+            ],
+            "lessonUrl": "/interview-prep/google"
+          }
+        ]
+      },
+      {
+        "id": "google-p8",
+        "step": "Phase 08",
+        "title": "DE/AI Specialization, Googleyness STAR & Timed Mocks",
+        "subtitle": "Finish Data/AI depth tracks, write high-signal STAR stories, and pass 8 proctored checkpoints",
+        "branches": [
+          {
+            "id": "google-b22",
             "title": "Google Data Engineering: BigQuery, Dataflow & Lakehouse SQL",
             "type": "advanced",
-            "description": "For DE candidates: Dremel/Capacitor, Pub/Sub watermarks, Iceberg ACID, and hard SQL windows.",
+            "description": "Dremel/Capacitor, streaming watermarks, Apache Iceberg ACID & 15 hard SQL/DE IDE drills.",
             "topics": [
               "BigQuery Date Partitioning, Clustering, SCD2 MERGE & Iceberg Compaction",
-              "Streaming Event-Time Watermarks, Allowed Lateness & CDC Dedupe",
-              "SQL Mastery: Gaps-and-Islands, Recursive CTEs, AS-OF Joins & Forward-Fill"
+              "Cloud Pub/Sub + Dataflow Watermarks, Allowed Lateness & CDC Dedupe",
+              "SQL Windows, Recursive CTEs, AS-OF Joins & Multi-Hop Referral Queries"
             ],
             "lessonUrl": "/practice/sql-win-dedup-cdc-stream"
           },
           {
-            "id": "google-b16",
-            "title": "Google AI/ML Engineering: Hybrid RAG, Feature Store & vLLM",
+            "id": "google-b23",
+            "title": "Google AI/ML Systems: Hybrid RAG, Feature Store & vLLM Serving",
             "type": "advanced",
-            "description": "For AI/ML candidates: PagedAttention inference, point-in-time Vertex Feature Store, and LLM evals.",
+            "description": "Dual Bigtable/BigQuery Feature Stores, PagedAttention serving & automated CI evals.",
             "topics": [
               "Hybrid BM25 + HNSW Vector Retrieval, ACL Filtering & Automated Eval CI",
-              "Dual Bigtable/BigQuery Feature Store & PagedAttention KV-Cache Serving",
-              "AI Coding Drills: Cosine Top-K, BPE Token Merging & Token Bucket Gateways"
+              "Vertex Feature Store Point-in-Time Joins & PagedAttention KV-Cache Serving",
+              "Cosine Top-K, BPE Token Merging & Token Bucket LLM Gateway Drills"
             ],
             "lessonUrl": "/learn/ai-engineering/ai-engineering-lesson-6"
           },
           {
-            "id": "google-b17",
-            "title": "Googleyness STAR Loop & Timed Proctored Exams",
+            "id": "google-b24",
+            "title": "Googleyness STAR Loop & 8 Timed Mock Examinations",
             "type": "core",
-            "description": "Prepare high-signal stories for ambiguity, respectful dissent, outages, and pass timed checkpoints.",
+            "description": "Rehearse 6 Googleyness stories and pass DSA, System Design, Linux, SQL & GCP exams.",
             "topics": [
-              "6 Googleyness & Systems Deep-Dive STAR Stories (Ambiguity, Dissent, Outage SRE)",
-              "Proctored Checkpoints: DSA-105, System Design, OS/Linux, SQL & GCP Networking",
-              "End-to-End Udemy-Style Readiness Tracker on /interview-prep/google"
+              "6 STAR Drafts: Ambiguity, Collaborative Dissent, Ownership, Concurrency Bug & Outage SRE",
+              "Proctored Exams: DSA-105, System Design, Linux/OS, SQL Internals & GCP Networking",
+              "Achieve 85%+ Google Offer Readiness inside /interview-prep/google"
             ],
             "lessonUrl": "/quiz/system-design"
           }

@@ -245,6 +245,24 @@ export function resolveCourseFallbackVideo(topicSlug: string, lessonId: string, 
     return DSA_LESSON_VIDEOS[lessonId];
   }
   const s = `${topicSlug} ${title}`.toLowerCase();
+  if (/binary|rotated|koko|split array|median of two|two-sum|subarray|consecutive/.test(s) && /search/.test(s)) return 'https://www.youtube.com/watch?v=U8XENwh8Oy8';
+  if (/linked list|revers|cycle|fast.*slow/.test(s)) return 'https://www.youtube.com/watch?v=G0_I-ZF0S38';
+  if (/bit manipulation|counting bits|bitmask/.test(s)) return 'https://www.youtube.com/watch?v=RyBM56RIWrM';
+  if (/lowest common ancestor|binary tree|bst|avl|tree/.test(s)) return 'https://www.youtube.com/watch?v=gs2LMfuOR9k';
+  if (/python basics|variables|control flow|loops|functions|lists, tuples/.test(s)) return 'https://www.youtube.com/watch?v=rfscVS0vtbw';
+  if (/two pointer|3sum|4sum|container|palindrome|big-o|complexity/.test(s)) return 'https://www.youtube.com/watch?v=APsuY6AxVdk';
+  if (/sliding window|substring|kmp|rabin|anagram/.test(s)) return 'https://www.youtube.com/watch?v=Mf9C6vDxhzk';
+  if (/stack|monotonic|queue|deque/.test(s)) return 'https://www.youtube.com/watch?v=cTBiBSnjO3c';
+  if (/lru|hash/.test(s)) return 'https://www.youtube.com/watch?v=7ABFKPK2hD4';
+  if (/heap|priority|top-k|merge k|kth|interval|greedy|sweep/.test(s)) return 'https://www.youtube.com/watch?v=q5a5OiGbT6Q';
+  if (/segment|fenwick|persistent/.test(s)) return 'https://www.youtube.com/watch?v=NEG-SoyigGE';
+  if (/trie|suffix/.test(s)) return 'https://www.youtube.com/watch?v=8PgAmwSCtqw';
+  if (/topolog|cycle|scc|strongly connected/.test(s)) return 'https://www.youtube.com/watch?v=EgI5nU9etnU';
+  if (/union|disjoint|kruskal|prim|mst|bridge|articulation/.test(s)) return 'https://www.youtube.com/watch?v=8f1XPm4WOUc';
+  if (/dijkstra|bellman|floyd|shortest/.test(s)) return 'https://www.youtube.com/watch?v=EaphyqKU4PQ';
+  if (/graph|bfs|dfs|matrix/.test(s)) return 'https://www.youtube.com/watch?v=pV2kpPD66nE';
+  if (/backtrack|subset|permutation|queen|sudoku|maze/.test(s)) return 'https://www.youtube.com/watch?v=REOH22Xwdkk';
+  if (/dp|dynamic|knapsack|coin|lcs|lis|edit|word break|decode|robber|stairs|paths/.test(s)) return 'https://www.youtube.com/watch?v=_i4Yxeh5ceQ';
   if (/process|thread|concurren|virtual memory|deadlock|page fault/.test(s)) return 'https://www.youtube.com/watch?v=Tt5GKnfHUlY';
   if (/operating system|\blinux\b/.test(s)) return 'https://www.youtube.com/watch?v=yK1uBHPdp30';
   if (/tcp|dns|http|network|socket|vpc|private service/.test(s)) return 'https://www.youtube.com/watch?v=uTca_LFra94';

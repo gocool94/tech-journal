@@ -241,7 +241,10 @@ function buildSandboxStarter(title: string, hint: string, lang: IdeLang, isLld: 
 
 function classifyTopicBucket(text: string): TopicBucketKey {
   const s = text.toLowerCase();
-  if (/(backtrack|dp|knapsack|coin change|subsequence|substring.*dp|palindrome.*dp|word break|balloon|dungeon|stone game|regex|edit distance|house robber|climbing stairs|decode ways|huffman|subset|permutation|parentheses|combination|n-queens|sudoku)/.test(s)) {
+  if (/(variables|control flow|syntax basics|recursion warmup|big-o analysis|core containers)/.test(s)) {
+    return 'foundations';
+  }
+  if (/(backtrack|dp|knapsack|coin change|subsequence|substring.*dp|palindrome.*dp|word break|balloon|dungeon|stone game|regex|edit distance|house robber|climbing stairs|huffman|subset|permutation|parentheses|combination|n-queens|sudoku|recursion deep)/.test(s)) {
     return 'backtracking_dp';
   }
   if (/(graph|topolog|dijkstra|bellman|floyd|mst|connect all points|union|disjoint|redundant|valid tree|island|pacific|alien|word ladder|network delay|evaluate division|clone graph|path quality|bridge|articulation|scc|bfs traversal|dfs traversal|course schedule)/.test(s)) {
@@ -250,13 +253,13 @@ function classifyTopicBucket(text: string): TopicBucketKey {
   if (/(tree|trie|bst|lca|avl|segment tree|fenwick|autocomplete|suffix array|persistent|serializ)/.test(s)) {
     return 'trees_tries';
   }
-  if (/(heap|priority queue|merge k|interval|calendar|meeting room|employee free|sweep line|median from data stream|top k|kth largest)/.test(s)) {
+  if (/(heap|priority queue|merge k|interval|calendar|meeting room|employee free|sweep line|median from data stream|top k|kth largest)/.test(s) && !/heap sort/.test(s)) {
     return 'heaps_intervals';
   }
   if (/(lru|lfu|stack|deque|queue|linked list|monotonic|decode string|trapping rain|rectangle|histogram|parentheses|daily temp|cycle detect)/.test(s)) {
     return 'stacks_lists';
   }
-  if (/(binary search|rotated array|koko|split array|median of two|matrix|rotate image|spiral|set matrix zeroes|random pick with weight)/.test(s)) {
+  if (/(binary search|rotated array|koko|split array|median of two|matrix|rotate image|spiral|set matrix zeroes|random pick with weight|sort|bubble|merge sort|quick sort|counting sort|comparator)/.test(s)) {
     return 'search_matrix';
   }
   if (/(array|two sum|two pointer|sliding window|prefix sum|hash|anagram|subarray|consecutive|first missing|next permutation|product of array|expressive|text justification|container|3sum|stock|longest unique|palindromic substring|rabin|rolling hash|string)/.test(s)) {
@@ -271,7 +274,87 @@ function classifyTopicBucket(text: string): TopicBucketKey {
   if (/(system design|hld|sharding|caching|consistent hash|cap theorem|consensus|raft|multi-region|rate limit|analytics ingestion|estimation|napkin)/.test(s)) {
     return 'hld';
   }
+  if (/(decode ways|unique paths|minimum path sum|greedy|activity selection)/.test(s)) {
+    return 'backtracking_dp';
+  }
   return 'foundations';
+}
+
+const TIER_RANK: Record<string, number> = { Basic: 0, Intermediate: 1, Advanced: 2 };
+const DIFF_RANK: Record<string, number> = { Easy: 0, Medium: 1, Hard: 2 };
+
+function lectureOrderScore(item: CurriculumItem): number {
+  if (item.kind === 'foundation') return 0;
+  if (item.kind === 'course') return 1;
+  if (item.kind === 'dsa') return 10 + (TIER_RANK[item.dsa.tier] ?? 1) * 200 + item.dsa.dayNumber;
+  return 500;
+}
+
+function taskDifficultyScore(item: CurriculumItem): number {
+  if (item.kind === 'problem') return DIFF_RANK[item.problem.difficulty] ?? 1;
+  if (item.kind === 'leetcode') return DIFF_RANK[item.lc.difficulty] ?? 1;
+  return 1;
+}
+
+/**
+ * Interleave progressive lectures (Video + Exercise) with Basic->Hard coding tasks
+ * so each concept lecture is immediately followed by matching problem solving.
+ */
+function interleaveLecturesAndTasks(
+  bucketKey: TopicBucketKey,
+  lectures: CurriculumItem[],
+  tasks: CurriculumItem[],
+): CurriculumItem[] {
+  if (bucketKey === 'hld') {
+    const out: CurriculumItem[] = [];
+    const usedHlds = new Set<string>();
+    const hldOnly = tasks.filter((t): t is Extract<CurriculumItem, { kind: 'hld' }> => t.kind === 'hld');
+    const otherTasks = tasks.filter((t) => t.kind !== 'hld');
+
+    for (const lec of lectures) {
+      out.push(lec);
+      const lecId =
+        lec.kind === 'course' || lec.kind === 'foundation'
+          ? lec.ref.lessonId
+          : lec.kind === 'dsa'
+            ? lec.dsa.lessonId
+            : undefined;
+      if (lecId) {
+        for (const h of hldOnly) {
+          if (!usedHlds.has(h.id) && h.hld.lessonRef?.lessonId === lecId) {
+            out.push(h);
+            usedHlds.add(h.id);
+          }
+        }
+      }
+    }
+    for (const h of hldOnly) {
+      if (!usedHlds.has(h.id)) out.push(h);
+    }
+    return [...out, ...otherTasks];
+  }
+
+  const sortedLectures = [...lectures].sort((a, b) => lectureOrderScore(a) - lectureOrderScore(b));
+  const sortedTasks = [...tasks].sort((a, b) => taskDifficultyScore(a) - taskDifficultyScore(b));
+  if (sortedLectures.length === 0) return sortedTasks;
+  if (sortedTasks.length === 0) return sortedLectures;
+
+  const out: CurriculumItem[] = [];
+  let cursor = 0;
+  for (let i = 0; i < sortedLectures.length; i++) {
+    out.push(sortedLectures[i]);
+    const remainingLectures = sortedLectures.length - i;
+    const remainingTasks = sortedTasks.length - cursor;
+    const sliceLen = Math.ceil(remainingTasks / remainingLectures);
+    if (sliceLen > 0 && cursor < sortedTasks.length) {
+      out.push(...sortedTasks.slice(cursor, cursor + sliceLen));
+      cursor += sliceLen;
+    }
+  }
+  if (cursor < sortedTasks.length) {
+    out.push(...sortedTasks.slice(cursor));
+  }
+  return out;
 }
 
 const SECTION_META: Record<TopicBucketKey, { title: string; subtitle: string }> = {
@@ -484,8 +567,7 @@ export default function CompanyUdemyPlayer({
     for (const d of activeRole.dsaDays) {
       const { topic, lesson } = findLesson('python-dsa-105', d.lessonId);
       const cleanTitle = stripDayPrefix(d.title);
-      const bucket = classifyTopicBucket(`${cleanTitle} ${d.pattern}`);
-      const targetBucket = bucket === 'foundations' ? 'arrays_strings' : bucket;
+      const targetBucket = classifyTopicBucket(`${cleanTitle} ${d.pattern}`);
       bucketLectures[targetBucket].push({
         id: `dsa-${d.lessonId}`,
         sectionId: secIdFor(targetBucket),
@@ -597,7 +679,7 @@ export default function CompanyUdemyPlayer({
     const built: CurriculumSection[] = [];
     let secNum = 1;
     for (const key of BUCKET_ORDER) {
-      const items = [...bucketLectures[key], ...bucketTasks[key]];
+      const items = interleaveLecturesAndTasks(key, bucketLectures[key], bucketTasks[key]);
       if (items.length === 0) continue;
       const meta = SECTION_META[key];
       built.push({
