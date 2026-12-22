@@ -8,19 +8,21 @@ import { useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { recordCourseUsage } from '../lib/courseUsage';
 import { CERTIFICATIONS } from '../data/certifications';
+import { COMPANY_BLUEPRINTS } from '../data/companyPrep';
 import roadmapsData from '../data/roadmaps.json';
 import { ease } from './motion';
 
 interface Item {
   title: string;
-  group: 'Certification' | 'Course' | 'Lesson' | 'Problem' | 'Roadmap' | 'Blog' | 'Page';
+  group: 'Company Prep' | 'Certification' | 'Course' | 'Lesson' | 'Problem' | 'Roadmap' | 'Blog' | 'Page';
   to: string;
 }
 
-const GROUP_FILTERS = ['All', 'Certification', 'Course', 'Lesson', 'Problem', 'Roadmap', 'Blog'] as const;
+const GROUP_FILTERS = ['All', 'Company Prep', 'Certification', 'Course', 'Lesson', 'Problem', 'Roadmap', 'Blog'] as const;
 type GroupFilter = (typeof GROUP_FILTERS)[number];
 
 const GROUP_BADGE: Record<Item['group'], string> = {
+  'Company Prep': 'bg-[#fef3c7] text-[#b45309]',
   Certification: 'bg-[#e1f4fd] text-[#0074a6]',
   Course: 'bg-[#e8f5e9] text-[#248a3d]',
   Lesson: 'bg-[#f0f7ff] text-apple-blue',
@@ -32,6 +34,7 @@ const GROUP_BADGE: Record<Item['group'], string> = {
 
 const pages: Item[] = [
   { title: 'Dashboard', group: 'Page', to: '/' },
+  { title: 'Company & Role Interview Prep (Google, Amazon, Meta, Stripe, Uber, AI Labs)', group: 'Page', to: '/interview-prep' },
   { title: 'My Learning & Watch History', group: 'Page', to: '/my-learning' },
   { title: 'Courses', group: 'Page', to: '/learn' },
   { title: 'Practice Coding Arena', group: 'Page', to: '/practice' },
@@ -80,6 +83,18 @@ export default function CommandPalette() {
 
   const all = useMemo<Item[]>(
     () => [
+      ...COMPANY_BLUEPRINTS.flatMap((c) => [
+        {
+          title: `${c.name} Interview Roadmap (${c.shortTag})`,
+          group: 'Company Prep' as const,
+          to: `/interview-prep/${c.id}`,
+        },
+        ...c.roles.map((r) => ({
+          title: `${c.name} · ${r.roleTitle} (DSA + HLD + LLD + Problems)`,
+          group: 'Company Prep' as const,
+          to: `/interview-prep/${c.id}?role=${r.roleKey}`,
+        })),
+      ]),
       ...CERTIFICATIONS.map((c) => ({
         title: `${c.company}: ${c.title} (${c.examCode})`,
         group: 'Certification' as const,

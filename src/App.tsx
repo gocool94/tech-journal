@@ -33,6 +33,7 @@ function lazyRetry<T extends ComponentType<unknown>>(loader: () => Promise<{ def
 const Learn = lazyRetry(() => import('./pages/Learn'));
 const Course = lazyRetry(() => import('./pages/Course'));
 const Roadmap = lazyRetry(() => import('./pages/Roadmap'));
+const InterviewPrep = lazyRetry(() => import('./pages/InterviewPrep'));
 const Practice = lazyRetry(() => import('./pages/Practice'));
 const Quiz = lazyRetry(() => import('./pages/Quiz'));
 const CertificationsHub = lazyRetry(() => import('./pages/CertificationsHub'));
@@ -117,6 +118,8 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/roadmap" element={<Roadmap />} />
             <Route path="/roadmap/:id" element={<Roadmap />} />
+            <Route path="/interview-prep" element={<InterviewPrep />} />
+            <Route path="/interview-prep/:companyId" element={<InterviewPrep />} />
             <Route path="/learn" element={<Learn />} />
             <Route path="/learn/:slug" element={<Course />} />
             <Route path="/learn/:slug/:lessonId" element={<Course />} />

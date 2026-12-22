@@ -24,6 +24,7 @@ import { ease } from './motion';
 const nav = [
   { to: '/', label: 'Home', end: true },
   { to: '/roadmap', label: 'Roadmap' },
+  { to: '/interview-prep', label: 'Company Prep' },
   { to: '/learn', label: 'Courses', end: true },
   { to: '/my-learning', label: 'My Learning' },
   { to: '/practice', label: 'Practice' },
@@ -124,7 +125,7 @@ export default function Layout() {
             <button
               type="button"
               onClick={openSearch}
-              className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg/90 text-xs text-apple-gray shadow-inner transition hover:border-apple-blue/40 hover:bg-white hover:text-apple-text md:w-52 md:justify-between md:px-3.5 lg:w-60"
+              className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg/90 text-xs text-apple-gray shadow-inner transition hover:border-apple-blue/40 hover:bg-white hover:text-apple-text md:w-44 md:justify-between md:px-3.5 2xl:w-56"
               aria-label="Search topics, DSA days, and certifications"
               title="Search topics, DSA days, and certifications (Ctrl+K)"
             >
