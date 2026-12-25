@@ -130,7 +130,7 @@ export default function CommandPalette() {
         to: `/practice/${p.id}`,
       })),
       ...posts.map((p) => ({ title: p.title, group: 'Blog' as const, to: `/blogs/${p.slug}` })),
-      ...pages.filter((p) => (user ? true : p.to !== '/my-learning')),
+      ...pages,
     ],
     [learnTopics, user],
   );

@@ -86,12 +86,14 @@ export default function Learn() {
     return sortTopicsByUsage(matched, usage);
   }, [learnTopics, domainFilter, levelFilter, query, usage]);
 
-  const displayedTopics = useMemo(() => {
-    // Keep filtered search responsive; shrink initial unfiltered/filtered view to 7 until user expands
-    return filteredTopics.slice(0, visibleCount);
-  }, [filteredTopics, visibleCount]);
+  const isFiltering = domainFilter !== 'All' || levelFilter !== 'All' || query.trim() !== '';
 
-  const hasMoreTracks = visibleCount < filteredTopics.length;
+  const displayedTopics = useMemo(() => {
+    // Show all matches when actively filtering or searching; paginate initial unfiltered view at 9
+    return isFiltering ? filteredTopics : filteredTopics.slice(0, visibleCount);
+  }, [filteredTopics, visibleCount, isFiltering]);
+
+  const hasMoreTracks = !isFiltering && visibleCount < filteredTopics.length;
   const remainingTracks = Math.max(0, filteredTopics.length - displayedTopics.length);
 
   const totalEpisodes = useMemo(

@@ -48,7 +48,7 @@ export default function Layout() {
   const { topics: learnTopics } = useCourses();
   const days = streak(p.days);
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
-  const visibleNav = user ? nav : nav.filter((item) => item.to !== '/my-learning');
+  const visibleNav = nav;
 
   useEffect(() => {
     setOpen(false);

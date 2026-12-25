@@ -852,6 +852,9 @@ export default function CompanyUdemyPlayer({
     activeItem && (activeItem.kind === 'problem' || activeItem.kind === 'leetcode' || activeItem.kind === 'lld'),
   );
 
+  const effectiveIdeLang: IdeLang =
+    activeProblem && ideLang === 'js' && !(activeProblem.fn.js && activeProblem.starter.js) ? 'py' : ideLang;
+
   useEffect(() => {
     setCodeOutput(null);
     setSqlOutput(null);
@@ -878,13 +881,11 @@ export default function CompanyUdemyPlayer({
     }
     if (activeProblem) {
       const pNames = activeProblem.params ?? extractParamNames(activeProblem.starter.py, activeProblem.tests[0]?.input.length ?? 0);
-      const effectiveLang: IdeLang =
-        ideLang === 'js' && !(activeProblem.fn.js && activeProblem.starter.js) ? 'py' : ideLang;
-      const key = `tj:code:${activeProblem.id}:${effectiveLang}`;
+      const key = `tj:code:${activeProblem.id}:${effectiveIdeLang}`;
       const starter =
-        effectiveLang === 'js'
+        effectiveIdeLang === 'js'
           ? (activeProblem.starter.js ?? activeProblem.starter.py)
-          : effectiveLang === 'rs'
+          : effectiveIdeLang === 'rs'
             ? buildRustStarter(activeProblem.fn.py, pNames, activeProblem.tests)
             : activeProblem.starter.py;
       setCode(localStorage.getItem(key) ?? starter);
@@ -913,7 +914,7 @@ export default function CompanyUdemyPlayer({
           : activeLesson.practice.starter[ideLang];
       setCode(localStorage.getItem(key) ?? starter);
     }
-  }, [activeItem, activeProblem, activeLesson, ideLang, isSqlIde]);
+  }, [activeItem, activeProblem, activeLesson, ideLang, effectiveIdeLang, isSqlIde]);
 
   const handleCodeChange = (val: string) => {
     setCode(val);
@@ -921,7 +922,7 @@ export default function CompanyUdemyPlayer({
     if (isSqlIde && activeProblem) {
       localStorage.setItem(`tj:sql:${activeProblem.id}`, val);
     } else if (activeProblem) {
-      localStorage.setItem(`tj:code:${activeProblem.id}:${ideLang}`, val);
+      localStorage.setItem(`tj:code:${activeProblem.id}:${effectiveIdeLang}`, val);
     } else if (activeItem.kind === 'leetcode') {
       localStorage.setItem(`tj:lc-code:${activeItem.lc.slug}:${ideLang}`, val);
     } else if (activeItem.kind === 'lld') {
@@ -939,10 +940,11 @@ export default function CompanyUdemyPlayer({
     if (isSqlIde && activeProblem) setCode(activeProblem.starterSql ?? '');
     else if (activeProblem) {
       const pNames = activeProblem.params ?? extractParamNames(activeProblem.starter.py, activeProblem.tests[0]?.input.length ?? 0);
+      localStorage.removeItem(`tj:code:${activeProblem.id}:${effectiveIdeLang}`);
       setCode(
-        ideLang === 'js' && activeProblem.starter.js
+        effectiveIdeLang === 'js' && activeProblem.starter.js
           ? activeProblem.starter.js
-          : ideLang === 'rs'
+          : effectiveIdeLang === 'rs'
             ? buildRustStarter(activeProblem.fn.py, pNames, activeProblem.tests)
             : activeProblem.starter.py,
       );
@@ -957,10 +959,10 @@ export default function CompanyUdemyPlayer({
 
   const cmExtensions = useMemo(() => {
     if (isSqlIde) return [sqlLang()];
-    if (ideLang === 'js') return [javascript()];
-    if (ideLang === 'rs') return [rust()];
+    if (effectiveIdeLang === 'js') return [javascript()];
+    if (effectiveIdeLang === 'rs') return [rust()];
     return [python()];
-  }, [ideLang, isSqlIde]);
+  }, [effectiveIdeLang, isSqlIde]);
 
   const runInlineTests = async (isSubmit: boolean) => {
     if (!activeItem) return;
@@ -984,13 +986,11 @@ export default function CompanyUdemyPlayer({
     if (activeProblem) {
       const pNames = activeProblem.params ?? extractParamNames(activeProblem.starter.py, activeProblem.tests[0]?.input.length ?? 0);
       const cases = isSubmit ? activeProblem.tests : activeProblem.tests.slice(0, 2);
-      const effectiveLang: IdeLang =
-        ideLang === 'js' && !(activeProblem.fn.js && activeProblem.starter.js) ? 'py' : ideLang;
-      const fn = effectiveLang === 'js' ? (activeProblem.fn.js ?? activeProblem.fn.py) : activeProblem.fn.py;
+      const fn = effectiveIdeLang === 'js' ? (activeProblem.fn.js ?? activeProblem.fn.py) : activeProblem.fn.py;
       const out =
-        effectiveLang === 'js'
+        effectiveIdeLang === 'js'
           ? await runJavaScript(code, fn, cases)
-          : effectiveLang === 'rs'
+          : effectiveIdeLang === 'rs'
             ? await runRust(code, activeProblem.fn.py, pNames, cases)
             : await runPython(code, fn, cases);
       setCodeOutput(out);
@@ -1194,7 +1194,7 @@ export default function CompanyUdemyPlayer({
                     type="button"
                     onClick={() => setIdeLang(l)}
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                      ideLang === l ? 'bg-white text-apple-text shadow-2xs' : 'text-apple-gray'
+                      effectiveIdeLang === l ? 'bg-white text-apple-text shadow-2xs' : 'text-apple-gray'
                     }`}
                   >
                     {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
@@ -1205,15 +1205,15 @@ export default function CompanyUdemyPlayer({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(activeLesson?.practice && ideLang !== 'rs') || (activeProblem?.solutionPy && !isSqlIde && ideLang === 'py') ? (
+          {(activeLesson?.practice && effectiveIdeLang !== 'rs') || (activeProblem?.solutionPy && !isSqlIde && effectiveIdeLang === 'py') ? (
             <button
               type="button"
               onClick={() => {
                 setShowSolution(true);
-                if (activeProblem?.solutionPy && ideLang === 'py') {
+                if (activeProblem?.solutionPy && effectiveIdeLang === 'py') {
                   setCode(activeProblem.solutionPy);
                 } else if (activeLesson?.practice) {
-                  setCode(activeLesson.practice.solution[ideLang]);
+                  setCode(activeLesson.practice.solution[effectiveIdeLang]);
                 }
               }}
               className="text-xs font-semibold text-apple-blue hover:underline"
@@ -1277,7 +1277,7 @@ export default function CompanyUdemyPlayer({
             <div className="space-y-2.5">
               <ComplexityBadgeBar
                 runtimeMs={codeOutput.runtimeMs}
-                complexity={analyzeCodeComplexity(code, ideLang)}
+                complexity={analyzeCodeComplexity(code, effectiveIdeLang)}
               />
               {isSandboxIde ? (
                 <p className="font-semibold text-[#16a34a]">

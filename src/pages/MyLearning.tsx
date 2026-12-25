@@ -239,34 +239,24 @@ export default function MyLearning() {
     return Array.from(map.entries());
   }, [p.history]);
 
-  if (!user) {
-    return (
-      <div className="mx-auto max-w-xl py-20 sm:py-28">
-        <div className="cyber-glass rounded-3xl p-8 text-center shadow-lg sm:p-12">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-apple-blue/10 text-apple-blue">
-            <User className="h-8 w-8" />
+  return (
+    <div className="mx-auto max-w-7xl space-y-12 py-8 pb-24 sm:space-y-14 sm:py-10">
+      {!user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3.5 text-xs">
+          <div className="flex items-center gap-2.5 text-apple-text">
+            <User className="h-4 w-4 shrink-0 text-apple-blue" />
+            <span>
+              <strong>Local Workspace Mode:</strong> Your 2027 Career Plan, drafts, and progress save right in this browser.{' '}
+              <strong>Sign in free</strong> to sync across devices.
+            </span>
           </div>
-          <h1 className="mt-6 text-3xl font-semibold tracking-tight text-apple-text">
-            Your Personal Workspace
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-apple-gray">
-            Sign in free to resume where you left off across lessons, coding drafts, roadmaps, and your customized 2027 career plan.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary">
-              <UserCheck className="h-4 w-4" /> Sign In
-            </button>
-            <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-ghost">
-              Create Free Account
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1.5 text-xs">
+              <UserCheck className="h-3.5 w-3.5" /> Sign In to Sync
             </button>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mx-auto max-w-7xl space-y-12 py-8 pb-24 sm:space-y-14 sm:py-10">
+      )}
       {/* 2027 CAREER PLANNER MODAL */}
       <AnimatePresence>
         {plannerModalOpen && (
@@ -475,7 +465,7 @@ export default function MyLearning() {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#56ccf2] backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" />
-              Welcome back, {user.name.split(' ')[0]}
+              {user ? `Welcome back, ${user.name.split(' ')[0]}` : 'Personal Resume Hub'}
             </span>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
               <Words text="Resume Your Learning." wordClassName="text-white" />

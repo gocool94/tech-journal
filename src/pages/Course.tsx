@@ -148,8 +148,8 @@ export default function Course() {
           <div className="flex items-center gap-2.5 text-apple-text">
             <Lock className="h-4 w-4 shrink-0 text-apple-blue" />
             <span>
-              <strong>Preview Mode:</strong> Watch all topic videos and browse every question freely.{' '}
-              <strong>Sign in free</strong> to run tests and save solved progress.
+              <strong>Local Preview Mode:</strong> Watch all topic videos and run code/SQL tests freely.{' '}
+              <strong>Sign in free</strong> to sync solved progress across devices.
             </span>
           </div>
           <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1.5 text-xs">

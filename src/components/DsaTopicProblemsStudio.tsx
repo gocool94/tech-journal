@@ -268,10 +268,6 @@ export default function DsaTopicProblemsStudio({
 
   const runTests = async () => {
     if (!activeQuestion) return;
-    if (!canParticipate) {
-      onRequireAuth();
-      return;
-    }
     setRunning(true);
     setCodeOutput(null);
     setSqlOutput(null);
@@ -669,7 +665,9 @@ export default function DsaTopicProblemsStudio({
                   ? `Run your ${isSql ? 'SQL query' : 'code'} to check all ${
                       isSql ? activeQuestion.sqlTests?.length ?? 0 : activeQuestion.tests.length
                     } ${isSql ? 'datasets' : 'test cases'} (Ctrl/Cmd+Enter).`
-                  : 'Sign in free when ready to run tests and save solved progress.'}
+                  : `Run your ${isSql ? 'SQL query' : 'code'} right here to test all ${
+                      isSql ? activeQuestion.sqlTests?.length ?? 0 : activeQuestion.tests.length
+                    } ${isSql ? 'datasets' : 'test cases'} — Sign in free anytime to sync progress.`}
               </p>
             )}
 

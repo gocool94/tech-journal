@@ -2502,43 +2502,25 @@ export default function Practice() {
     path: activeProblem ? `/practice/${activeProblem.id}` : '/practice',
   });
 
-  if (!user) {
-    return (
-      <div className="mx-auto max-w-xl py-16 sm:py-24">
-        <div className="rounded-3xl border border-black/[0.06] bg-white p-8 text-center shadow-sm sm:p-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-apple-bg text-apple-blue">
-            <Lock className="h-7 w-7" />
+  return (
+    <div className="space-y-3">
+      {!user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-apple-blue/25 bg-[#f0f7ff] px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-apple-text">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
+            <span>
+              <strong>Preview Mode:</strong> Browse all {problems.length} problems and test solutions live.{' '}
+              <strong>Sign in free</strong> to sync solved progress across devices.
+            </span>
           </div>
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-semibold text-apple-blue">
-            Coding &amp; SQL Challenges
-          </span>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-apple-text">
-            Sign in to access Practice Arena
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-apple-gray">
-            Create a free Tech Journal account or sign in to run code and SQL queries right in your
-            browser, pass automated test cases, and track your solved problem streak.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => openAuthModal('signin')}
-              className="btn btn-primary"
-            >
-              <UserCheck className="h-4 w-4" /> Sign In to Practice
-            </button>
-            <button
-              type="button"
-              onClick={() => openAuthModal('signup')}
-              className="btn btn-ghost"
-            >
-              Create Free Account
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1 text-xs">
+              <UserCheck className="h-3.5 w-3.5" /> Sign In
             </button>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  return id ? <ProblemWorkspace problemId={id} /> : <ProblemCatalog />;
+      )}
+      {id ? <ProblemWorkspace problemId={id} /> : <ProblemCatalog />}
+    </div>
+  );
 }

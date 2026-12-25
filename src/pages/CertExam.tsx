@@ -383,13 +383,6 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
 
   useEffect(() => {
     if (!certExists) return;
-    if (!user) {
-      setBank([]);
-      setPastAttempts([]);
-      setLoadingBank(false);
-      openAuthModal('signin');
-      return;
-    }
     let cancelled = false;
     setLoadingBank(true);
     fetch(cert.dataUrl)
@@ -409,7 +402,11 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
           setLoadingBank(false);
         }
       });
-    void loadHistory();
+    if (user) {
+      void loadHistory();
+    } else {
+      setPastAttempts([]);
+    }
     return () => {
       cancelled = true;
     };
@@ -480,6 +477,10 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
     passPct: number;
   }) => {
     if (opts.questions.length === 0) return;
+    if (opts.mode === 'proctored' && !user) {
+      openAuthModal('signin');
+      return;
+    }
     setSessionId(opts.id);
     setSessionTitle(opts.title);
     setSessionQuestions(opts.questions);
@@ -920,36 +921,6 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="mx-auto max-w-xl py-16 sm:py-24">
-        <div className="rounded-3xl border border-black/[0.06] bg-white p-8 text-center shadow-sm sm:p-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-apple-bg text-apple-blue">
-            <Lock className="h-7 w-7" />
-          </div>
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-semibold text-apple-blue">
-            {cert.company} · {cert.examCode}
-          </span>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-apple-text">
-            Sign in to access {cert.shortTitle} Training
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-apple-gray">
-            Create a free Tech Journal account or sign in to drill all {cert.domains.length} exam domains, bookmark
-            tough scenarios, and launch proctored mock exams.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary">
-              <UserCheck className="h-4 w-4" /> Sign In to Continue
-            </button>
-            <Link to="/certifications" className="btn btn-ghost">
-              All Certifications
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (loadingBank) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-apple-gray">
@@ -1070,9 +1041,11 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               >
                 <Camera className="h-3.5 w-3.5" /> {webcamEnabled ? 'Disable Camera' : 'Enable Webcam Feed'}
               </button>
-              <p className="mt-2 text-[11px] text-apple-gray">
-                Candidate: <strong>{user.name}</strong> ({user.email})
-              </p>
+              {user && (
+                <p className="mt-2 text-[11px] text-apple-gray">
+                  Candidate: <strong>{user.name}</strong> ({user.email})
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -1610,6 +1583,20 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
   // MAIN TRAINING HUB VIEW
   return (
     <div className="space-y-10 py-8 pb-20">
+      {!user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3.5 text-xs">
+          <div className="flex items-center gap-2.5 text-apple-text">
+            <Lock className="h-4 w-4 shrink-0 text-apple-blue" />
+            <span>
+              <strong>Practice &amp; Study Open:</strong> Explore all {bank.length.toLocaleString()} {cert.examCode}{' '}
+              questions, difficulty filters &amp; cheat sheets freely. <strong>Sign in free</strong> for Proctored Exam credentials.
+            </span>
+          </div>
+          <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1.5 text-xs">
+            <UserCheck className="h-3.5 w-3.5" /> Sign In
+          </button>
+        </div>
+      )}
       {/* Hero & Readiness KPIs */}
       <section
         className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${companyMeta.accentGradient} p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-11`}

@@ -126,7 +126,7 @@ export default function CertificationsHub() {
                   onClick={() => openAuthModal('signin')}
                   className="inline-flex items-center gap-2 rounded-full bg-[#29b5e8] px-6 py-3 text-sm font-bold text-[#06182c] transition hover:opacity-90"
                 >
-                  <UserCheck className="h-4 w-4" /> Sign In to Unlock All Simulators
+                  <UserCheck className="h-4 w-4" /> Sign In to Sync Exam Scores
                 </button>
                 <span className="inline-flex items-center gap-1.5 text-xs text-white/75">
                   <Lock className="h-3.5 w-3.5" /> Free account required to save proctored attempts &amp; scores
