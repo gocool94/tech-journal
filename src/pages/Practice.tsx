@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+
+const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 import { AnimatePresence, motion } from 'framer-motion';
 import CodeMirror from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
@@ -717,11 +719,11 @@ function ProblemCatalog() {
       </AnimatePresence>
 
       {/* Top Study Plans Row */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => handleSelectTrack('company')}
-          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+          className="holo-card group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] p-6 text-left text-white shadow-sm"
         >
           <ChallengeCardScene kind="company" />
           <div className="relative flex items-center justify-between">
@@ -742,8 +744,13 @@ function ProblemCatalog() {
         <button
           type="button"
           onClick={() => handleSelectTrack('sql')}
-          className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#008c7a] to-[#00b8a3] p-6 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+          className="holo-card group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#008c7a] to-[#00b8a3] p-6 text-left text-white shadow-sm"
         >
+          <div className="pointer-events-none absolute -right-10 -bottom-10 h-36 w-36 opacity-35">
+            <Suspense fallback={null}>
+              <ThreeHeroShowcase variant="practice" />
+            </Suspense>
+          </div>
           <ChallengeCardScene kind="sql" />
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">

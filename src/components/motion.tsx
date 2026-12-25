@@ -1,6 +1,9 @@
-import { useRef, type ReactNode } from 'react';
+import { Suspense, lazy, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import type { ThreeSceneVariant } from './ThreeHeroShowcase';
+
+const LazyThreeHeroShowcase = lazy(() => import('./ThreeHeroShowcase'));
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -293,6 +296,113 @@ export function PageHeader({ eyebrow, title, subtitle }: { eyebrow: string; titl
         </motion.p>
       )}
     </header>
+  );
+}
+
+/** Futuristic 3D tilt container with magnetic cursor glare & smooth depth. */
+export function Tilt3DCard({
+  children,
+  className = '',
+  maxTilt = 7,
+}: {
+  children: ReactNode;
+  className?: string;
+  maxTilt?: number;
+}) {
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+
+  const onMove = (e: MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const py = (e.clientY - rect.top) / Math.max(1, rect.height);
+    setTilt({
+      rx: (0.5 - py) * maxTilt * 2,
+      ry: (px - 0.5) * maxTilt * 2,
+      gx: px * 100,
+      gy: py * 100,
+      active: true,
+    });
+  };
+
+  const onLeave = () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+
+  return (
+    <motion.div
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      animate={{
+        rotateX: tilt.rx,
+        rotateY: tilt.ry,
+        scale: tilt.active ? 1.015 : 1,
+      }}
+      transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+      style={{ transformStyle: 'preserve-3d', perspective: 1000 }}
+      className={`relative ${className}`}
+    >
+      {children}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300"
+        style={{
+          opacity: tilt.active ? 1 : 0,
+          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22), transparent 55%)`,
+        }}
+      />
+    </motion.div>
+  );
+}
+
+/** Holographic 3D Three.js header stage for inner hubs and banners. */
+export function ThreeBannerStage({
+  eyebrow,
+  title,
+  subtitle,
+  variant = 'hero',
+  badge,
+  actions,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+  variant?: ThreeSceneVariant;
+  badge?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <section className="holo-dark-panel overflow-hidden rounded-3xl border border-white/10 p-6 text-white sm:rounded-[2rem] sm:p-10">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:24px_24px] opacity-30" />
+      <div className="relative grid items-center gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-8">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#56ccf2] backdrop-blur">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#30d158]" />
+              {eyebrow}
+            </span>
+            {badge}
+          </div>
+          <h1 className="text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
+            <Words text={title} wordClassName="text-white" />
+          </h1>
+          {subtitle && (
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2, ease }}
+              className="max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base"
+            >
+              {subtitle}
+            </motion.p>
+          )}
+          {actions && <div className="flex flex-wrap items-center gap-3 pt-1">{actions}</div>}
+        </div>
+
+        <div className="relative hidden h-52 sm:block lg:col-span-4 lg:h-60">
+          <Suspense fallback={null}>
+            <LazyThreeHeroShowcase variant={variant} />
+          </Suspense>
+        </div>
+      </div>
+    </section>
   );
 }
 

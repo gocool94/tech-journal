@@ -26,6 +26,7 @@ import { recordDsaCompletionDate } from '../components/DsaStreakHub';
 const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
 const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOverview'));
 const DsaTopicProblemsStudio = lazy(() => import('../components/DsaTopicProblemsStudio'));
+const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
@@ -312,23 +313,28 @@ export default function Course() {
             transition={{ duration: 0.35, ease }}
             className="space-y-6"
           >
-            {/* Compact Topic Header */}
-            <div className="rounded-3xl border border-apple-line/80 bg-white p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Compact Futuristic Topic Header */}
+            <div className="holo-dark-panel overflow-hidden rounded-3xl border border-white/10 p-6 text-white sm:p-8">
+              <div className="pointer-events-none absolute -right-10 -top-10 hidden h-56 w-56 opacity-70 lg:block">
+                <Suspense fallback={null}>
+                  <ThreeHeroShowcase variant={topic.slug === 'sql' ? 'practice' : 'learn'} />
+                </Suspense>
+              </div>
+              <div className="relative flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setSyllabusOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue/10 px-3.5 py-1 text-xs font-semibold text-apple-blue hover:bg-apple-blue/15"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#56ccf2] backdrop-blur hover:bg-white/20"
                   >
                     {unitLabel} {lesson.number} of {topic.lessons.length}
                   </button>
                   {lesson.stage && (
-                    <span className="rounded-full bg-apple-bg px-3 py-1 text-xs font-semibold text-apple-text">
+                    <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90">
                       {lesson.stage}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-apple-gray">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-white/70">
                     <Clock className="h-3.5 w-3.5" /> {lesson.duration}
                   </span>
                 </div>
@@ -346,8 +352,8 @@ export default function Course() {
                   }}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                     isLessonDone
-                      ? 'bg-[#e8f5e9] text-[#248a3d]'
-                      : 'bg-apple-bg text-apple-text hover:bg-[#ececf0]'
+                      ? 'bg-[#30d158]/20 text-[#4ade80] ring-1 ring-[#30d158]/40'
+                      : 'bg-white/15 text-white hover:bg-white/25'
                   }`}
                 >
                   {isLessonDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
@@ -355,10 +361,10 @@ export default function Course() {
                 </button>
               </div>
 
-              <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">
+              <h1 className="relative mt-3 text-2xl font-semibold text-white sm:text-3xl">
                 {unitLabel} {lesson.number}: {lesson.title}
               </h1>
-              <p className="mt-2 max-w-4xl text-sm leading-relaxed text-apple-gray sm:text-base">{lesson.summary}</p>
+              <p className="relative mt-2 max-w-3xl text-sm leading-relaxed text-white/75 sm:text-base">{lesson.summary}</p>
             </div>
 
             {/* Matched Topic YouTube Video */}

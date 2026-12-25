@@ -39,11 +39,26 @@ export default {
           '33%': { transform: 'translate(30px,-40px) scale(1.1)' },
           '66%': { transform: 'translate(-20px,20px) scale(0.95)' },
         },
+        shimmer: {
+          '0%': { transform: 'translateX(-120%)' },
+          '100%': { transform: 'translateX(220%)' },
+        },
+        scan: {
+          '0%, 100%': { transform: 'translateY(-10%)', opacity: '0.2' },
+          '50%': { transform: 'translateY(110%)', opacity: '0.55' },
+        },
+        'pulse-glow': {
+          '0%, 100%': { opacity: '0.55', transform: 'scale(1)' },
+          '50%': { opacity: '1', transform: 'scale(1.04)' },
+        },
       },
       animation: {
         marquee: 'marquee 40s linear infinite',
         float: 'float 6s ease-in-out infinite',
         blob: 'blob 18s ease-in-out infinite',
+        shimmer: 'shimmer 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite',
+        scan: 'scan 6s ease-in-out infinite',
+        'pulse-glow': 'pulse-glow 4s ease-in-out infinite',
       },
     },
   },

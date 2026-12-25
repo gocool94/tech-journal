@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+
+const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 import {
   ArrowRight,
   Award,
@@ -95,8 +97,12 @@ export default function CertificationsHub() {
   return (
     <div className="space-y-10 py-8 pb-20">
       {/* Hub Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#172033] to-[#0b3a66] p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-11">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#29b5e8]/20 blur-3xl" />
+      <section className="holo-dark-panel relative overflow-hidden rounded-3xl p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-11">
+        <div className="pointer-events-none absolute -right-10 -top-8 hidden h-72 w-72 opacity-70 lg:block">
+          <Suspense fallback={null}>
+            <ThreeHeroShowcase variant="cert" />
+          </Suspense>
+        </div>
 
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">

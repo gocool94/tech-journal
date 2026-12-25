@@ -54,6 +54,56 @@ h3 {
   @apply rounded-3xl bg-apple-bg;
 }
 
+.cyber-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(248, 250, 255, 0.72));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 20px 55px -24px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.holo-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+}
+
+.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transform: translateX(-140%);
+  pointer-events: none;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.holo-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 26px 60px -22px rgba(0, 113, 227, 0.25), 0 0 0 1px rgba(0, 113, 227, 0.24);
+}
+
+.holo-card:hover::after {
+  transform: translateX(280%);
+}
+
+.futuristic-grid {
+  background-image:
+    radial-gradient(rgba(0, 113, 227, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px, 56px 56px, 56px 56px;
+}
+
+.holo-dark-panel {
+  position: relative;
+  background: radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.18), transparent 45%),
+              radial-gradient(circle at 15% 85%, rgba(123, 97, 255, 0.18), transparent 50%),
+              linear-gradient(145deg, #0b0d14, #141824 55%, #0e1320);
+  box-shadow: 0 32px 90px -24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
 .gradient-text {
   background: linear-gradient(90deg, #0071e3, #7b61ff 55%, #ff375f);
   -webkit-background-clip: text;

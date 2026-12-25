@@ -19,7 +19,7 @@ import { lessonKey, useProgress } from '../lib/progress';
 import { recordCourseUsage, resetCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
-import { Reveal, Words, ease } from '../components/motion';
+import { Reveal, ThreeBannerStage, Tilt3DCard, ease } from '../components/motion';
 import { CourseTileScene } from '../components/TileVisualBanner';
 
 const levelStyle = {
@@ -101,41 +101,29 @@ export default function Learn() {
 
   return (
     <div className="space-y-12 py-8 sm:py-10">
-      {/* Header */}
-      <section className="relative overflow-hidden rounded-3xl bg-apple-bg p-5 sm:p-10">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-apple-blue/10 blur-3xl" />
-        <div className="relative max-w-3xl">
-          <motion.span
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease }}
-            className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-blue shadow-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {learnTopics.length} Complete Tracks · {totalEpisodes} Structured Lessons
-          </motion.span>
-          <h1 className="mt-4 text-[1.9rem] font-semibold leading-[1.1] tracking-tight sm:text-5xl sm:leading-[1.08]">
-            <Words text="Complete Engineering Courses. Basics to Production." />
-          </h1>
-          <p className="mt-3 text-base text-apple-gray sm:text-lg">
-            Every technology track takes you from Basic foundations to Intermediate architecture and Advanced production — complete with structured notes, code blueprints, and in-browser coding practice inside every lesson.
-          </p>
-        </div>
+      {/* Futuristic 3D Header Stage */}
+      <ThreeBannerStage
+        variant="learn"
+        eyebrow={`${learnTopics.length} Complete Tracks · ${totalEpisodes} Lessons`}
+        title="Complete Engineering Courses. Basics to Production."
+        subtitle="Every technology track takes you from Basic foundations to Intermediate architecture and Advanced production — pairing matched topic videos with Basic-to-Hard practice problems inside every lesson."
+      />
 
-        {/* Why this solves the random-video problem */}
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {flowSteps.map((s, i) => (
-            <Reveal key={s.title} delay={i * 0.08} y={16}>
-              <div className="h-full rounded-2xl bg-white p-5 shadow-sm">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-apple-bg text-apple-blue">
+      {/* Why this solves the random-video problem */}
+      <section className="grid gap-4 md:grid-cols-3">
+        {flowSteps.map((s, i) => (
+          <Reveal key={s.title} delay={i * 0.08} y={16}>
+            <Tilt3DCard className="h-full rounded-2xl">
+              <div className="cyber-glass holo-card h-full rounded-2xl p-5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-apple-blue/10 text-apple-blue">
                   <s.icon className="h-5 w-5" />
                 </div>
                 <h2 className="mt-3 text-base font-semibold">{s.title}</h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-apple-gray sm:text-sm">{s.text}</p>
               </div>
-            </Reveal>
-          ))}
-        </div>
+            </Tilt3DCard>
+          </Reveal>
+        ))}
       </section>
 
       {/* Filters + Course Cards Grid */}
@@ -254,11 +242,8 @@ export default function Learn() {
 
                 return (
                   <Reveal key={topic.slug} delay={(idx % 3) * 0.04} y={16}>
-                    <motion.div
-                      whileHover={{ y: -5 }}
-                      transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-                      className="group flex h-full flex-col justify-between rounded-3xl border border-apple-line/80 bg-white p-5 shadow-sm transition hover:border-apple-blue/40 hover:shadow-lg sm:p-6"
-                    >
+                    <Tilt3DCard className="h-full rounded-3xl">
+                      <div className="holo-card group flex h-full flex-col justify-between rounded-3xl border border-apple-line/80 bg-white/95 p-5 shadow-sm sm:p-6">
                       <div>
                         {/* Animated Course Logo Scene Header */}
                         <CourseTileScene
@@ -379,7 +364,8 @@ export default function Learn() {
                           <ArrowRight className="h-4 w-4 shrink-0" />
                         </Link>
                       </div>
-                    </motion.div>
+                    </div>
+                    </Tilt3DCard>
                   </Reveal>
                 );
               })}

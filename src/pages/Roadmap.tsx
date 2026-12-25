@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+
+const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -142,21 +144,25 @@ export default function Roadmap() {
     return (
       <div className="space-y-12 py-6 sm:py-10">
         {/* Hero Header */}
-        <section className="relative overflow-hidden rounded-[2.25rem] bg-apple-bg px-6 py-12 text-center sm:px-12 sm:py-16">
-          <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-apple-blue/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -right-20 h-72 w-72 rounded-full bg-[#7b61ff]/10 blur-3xl" />
+        <section className="holo-dark-panel relative overflow-hidden rounded-[2.25rem] border border-white/10 px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+          <div className="pointer-events-none absolute -right-12 -top-10 hidden h-72 w-72 opacity-65 lg:block">
+            <Suspense fallback={null}>
+              <ThreeHeroShowcase variant="roadmap" />
+            </Suspense>
+          </div>
+          <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-[#30d158]/15 blur-3xl" />
 
           <div className="relative mx-auto max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-apple-blue shadow-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold text-[#56ccf2] backdrop-blur">
               <Compass className="h-3.5 w-3.5" />
               Structured Career &amp; Skill Paths
             </span>
 
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.06] tracking-tight sm:text-6xl">
-              <Words text="Choose your learning roadmap." />
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.06] tracking-tight text-white sm:text-6xl">
+              <Words text="Choose your learning roadmap." wordClassName="text-white" />
             </h1>
 
-            <p className="mx-auto mt-4 max-w-2xl text-base text-apple-gray sm:text-lg">
+            <p className="mx-auto mt-4 max-w-2xl text-base text-white/75 sm:text-lg">
               Clear, step-by-step mastery paths for Data Engineering, Python, Analytics, Generative AI, Cloud, DevOps, and Software Engineering.
             </p>
 
@@ -195,13 +201,13 @@ export default function Roadmap() {
                     {active && (
                       <motion.span
                         layoutId="roadmap-catalog-cat"
-                        className="absolute inset-0 rounded-full bg-apple-text shadow-sm"
+                        className="absolute inset-0 rounded-full bg-apple-blue shadow-sm"
                         transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                       />
                     )}
                     <span
                       className={`relative z-10 ${
-                        active ? 'text-white' : 'text-apple-text hover:text-apple-blue'
+                        active ? 'text-white' : 'text-white/80 hover:text-white'
                       }`}
                     >
                       {cat}
@@ -227,7 +233,7 @@ export default function Roadmap() {
                   >
                     <Link
                       to={`/roadmap/${item.id}`}
-                      className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm transition-all hover:border-apple-blue/40 hover:shadow-xl sm:p-7"
+                      className="holo-card group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white/95 p-6 shadow-sm sm:p-7"
                     >
                       <div>
                         {/* Animated Roadmap Logo Scene Header */}

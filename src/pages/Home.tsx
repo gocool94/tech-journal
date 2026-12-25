@@ -1,6 +1,8 @@
-import { useRef } from 'react';
+import { Suspense, lazy, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
+
+const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 import {
   ArrowRight,
   BookOpen,
@@ -25,7 +27,7 @@ import { lessonKey, streak, useProgress } from '../lib/progress';
 import { recordCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
-import { Marquee, Reveal, ScrollWords, Words, ease } from '../components/motion';
+import { Marquee, Reveal, ScrollWords, Tilt3DCard, Words, ease } from '../components/motion';
 import CompanyLogo from '../components/CompanyLogo';
 import ChallengeLogoBadge from '../components/ChallengeLogoBadge';
 import { CompanyTileGlow, CourseTileScene } from '../components/TileVisualBanner';
@@ -89,14 +91,19 @@ export default function Home() {
         </div>
 
         {/* Hero Copy */}
-        <div className="mx-auto max-w-4xl pt-6 text-center sm:pt-12">
+        <div className="relative mx-auto max-w-4xl pt-6 text-center sm:pt-12">
+          <div className="pointer-events-none absolute -top-6 right-[-8%] -z-10 hidden h-72 w-72 opacity-85 lg:block">
+            <Suspense fallback={null}>
+              <ThreeHeroShowcase variant="hero" />
+            </Suspense>
+          </div>
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease }}
-            className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-4 py-1.5 text-xs font-semibold text-apple-text shadow-sm backdrop-blur"
+            className="inline-flex items-center gap-2 rounded-full border border-apple-blue/20 bg-white/90 px-4 py-1.5 text-xs font-semibold text-apple-text shadow-md shadow-apple-blue/10 backdrop-blur"
           >
-            <span className="flex h-2 w-2 rounded-full bg-apple-blue" />
+            <span className="flex h-2 w-2 animate-pulse rounded-full bg-apple-blue" />
             <span>Guided Courses · Career Roadmaps · Live Practice · Certification Prep</span>
           </motion.div>
 
@@ -159,8 +166,13 @@ export default function Home() {
           transition={{ duration: 1, delay: 0.9, ease }}
           className="mt-14"
         >
-          <div className="overflow-hidden rounded-3xl border border-black/[0.08] bg-[#141417] p-1.5 shadow-[0_35px_90px_-20px_rgba(0,0,0,0.28)] sm:rounded-[2.25rem] sm:p-3">
-            <div className="rounded-[1.25rem] border border-white/10 bg-[#1c1c21] p-4 text-white sm:rounded-[1.75rem] sm:p-8">
+          <div className="holo-dark-panel overflow-hidden rounded-3xl border border-white/15 p-1.5 sm:rounded-[2.25rem] sm:p-3">
+            <div className="relative rounded-[1.25rem] border border-white/10 bg-[#141722]/90 p-4 text-white backdrop-blur-xl sm:rounded-[1.75rem] sm:p-8">
+              <div className="pointer-events-none absolute -right-12 bottom-4 hidden h-64 w-64 opacity-40 lg:block">
+                <Suspense fallback={null}>
+                  <ThreeHeroShowcase variant="learn" />
+                </Suspense>
+              </div>
               {/* Window Top Bar */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
                 <div className="flex items-center gap-2">
@@ -320,11 +332,8 @@ export default function Home() {
 
             return (
               <Reveal key={topic.slug} delay={(i % 4) * 0.05} y={24}>
-                <motion.div
-                  whileHover={{ y: -6 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-                  className="group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm transition-all hover:border-apple-blue/40 hover:shadow-xl sm:p-7"
-                >
+                <Tilt3DCard className="h-full rounded-3xl">
+                  <div className="holo-card group flex h-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white/95 p-6 shadow-sm sm:p-7">
                   <div>
                     <CourseTileScene
                       slug={topic.slug}
@@ -396,7 +405,8 @@ export default function Home() {
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
-                </motion.div>
+                </div>
+                </Tilt3DCard>
               </Reveal>
             );
           })}

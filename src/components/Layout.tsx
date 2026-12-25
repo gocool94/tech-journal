@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
+
+const ThreeAmbientField = lazy(() => import('./ThreeAmbientField'));
 import {
   CheckCircle2,
   Flame,
@@ -61,7 +63,10 @@ export default function Layout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white">
+    <div className="futuristic-grid relative flex min-h-screen w-full flex-col overflow-x-clip bg-gradient-to-b from-white/85 via-slate-50/75 to-white/90">
+      <Suspense fallback={null}>
+        <ThreeAmbientField pathname={pathname} />
+      </Suspense>
       <CommandPalette />
       <AuthModal />
 
@@ -260,12 +265,12 @@ export default function Layout() {
       {/* Main Content Container (100% Full Page Width) */}
       <motion.main
         key={pathname}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 14, scale: 0.995 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease }}
-        className={`w-full flex-1 ${
+        className={`relative z-10 w-full flex-1 ${
           pathname.startsWith('/practice/')
-            ? 'bg-[#f4f5f7] px-3 pt-20 pb-6 sm:px-5'
+            ? 'bg-[#f4f5f7]/85 px-3 pt-20 pb-6 backdrop-blur-sm sm:px-5'
             : 'px-4 pt-20 pb-16 sm:px-8 lg:px-12'
         }`}
       >

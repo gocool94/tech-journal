@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+
+const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 import {
   ArrowRight,
   Award,
@@ -425,7 +427,11 @@ export default function InterviewPrep() {
       <section
         className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${company.gradient} p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-10`}
       >
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-12 -top-12 h-72 w-72 opacity-50">
+          <Suspense fallback={null}>
+            <ThreeHeroShowcase variant="interview" />
+          </Suspense>
+        </div>
 
         <div className="relative grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="min-w-0 lg:col-span-8">
