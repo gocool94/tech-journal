@@ -8,18 +8,51 @@ function themeForPath(pathname: string): RouteTheme {
   if (pathname.startsWith('/interview-prep')) return 'interview';
   if (pathname.startsWith('/roadmap')) return 'roadmap';
   if (pathname.startsWith('/certifications') || pathname.startsWith('/cert-exam')) return 'cert';
-  if (pathname.startsWith('/learn')) return 'learn';
+  if (pathname.startsWith('/learn') || pathname.startsWith('/my-learning')) return 'learn';
   return 'default';
 }
 
 const THEME_COLORS: Record<RouteTheme, { primary: number; secondary: number; grid: number }> = {
-  default: { primary: 0x0071e3, secondary: 0x7b61ff, grid: 0x38bdf8 },
-  learn: { primary: 0x0284c7, secondary: 0x6366f1, grid: 0x38bdf8 },
-  practice: { primary: 0x00af9b, secondary: 0x2997ff, grid: 0x2dd4bf },
-  interview: { primary: 0x7c3aed, secondary: 0xff375f, grid: 0xa78bfa },
+  default: { primary: 0x0071e3, secondary: 0x6366f1, grid: 0x38bdf8 },
+  learn: { primary: 0x0284c7, secondary: 0x7c3aed, grid: 0x38bdf8 },
+  practice: { primary: 0x00af9b, secondary: 0x2563eb, grid: 0x2dd4bf },
+  interview: { primary: 0x7c3aed, secondary: 0xe11d48, grid: 0xa78bfa },
   roadmap: { primary: 0x2563eb, secondary: 0x10b981, grid: 0x60a5fa },
-  cert: { primary: 0x0ea5e9, secondary: 0xf59e0b, grid: 0x38bdf8 },
+  cert: { primary: 0x0284c7, secondary: 0xd97706, grid: 0x38bdf8 },
 };
+
+const CODE_TOKENS = [
+  '{ }',
+  '</>',
+  '=>',
+  'O(log n)',
+  'SELECT',
+  '0x1F',
+  'async',
+  'git',
+  'K8s',
+  'SQL',
+  'Rust',
+  '[i]',
+];
+
+function createTokenTexture(label: string, hexColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '700 34px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = hexColor;
+    ctx.fillText(label, 128, 48);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export default function ThreeAmbientField({ pathname }: { pathname: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -52,76 +85,119 @@ export default function ThreeAmbientField({ pathname }: { pathname: string }) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      58,
+      52,
       (container.clientWidth || window.innerWidth) / Math.max(1, container.clientHeight || window.innerHeight),
       0.1,
       120,
     );
-    camera.position.set(0, 1.6, 15);
+    camera.position.set(0, 3.2, 16);
 
-    // 1. Cyber Wave Horizon Grid
-    const gridGeo = new THREE.PlaneGeometry(52, 34, 44, 28);
-    gridGeo.rotateX(-Math.PI / 2.25);
-    const gridPos = gridGeo.attributes.position;
-    const baseY = new Float32Array(gridPos.count);
-    for (let i = 0; i < gridPos.count; i++) {
-      baseY[i] = gridPos.getY(i);
+    // 1. Orthogonal Silicon PCB Motherboard Plane (flat technical grid + diagonal 45-deg traces)
+    const traceVertices: number[] = [];
+    const extentX = 28;
+    const extentZ = 20;
+    const step = 2.0;
+
+    for (let x = -extentX; x <= extentX; x += step) {
+      traceVertices.push(x, 0, -extentZ, x, 0, extentZ);
     }
-    const gridMat = new THREE.MeshBasicMaterial({
+    for (let z = -extentZ; z <= extentZ; z += step) {
+      traceVertices.push(-extentX, 0, z, extentX, 0, z);
+    }
+    // Add crisp 45-degree PCB trace segments + corner chamfers
+    for (let i = -5; i <= 5; i++) {
+      const bx = i * 4;
+      const bz = ((i * 3) % 6) * 2;
+      traceVertices.push(bx, 0.02, bz, bx + 2, 0.02, bz + 2);
+      traceVertices.push(bx + 2, 0.02, bz + 2, bx + 6, 0.02, bz + 2);
+    }
+
+    const pcbGeo = new THREE.BufferGeometry();
+    pcbGeo.setAttribute('position', new THREE.Float32BufferAttribute(traceVertices, 3));
+    const pcbMat = new THREE.LineBasicMaterial({
       color: THEME_COLORS.default.grid,
-      wireframe: true,
       transparent: true,
-      opacity: 0.085,
+      opacity: 0.14,
     });
-    const gridMesh = new THREE.Mesh(gridGeo, gridMat);
-    gridMesh.position.set(0, -4.6, -4);
-    scene.add(gridMesh);
+    const pcbLines = new THREE.LineSegments(pcbGeo, pcbMat);
+    pcbLines.position.set(0, -4.4, -5);
+    scene.add(pcbLines);
 
-    // 2. Neural Constellation Particle Field
-    const particleCount = 460;
-    const pPositions = new Float32Array(particleCount * 3);
-    const pSpeeds = new Float32Array(particleCount);
-    for (let i = 0; i < particleCount; i++) {
-      pPositions[i * 3] = (Math.random() - 0.5) * 34;
-      pPositions[i * 3 + 1] = (Math.random() - 0.45) * 19;
-      pPositions[i * 3 + 2] = (Math.random() - 0.5) * 22 - 2;
-      pSpeeds[i] = 0.25 + Math.random() * 0.75;
-    }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    const pMat = new THREE.PointsMaterial({
+    // 2. Streaming Square Data Packets (InstancedMesh gliding along X & Z chip buses)
+    const packetCount = 84;
+    const packetGeo = new THREE.BoxGeometry(0.18, 0.08, 0.36);
+    const packetMat = new THREE.MeshBasicMaterial({
       color: THEME_COLORS.default.primary,
-      size: 0.14,
       transparent: true,
-      opacity: 0.42,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      opacity: 0.55,
     });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
+    const packetsMesh = new THREE.InstancedMesh(packetGeo, packetMat, packetCount);
+    packetsMesh.position.copy(pcbLines.position);
+    scene.add(packetsMesh);
 
-    // 3. Distant Floating Orbital Geometry
-    const orbitGroup = new THREE.Group();
-    const ringGeo = new THREE.TorusGeometry(6.8, 0.028, 12, 96);
-    const ringMat = new THREE.MeshBasicMaterial({
+    const packetMeta = Array.from({ length: packetCount }, (_, idx) => {
+      const axis: 'x' | 'z' = idx % 2 === 0 ? 'x' : 'z';
+      const lane = (Math.floor(Math.random() * 19) - 9) * step;
+      const offset = (Math.random() - 0.5) * 40;
+      const speed = (2.4 + Math.random() * 3.8) * (Math.random() > 0.5 ? 1 : -1);
+      return { axis, lane, offset, speed };
+    });
+
+    // 3. Isometric Micro-Compute Voxels (floating lightweight wireframe cubes in background depth)
+    const voxelCount = 26;
+    const voxelGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.75, 0.75, 0.75));
+    const voxelMat = new THREE.LineBasicMaterial({
       color: THEME_COLORS.default.secondary,
       transparent: true,
-      opacity: 0.13,
+      opacity: 0.18,
     });
-    const ring1 = new THREE.Mesh(ringGeo, ringMat);
-    ring1.rotation.set(Math.PI / 3, 0.25, 0);
-    const ring2 = new THREE.Mesh(
-      new THREE.TorusGeometry(8.6, 0.02, 12, 110),
-      new THREE.MeshBasicMaterial({
-        color: THEME_COLORS.default.primary,
+    const voxelGroup = new THREE.Group();
+    const voxelSeeds: Array<{ mesh: THREE.LineSegments; bx: number; by: number; bz: number; phase: number; spd: number }> = [];
+    for (let i = 0; i < voxelCount; i++) {
+      const seg = new THREE.LineSegments(voxelGeo, voxelMat);
+      const bx = (Math.random() - 0.5) * 28;
+      const by = (Math.random() - 0.3) * 11;
+      const bz = -4 - Math.random() * 14;
+      const s = 0.55 + Math.random() * 0.95;
+      seg.scale.setScalar(s);
+      seg.position.set(bx, by, bz);
+      voxelGroup.add(seg);
+      voxelSeeds.push({ mesh: seg, bx, by, bz, phase: Math.random() * Math.PI * 2, spd: 0.4 + Math.random() * 0.6 });
+    }
+    scene.add(voxelGroup);
+
+    // 4. Floating Crisp Code & CLI Syntax Glyphs (CanvasTexture sprites)
+    const tokenTextures: THREE.CanvasTexture[] = [];
+    const tokenMaterials: THREE.SpriteMaterial[] = [];
+    const tokenSprites: Array<{ sprite: THREE.Sprite; bx: number; by: number; bz: number; drift: number; phase: number }> = [];
+
+    for (let i = 0; i < 18; i++) {
+      const token = CODE_TOKENS[i % CODE_TOKENS.length];
+      const tex = createTokenTexture(token, i % 2 === 0 ? '#0284c7' : '#6366f1');
+      tokenTextures.push(tex);
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
         transparent: true,
-        opacity: 0.09,
-      }),
-    );
-    ring2.rotation.set(-Math.PI / 3.4, -0.35, 0.4);
-    orbitGroup.position.set(4.5, 1.2, -9);
-    orbitGroup.add(ring1, ring2);
-    scene.add(orbitGroup);
+        opacity: 0.24,
+        depthWrite: false,
+      });
+      tokenMaterials.push(mat);
+      const sprite = new THREE.Sprite(mat);
+      const bx = (Math.random() - 0.5) * 26;
+      const by = (Math.random() - 0.45) * 12;
+      const bz = -3 - Math.random() * 12;
+      sprite.position.set(bx, by, bz);
+      sprite.scale.set(2.1, 0.78, 1);
+      scene.add(sprite);
+      tokenSprites.push({
+        sprite,
+        bx,
+        by,
+        bz,
+        drift: 0.22 + Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
 
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     const onPointerMove = (e: PointerEvent) => {
@@ -148,6 +224,7 @@ export default function ThreeAmbientField({ pathname }: { pathname: string }) {
     const cPrimary = new THREE.Color(THEME_COLORS.default.primary);
     const cSecondary = new THREE.Color(THEME_COLORS.default.secondary);
     const cGrid = new THREE.Color(THEME_COLORS.default.grid);
+    const dummy = new THREE.Object3D();
 
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -159,36 +236,51 @@ export default function ThreeAmbientField({ pathname }: { pathname: string }) {
       const t = clock.getElapsedTime();
       const palette = THEME_COLORS[targetThemeRef.current];
 
-      // Smoothly lerp palette transitions between routes
       cPrimary.setHex(palette.primary);
       cSecondary.setHex(palette.secondary);
       cGrid.setHex(palette.grid);
-      pMat.color.lerp(cPrimary, 0.04);
-      ringMat.color.lerp(cSecondary, 0.04);
-      gridMat.color.lerp(cGrid, 0.04);
+      packetMat.color.lerp(cPrimary, 0.05);
+      voxelMat.color.lerp(cSecondary, 0.05);
+      pcbMat.color.lerp(cGrid, 0.05);
 
-      mouse.x += (mouse.tx - mouse.x) * 0.04;
-      mouse.y += (mouse.ty - mouse.y) * 0.04;
+      mouse.x += (mouse.tx - mouse.x) * 0.045;
+      mouse.y += (mouse.ty - mouse.y) * 0.045;
 
-      camera.position.x = mouse.x * 1.15;
-      camera.position.y = 1.6 - mouse.y * 0.65;
-      camera.lookAt(0, 0, -4);
+      camera.position.x = mouse.x * 1.1;
+      camera.position.y = 3.2 - mouse.y * 0.55;
+      camera.lookAt(0, -0.8, -5);
 
-      // Wave deformation on cyber grid
-      for (let i = 0; i < gridPos.count; i++) {
-        const gx = gridPos.getX(i);
-        const gz = gridPos.getZ(i);
-        gridPos.setY(i, baseY[i] + Math.sin(gx * 0.28 + t * 0.9) * 0.34 + Math.cos(gz * 0.32 + t * 0.7) * 0.28);
+      // Move square packets smoothly along the orthogonal PCB tracks
+      for (let i = 0; i < packetCount; i++) {
+        const m = packetMeta[i];
+        const travelRange = m.axis === 'x' ? extentX : extentZ;
+        const span = travelRange * 2;
+        const raw = ((m.offset + t * m.speed) % span + span) % span - travelRange;
+
+        if (m.axis === 'x') {
+          dummy.position.set(raw, 0.05, m.lane);
+          dummy.rotation.set(0, Math.PI / 2, 0);
+        } else {
+          dummy.position.set(m.lane, 0.05, raw);
+          dummy.rotation.set(0, 0, 0);
+        }
+        dummy.updateMatrix();
+        packetsMesh.setMatrixAt(i, dummy.matrix);
       }
-      gridPos.needsUpdate = true;
+      packetsMesh.instanceMatrix.needsUpdate = true;
 
-      // Subtle drift on constellation points
-      particles.rotation.y = t * 0.028 + mouse.x * 0.08;
-      particles.rotation.x = Math.sin(t * 0.14) * 0.04 - mouse.y * 0.05;
+      // Subtle quantized rotation on isometric code voxels
+      for (const v of voxelSeeds) {
+        v.mesh.position.y = v.by + Math.sin(t * v.spd + v.phase) * 0.35;
+        v.mesh.rotation.x = t * 0.25 * v.spd;
+        v.mesh.rotation.y = t * 0.35 * v.spd;
+      }
 
-      ring1.rotation.z = t * 0.18;
-      ring2.rotation.z = -t * 0.12;
-      orbitGroup.rotation.y = Math.sin(t * 0.16) * 0.22;
+      // Gentle vertical stream of tech tokens
+      for (const ts of tokenSprites) {
+        const yLoop = ((ts.by + t * ts.drift + 8) % 16) - 8;
+        ts.sprite.position.set(ts.bx + Math.sin(t * 0.4 + ts.phase) * 0.25, yLoop, ts.bz);
+      }
 
       renderer.render(scene, camera);
     };
@@ -200,14 +292,14 @@ export default function ThreeAmbientField({ pathname }: { pathname: string }) {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
-      gridGeo.dispose();
-      gridMat.dispose();
-      pGeo.dispose();
-      pMat.dispose();
-      ringGeo.dispose();
-      ringMat.dispose();
-      ring2.geometry.dispose();
-      (ring2.material as THREE.Material).dispose();
+      pcbGeo.dispose();
+      pcbMat.dispose();
+      packetGeo.dispose();
+      packetMat.dispose();
+      voxelGeo.dispose();
+      voxelMat.dispose();
+      tokenTextures.forEach((tex) => tex.dispose());
+      tokenMaterials.forEach((mat) => mat.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -219,7 +311,7 @@ export default function ThreeAmbientField({ pathname }: { pathname: string }) {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-80"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-75"
     />
   );
 }
