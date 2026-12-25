@@ -5956,7 +5956,7 @@
     "badge": "Google L3–L5 · Zero to Offer",
     "duration": "20 Weeks (Very Basic to Advanced)",
     "level": "Very Basic to Advanced",
-    "subtitle": "Unbroken Basic-to-Advanced Google mastery mixing Video Lectures + Hands-On Tasks at every step: Syntax & Big-O → OS/Networks/DBMS → 318 Easy-to-Hard DSA Problems → 52 HLD Architectures → 14 OOP LLD Rounds → Data/AI & Mocks.",
+    "subtitle": "Unbroken Basic-to-Advanced Google mastery mixing Video Lectures + Hands-On Tasks at every step: Syntax & Big-O → OS/Networks/DBMS → 1,362 Easy-to-Hard DSA Problems → 145 HLD Architectures → 64 OOP LLD Rounds → Data/AI, 87 STAR Prompts & Mocks.",
     "courseUrl": "/interview-prep/google",
     "phases": [
       {
@@ -6301,9 +6301,9 @@
             "id": "google-b24",
             "title": "Googleyness STAR Loop & 8 Timed Mock Examinations",
             "type": "core",
-            "description": "Rehearse 6 Googleyness stories and pass DSA, System Design, Linux, SQL & GCP exams.",
+            "description": "Rehearse 87 Googleyness STAR prompts across 10 interview themes and pass DSA, System Design, Linux, SQL & GCP exams.",
             "topics": [
-              "6 STAR Drafts: Ambiguity, Collaborative Dissent, Ownership, Concurrency Bug & Outage SRE",
+              "87 Google STAR Prompts: Ambiguity, Conflict, Scope Creep, Scale Failures & Ownership",
               "Proctored Exams: DSA-105, System Design, Linux/OS, SQL Internals & GCP Networking",
               "Achieve 85%+ Google Offer Readiness inside /interview-prep/google"
             ],

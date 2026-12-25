@@ -1,4 +1,8 @@
 import pythonProblemsJson from './pythonProblems.json';
+import companyProblemsJson from './companyProblems.json';
+import importedDsaProblemsJson from './importedDsaProblems.json';
+import studySheetsJson from './studySheets.json';
+import importedDesignBankJson from './importedDesignBank.json';
 
 export type CompanyId =
   | 'google'
@@ -59,6 +63,7 @@ export interface LldModule {
   coreClasses: string[];
   edgeCases: string;
   lessonRef?: { topicSlug: string; lessonId: string; label: string };
+  runnableProblemId?: string;
 }
 
 export interface ProblemRef {
@@ -109,26 +114,73 @@ export interface RolePrepPath {
   behavioralPrompts: BehavioralPromptItem[];
 }
 
-function buildFullGoogleDsaRefs(primaryRefs: ProblemRef[]): ProblemRef[] {
+const DIFF_SORT_ORDER: Record<string, number> = { Easy: 0, Medium: 1, Hard: 2 };
+
+function buildCompanyDsaRefs(
+  companyId: CompanyId,
+  primaryRefs: ProblemRef[],
+  includeAllPythonFallback = false,
+): ProblemRef[] {
   const seen = new Set(primaryRefs.map((p) => p.id));
-  const extra: ProblemRef[] = [];
-  for (const raw of pythonProblemsJson as Array<{
+  const extra: Array<ProblemRef & { diffRank: number }> = [];
+  const collidingComp = (studySheetsJson.collidingCompanies ?? {}) as Record<string, CompanyId[]>;
+
+  const pushCandidate = (
+    raw: { id: string; category: string; difficulty: string; topic?: string; companies?: string[]; externalUrl?: string | null },
+    hasCompanyTag: boolean,
+  ) => {
+    if (seen.has(raw.id)) return;
+    if (!hasCompanyTag) return;
+    seen.add(raw.id);
+    extra.push({
+      id: raw.id,
+      diffRank: DIFF_SORT_ORDER[raw.difficulty] ?? 1,
+      whyAsked: `${raw.difficulty} · ${raw.category}${raw.topic ? ` — ${raw.topic}` : ''}`,
+    });
+  };
+
+  for (const raw of companyProblemsJson as Array<{
     id: string;
     category: string;
     difficulty: string;
     topic?: string;
-    pattern?: string;
+    companies?: string[];
   }>) {
-    if (seen.has(raw.id)) continue;
-    if (raw.category === 'Data Engineering') continue;
-    seen.add(raw.id);
-    extra.push({
-      id: raw.id,
-      whyAsked: `${raw.difficulty} · ${raw.category}${raw.topic ? ` — ${raw.topic}` : ''}`,
-    });
+    const tagged = (raw.companies ?? []).includes(companyId) || (collidingComp[raw.id] ?? []).includes(companyId);
+    pushCandidate(raw, tagged);
   }
-  return [...primaryRefs, ...extra];
+
+  for (const raw of importedDsaProblemsJson as Array<{
+    id: string;
+    category: string;
+    difficulty: string;
+    topic?: string;
+    companies?: string[];
+  }>) {
+    const tagged = (raw.companies ?? []).includes(companyId);
+    pushCandidate(raw, tagged);
+  }
+
+  if (includeAllPythonFallback) {
+    for (const raw of pythonProblemsJson as Array<{
+      id: string;
+      category: string;
+      difficulty: string;
+      topic?: string;
+    }>) {
+      if (raw.category === 'Data Engineering') continue;
+      const tagged = includeAllPythonFallback || (collidingComp[raw.id] ?? []).includes(companyId);
+      pushCandidate(raw, tagged);
+    }
+  }
+
+  extra.sort((a, b) => a.diffRank - b.diffRank);
+  return [...primaryRefs, ...extra.map(({ id, whyAsked }) => ({ id, whyAsked }))];
 }
+
+const IMPORTED_HLD_MODULES = importedDesignBankJson.hld as HldModule[];
+const IMPORTED_LLD_MODULES = importedDesignBankJson.lld as LldModule[];
+const IMPORTED_BEHAVIORAL_PROMPTS = importedDesignBankJson.behavioralPrompts as BehavioralPromptItem[];
 
 export interface CompanyBlueprint {
   id: CompanyId;
@@ -836,6 +888,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             tradeoffs: 'Push-on-write to Redis timelines for regular authors, pull-on-read + merge at query time for high-follower publishers.',
             lessonRef: { topicSlug: 'system-design', lessonId: 'system-design-lesson-6', label: 'Caching & Fan-Out Tradeoffs' },
           },
+          ...IMPORTED_HLD_MODULES,
         ],
         lldModules: [
           {
@@ -957,8 +1010,9 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             coreClasses: ['FileSystem', 'FsNode', 'DirectoryNode', 'FileNode', 'SearchFilter'],
             edgeCases: 'Creating file vs directory conflict at identical path, permission masks, symbolic path normalization (`..` / `.`).',
           },
+          ...IMPORTED_LLD_MODULES,
         ],
-        problems: buildFullGoogleDsaRefs([
+        problems: buildCompanyDsaRefs('google', [
           { id: 'two-sum', whyAsked: 'Hash-map O(N) baseline & duplicate handling' },
           { id: 'dp-best-time-stock', whyAsked: 'Single-pass running minimum greedy warmup' },
           { id: 'lst-three-sum', whyAsked: 'Sorted two-pointer duplicate-skipping pattern' },
@@ -1052,7 +1106,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'ptr-four-sum', whyAsked: 'K-sum sorted pointer generalization + deduplication (LC #18)' },
           { id: 'map-balanced-subarray', whyAsked: 'Prefix +/-1 zero-sum hashmap trick (LC #525)' },
           { id: 'rec-combination-sum', whyAsked: 'Unbounded candidate backtracking pruning (LC #39)' },
-        ]),
+        ], true),
         externalQuestions: [
           { number: 1, title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', pattern: 'Hash Map', frequency: 'Very High', hint: 'Store num -> index as you scan once.', portalProblemId: 'two-sum' },
           { number: 121, title: 'Best Time to Buy and Sell Stock', slug: 'best-time-to-buy-and-sell-stock', difficulty: 'Easy', pattern: 'Greedy / Kadane', frequency: 'High', hint: 'Track running min_price and max(price - min_price).', portalProblemId: 'dp-best-time-stock' },
@@ -1169,6 +1223,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { prompt: 'Describe a hard concurrency, race condition, or memory bug you tracked down in production.', signal: 'Systems Deep-Dive', frameworkHint: 'Walk through hypothesis testing, profiling tools (flamegraphs/locks), and permanent guardrails.' },
           { prompt: 'Tell me about an architectural migration across teams that required trade-offs and incremental rollout.', signal: 'Cross-Team Architecture', frameworkHint: 'Cover dual-write/shadow reads, backward compatibility, rollback safety, and partner alignment.' },
           { prompt: 'Share a time a production outage happened under your watch and how you led the postmortem.', signal: 'Blameless SRE Culture', frameworkHint: 'Focus on root-cause systemic fixes (slos, circuit breakers, canary checks), never blaming individuals.' },
+          ...IMPORTED_BEHAVIORAL_PROMPTS,
         ],
       },
       {
@@ -1539,7 +1594,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Two cars arriving at same spot concurrently, EV charger billing, full-floor display update.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('amazon', [
           { id: 'two-sum', whyAsked: 'Core hash lookup speed check' },
           { id: 'dp-best-time-stock', whyAsked: 'Top Amazon Easy OA warmup' },
           { id: 'stk-valid-parentheses', whyAsked: 'Clean stack parsing OA warmup' },
@@ -1552,7 +1607,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'dp-house-robber-circular', whyAsked: 'State-transition DP classic' },
           { id: 'lst-trapping-rain-water', whyAsked: 'Hard pointer/stack filter' },
           { id: 'lst-sliding-window-max', whyAsked: 'Monotonic deque OA hard filter' },
-        ],
+        ]),
         externalQuestions: [
           { number: 1, title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', pattern: 'Hash Map', frequency: 'Very High', hint: 'One-pass dictionary complement lookup.', portalProblemId: 'two-sum' },
           { number: 20, title: 'Valid Parentheses', slug: 'valid-parentheses', difficulty: 'Easy', pattern: 'Stack', frequency: 'Very High', hint: 'Stack matches open/close pairs.', portalProblemId: 'stk-valid-parentheses' },
@@ -1746,7 +1801,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Deleted cursor anchor item, duplicate timestamps, empty feed page.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('meta', [
           { id: 'ptr-valid-palindrome-ii', whyAsked: 'Top Meta phone-screen classic (1 deletion allowed)' },
           { id: 'ptr-move-zeroes', whyAsked: 'Fast in-place two-pointer warmup' },
           { id: 'map-subarray-sum-k', whyAsked: 'Prefix-sum + hashmap top Meta question' },
@@ -1755,7 +1810,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'stk-decode-string', whyAsked: 'Stack parsing speed test' },
           { id: 'rec-generate-parentheses', whyAsked: 'Clean backtracking under time limit' },
           { id: 'srt-kth-largest', whyAsked: 'Quickselect / heap O(N) average discussion' },
-        ],
+        ]),
         externalQuestions: [
           { number: 125, title: 'Valid Palindrome', slug: 'valid-palindrome', difficulty: 'Easy', pattern: 'Two Pointers', frequency: 'Very High', hint: 'Skip non-alphanumeric chars from both ends.', portalProblemId: 'valid-palindrome' },
           { number: 278, title: 'First Bad Version', slug: 'first-bad-version', difficulty: 'Easy', pattern: 'Binary Search', frequency: 'High', hint: 'Lower-bound binary search mid = lo + (hi - lo)//2.' },
@@ -1926,7 +1981,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Symlink cycles, empty directories, deep recursion limits.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('microsoft', [
           { id: 'lst-merge-sorted', whyAsked: 'Clean pointer manipulation classic' },
           { id: 'str-group-anagrams', whyAsked: 'Hashing & canonical key design' },
           { id: 'mat-rotate-clockwise', whyAsked: 'In-place 2D matrix transpose + reverse' },
@@ -1935,7 +1990,7 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
           { id: 'str-longest-palindromic-substring', whyAsked: 'Expand-around-center clean implementation' },
           { id: 'map-lru-cache', whyAsked: 'Core LLD interview question' },
           { id: 'dp-decode-ways', whyAsked: '1D DP edge-case test' },
-        ],
+        ]),
         externalQuestions: [
           { number: 141, title: 'Linked List Cycle', slug: 'linked-list-cycle', difficulty: 'Easy', pattern: 'Fast/Slow Pointers', frequency: 'Very High', hint: 'Tortoise and hare meet if cycle exists.' },
           { number: 206, title: 'Reverse Linked List', slug: 'reverse-linked-list', difficulty: 'Easy', pattern: 'Linked List', frequency: 'Very High', hint: 'Iterative prev/cur/nxt three-pointer swap.' },
@@ -2099,13 +2154,13 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Driver cancels mid-pickup, concurrent match offer to two riders.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('uber', [
           { id: 'lst-merge-intervals', whyAsked: 'Driver availability & shift interval merging' },
           { id: 'lst-merge-k-sorted', whyAsked: 'Merging regional location/event streams' },
           { id: 'map-top-k-frequent', whyAsked: 'Top surge zones & hot routes' },
           { id: 'dp-coin-change-min', whyAsked: 'Optimal dispatch/step DP' },
           { id: 'mat-number-of-islands', whyAsked: 'Grid flood-fill / region connectivity' },
-        ],
+        ]),
         externalQuestions: [
           { number: 79, title: 'Word Search', slug: 'word-search', difficulty: 'Medium', pattern: 'Grid Backtracking', frequency: 'Very High', hint: 'DFS 4 directions with visited set.' },
           { number: 210, title: 'Course Schedule II', slug: 'course-schedule-ii', difficulty: 'Medium', pattern: 'Topological Sort', frequency: 'Very High', hint: 'Kahn’s BFS topological order.', portalProblemId: 'co-dag-execution-order' },
@@ -2205,13 +2260,13 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Malformed whitespace, case-insensitivity ("en-us" vs "en-US"), "*" wildcard priority.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('stripe', [
           { id: 'stk-decode-string', whyAsked: 'Nested parsing & clean edge-case discipline' },
           { id: 'str-group-anagrams', whyAsked: 'Canonical normalization & dictionary grouping' },
           { id: 'de-apply-cdc-log', whyAsked: 'Incremental state log replay (Stripe-style multi-part!)' },
           { id: 'sql-exchange-rate-asof-join', whyAsked: 'Exact FX currency conversion as-of timestamp' },
           { id: 'sql-payment-reconciliation-mismatches', whyAsked: 'Invoice & ledger discrepancy audit' },
-        ],
+        ]),
         externalQuestions: [
           { number: 65, title: 'Valid Number', slug: 'valid-number', difficulty: 'Hard', pattern: 'State Parsing', frequency: 'High', hint: 'Track seen_digit, seen_dot, seen_exp flags cleanly.' },
           { number: 224, title: 'Basic Calculator', slug: 'basic-calculator', difficulty: 'Hard', pattern: 'Stack Expression', frequency: 'Very High', hint: 'Push running result & sign when hitting "(".' },
@@ -2308,12 +2363,12 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Thundering herd during half-open state transition.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('netflix', [
           { id: 'sql-ses-peak-concurrent-sessions', whyAsked: 'Concurrent active video streams peak check' },
           { id: 'sql-win-rolling-7d-active-spend', whyAsked: 'Rolling subscription/engagement windows' },
           { id: 'de-sessionize', whyAsked: 'Playback session boundary detection' },
           { id: 'lst-sliding-window-max', whyAsked: 'Real-time sliding peak bitrate / latency window' },
-        ],
+        ]),
         externalQuestions: [
           { number: 3, title: 'Longest Substring Without Repeating Characters', slug: 'longest-substring-without-repeating-characters', difficulty: 'Medium', pattern: 'Sliding Window', frequency: 'Very High', hint: 'Track window start cleanly.' },
           { number: 133, title: 'Clone Graph', slug: 'clone-graph', difficulty: 'Medium', pattern: 'Graph BFS/DFS', frequency: 'High', hint: 'Map old -> cloned node.' },
@@ -2410,13 +2465,13 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'NULL min/max handling, non-sargable function wrapping on columns.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('snowflake-databricks', [
           { id: 'map-lru-cache', whyAsked: 'Warehouse buffer-pool eviction design' },
           { id: 'sql-win-dedup-cdc-stream', whyAsked: 'Snowflake Stream / MERGE CDC deduplication' },
           { id: 'sql-cte2-plan-tier-upgrades', whyAsked: 'Complex SaaS subscription state transitions' },
           { id: 'sql-adv-inventory-stockout-days', whyAsked: 'Warehouse analytical forecasting SQL' },
           { id: 'de-clean-int-column', whyAsked: 'Python ingestion type sanitization' },
-        ],
+        ]),
         externalQuestions: [
           { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'Design', frequency: 'Very High', hint: 'Buffer pool eviction classic.', portalProblemId: 'map-lru-cache' },
           { number: 295, title: 'Find Median from Data Stream', slug: 'find-median-from-data-stream', difficulty: 'Hard', pattern: 'Two Heaps', frequency: 'Very High', hint: 'Streaming percentile estimation.' },
@@ -2516,12 +2571,12 @@ export const COMPANY_BLUEPRINTS: CompanyBlueprint[] = [
             edgeCases: 'Malformed tool JSON args, infinite retry cycle, context window overflow.',
           },
         ],
-        problems: [
+        problems: buildCompanyDsaRefs('ai-labs', [
           { id: 'map-lru-cache', whyAsked: 'Prompt prefix / KV-cache eviction policy' },
           { id: 'stk-decode-string', whyAsked: 'Structured token/output parsing' },
           { id: 'map-top-k-frequent', whyAsked: 'Top-K reranking & BM25 scoring' },
           { id: 'de-sessionize', whyAsked: 'Conversation turn compaction & windowing' },
-        ],
+        ]),
         externalQuestions: [
           { number: 146, title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', pattern: 'KV Cache Design', frequency: 'Very High', hint: 'O(1) eviction for hot blocks.', portalProblemId: 'map-lru-cache' },
           { number: 981, title: 'Time Based Key-Value Store', slug: 'time-based-key-value-store', difficulty: 'Medium', pattern: 'Versioned KV Store', frequency: 'Very High', hint: 'Classic OpenAI/Anthropic systems coding task!', portalProblemId: 'co-time-kv-store' },

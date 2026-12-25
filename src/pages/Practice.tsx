@@ -19,6 +19,7 @@ import {
   Code2,
   Copy,
   Database,
+  ExternalLink,
   FileJson,
   FileText,
   Flame,
@@ -47,6 +48,7 @@ import {
   COMPANY_PATTERNS,
   PYTHON_CATEGORIES,
   SQL_CATEGORIES,
+  STUDY_SHEETS_META,
   companyTaggedProblems,
   problems,
   pythonProblems,
@@ -55,7 +57,9 @@ import {
   type CompanyPattern,
   type Difficulty,
   type Problem,
+  type StudySheetId,
 } from '../data/problems';
+import externalExtraBankRaw from '../data/externalExtraBank.json';
 import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { rust } from '../lib/rustLang';
 import { buildRustStarter, formatRustSignature, inferRustSignature } from '../lib/rustHarness';
@@ -68,6 +72,17 @@ import { ease } from '../components/motion';
 type Lang = 'py' | 'js' | 'rs';
 type TrackFilter = 'all' | 'python' | 'sql' | 'company';
 type StatusFilter = 'All' | 'Todo' | 'Solved';
+
+interface ExternalExtraQuestion {
+  id: string;
+  title: string;
+  difficulty: Difficulty;
+  topic: string;
+  companies: CompanyId[];
+  url: string;
+}
+
+const EXTERNAL_EXTRA_BANK = externalExtraBankRaw as ExternalExtraQuestion[];
 
 const COMPANY_LABEL: Record<CompanyId, string> = Object.fromEntries(
   COMPANY_BLUEPRINTS.map((c) => [c.id, c.name]),
@@ -256,6 +271,7 @@ function ProblemCatalog() {
   const initialTrack = searchParams.get('track');
   const initialCompany = searchParams.get('company');
   const initialPattern = searchParams.get('pattern');
+  const initialSheet = searchParams.get('sheet');
 
   const [track, setTrack] = useState<TrackFilter>(() => {
     if (initialTrack === 'sql' || initialTrack === 'python' || initialTrack === 'company') return initialTrack;
@@ -274,6 +290,15 @@ function ProblemCatalog() {
       ? (initialPattern as CompanyPattern)
       : 'All',
   );
+  const [selectedSheet, setSelectedSheet] = useState<'All' | StudySheetId>(() =>
+    initialSheet && STUDY_SHEETS_META.some((s) => s.id === initialSheet)
+      ? (initialSheet as StudySheetId)
+      : 'All',
+  );
+  const [extraBankOpen, setExtraBankOpen] = useState(false);
+  const [extraQuery, setExtraQuery] = useState('');
+  const [extraTopic, setExtraTopic] = useState('All');
+  const [extraPage, setExtraPage] = useState(1);
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | Difficulty>('All');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [query, setQuery] = useState('');
@@ -358,6 +383,14 @@ function ProblemCatalog() {
     setSearchParams(searchParams, { replace: true });
   };
 
+  const handleSelectSheet = (sid: 'All' | StudySheetId) => {
+    setSelectedSheet(sid);
+    setPage(1);
+    if (sid === 'All') searchParams.delete('sheet');
+    else searchParams.set('sheet', sid);
+    setSearchParams(searchParams, { replace: true });
+  };
+
   const handleSelectCategory = (cat: 'All' | Category) => {
     setSelectedCategory(cat);
     setPage(1);
@@ -420,6 +453,31 @@ function ProblemCatalog() {
     return m;
   }, []);
 
+  const sheetCounts = useMemo(() => {
+    const m = new Map<StudySheetId, number>();
+    for (const s of STUDY_SHEETS_META) m.set(s.id, 0);
+    for (const p of problems) {
+      for (const sid of p.sheets ?? []) {
+        m.set(sid, (m.get(sid) ?? 0) + 1);
+      }
+    }
+    return m;
+  }, []);
+
+  const filteredExtraBank = useMemo(() => {
+    const q = extraQuery.trim().toLowerCase();
+    return EXTERNAL_EXTRA_BANK.filter((item) => {
+      if (extraTopic !== 'All' && item.topic !== extraTopic) return false;
+      if (!q) return true;
+      return item.title.toLowerCase().includes(q) || item.topic.toLowerCase().includes(q);
+    });
+  }, [extraQuery, extraTopic]);
+
+  const extraTopTopics = useMemo(
+    () => ['All', 'Database', 'SQL Programming', 'SQL', 'Puzzles', 'Arrays', 'Data Analysis', 'Probability', 'Time Complexity'],
+    [],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return problems.filter((p) => {
@@ -428,6 +486,7 @@ function ProblemCatalog() {
       if (track === 'company' && !(p.companies && p.companies.length > 0)) return false;
       if (selectedCompany !== 'All' && !(p.companies ?? []).includes(selectedCompany)) return false;
       if (selectedPattern !== 'All' && p.pattern !== selectedPattern) return false;
+      if (selectedSheet !== 'All' && !(p.sheets ?? []).includes(selectedSheet)) return false;
       if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
       if (selectedDifficulty !== 'All' && p.difficulty !== selectedDifficulty) return false;
       const isSolved = solvedSet.has(p.id);
@@ -443,7 +502,7 @@ function ProblemCatalog() {
         String(p.number) === q.replace(/^#/, '')
       );
     });
-  }, [track, selectedCompany, selectedPattern, selectedCategory, selectedDifficulty, statusFilter, query, solvedSet]);
+  }, [track, selectedCompany, selectedPattern, selectedSheet, selectedCategory, selectedDifficulty, statusFilter, query, solvedSet]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -879,6 +938,44 @@ function ProblemCatalog() {
                   );
                 })}
               </div>
+
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-apple-gray">
+                  Sheets:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectSheet('All')}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
+                    selectedSheet === 'All'
+                      ? 'bg-[#0f766e] text-white'
+                      : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                  }`}
+                >
+                  All Sheets
+                </button>
+                {STUDY_SHEETS_META.map((sh) => {
+                  const active = selectedSheet === sh.id;
+                  const cnt = sheetCounts.get(sh.id) ?? 0;
+                  return (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      onClick={() => handleSelectSheet(sh.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition ${
+                        active
+                          ? 'bg-[#0f766e] text-white shadow-xs'
+                          : 'bg-[#ccfbf1]/50 text-[#0f766e] hover:bg-[#ccfbf1]'
+                      }`}
+                    >
+                      <span>{sh.name}</span>
+                      <span className={`font-mono text-[10px] ${active ? 'text-white/80' : 'text-[#0f766e]/70'}`}>
+                        {cnt}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Filter Toolbar */}
@@ -972,6 +1069,7 @@ function ProblemCatalog() {
                             handleSelectTrack('all');
                             setSelectedCompany('All');
                             setSelectedPattern('All');
+                            setSelectedSheet('All');
                             setSelectedDifficulty('All');
                             setStatusFilter('All');
                             setQuery('');
@@ -1098,6 +1196,114 @@ function ProblemCatalog() {
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* Collapsible External SQL, DB & Aptitude Practice Bank */}
+          <div className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => setExtraBankOpen((v) => !v)}
+              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-[#fafafa]"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#e6f7f5] px-2.5 py-0.5 text-[11px] font-bold text-[#008c7a]">
+                    +{EXTERNAL_EXTRA_BANK.length} External Drills
+                  </span>
+                  <h3 className="text-sm font-semibold text-apple-text">
+                    SQL, Database, Puzzles &amp; Quantitative Reference Bank
+                  </h3>
+                </div>
+                <p className="mt-1 text-xs text-apple-gray">
+                  External company-tagged Database/SQL, Time Complexity, Probability &amp; Aptitude problems with LeetCode/GFG/Code360 links.
+                </p>
+              </div>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-apple-gray transition-transform ${extraBankOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {extraBankOpen && (
+              <div className="border-t border-black/[0.06] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                    {extraTopTopics.map((tp) => (
+                      <button
+                        key={tp}
+                        type="button"
+                        onClick={() => {
+                          setExtraTopic(tp);
+                          setExtraPage(1);
+                        }}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                          extraTopic === tp
+                            ? 'bg-[#008c7a] text-white'
+                            : 'bg-apple-bg text-apple-gray hover:text-apple-text'
+                        }`}
+                      >
+                        {tp}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-gray" />
+                    <input
+                      value={extraQuery}
+                      onChange={(e) => {
+                        setExtraQuery(e.target.value);
+                        setExtraPage(1);
+                      }}
+                      placeholder="Filter extra drills..."
+                      className="w-full rounded-xl border border-black/[0.08] bg-apple-bg/60 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-apple-blue focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {filteredExtraBank.slice((extraPage - 1) * 12, extraPage * 12).map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.url || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-[#fafafa] px-3.5 py-2.5 text-xs transition hover:border-apple-blue hover:bg-[#f0f7ff]"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-apple-text">{item.title}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className={`font-semibold ${diffColor[item.difficulty]}`}>{item.difficulty}</span>
+                          <span className="text-apple-gray">· {item.topic}</span>
+                        </div>
+                      </div>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-apple-gray" />
+                    </a>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-apple-gray">
+                  <span>{filteredExtraBank.length} matching external drills</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={extraPage <= 1}
+                      onClick={() => setExtraPage((p) => Math.max(1, p - 1))}
+                      className="rounded-lg border border-black/[0.08] px-2.5 py-1 font-semibold text-apple-text disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <span>
+                      {extraPage} / {Math.max(1, Math.ceil(filteredExtraBank.length / 12))}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={extraPage >= Math.ceil(filteredExtraBank.length / 12)}
+                      onClick={() => setExtraPage((p) => p + 1)}
+                      className="rounded-lg border border-black/[0.08] px-2.5 py-1 font-semibold text-apple-text disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1695,6 +1901,25 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                       Pattern: {problem.pattern}
                     </span>
                   )}
+                  {problem.sheets?.map((sid) => (
+                    <Link
+                      key={sid}
+                      to={`/practice?sheet=${sid}`}
+                      className="rounded-full bg-[#ccfbf1]/70 px-2.5 py-0.5 text-xs font-semibold text-[#0f766e] hover:bg-[#ccfbf1]"
+                    >
+                      {STUDY_SHEETS_META.find((s) => s.id === sid)?.name ?? sid}
+                    </Link>
+                  ))}
+                  {problem.externalUrl && (
+                    <a
+                      href={problem.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-2.5 py-0.5 text-xs font-medium text-apple-blue hover:underline"
+                    >
+                      Source <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
 
                 {problem.companies && problem.companies.length > 0 && (
@@ -1879,6 +2104,28 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                             Python 3 runs inside Pyodide (WASM), JavaScript in an isolated Web Worker, and Rust compiles &amp; executes cleanly via the stable Rust Playground compiler with `serde_json` preloaded.
                           </p>
                         </div>
+                        {problem.solutionPy && (
+                          <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-[#15803d]">
+                                Reference Python Solution
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPreferredLang('py');
+                                  onChange(problem.solutionPy!);
+                                }}
+                                className="rounded-lg bg-[#dcfce7] px-2.5 py-1 text-[11px] font-semibold text-[#15803d] hover:bg-[#bbf7d0]"
+                              >
+                                Load into Editor
+                              </button>
+                            </div>
+                            <pre className="mt-2.5 max-h-72 overflow-auto rounded-xl bg-[#141417] p-3 font-mono text-[11.5px] leading-relaxed text-white/90">
+                              {problem.solutionPy}
+                            </pre>
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -1922,6 +2169,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
               <div className="flex items-center gap-3">
                 <span className="hidden text-[11px] text-apple-gray md:inline">Ctrl+Enter Run · Ctrl+Shift+Enter Submit</span>
+                {!isSql && lang === 'py' && problem.solutionPy && (
+                  <button
+                    type="button"
+                    onClick={() => onChange(problem.solutionPy!)}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-[#dcfce7]/80 px-2.5 py-1 text-xs font-semibold text-[#15803d] transition hover:bg-[#bbf7d0]"
+                  >
+                    <Sparkles className="h-3 w-3" /> Solution
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={reset}

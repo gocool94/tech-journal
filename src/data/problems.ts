@@ -1,8 +1,23 @@
 import rawPythonProblems from './pythonProblems.json';
 import rawSqlProblems from './sqlProblems.json';
 import rawCompanyProblems from './companyProblems.json';
+import rawImportedDsaProblems from './importedDsaProblems.json';
+import rawStudySheets from './studySheets.json';
 import { COMPANY_BLUEPRINTS, type CompanyId } from './companyPrep';
 import type { SqlTable, SqlTestCase } from '../lib/sqlRunner';
+
+export type StudySheetId = 'blind75' | 'neetcode150' | 'grind75' | 'striver-a2z' | 'love-babbar-450';
+
+export interface StudySheetMeta {
+  id: StudySheetId;
+  name: string;
+  totalInSource: number;
+}
+
+export const STUDY_SHEETS_META = rawStudySheets.sheetsMeta as StudySheetMeta[];
+const SHEET_TAGS_BY_ID = rawStudySheets.problemSheetTags as Record<string, StudySheetId[]>;
+const COLLIDING_SOLUTIONS = rawStudySheets.collidingSolutions as Record<string, string>;
+const COLLIDING_COMPANIES = rawStudySheets.collidingCompanies as Record<string, CompanyId[]>;
 
 export const COMPANY_PATTERNS = [
   'Two Pointers & Sliding Window',
@@ -32,6 +47,11 @@ export const PYTHON_CATEGORIES = [
   'Sorting & Searching',
   'Two Pointers & Sliding Window',
   'Stacks & Queues',
+  'Linked Lists',
+  'Trees',
+  'Graphs',
+  'Heaps',
+  'Design',
   'Bit Manipulation',
   'Recursion & Backtracking',
   'Dynamic Programming',
@@ -77,6 +97,9 @@ export interface Problem {
   params?: string[];
   starter: { js?: string; py: string };
   tests: TestCase[];
+  solutionPy?: string;
+  sheets?: StudySheetId[];
+  externalUrl?: string;
   // DuckDB SQL problem fields
   orderMatters?: boolean;
   hint?: string;
@@ -260,10 +283,13 @@ interface RawSqlProblem {
 }
 
 interface RawCompanyProblem extends RawPythonProblem {
-  jsFn?: string;
-  jsStarter?: string;
+  jsFn?: string | null;
+  jsStarter?: string | null;
   companies?: CompanyId[];
   pattern?: CompanyPattern;
+  solutionPy?: string;
+  sheets?: StudySheetId[];
+  externalUrl?: string | null;
 }
 
 const EXTRA_COMPANY_TAGS: Record<string, { companies: CompanyId[]; pattern?: CompanyPattern }> = {
@@ -336,10 +362,31 @@ const generatedCompanyProblems: Omit<Problem, 'number'>[] = (rawCompanyProblems 
   pattern: p.pattern,
   description: p.description,
   examples: p.examples,
-  fn: { py: p.fn, js: p.jsFn },
+  fn: { py: p.fn, js: p.jsFn ?? undefined },
   params: p.params,
-  starter: { py: p.starter, js: p.jsStarter },
+  starter: { py: p.starter, js: p.jsStarter ?? undefined },
   tests: p.tests,
+}));
+
+// Adapted DSA practice bank (includes runnable solutions under CC BY-SA 4.0 from doocs/leetcode where applicable)
+const importedDsaBank: Omit<Problem, 'number'>[] = (rawImportedDsaProblems as RawCompanyProblem[]).map((p) => ({
+  id: p.id,
+  kind: 'code',
+  title: p.title,
+  difficulty: p.difficulty,
+  category: p.category,
+  topic: p.topic,
+  companies: p.companies,
+  pattern: p.pattern,
+  description: p.description,
+  examples: p.examples,
+  fn: { py: p.fn, js: p.jsFn ?? undefined },
+  params: p.params,
+  starter: { py: p.starter, js: p.jsStarter ?? undefined },
+  tests: p.tests,
+  solutionPy: p.solutionPy || undefined,
+  sheets: p.sheets && p.sheets.length > 0 ? p.sheets : undefined,
+  externalUrl: p.externalUrl ?? undefined,
 }));
 
 const generatedPython: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProblem[]).map((p) => ({
@@ -379,15 +426,21 @@ const generatedSql: Omit<Problem, 'number'>[] = (rawSqlProblems as RawSqlProblem
 export const problems: Problem[] = [
   ...classic,
   ...generatedCompanyProblems,
+  ...importedDsaBank,
   ...generatedPython,
   ...generatedSql,
 ].map((p, index) => {
   const merged = new Set<CompanyId>(p.companies ?? []);
   for (const cid of blueprintCompaniesByProblem.get(p.id) ?? []) merged.add(cid);
+  for (const cid of COLLIDING_COMPANIES[p.id] ?? []) merged.add(cid);
   const companies = merged.size > 0 ? Array.from(merged) : undefined;
+  const sheets = p.sheets ?? SHEET_TAGS_BY_ID[p.id];
+  const solutionPy = p.solutionPy ?? COLLIDING_SOLUTIONS[p.id];
   return {
     ...p,
     companies,
+    sheets,
+    solutionPy,
     pattern: inferPatternForProblem(p),
     number: index + 1,
   };

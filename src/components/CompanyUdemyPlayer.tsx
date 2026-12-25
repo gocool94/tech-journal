@@ -590,8 +590,18 @@ export default function CompanyUdemyPlayer({
       let bucket: TopicBucketKey;
       if (problem.kind === 'sql' || /^(de-|co-compaction|co-bpe|co-top-k-cosine|co-token-bucket)/.test(problem.id)) {
         bucket = 'data_ai';
+      } else if (/^co-lld-/.test(problem.id)) {
+        bucket = 'lld';
       } else if (problem.category === 'Python Basics') {
         bucket = 'foundations';
+      } else if (problem.category === 'Linked Lists' || problem.category === 'Design') {
+        bucket = 'stacks_lists';
+      } else if (problem.category === 'Heaps') {
+        bucket = 'heaps_intervals';
+      } else if (problem.category === 'Trees') {
+        bucket = 'trees_tries';
+      } else if (problem.category === 'Graphs') {
+        bucket = 'graphs';
       } else {
         bucket = classifyTopicBucket(`${problem.title} ${problem.category} ${problem.pattern ?? ''}`);
         if (bucket === 'foundations' || bucket === 'hld') bucket = 'arrays_strings';
@@ -1193,18 +1203,22 @@ export default function CompanyUdemyPlayer({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {activeLesson?.practice && ideLang !== 'rs' && (
+          {(activeLesson?.practice && ideLang !== 'rs') || (activeProblem?.solutionPy && !isSqlIde && ideLang === 'py') ? (
             <button
               type="button"
               onClick={() => {
                 setShowSolution(true);
-                setCode(activeLesson.practice.solution[ideLang]);
+                if (activeProblem?.solutionPy && ideLang === 'py') {
+                  setCode(activeProblem.solutionPy);
+                } else if (activeLesson?.practice) {
+                  setCode(activeLesson.practice.solution[ideLang]);
+                }
               }}
               className="text-xs font-semibold text-apple-blue hover:underline"
             >
-              {showSolution ? 'Loaded' : 'Solution'}
+              {showSolution ? 'Solution Loaded' : 'Load Solution'}
             </button>
-          )}
+          ) : null}
           <button
             type="button"
             onClick={resetCurrentCode}
@@ -1486,6 +1500,29 @@ export default function CompanyUdemyPlayer({
                       </div>
                     </div>
                   )}
+
+                  {activeItem.problem.solutionPy && (
+                    <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSolution((v) => !v);
+                          if (!showSolution && ideLang === 'py') {
+                            setCode(activeItem.problem.solutionPy!);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#15803d]"
+                      >
+                        <Code2 className="h-3.5 w-3.5" />
+                        {showSolution ? 'Hide Reference Python Solution' : 'Reveal Reference Python Solution'}
+                      </button>
+                      {showSolution && (
+                        <pre className="mt-2 max-h-60 overflow-auto rounded-xl bg-[#141417] p-3 font-mono text-[11px] leading-relaxed text-white/90">
+                          {activeItem.problem.solutionPy}
+                        </pre>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
 
@@ -1590,6 +1627,17 @@ export default function CompanyUdemyPlayer({
                     <span className="font-bold text-[#6d28d9]">Concurrency &amp; Edge Cases: </span>
                     {activeItem.lld.edgeCases}
                   </div>
+
+                  {activeItem.lld.runnableProblemId && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectItemId(`prob-${activeItem.lld.runnableProblemId}`)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#6d28d9] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5b21b6]"
+                    >
+                      <Code2 className="h-4 w-4" />
+                      Open Live Interactive LLD Coding Problem ({activeItem.lld.runnableProblemId})
+                    </button>
+                  )}
 
                   <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-3.5">
                     <button
