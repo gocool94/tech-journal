@@ -31,24 +31,24 @@ function setCanonical(href: string) {
   el.setAttribute('href', href);
 }
 
-export function useSeo({ title, description, path, type = 'website', jsonLd }: SeoConfig) {
+export function useSeo({ description, path, type = 'website', jsonLd }: SeoConfig) {
   useEffect(() => {
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
     const canonical = `${SITE_URL}${cleanPath === '/' ? '' : cleanPath}`;
-    const fullTitle = title.includes('Tech Journal') ? title : `${title} | Tech Journal`;
+    const staticTitle = 'Tech Journal';
 
-    document.title = fullTitle;
+    document.title = staticTitle;
     setCanonical(canonical);
     setMeta('name', 'description', description);
 
-    setMeta('property', 'og:title', fullTitle);
+    setMeta('property', 'og:title', staticTitle);
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:type', type);
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:image', DEFAULT_IMAGE);
 
     setMeta('name', 'twitter:card', 'summary_large_image');
-    setMeta('name', 'twitter:title', fullTitle);
+    setMeta('name', 'twitter:title', staticTitle);
     setMeta('name', 'twitter:description', description);
 
     const existingJsonLd = document.getElementById('tj-jsonld');
@@ -61,5 +61,5 @@ export function useSeo({ title, description, path, type = 'website', jsonLd }: S
     } else if (existingJsonLd) {
       existingJsonLd.remove();
     }
-  }, [title, description, path, type, jsonLd]);
+  }, [description, path, type, jsonLd]);
 }
