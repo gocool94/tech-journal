@@ -1,8 +1,6 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-
-const ThreeAmbientField = lazy(() => import('./ThreeAmbientField'));
 import {
   CheckCircle2,
   Flame,
@@ -64,9 +62,6 @@ export default function Layout() {
 
   return (
     <div className="futuristic-grid relative flex min-h-screen w-full flex-col overflow-x-clip bg-gradient-to-b from-white/85 via-slate-50/75 to-white/90">
-      <Suspense fallback={null}>
-        <ThreeAmbientField pathname={pathname} />
-      </Suspense>
       <CommandPalette />
       <AuthModal />
 
