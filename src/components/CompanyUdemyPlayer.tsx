@@ -59,6 +59,8 @@ import { runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/
 import { runSqlProblem, type SqlRunOutput } from '../lib/sqlRunner';
 import { rust } from '../lib/rustLang';
 import { buildRustStarter } from '../lib/rustHarness';
+import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
+import ComplexityBadgeBar from './ComplexityBadgeBar';
 import VideoPlayer from './VideoPlayer';
 
 type IdeLang = 'py' | 'js' | 'rs';
@@ -1272,7 +1274,11 @@ export default function CompanyUdemyPlayer({
             </pre>
           )}
           {codeOutput && !codeOutput.fatal && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
+              <ComplexityBadgeBar
+                runtimeMs={codeOutput.runtimeMs}
+                complexity={analyzeCodeComplexity(code, ideLang)}
+              />
               {isSandboxIde ? (
                 <p className="font-semibold text-[#16a34a]">
                   Sandbox executed cleanly ({codeOutput.results[0]?.pass ? 'Verified ✓' : 'Check output below'})
@@ -1309,9 +1315,15 @@ export default function CompanyUdemyPlayer({
             </div>
           )}
           {sqlOutput && !sqlOutput.fatal && (
-            <p className="font-semibold text-[#008c7a]">
-              Passed {sqlOutput.results.filter((r) => r.pass).length} / {sqlOutput.results.length} SQL datasets!
-            </p>
+            <div className="space-y-2">
+              <ComplexityBadgeBar
+                runtimeMs={sqlOutput.runtimeMs}
+                complexity={analyzeCodeComplexity(code, 'sql')}
+              />
+              <p className="font-semibold text-[#008c7a]">
+                Passed {sqlOutput.results.filter((r) => r.pass).length} / {sqlOutput.results.length} SQL datasets!
+              </p>
+            </div>
           )}
         </div>
       )}

@@ -28,6 +28,8 @@ import { rust } from '../lib/rustLang';
 import { buildRustStarter } from '../lib/rustHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable, type SqlTestCase } from '../lib/sqlRunner';
 import { progress } from '../lib/progress';
+import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
+import ComplexityBadgeBar from './ComplexityBadgeBar';
 
 type Lang = 'py' | 'js' | 'rs';
 
@@ -688,7 +690,12 @@ export default function DsaTopicProblemsStudio({
             )}
 
             {hasOutput && !activeFatal && (
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 space-y-2.5">
+                <ComplexityBadgeBar
+                  runtimeMs={isSql ? sqlOutput?.runtimeMs : codeOutput?.runtimeMs}
+                  complexity={analyzeCodeComplexity(code, isSql ? 'sql' : effectiveLang)}
+                />
+
                 {allPassed && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#e8f5e9] px-4 py-2.5 text-xs font-semibold text-[#248a3d]">
                     <span className="flex items-center gap-1.5">

@@ -13,6 +13,7 @@ export interface TestResult {
 export interface RunOutput {
   results: TestResult[];
   logs: string[];
+  runtimeMs?: number;
   fatal?: string;
 }
 
@@ -35,6 +36,7 @@ self.onmessage = (e) => {
   self.console = { log, info: log, warn: log, error: log };
   const results = [];
   try {
+    const t0 = performance.now();
     const f = new Function(code + '\\nreturn ' + fn + ';')();
     if (typeof f !== 'function') throw new Error('Function "' + fn + '" not found');
     tests.forEach((t, index) => {
@@ -46,7 +48,8 @@ self.onmessage = (e) => {
         results.push({ index, pass: false, input: t.input, expected: t.expected, error: String(err && err.message || err) });
       }
     });
-    self.postMessage({ results, logs });
+    const runtimeMs = performance.now() - t0;
+    self.postMessage({ results, logs, runtimeMs });
   } catch (err) {
     self.postMessage({ results: [], logs, fatal: String(err && err.message || err) });
   }
@@ -123,6 +126,7 @@ export async function runPython(code: string, fn: string, tests: TestCase[]): Pr
     ns.destroy();
     return { results: [], logs, fatal: String((e as Error).message).split('\n').slice(-3).join('\n') };
   }
+  const t0 = performance.now();
   const results: TestResult[] = tests.map((t, index) => {
     try {
       ns.set('__args', JSON.stringify(t.input));
@@ -134,8 +138,9 @@ export async function runPython(code: string, fn: string, tests: TestCase[]): Pr
       return { index, pass: false, input: t.input, expected: t.expected, error: msg };
     }
   });
+  const runtimeMs = performance.now() - t0;
   ns.destroy();
-  return { results, logs };
+  return { results, logs, runtimeMs };
 }
 
 /* ---------------- Rust (Official Rust Playground Compiler API) ---------------- */
@@ -157,6 +162,7 @@ export async function runRust(
   const wrappedCode = buildRustHarnessProgram(code, fnName, paramNames, tests);
 
   try {
+    const t0 = performance.now();
     const response = await fetch('https://play.rust-lang.org/execute', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -235,7 +241,8 @@ export async function runRust(
       };
     });
 
-    return { results, logs };
+    const runtimeMs = performance.now() - t0;
+    return { results, logs, runtimeMs };
   } catch (e) {
     return {
       results: [],

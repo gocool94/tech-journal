@@ -48,6 +48,7 @@ export interface SqlTestResult {
 
 export interface SqlRunOutput {
   results: SqlTestResult[];
+  runtimeMs?: number;
   fatal?: string;
 }
 
@@ -176,6 +177,7 @@ export async function runSqlProblem(
 
   const conn = await db.connect();
   const results: SqlTestResult[] = [];
+  let queryMs = 0;
 
   try {
     for (let i = 0; i < tests.length; i++) {
@@ -196,7 +198,9 @@ export async function runSqlProblem(
           await conn.query(stmt);
         }
 
+        const tq0 = performance.now();
         const res = await conn.query(cleanQuery);
+        queryMs += performance.now() - tq0;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const fields = (res.schema?.fields ?? []) as Array<{ name: string; type?: unknown }>;
         const gotColumns = fields.map((f) => f.name);
@@ -242,5 +246,5 @@ export async function runSqlProblem(
     await conn.close();
   }
 
-  return { results };
+  return { results, runtimeMs: queryMs };
 }

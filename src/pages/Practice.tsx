@@ -64,6 +64,8 @@ import {
 import externalExtraBankRaw from '../data/externalExtraBank.json';
 import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { rust } from '../lib/rustLang';
+import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
+import ComplexityBadgeBar from '../components/ComplexityBadgeBar';
 import { buildRustStarter, formatRustSignature, inferRustSignature } from '../lib/rustHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
 import { progress, streak, useProgress } from '../lib/progress';
@@ -2353,6 +2355,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                     </span>
                   </div>
 
+                  <ComplexityBadgeBar
+                    runtimeMs={sqlOutput.runtimeMs}
+                    complexity={analyzeCodeComplexity(code, 'sql')}
+                  />
+
                   <div className="flex flex-wrap gap-1.5">
                     {sqlOutput.results.map((r, idx) => (
                       <button
@@ -2418,6 +2425,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                       {passedCount} / {totalCount} testcases passed
                     </span>
                   </div>
+
+                  <ComplexityBadgeBar
+                    runtimeMs={codeOutput.runtimeMs}
+                    complexity={analyzeCodeComplexity(code, lang)}
+                  />
 
                   <div className="flex flex-wrap gap-1.5">
                     {codeOutput.results.map((r, idx) => (
