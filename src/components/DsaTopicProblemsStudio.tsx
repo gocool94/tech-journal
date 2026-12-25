@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import CodeMirror from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
+import { sql as sqlLang } from '@codemirror/lang-sql';
 import {
   ArrowRight,
   CheckCircle2,
   ChevronRight,
   Code2,
+  Database,
   ExternalLink,
   Lightbulb,
   Loader2,
@@ -18,24 +20,27 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { getProblemsForDsaDay } from '../data/dsaTopicProblems';
+import { getProblemsForCourseLesson } from '../data/dsaTopicProblems';
 import type { Difficulty, Problem } from '../data/problems';
 import type { Lesson } from '../data/sharedPractices';
 import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { rust } from '../lib/rustLang';
 import { buildRustStarter } from '../lib/rustHarness';
+import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable, type SqlTestCase } from '../lib/sqlRunner';
 import { progress } from '../lib/progress';
 
 type Lang = 'py' | 'js' | 'rs';
 
 interface TopicQuestion {
   id: string;
+  kind: 'code' | 'sql';
   isCoreExercise: boolean;
   title: string;
   difficulty: Difficulty;
   pattern: string;
   description: string;
   examples: string;
+  // Code fields
   fn: { py: string; js?: string };
   params?: string[];
   starter: { py: string; js?: string };
@@ -43,6 +48,13 @@ interface TopicQuestion {
   solutionJs?: string;
   solutionRs?: string;
   tests: Array<{ input: unknown[]; expected: unknown }>;
+  // SQL fields
+  starterSql?: string;
+  solutionSql?: string;
+  hint?: string;
+  orderMatters?: boolean;
+  sqlTables?: SqlTable[];
+  sqlTests?: SqlTestCase[];
   practiceProblemId?: string;
 }
 
@@ -66,6 +78,7 @@ function extractParamNames(q: TopicQuestion): string[] {
 }
 
 export default function DsaTopicProblemsStudio({
+  topicSlug,
   lesson,
   solvedIds,
   isLessonDone,
@@ -75,6 +88,7 @@ export default function DsaTopicProblemsStudio({
   canParticipate,
   onRequireAuth,
 }: {
+  topicSlug: string;
   lesson: Lesson;
   solvedIds: Set<string>;
   isLessonDone: boolean;
@@ -85,9 +99,10 @@ export default function DsaTopicProblemsStudio({
   onRequireAuth: () => void;
 }) {
   const questions = useMemo<TopicQuestion[]>(() => {
-    const matched: Problem[] = getProblemsForDsaDay(lesson, 6);
+    const matched: Problem[] = getProblemsForCourseLesson(topicSlug, lesson, 6);
     const items: TopicQuestion[] = matched.map((p) => ({
       id: p.id,
+      kind: p.kind,
       isCoreExercise: false,
       title: p.title,
       difficulty: p.difficulty,
@@ -99,17 +114,51 @@ export default function DsaTopicProblemsStudio({
       starter: p.starter,
       solutionPy: p.solutionPy,
       tests: p.tests,
+      starterSql: p.starterSql,
+      hint: p.hint,
+      orderMatters: p.orderMatters,
+      sqlTables: p.tables ?? p.sqlTests?.[0]?.tables,
+      sqlTests: p.sqlTests,
       practiceProblemId: p.id,
     }));
 
-    // Include the day's hands-on lesson exercise right at the front as a Basic warmup
-    if (lesson.practice) {
+    const coreDiff: Difficulty = lesson.number <= 4 ? 'Easy' : lesson.number <= 9 ? 'Medium' : 'Medium';
+
+    if (lesson.sqlPractice) {
       items.unshift({
         id: `lesson-${lesson.id}`,
+        kind: 'sql',
+        isCoreExercise: true,
+        title: lesson.sqlPractice.title,
+        difficulty: coreDiff,
+        pattern: lesson.sqlPractice.dialectLabel ?? 'DuckDB SQL Exercise',
+        description: lesson.sqlPractice.prompt,
+        examples: lesson.sqlPractice.tests[0]?.expectedColumns.join(', ') ?? '',
+        fn: { py: '' },
+        starter: { py: '' },
+        tests: [],
+        starterSql: lesson.sqlPractice.starterSql,
+        solutionSql: lesson.sqlPractice.solutionSql,
+        hint: lesson.sqlPractice.hint,
+        orderMatters: lesson.sqlPractice.orderMatters ?? true,
+        sqlTables: lesson.sqlPractice.tests[0]?.tables ?? [],
+        sqlTests: lesson.sqlPractice.tests,
+      });
+    } else if (lesson.practice) {
+      items.unshift({
+        id: `lesson-${lesson.id}`,
+        kind: 'code',
         isCoreExercise: true,
         title: lesson.practice.title,
-        difficulty: lesson.number <= 20 ? 'Easy' : lesson.number <= 75 ? 'Medium' : 'Hard',
-        pattern: 'Day Core Exercise',
+        difficulty:
+          topicSlug === 'python-dsa-105'
+            ? lesson.number <= 20
+              ? 'Easy'
+              : lesson.number <= 75
+                ? 'Medium'
+                : 'Hard'
+            : coreDiff,
+        pattern: 'Lesson Exercise',
         description: lesson.practice.prompt,
         examples: lesson.practice.example,
         fn: lesson.practice.fn,
@@ -122,17 +171,19 @@ export default function DsaTopicProblemsStudio({
     }
 
     return items;
-  }, [lesson]);
+  }, [topicSlug, lesson]);
 
   const [diffFilter, setDiffFilter] = useState<'All' | Difficulty>('All');
   const [selectedId, setSelectedId] = useState<string>(() => questions[0]?.id ?? '');
   const [lang, setLang] = useState<Lang>(() => {
     const saved = localStorage.getItem('tj:lang');
-    return saved === 'js' || saved === 'rs' ? saved : 'py';
+    if (saved === 'js' || saved === 'rs' || saved === 'py') return saved;
+    return topicSlug === 'rust' ? 'rs' : 'py';
   });
   const [code, setCode] = useState('');
   const [running, setRunning] = useState(false);
-  const [output, setOutput] = useState<RunOutput | null>(null);
+  const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
+  const [sqlOutput, setSqlOutput] = useState<SqlRunOutput | null>(null);
   const [showSolution, setShowSolution] = useState(false);
   const [ideExpanded, setIdeExpanded] = useState(false);
 
@@ -144,7 +195,8 @@ export default function DsaTopicProblemsStudio({
   useEffect(() => {
     setDiffFilter('All');
     setSelectedId(questions[0]?.id ?? '');
-    setOutput(null);
+    setCodeOutput(null);
+    setSqlOutput(null);
     setShowSolution(false);
   }, [lesson.id, questions]);
 
@@ -153,21 +205,28 @@ export default function DsaTopicProblemsStudio({
     [questions, visibleQuestions, selectedId],
   );
 
+  const isSql = activeQuestion?.kind === 'sql';
+
   const availableLangs = useMemo<Lang[]>(() => {
-    if (!activeQuestion) return ['py', 'rs'];
+    if (!activeQuestion || activeQuestion.kind === 'sql') return ['py', 'rs'];
     return activeQuestion.fn.js && activeQuestion.starter.js ? ['py', 'js', 'rs'] : ['py', 'rs'];
   }, [activeQuestion]);
 
   const effectiveLang: Lang = availableLangs.includes(lang) ? lang : 'py';
   const paramNames = useMemo(
-    () => (activeQuestion ? extractParamNames(activeQuestion) : []),
+    () => (activeQuestion && activeQuestion.kind === 'code' ? extractParamNames(activeQuestion) : []),
     [activeQuestion],
   );
 
-  const draftKey = activeQuestion ? `tj:dsa-prob:${lesson.id}:${activeQuestion.id}:${effectiveLang}` : '';
+  const draftKey = activeQuestion
+    ? isSql
+      ? `tj:lesson-sql-prob:${topicSlug}:${lesson.id}:${activeQuestion.id}`
+      : `tj:dsa-prob:${topicSlug}:${lesson.id}:${activeQuestion.id}:${effectiveLang}`
+    : '';
 
   const starterCode = useMemo(() => {
     if (!activeQuestion) return '';
+    if (activeQuestion.kind === 'sql') return activeQuestion.starterSql ?? '';
     if (effectiveLang === 'js') return activeQuestion.starter.js ?? activeQuestion.starter.py;
     if (effectiveLang === 'rs') {
       return buildRustStarter(activeQuestion.fn.py, paramNames, activeQuestion.tests);
@@ -178,16 +237,19 @@ export default function DsaTopicProblemsStudio({
   useEffect(() => {
     if (!activeQuestion) return;
     setCode(localStorage.getItem(draftKey) ?? starterCode);
-    setOutput(null);
+    setCodeOutput(null);
+    setSqlOutput(null);
     setShowSolution(false);
   }, [draftKey, starterCode, activeQuestion]);
 
   useEffect(() => {
     localStorage.setItem('tj:lang', lang);
-    if (effectiveLang === 'py') {
+    if (isSql) {
+      loadDuckDB().catch(() => undefined);
+    } else if (effectiveLang === 'py') {
       loadPython().catch(() => undefined);
     }
-  }, [lang, effectiveLang]);
+  }, [isSql, lang, effectiveLang]);
 
   const onCodeChange = useCallback(
     (v: string) => {
@@ -209,7 +271,27 @@ export default function DsaTopicProblemsStudio({
       return;
     }
     setRunning(true);
-    setOutput(null);
+    setCodeOutput(null);
+    setSqlOutput(null);
+
+    if (activeQuestion.kind === 'sql') {
+      const res = await runSqlProblem(
+        code,
+        activeQuestion.sqlTests ?? [],
+        activeQuestion.orderMatters ?? true,
+      );
+      setSqlOutput(res);
+      setRunning(false);
+      if (!res.fatal && res.results.length > 0 && res.results.every((r) => r.pass)) {
+        if (activeQuestion.isCoreExercise) {
+          onMarkLessonDone();
+        } else {
+          progress.markSolved(activeQuestion.id);
+        }
+      }
+      return;
+    }
+
     const fnName =
       effectiveLang === 'js'
         ? activeQuestion.fn.js ?? activeQuestion.fn.py
@@ -222,7 +304,7 @@ export default function DsaTopicProblemsStudio({
           ? await runRust(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
           : await runPython(code, fnName, activeQuestion.tests);
 
-    setOutput(res);
+    setCodeOutput(res);
     setRunning(false);
 
     if (!res.fatal && res.results.length > 0 && res.results.every((r) => r.pass)) {
@@ -234,22 +316,29 @@ export default function DsaTopicProblemsStudio({
     }
   };
 
-  const solutionText =
-    effectiveLang === 'js'
+  const solutionText = isSql
+    ? activeQuestion?.solutionSql
+    : effectiveLang === 'js'
       ? activeQuestion?.solutionJs
       : effectiveLang === 'rs'
         ? activeQuestion?.solutionRs
         : activeQuestion?.solutionPy;
 
   const extensions = useMemo(
-    () => [effectiveLang === 'js' ? javascript() : effectiveLang === 'rs' ? rust() : python()],
-    [effectiveLang],
+    () => [isSql ? sqlLang() : effectiveLang === 'js' ? javascript() : effectiveLang === 'rs' ? rust() : python()],
+    [isSql, effectiveLang],
   );
 
   const solvedCount = questions.filter((q) => isQuestionSolved(q)).length;
-  const passedCount = output?.results.filter((r) => r.pass).length ?? 0;
-  const totalCount = output?.results.length ?? 0;
-  const allPassed = Boolean(output && !output.fatal && totalCount > 0 && passedCount === totalCount);
+  const passedCount = isSql
+    ? (sqlOutput?.results.filter((r) => r.pass).length ?? 0)
+    : (codeOutput?.results.filter((r) => r.pass).length ?? 0);
+  const totalCount = isSql
+    ? (sqlOutput?.results.length ?? 0)
+    : (codeOutput?.results.length ?? 0);
+  const activeFatal = isSql ? sqlOutput?.fatal : codeOutput?.fatal;
+  const hasOutput = Boolean(isSql ? sqlOutput : codeOutput);
+  const allPassed = Boolean(hasOutput && !activeFatal && totalCount > 0 && passedCount === totalCount);
 
   if (!activeQuestion) return null;
 
@@ -261,7 +350,7 @@ export default function DsaTopicProblemsStudio({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
-                <Code2 className="h-4 w-4" />
+                {isSql ? <Database className="h-4 w-4 text-[#008c7a]" /> : <Code2 className="h-4 w-4" />}
                 Practice Problems · Basic to Hard ({questions.length})
               </span>
               <span className="rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[11px] font-semibold text-[#248a3d]">
@@ -269,11 +358,10 @@ export default function DsaTopicProblemsStudio({
               </span>
             </div>
             <p className="mt-1 text-xs text-apple-gray">
-              Pick any question below in order from Basic/Easy to Hard and test your code right here.
+              Pick any question below from Basic/Easy to Hard and run live tests right below the video.
             </p>
           </div>
 
-          {/* Comfortable Difficulty Quick Filter */}
           <div className="flex items-center gap-1 rounded-2xl bg-apple-bg p-1">
             {(['All', 'Easy', 'Medium', 'Hard'] as const).map((d) => {
               const cnt = d === 'All' ? questions.length : questions.filter((q) => q.difficulty === d).length;
@@ -300,7 +388,7 @@ export default function DsaTopicProblemsStudio({
           </div>
         </div>
 
-        {/* Comfortable Selectable Problem Strip */}
+        {/* Selectable Problem Strip */}
         <div className="mt-3.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleQuestions.map((q, idx) => {
             const active = q.id === activeQuestion.id;
@@ -317,20 +405,18 @@ export default function DsaTopicProblemsStudio({
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] font-bold text-apple-gray">#{idx + 1}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${DIFF_PILL[q.difficulty]}`}>
                       {q.difficulty}
                     </span>
                     {q.isCoreExercise && (
                       <span className="rounded-full bg-[#e8f1fd] px-1.5 py-0.5 text-[9.5px] font-bold text-apple-blue">
-                        Day Task
+                        Lesson Task
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 line-clamp-1 text-xs font-semibold text-apple-text">
-                    {q.title}
-                  </p>
+                  <p className="mt-1 line-clamp-1 text-xs font-semibold text-apple-text">{q.title}</p>
                 </div>
                 {done ? (
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#248a3d]" />
@@ -343,15 +429,19 @@ export default function DsaTopicProblemsStudio({
         </div>
       </div>
 
-      {/* Selected Question Description + In-Browser Code IDE */}
+      {/* Selected Question Description + In-Browser Code / SQL IDE */}
       <div className="grid gap-6 p-5 sm:p-7 xl:grid-cols-12">
-        {/* Left: Question Prompt, Examples & Reference Solution */}
         <div className="min-w-0 space-y-4 xl:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DIFF_PILL[activeQuestion.difficulty]}`}>
                 {activeQuestion.difficulty}
               </span>
+              {isSql && (
+                <span className="rounded-full bg-[#e6f7f5] px-2.5 py-0.5 text-xs font-bold text-[#008c7a]">
+                  DuckDB SQL
+                </span>
+              )}
               <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-xs font-medium text-apple-gray">
                 {activeQuestion.pattern}
               </span>
@@ -380,80 +470,121 @@ export default function DsaTopicProblemsStudio({
             )}
           </p>
 
-          {activeQuestion.examples && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Example</p>
-              <pre className="mt-1.5 overflow-x-auto rounded-2xl bg-apple-bg p-3.5 font-mono text-xs text-apple-text">
-                {activeQuestion.examples}
-              </pre>
-            </div>
-          )}
-
-          {activeQuestion.tests.length > 0 && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
-                Sample Test Cases ({activeQuestion.tests.length})
-              </p>
-              {activeQuestion.tests.slice(0, 2).map((tc, i) => (
-                <div key={i} className="rounded-xl bg-[#f8f9fa] px-3 py-2 font-mono text-[11px] text-apple-text">
-                  <div>
-                    <span className="font-semibold text-apple-gray">Input:</span>{' '}
-                    {tc.input.map((arg, aIdx) => `${paramNames[aIdx] ?? `arg${aIdx + 1}`}=${show(arg)}`).join(', ')}
-                  </div>
-                  <div>
-                    <span className="font-semibold text-[#008c7a]">Expected:</span>{' '}
-                    <strong>{show(tc.expected)}</strong>
-                  </div>
+          {isSql ? (
+            <>
+              {activeQuestion.sqlTables && activeQuestion.sqlTables.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Input Tables</p>
+                  {activeQuestion.sqlTables.slice(0, 2).map((tbl) => (
+                    <div key={tbl.name} className="overflow-x-auto rounded-xl border border-black/[0.07] bg-[#f8f9fb] p-3 font-mono text-[11px]">
+                      <p className="font-bold text-[#008c7a]">
+                        {tbl.name} ({tbl.columns.map((c) => `${c.name}: ${c.type}`).join(', ')})
+                      </p>
+                      <div className="mt-1 space-y-0.5 text-apple-gray">
+                        {tbl.rows.slice(0, 3).map((r, ri) => (
+                          <div key={ri} className="truncate">{show(r)}</div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+              {activeQuestion.hint && (
+                <div className="rounded-xl bg-[#fffaf0] px-3.5 py-2.5 text-xs text-[#92400e]">
+                  <strong>Hint:</strong> {activeQuestion.hint}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {activeQuestion.examples && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">Example</p>
+                  <pre className="mt-1.5 overflow-x-auto rounded-2xl bg-apple-bg p-3.5 font-mono text-xs text-apple-text">
+                    {activeQuestion.examples}
+                  </pre>
+                </div>
+              )}
+
+              {activeQuestion.tests.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
+                    Sample Test Cases ({activeQuestion.tests.length})
+                  </p>
+                  {activeQuestion.tests.slice(0, 2).map((tc, i) => (
+                    <div key={i} className="rounded-xl bg-[#f8f9fa] px-3 py-2 font-mono text-[11px] text-apple-text">
+                      <div>
+                        <span className="font-semibold text-apple-gray">Input:</span>{' '}
+                        {tc.input.map((arg, aIdx) => `${paramNames[aIdx] ?? `arg${aIdx + 1}`}=${show(arg)}`).join(', ')}
+                      </div>
+                      <div>
+                        <span className="font-semibold text-[#008c7a]">Expected:</span>{' '}
+                        <strong>{show(tc.expected)}</strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
-          <div className="rounded-2xl border border-black/[0.06] bg-apple-bg/60 p-3.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium text-apple-gray">
-                Function: <code className="font-mono font-semibold text-apple-blue">{activeQuestion.fn.py}</code>
-              </span>
-              {solutionText && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSolution((v) => !v);
-                    if (!showSolution) setCode(solutionText);
-                  }}
-                  className="inline-flex items-center gap-1 font-semibold text-apple-blue hover:underline"
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  {showSolution ? 'Hide Solution' : 'Reveal & Load Solution'}
-                </button>
+          {(!isSql || solutionText) && (
+            <div className="rounded-2xl border border-black/[0.06] bg-apple-bg/60 p-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {!isSql ? (
+                  <span className="font-medium text-apple-gray">
+                    Function: <code className="font-mono font-semibold text-apple-blue">{activeQuestion.fn.py}</code>
+                  </span>
+                ) : (
+                  <span className="font-medium text-apple-gray">Return columns in expected order</span>
+                )}
+                {solutionText && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSolution((v) => !v);
+                      if (!showSolution) setCode(solutionText);
+                    }}
+                    className="inline-flex items-center gap-1 font-semibold text-apple-blue hover:underline"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    {showSolution ? 'Hide Solution' : 'Reveal & Load Solution'}
+                  </button>
+                )}
+              </div>
+              {showSolution && solutionText && (
+                <pre className="mt-2.5 max-h-56 overflow-auto rounded-xl bg-[#141417] p-3 font-mono text-[11px] leading-relaxed text-white/90">
+                  {solutionText}
+                </pre>
               )}
             </div>
-            {showSolution && solutionText && (
-              <pre className="mt-2.5 max-h-56 overflow-auto rounded-xl bg-[#141417] p-3 font-mono text-[11px] leading-relaxed text-white/90">
-                {solutionText}
-              </pre>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Right: CodeMirror Editor + Results */}
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           <div className="overflow-hidden rounded-2xl border border-apple-line shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-4 py-2.5">
-              <div className="flex rounded-full bg-white p-0.5">
-                {availableLangs.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLang(l)}
-                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
-                      effectiveLang === l ? 'bg-apple-text text-white' : 'text-apple-gray hover:text-apple-text'
-                    }`}
-                  >
-                    {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
-                  </button>
-                ))}
-              </div>
+              {isSql ? (
+                <span className="rounded-full bg-[#e6f7f5] px-3 py-1 text-xs font-semibold text-[#008c7a]">
+                  DuckDB SQL
+                </span>
+              ) : (
+                <div className="flex rounded-full bg-white p-0.5">
+                  {availableLangs.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      onClick={() => setLang(l)}
+                      className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                        effectiveLang === l ? 'bg-apple-text text-white' : 'text-apple-gray hover:text-apple-text'
+                      }`}
+                    >
+                      {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2">
                 {solutionText && (
@@ -480,7 +611,8 @@ export default function DsaTopicProblemsStudio({
                   onClick={() => {
                     if (draftKey) localStorage.removeItem(draftKey);
                     setCode(starterCode);
-                    setOutput(null);
+                    setCodeOutput(null);
+                    setSqlOutput(null);
                   }}
                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-apple-gray hover:bg-white hover:text-apple-text"
                 >
@@ -512,7 +644,7 @@ export default function DsaTopicProblemsStudio({
                 theme="light"
                 extensions={extensions}
                 onChange={onCodeChange}
-                basicSetup={{ tabSize: 4 }}
+                basicSetup={{ tabSize: isSql ? 2 : 4 }}
               />
             </div>
           </div>
@@ -522,34 +654,40 @@ export default function DsaTopicProblemsStudio({
               <span className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
                 Verification Results
               </span>
-              {output && !output.fatal && (
+              {hasOutput && !activeFatal && (
                 <span className={`text-xs font-semibold ${allPassed ? 'text-[#248a3d]' : 'text-[#c93400]'}`}>
                   {passedCount} / {totalCount} passed
                 </span>
               )}
             </div>
 
-            {!output && !running && (
+            {!hasOutput && !running && (
               <p className="mt-2 text-xs text-apple-gray">
                 {canParticipate
-                  ? `Run your code to check all ${activeQuestion.tests.length} test cases (Ctrl/Cmd+Enter).`
+                  ? `Run your ${isSql ? 'SQL query' : 'code'} to check all ${
+                      isSql ? activeQuestion.sqlTests?.length ?? 0 : activeQuestion.tests.length
+                    } ${isSql ? 'datasets' : 'test cases'} (Ctrl/Cmd+Enter).`
                   : 'Sign in free when ready to run tests and save solved progress.'}
               </p>
             )}
 
-            {running && effectiveLang === 'py' && (
+            {running && (
               <p className="mt-2 text-xs text-apple-gray">
-                Loading in-browser Python runtime (first run takes a few seconds)...
+                {isSql
+                  ? 'Executing query in DuckDB WebAssembly...'
+                  : effectiveLang === 'py'
+                    ? 'Loading in-browser Python runtime (first run takes a few seconds)...'
+                    : 'Running test cases...'}
               </p>
             )}
 
-            {output?.fatal && (
+            {activeFatal && (
               <pre className="mt-2 whitespace-pre-wrap rounded-xl bg-white p-3 font-mono text-xs text-[#d70015]">
-                {output.fatal}
+                {activeFatal}
               </pre>
             )}
 
-            {output && !output.fatal && (
+            {hasOutput && !activeFatal && (
               <div className="mt-3 space-y-2">
                 {allPassed && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#e8f5e9] px-4 py-2.5 text-xs font-semibold text-[#248a3d]">
@@ -579,7 +717,7 @@ export default function DsaTopicProblemsStudio({
                               onClick={onGoNextLesson}
                               className="inline-flex items-center gap-1 rounded-full bg-[#248a3d] px-3 py-1 text-white hover:opacity-90"
                             >
-                              Next Day Lesson <ArrowRight className="h-3 w-3" />
+                              Next Lesson <ArrowRight className="h-3 w-3" />
                             </button>
                           );
                         }
@@ -589,29 +727,55 @@ export default function DsaTopicProblemsStudio({
                   </div>
                 )}
 
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {output.results.map((r) => (
-                    <div key={r.index} className="rounded-xl bg-white p-3 text-xs">
-                      <div className="flex items-center gap-1.5 font-semibold">
-                        {r.pass ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#248a3d]" />
-                        ) : (
-                          <XCircle className="h-3.5 w-3.5 text-[#d70015]" />
-                        )}
-                        Test {r.index + 1}
-                      </div>
-                      <div className="mt-1.5 space-y-0.5 font-mono text-[11px] text-apple-gray">
-                        <div className="truncate">in: {r.input.map(show).join(', ')}</div>
-                        <div className="truncate">exp: {show(r.expected)}</div>
+                {isSql && sqlOutput ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {sqlOutput.results.map((r) => (
+                      <div key={r.index} className="rounded-xl bg-white p-3 text-xs">
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          {r.pass ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#248a3d]" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 text-[#d70015]" />
+                          )}
+                          {r.name}
+                        </div>
                         {r.error ? (
-                          <div className="truncate text-[#d70015]">err: {r.error}</div>
+                          <p className="mt-1 font-mono text-[11px] text-[#d70015]">{r.error}</p>
+                        ) : r.reason ? (
+                          <p className="mt-1 text-[11px] text-[#d70015]">{r.reason}</p>
                         ) : (
-                          <div className={`truncate ${r.pass ? '' : 'text-[#d70015]'}`}>got: {show(r.got)}</div>
+                          <p className="mt-1 font-mono text-[11px] text-apple-gray">
+                            {r.gotRows.length} rows matched ({r.expectedColumns.join(', ')})
+                          </p>
                         )}
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {codeOutput?.results.map((r) => (
+                      <div key={r.index} className="rounded-xl bg-white p-3 text-xs">
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          {r.pass ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#248a3d]" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 text-[#d70015]" />
+                          )}
+                          Test {r.index + 1}
+                        </div>
+                        <div className="mt-1.5 space-y-0.5 font-mono text-[11px] text-apple-gray">
+                          <div className="truncate">in: {r.input.map(show).join(', ')}</div>
+                          <div className="truncate">exp: {show(r.expected)}</div>
+                          {r.error ? (
+                            <div className="truncate text-[#d70015]">err: {r.error}</div>
+                          ) : (
+                            <div className={`truncate ${r.pass ? '' : 'text-[#d70015]'}`}>got: {show(r.got)}</div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

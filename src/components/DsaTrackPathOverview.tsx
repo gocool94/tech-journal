@@ -87,12 +87,16 @@ export default function DsaTrackPathOverview({
   currentStage,
   completedIds,
   onSelectStage,
+  unitLabel = 'Days',
+  subtitle = 'See how every topic in this learning track progresses visually from fundamentals to mastery.',
 }: {
   stages: string[];
   lessons: Lesson[];
   currentStage?: string;
   completedIds: Set<string>;
   onSelectStage: (stage: string, firstLessonId: string) => void;
+  unitLabel?: string;
+  subtitle?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -112,7 +116,7 @@ export default function DsaTrackPathOverview({
               Visual Learning Track · {stages.length} Phases
             </p>
             <p className="text-xs text-apple-gray">
-              See how every DSA pattern connects visually from Python basics to Trees, Graphs &amp; DP.
+              {subtitle}
             </p>
           </div>
         </div>
@@ -148,7 +152,7 @@ export default function DsaTrackPathOverview({
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[10px] font-bold text-apple-blue shadow-sm">
-                    Days {startDay}–{endDay}
+                    {unitLabel} {startDay}–{endDay}
                   </span>
                   <PhaseMiniSchematic phaseIdx={idx} />
                 </div>

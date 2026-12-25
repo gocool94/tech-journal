@@ -321,9 +321,19 @@ export function resolveCourseFallbackVideo(topicSlug: string, lessonId: string, 
   if (/rate limit/.test(s)) return 'https://www.youtube.com/watch?v=CVItTb_jdkE';
   if (/consensus|raft|paxos|fencing/.test(s)) return 'https://www.youtube.com/watch?v=ZyqAbQkpeUo';
   if (/system-design|napkin|multi-region|observability/.test(s)) return 'https://www.youtube.com/watch?v=EfcBpDty5-E';
-  if (/iceberg|spark|bigquery|lakehouse|pyspark/.test(s)) return 'https://www.youtube.com/watch?v=T3Z4qhq1_cc';
-  if (/rag|llm|ai|vector|eval|vllm|mlops/.test(s)) return 'https://www.youtube.com/watch?v=2kUNLAnXuUE';
-  if (/sql/.test(s)) return 'https://www.youtube.com/watch?v=Ww71knvhQ-s';
+  if (/fastapi|rest api|webhook|backend|auth/.test(s)) return 'https://www.youtube.com/watch?v=tLKKmouUams';
+  if (/git-github|\bgit\b|branch|rebase|merge conflict/.test(s)) return 'https://www.youtube.com/watch?v=RGOj5yH7evk';
+  if (/terraform|iac/.test(s)) return 'https://www.youtube.com/watch?v=l5k1ai_GBDE';
+  if (/cloud|aws|gcp|iam|s3|vpc/.test(s)) return 'https://www.youtube.com/watch?v=2T86xAtR6Fo';
+  if (/pandas|numpy|data-quality|polars|power-bi|duckdb/.test(s)) return 'https://www.youtube.com/watch?v=vmEHCJofslg';
+  if (/iceberg|spark|bigquery|lakehouse|pyspark|databricks|snowflake|fabric|dbt/.test(s)) return 'https://www.youtube.com/watch?v=T3Z4qhq1_cc';
+  if (/data-engineering|airflow|pipeline|cdc|etl|medallion/.test(s)) return 'https://www.youtube.com/watch?v=fB0PAVkhn6I';
+  if (/gen-ai|llms-local|finetun|token|transformer|pretrain/.test(s)) return 'https://www.youtube.com/watch?v=7xTGNNLPyMI';
+  if (/machine-learning|mlops/.test(s)) return 'https://www.youtube.com/watch?v=i_LwzRVP7bg';
+  if (/rag|llm|ai|vector|eval|vllm|agent/.test(s)) return 'https://www.youtube.com/watch?v=2kUNLAnXuUE';
+  if (/sql|data-modeling/.test(s)) return 'https://www.youtube.com/watch?v=Ww71knvhQ-s';
   if (/rust/.test(s)) return 'https://www.youtube.com/watch?v=qP7LzZqGh30';
-  return 'https://www.youtube.com/watch?v=_i4Yxeh5ceQ';
+  if (/interview/.test(s)) return 'https://www.youtube.com/watch?v=KLlXCFG5TnA';
+  if (/python/.test(s)) return 'https://www.youtube.com/watch?v=rfscVS0vtbw';
+  return 'https://www.youtube.com/watch?v=KLlXCFG5TnA';
 }
