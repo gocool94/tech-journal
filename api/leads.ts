@@ -4,14 +4,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (body.companyWebsite || body.honeypot) {
+      return Response.json({ ok: true, message: 'You are on the cohort waitlist!' }, { status: 201 });
+    }
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
-    const whatsapp = String(body.whatsapp || '').trim();
-    const trainingId = String(body.trainingId || 'general').trim();
-    const trainingTitle = String(body.trainingTitle || 'Live Cohort').trim();
-    const experience = String(body.experience || '').trim();
-    const notes = String(body.notes || '').trim();
+    const whatsapp = String(body.whatsapp || '').trim().slice(0, 32);
+    const trainingId = String(body.trainingId || 'general').trim().slice(0, 80);
+    const trainingTitle = String(body.trainingTitle || 'Live Cohort').trim().slice(0, 160);
+    const experience = String(body.experience || '').trim().slice(0, 80);
+    const notes = String(body.notes || '').trim().slice(0, 1000);
 
     if (name.length < 2 || name.length > 120) {
       return Response.json({ error: 'Please enter your full name.' }, { status: 400 });

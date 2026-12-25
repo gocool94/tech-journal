@@ -55,18 +55,6 @@ export default function AuthModal() {
   const totalLessons = topics.reduce((sum, t) => sum + lessonCount(t), 0);
   const latestWatch = p.history[0];
 
-  // Dismissible GeeksforGeeks-style auto-prompt on first load
-  useEffect(() => {
-    if (user || auth.isPromptDismissed()) return;
-    const timer = window.setTimeout(() => {
-      if (!auth.isPromptDismissed()) {
-        setMode('signup');
-        setOpen(true);
-      }
-    }, 1800);
-    return () => window.clearTimeout(timer);
-  }, [user]);
-
   useEffect(() => {
     const onOpen = (ev: Event) => {
       const detail = (ev as CustomEvent<{ mode?: AuthMode }>).detail;

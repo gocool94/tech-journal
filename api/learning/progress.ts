@@ -245,8 +245,8 @@ export async function POST(request: Request): Promise<Response> {
         ON CONFLICT DO NOTHING
       `;
     } else if (action === 'set_roadmap_nodes') {
-      const add = Array.isArray(body.add) ? body.add.map(String) : [];
-      const remove = Array.isArray(body.remove) ? body.remove.map(String) : [];
+      const add = Array.isArray(body.add) ? body.add.map(String).slice(0, 200) : [];
+      const remove = Array.isArray(body.remove) ? body.remove.map(String).slice(0, 200) : [];
 
       for (const nodeKey of add) {
         await sql`
@@ -270,7 +270,7 @@ export async function POST(request: Request): Promise<Response> {
       }
     } else if (action === 'sync_guest') {
       const guest = body as unknown as SyncGuestPayload;
-      for (const h of guest.history ?? []) {
+      for (const h of (guest.history ?? []).slice(0, 500)) {
         if (!h.courseSlug || !h.lessonId) continue;
         const isDone = Boolean(
           h.completed || guest.lessons?.includes(`${h.courseSlug}:${h.lessonId}`),
@@ -300,21 +300,21 @@ export async function POST(request: Request): Promise<Response> {
             completed = watch_history.completed OR EXCLUDED.completed
         `;
       }
-      for (const pid of guest.solved ?? []) {
+      for (const pid of (guest.solved ?? []).slice(0, 2500)) {
         await sql`
           INSERT INTO solved_problems (user_id, problem_id)
           VALUES (${userId}, ${String(pid)})
           ON CONFLICT DO NOTHING
         `;
       }
-      for (const nodeKey of guest.roadmapNodes ?? []) {
+      for (const nodeKey of (guest.roadmapNodes ?? []).slice(0, 1500)) {
         await sql`
           INSERT INTO roadmap_progress (user_id, node_key)
           VALUES (${userId}, ${String(nodeKey)})
           ON CONFLICT DO NOTHING
         `;
       }
-      for (const d of guest.days ?? []) {
+      for (const d of (guest.days ?? []).slice(0, 1000)) {
         await sql`
           INSERT INTO activity_days (user_id, activity_date)
           VALUES (${userId}, ${String(d)})

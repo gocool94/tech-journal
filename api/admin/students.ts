@@ -1,10 +1,21 @@
+import { timingSafeEqual } from 'node:crypto';
 import { getAuth } from '../../server/auth.js';
 import { ensureLearningTables, getSql } from '../../server/db.js';
 
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'techjournal4u@gmail.com').trim().toLowerCase();
 
+function safeKeyEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
 function csvEscape(value: unknown): string {
-  const s = String(value ?? '');
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (s.includes(',') || s.includes('"') || s.includes('\n')) {
     return `"${s.replace(/"/g, '""')}"`;
   }
@@ -15,10 +26,9 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const adminKey = process.env.ADMIN_EXPORT_KEY;
     const url = new URL(request.url);
-    const providedKey =
-      url.searchParams.get('key') || request.headers.get('x-admin-key');
+    const providedKey = request.headers.get('x-admin-key');
 
-    const hasValidKey = Boolean(adminKey && providedKey && providedKey === adminKey);
+    const hasValidKey = Boolean(adminKey && providedKey && safeKeyEqual(providedKey, adminKey));
 
     if (!hasValidKey) {
       const auth = getAuth();

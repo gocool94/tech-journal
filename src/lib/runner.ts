@@ -29,6 +29,10 @@ export const show = fmt;
 /* ---------------- JavaScript (sandboxed Web Worker) ---------------- */
 
 const workerSource = `
+'use strict';
+for (const api of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches']) {
+  try { Object.defineProperty(self, api, { value: undefined, configurable: false, writable: false }); } catch { try { self[api] = undefined; } catch {} }
+}
 self.onmessage = (e) => {
   const { code, fn, tests } = e.data;
   const logs = [];
@@ -36,6 +40,9 @@ self.onmessage = (e) => {
   self.console = { log, info: log, warn: log, error: log };
   const results = [];
   try {
+    if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(fn)) {
+      throw new Error('Invalid function name');
+    }
     const t0 = performance.now();
     const f = new Function(code + '\\nreturn ' + fn + ';')();
     if (typeof f !== 'function') throw new Error('Function "' + fn + '" not found');
@@ -57,6 +64,9 @@ self.onmessage = (e) => {
 `;
 
 export function runJavaScript(code: string, fn: string, tests: TestCase[]): Promise<RunOutput> {
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(fn)) {
+    return Promise.resolve({ results: [], logs: [], fatal: 'Invalid target function identifier.' });
+  }
   return new Promise((resolve) => {
     const url = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
     const worker = new Worker(url);

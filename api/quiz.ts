@@ -71,26 +71,44 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const body = (await request.json().catch(() => ({}))) as QuizAttemptBody;
-    if (!body.topicSlug || typeof body.score !== 'number' || typeof body.total !== 'number' || body.total <= 0) {
+    const rawTotal = Number(body.total);
+    const rawScore = Number(body.score);
+    if (
+      !body.topicSlug ||
+      typeof body.topicSlug !== 'string' ||
+      body.topicSlug.length > 140 ||
+      !Number.isFinite(rawScore) ||
+      !Number.isFinite(rawTotal) ||
+      rawTotal <= 0 ||
+      rawTotal > 500
+    ) {
       return Response.json({ error: 'Invalid quiz submission payload.' }, { status: 400 });
     }
 
     await ensureLearningTables();
     const sql = getSql();
 
-    const pct = typeof body.pct === 'number' ? body.pct : Math.round((body.score / body.total) * 100);
+    const total = Math.floor(rawTotal);
+    const score = Math.max(0, Math.min(total, Math.floor(rawScore)));
+    const pct = Math.round((score / total) * 100);
     const mode = body.mode === 'proctored' ? 'proctored' : 'practice';
-    const violations = Math.max(0, Number(body.violations ?? 0));
-    const passed = Boolean(body.passed) && violations < 3;
+    const violations = Math.max(0, Math.min(20, Math.floor(Number(body.violations ?? 0) || 0)));
+    const passed = pct >= 70 && (mode === 'practice' || violations < 3);
     const integrityStatus =
-      body.integrityStatus ??
-      (mode === 'practice'
+      mode === 'practice'
         ? 'practice'
         : violations >= 3
           ? 'flagged'
           : violations > 0
             ? 'warnings'
-            : 'verified_clean');
+            : 'verified_clean';
+    const safeLog = Array.isArray(body.violationLog)
+      ? body.violationLog.slice(0, 20).map((v) => ({
+          time: String(v?.time || '').slice(0, 40),
+          type: String(v?.type || '').slice(0, 40),
+          detail: String(v?.detail || '').slice(0, 200),
+        }))
+      : [];
 
     const inserted = await sql`
       INSERT INTO quiz_attempts (
@@ -99,16 +117,16 @@ export async function POST(request: Request): Promise<Response> {
       )
       VALUES (
         ${userId},
-        ${body.topicSlug},
-        ${body.topicTitle || body.topicSlug},
+        ${body.topicSlug.trim()},
+        ${String(body.topicTitle || body.topicSlug).slice(0, 200)},
         ${mode},
-        ${body.score},
-        ${body.total},
+        ${score},
+        ${total},
         ${pct},
         ${passed},
-        ${Math.max(0, Number(body.durationSec ?? 0))},
+        ${Math.max(1, Math.min(28800, Math.floor(Number(body.durationSec ?? 0) || 1)))},
         ${violations},
-        ${JSON.stringify(body.violationLog ?? [])}::jsonb,
+        ${JSON.stringify(safeLog)}::jsonb,
         ${Boolean(body.webcamEnabled)},
         ${integrityStatus}
       )
