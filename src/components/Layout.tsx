@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import {
   CheckCircle2,
   Flame,
+  Lock,
   Menu,
   Search,
   Sparkles,
@@ -38,6 +39,7 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const p = useProgress();
   const user = useAuth();
   const { scrollYProgress } = useScroll();
@@ -47,6 +49,18 @@ export default function Layout() {
   const days = streak(p.days);
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
   const visibleNav = nav;
+
+  const scrollToHomeSection = (sectionId: string) => {
+    setOpen(false);
+    if (pathname !== '/') {
+      navigate('/');
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    } else {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     setOpen(false);
@@ -90,48 +104,90 @@ export default function Layout() {
           </Link>
 
           {/* Center Pill Navigation (Desktop) */}
-          <nav className="hidden shrink-0 items-center rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner xl:flex">
-            {visibleNav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className="relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors 2xl:px-3.5"
+          {user ? (
+            <nav className="hidden shrink-0 items-center rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner xl:flex">
+              {visibleNav.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className="relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors 2xl:px-3.5"
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span
+                          layoutId="top-navbar-pill"
+                          className="absolute inset-0 rounded-full bg-white shadow-sm"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        />
+                      )}
+                      <span
+                        className={`relative z-10 whitespace-nowrap transition-colors ${
+                          isActive ? 'font-semibold text-apple-text' : 'text-apple-gray hover:text-apple-text'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+          ) : (
+            <nav className="hidden shrink-0 items-center gap-1 rounded-full border border-black/[0.06] bg-apple-bg/80 p-1 shadow-inner md:flex">
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-text shadow-sm"
               >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <motion.span
-                        layoutId="top-navbar-pill"
-                        className="absolute inset-0 rounded-full bg-white shadow-sm"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      />
-                    )}
-                    <span
-                      className={`relative z-10 whitespace-nowrap transition-colors ${
-                        isActive ? 'font-semibold text-apple-text' : 'text-apple-gray hover:text-apple-text'
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </nav>
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToHomeSection('app-tour')}
+                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+              >
+                Interactive Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToHomeSection('features')}
+                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+              >
+                How It Works
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToHomeSection('tracks')}
+                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+              >
+                Curriculum
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuthModal('signin', '/my-learning')}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-apple-blue transition hover:bg-white"
+              >
+                <Lock className="h-3 w-3" /> Enter App
+              </button>
+            </nav>
+          )}
 
           {/* Right Utilities: Search, Student Progress Pill, YouTube Subscribe, Sign In */}
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5">
             <button
               type="button"
-              onClick={openSearch}
+              onClick={() => (user ? openSearch() : openAuthModal('signin', '/my-learning'))}
               className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/[0.08] bg-apple-bg/90 text-xs text-apple-gray shadow-inner transition hover:border-apple-blue/40 hover:bg-white hover:text-apple-text md:w-44 md:justify-between md:px-3.5 2xl:w-56"
               aria-label="Search topics, DSA days, and certifications"
-              title="Search topics, DSA days, and certifications (Ctrl+K)"
+              title={user ? 'Search topics, DSA days, and certifications (Ctrl+K)' : 'Sign in to search the full app'}
             >
               <span className="flex items-center gap-2 truncate">
                 <Search className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
-                <span className="hidden truncate md:inline">Search DSA, certs, notes...</span>
+                <span className="hidden truncate md:inline">
+                  {user ? 'Search DSA, certs, notes...' : 'Sign in to search...'}
+                </span>
               </span>
               <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray shadow-sm md:inline">
                 ⌘K
@@ -214,24 +270,60 @@ export default function Layout() {
               className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-black/5 bg-white/95 backdrop-blur-2xl xl:hidden"
             >
               <div className="mx-auto max-w-7xl space-y-3 px-4 py-4 sm:px-6 sm:py-5">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {visibleNav.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      className={({ isActive }) =>
-                        `flex min-h-[44px] items-center rounded-2xl px-4 py-2.5 text-sm font-semibold transition ${
-                          isActive
-                            ? 'bg-apple-text text-white'
-                            : 'bg-apple-bg text-apple-text hover:bg-[#ececf0]'
-                        }`
-                      }
+                {user ? (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {visibleNav.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        className={({ isActive }) =>
+                          `flex min-h-[44px] items-center rounded-2xl px-4 py-2.5 text-sm font-semibold transition ${
+                            isActive
+                              ? 'bg-apple-text text-white'
+                              : 'bg-apple-bg text-apple-text hover:bg-[#ececf0]'
+                          }`
+                        }
+                      >
+                        {item.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => scrollToHomeSection('app-tour')}
+                      className="flex min-h-[44px] items-center rounded-2xl bg-apple-bg px-4 py-2.5 text-sm font-semibold text-apple-text"
                     >
-                      {item.label}
-                    </NavLink>
-                  ))}
-                </div>
+                      Interactive Demo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToHomeSection('features')}
+                      className="flex min-h-[44px] items-center rounded-2xl bg-apple-bg px-4 py-2.5 text-sm font-semibold text-apple-text"
+                    >
+                      How It Works
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToHomeSection('tracks')}
+                      className="flex min-h-[44px] items-center rounded-2xl bg-apple-bg px-4 py-2.5 text-sm font-semibold text-apple-text"
+                    >
+                      Tracks Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        openAuthModal('signin', '/my-learning');
+                      }}
+                      className="flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-apple-blue px-4 py-2.5 text-sm font-semibold text-white"
+                    >
+                      <Lock className="h-3.5 w-3.5" /> Sign In to App
+                    </button>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
                   <div className="flex items-center gap-4 text-xs text-apple-gray">
@@ -288,11 +380,26 @@ export default function Layout() {
             </div>
 
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium">
-              {visibleNav.map((item) => (
-                <Link key={item.to} to={item.to} className="transition hover:text-apple-text">
-                  {item.label}
-                </Link>
-              ))}
+              {user ? (
+                visibleNav.map((item) => (
+                  <Link key={item.to} to={item.to} className="transition hover:text-apple-text">
+                    {item.label}
+                  </Link>
+                ))
+              ) : (
+                <>
+                  <Link to="/" className="transition hover:text-apple-text">
+                    Home
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('signin', '/my-learning')}
+                    className="transition hover:text-apple-text"
+                  >
+                    Sign In to Application
+                  </button>
+                </>
+              )}
               <a
                 href={site.youtubeChannel}
                 target="_blank"

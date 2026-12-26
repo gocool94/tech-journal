@@ -44,6 +44,7 @@ export default function AuthModal() {
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>('signup');
+  const [redirectTo, setRedirectTo] = useState<string>('/my-learning');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,8 +58,9 @@ export default function AuthModal() {
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ mode?: AuthMode }>).detail;
+      const detail = (ev as CustomEvent<{ mode?: AuthMode; redirectTo?: string }>).detail;
       if (detail?.mode) setMode(detail.mode);
+      setRedirectTo(detail?.redirectTo && detail.redirectTo !== '/' ? detail.redirectTo : '/my-learning');
       setError(null);
       setOpen(true);
     };
@@ -100,6 +102,7 @@ export default function AuthModal() {
 
     setPassword('');
     setOpen(false);
+    navigate(redirectTo || '/my-learning');
   };
 
   const initials = (user?.name || 'ST')
@@ -252,6 +255,7 @@ export default function AuthModal() {
                       onClick={() => {
                         auth.signOut();
                         setOpen(false);
+                        navigate('/');
                       }}
                       className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-apple-text hover:text-[#d70015]"
                     >
@@ -399,7 +403,7 @@ export default function AuthModal() {
                     onClick={handleClose}
                     className="w-full py-1.5 text-center text-xs font-medium text-apple-gray transition hover:text-apple-text"
                   >
-                    Skip for now · Continue as Guest
+                    Return to Homepage Preview
                   </button>
                 </div>
               </form>

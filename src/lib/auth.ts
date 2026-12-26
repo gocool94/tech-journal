@@ -275,5 +275,5 @@ export function useAuth(): StudentUser | null {
   );
 }
 
-export const openAuthModal = (mode: 'signin' | 'signup' = 'signin') =>
-  window.dispatchEvent(new CustomEvent('tj:open-auth-modal', { detail: { mode } }));
+export const openAuthModal = (mode: 'signin' | 'signup' = 'signin', redirectTo?: string) =>
+  window.dispatchEvent(new CustomEvent('tj:open-auth-modal', { detail: { mode, redirectTo } }));
