@@ -121,6 +121,34 @@ export async function GET(request: Request): Promise<Response> {
         updatedAt: rows[0]?.updated_at ?? null,
       });
     }
+    if (url.searchParams.get('include') === 'peer_solutions') {
+      const problemId = String(url.searchParams.get('problemId') || '').trim();
+      if (!problemId) {
+        return Response.json({ error: 'Missing problemId' }, { status: 400 });
+      }
+      await ensureLearningTables();
+      const sql = getSql();
+      const rows = await sql`
+        SELECT id, author_alias, lang, runtime_ms, time_complexity, space_complexity, code, note, created_at
+        FROM peer_solutions
+        WHERE problem_id = ${problemId}
+        ORDER BY COALESCE(runtime_ms, 9999) ASC, created_at DESC
+        LIMIT 12
+      `;
+      return Response.json({
+        solutions: rows.map((r) => ({
+          id: String(r.id),
+          authorAlias: String(r.author_alias),
+          lang: String(r.lang),
+          runtimeMs: r.runtime_ms !== null ? Number(r.runtime_ms) : null,
+          timeComplexity: String(r.time_complexity || 'O(N)'),
+          spaceComplexity: String(r.space_complexity || 'O(1)'),
+          code: String(r.code),
+          note: r.note ? String(r.note) : '',
+          createdAt: new Date(String(r.created_at)).toISOString(),
+        })),
+      });
+    }
     const data = await fetchUserProgress(userId);
     return Response.json(data);
   } catch (error) {
@@ -352,6 +380,7 @@ export async function POST(request: Request): Promise<Response> {
         'resumes',
         'interviewSchedule',
         'learningSport',
+        'jobPipeline',
       ]);
       if (!allowedSlices.has(slice)) {
         return Response.json({ error: 'Invalid workspace slice' }, { status: 400 });
@@ -370,6 +399,36 @@ export async function POST(request: Request): Promise<Response> {
           updated_at = NOW()
       `;
       return Response.json({ ok: true, slice });
+    } else if (action === 'share_solution') {
+      const problemId = String(body.problemId || '').trim();
+      const lang = String(body.lang || 'py').trim().slice(0, 12);
+      const code = String(body.code || '').slice(0, 16_000);
+      const timeComplexity = String(body.timeComplexity || 'O(N)').slice(0, 32);
+      const spaceComplexity = String(body.spaceComplexity || 'O(1)').slice(0, 32);
+      const note = String(body.note || '').slice(0, 280);
+      const runtimeMs = typeof body.runtimeMs === 'number' && Number.isFinite(body.runtimeMs) ? body.runtimeMs : null;
+      const rawAuthor = String(body.authorAlias || 'Learner').trim();
+      const authorAlias = rawAuthor.slice(0, 24) || 'Learner';
+      if (!problemId || !code.trim()) {
+        return Response.json({ error: 'Missing problemId or code' }, { status: 400 });
+      }
+      await sql`
+        INSERT INTO peer_solutions (
+          user_id, author_alias, problem_id, lang, runtime_ms, time_complexity, space_complexity, code, note
+        )
+        VALUES (
+          ${userId}, ${authorAlias}, ${problemId}, ${lang}, ${runtimeMs}, ${timeComplexity}, ${spaceComplexity}, ${code}, ${note}
+        )
+        ON CONFLICT (user_id, problem_id, lang)
+        DO UPDATE SET
+          runtime_ms = EXCLUDED.runtime_ms,
+          time_complexity = EXCLUDED.time_complexity,
+          space_complexity = EXCLUDED.space_complexity,
+          code = EXCLUDED.code,
+          note = EXCLUDED.note,
+          created_at = NOW()
+      `;
+      return Response.json({ ok: true });
     } else {
       return Response.json({ error: `Unknown action: ${action}` }, { status: 400 });
     }

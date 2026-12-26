@@ -40,6 +40,7 @@ import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 import CertificateCardModal from '../components/CertificateCard';
+import QueryProfileLab from '../components/QueryProfileLab';
 
 export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard' | 'Very Hard';
 
@@ -2839,6 +2840,8 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
               <Download className="h-3.5 w-3.5" /> Export Cheat Sheet (.md)
             </button>
           </div>
+
+          <QueryProfileLab examCode={cert.examCode} />
 
           <div className="space-y-5">
             {cert.cheatSheets.map((sheet) => (

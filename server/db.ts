@@ -149,6 +149,28 @@ export function ensureLearningTables(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS peer_solutions (
+          id BIGSERIAL PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          author_alias TEXT NOT NULL,
+          problem_id TEXT NOT NULL,
+          lang TEXT NOT NULL,
+          runtime_ms NUMERIC,
+          time_complexity TEXT,
+          space_complexity TEXT,
+          code TEXT NOT NULL,
+          note TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE (user_id, problem_id, lang)
+        )
+      `;
+
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_peer_solutions_pid
+        ON peer_solutions (problem_id, created_at DESC)
+      `;
     })().catch((err) => {
       _tablesReady = null;
       throw err;

@@ -54,8 +54,9 @@ import { useSeo } from '../lib/seo';
 
 const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 const ResumeBuilder = lazy(() => import('../components/ResumeBuilder'));
+const JobPipelineTracker = lazy(() => import('../components/JobPipelineTracker'));
 
-type PortalTab = 'overview' | 'resume' | 'recall' | 'library';
+type PortalTab = 'overview' | 'resume' | 'jobs' | 'recall' | 'library';
 
 interface SimpleRoadmap {
   id: string;
@@ -133,7 +134,9 @@ export default function MyLearning() {
   const rawTab = searchParams.get('tab');
   const rawMode = searchParams.get('mode');
   const portalTab: PortalTab =
-    rawTab === 'resume' || rawTab === 'recall' || rawTab === 'library' ? rawTab : 'overview';
+    rawTab === 'resume' || rawTab === 'jobs' || rawTab === 'recall' || rawTab === 'library'
+      ? rawTab
+      : 'overview';
 
   const switchPortalTab = (next: PortalTab) => {
     if (next === 'overview') setSearchParams({}, { replace: true });
@@ -557,6 +560,7 @@ export default function MyLearning() {
         {([
           { id: 'overview', label: 'Overview & Momentum', icon: Compass, badge: null },
           { id: 'resume', label: 'Create Resume (PDF)', icon: FileText, badge: 'Free PDF' },
+          { id: 'jobs', label: 'Jobs & Offers CRM', icon: Briefcase, badge: null },
           { id: 'recall', label: 'Daily Recall (SM-2)', icon: Brain, badge: null },
           { id: 'library', label: `Courses & History (${startedCourses.length})`, icon: GraduationCap, badge: null },
         ] as const).map((tab) => {
@@ -1026,6 +1030,18 @@ export default function MyLearning() {
           }
         >
           <ResumeBuilder initialMode={rawMode === 'confidence' ? 'confidence' : 'content'} />
+        </Suspense>
+      )}
+
+      {portalTab === 'jobs' && (
+        <Suspense
+          fallback={
+            <div className="flex min-h-[35vh] items-center justify-center rounded-3xl border border-black/[0.06] bg-white p-12">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-apple-line border-t-apple-blue" />
+            </div>
+          }
+        >
+          <JobPipelineTracker userId={user?.id} />
         </Suspense>
       )}
 

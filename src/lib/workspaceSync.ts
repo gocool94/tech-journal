@@ -8,7 +8,8 @@ export type WorkspaceSliceName =
   | 'srsState'
   | 'resumes'
   | 'interviewSchedule'
-  | 'learningSport';
+  | 'learningSport'
+  | 'jobPipeline';
 
 export interface WorkspaceSnapshot {
   planner2027?: unknown;
@@ -19,6 +20,7 @@ export interface WorkspaceSnapshot {
   resumes?: unknown;
   interviewSchedule?: unknown;
   learningSport?: unknown;
+  jobPipeline?: unknown;
 }
 
 const timers = new Map<WorkspaceSliceName, number>();
@@ -111,6 +113,13 @@ export async function hydrateWorkspaceFromCloud(): Promise<void> {
       const spKey = `tj:learning-sport:v1:${user.id}`;
       if (!localStorage.getItem(spKey)) {
         localStorage.setItem(spKey, JSON.stringify(st.learningSport));
+      }
+    }
+
+    if (st.jobPipeline && typeof st.jobPipeline === 'object') {
+      const jpKey = `tj:job-pipeline:v1:${user.id}`;
+      if (!localStorage.getItem(jpKey)) {
+        localStorage.setItem(jpKey, JSON.stringify(st.jobPipeline));
       }
     }
 

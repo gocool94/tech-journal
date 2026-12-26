@@ -802,3 +802,35 @@ export function evaluateMockAnswer(
     matchedSignals,
   };
 }
+
+
+export function buildInterviewCalendarIcs(schedule: ScheduledInterview): string {
+  const dateCompact = schedule.interviewDate.replace(/-/g, '');
+  const nowStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const uid = `tj-iv-${dateCompact}-${schedule.companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}@techjournal.in`;
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Tech Journal//Interview Prep//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${nowStamp}`,
+    `DTSTART;VALUE=DATE:${dateCompact}`,
+    `SUMMARY:${esc(`${schedule.companyName} — ${schedule.roundType} (${schedule.roleTitle})`)}`,
+    `DESCRIPTION:${esc(
+      `Tech Journal Prep Reminder for ${schedule.companyName} (${schedule.roleTitle}). Review your 60s pitch, top 3 resume bullets, and countdown checklist at https://www.techjournal.in/my-learning`,
+    )}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-P1D',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Tomorrow: Final 24h Resume & STAR Prep Review on Tech Journal',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lines.join('\r\n');
+}

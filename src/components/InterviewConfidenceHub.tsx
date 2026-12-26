@@ -23,6 +23,7 @@ import {
   INTERVIEW_COMPANIES,
   ROUND_TYPES,
   buildCountdownPrepPlan,
+  buildInterviewCalendarIcs,
   buildResumeInterviewKit,
   computeInterviewConfidenceScore,
   loadInterviewPrepState,
@@ -39,6 +40,19 @@ import LiveMockInterview from './LiveMockInterview';
 
 function dispatchScheduleEvent() {
   window.dispatchEvent(new Event('tj:interview-schedule-updated'));
+}
+
+function downloadScheduleIcs(sched: ScheduledInterview) {
+  const ics = buildInterviewCalendarIcs(sched);
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${sched.companyName.replace(/\s+/g, '_')}_Interview_${sched.interviewDate}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 export default function InterviewConfidenceHub({
@@ -296,6 +310,15 @@ export default function InterviewConfidenceHub({
             >
               {nextIv ? (editingSchedule ? 'Close Date Editor' : 'Change Interview Date') : 'Pick Interview Date'}
             </button>
+            {nextIv && (
+              <button
+                type="button"
+                onClick={() => downloadScheduleIcs(nextIv)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3.5 py-2 text-xs font-semibold text-[#248a3d] hover:bg-[#d8f0db]"
+              >
+                <Calendar className="h-3.5 w-3.5" /> Add .ics
+              </button>
+            )}
             {onOpenFullConfidenceKit && (
               <button
                 type="button"
@@ -529,17 +552,26 @@ export default function InterviewConfidenceHub({
 
               <p className="text-xs leading-relaxed text-apple-gray">{plan.phaseSummary}</p>
 
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <span className="text-[11px] text-apple-gray">
                   {state.completedTaskIds.length}/{plan.tasks.length} prep missions completed
                 </span>
-                <button
-                  type="button"
-                  onClick={() => commitState({ ...state, nextInterview: null })}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#d70015] hover:underline"
-                >
-                  <Trash2 className="h-3 w-3" /> Clear Schedule
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => state.nextInterview && downloadScheduleIcs(state.nextInterview)}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-apple-blue hover:underline"
+                  >
+                    <Calendar className="h-3 w-3" /> Add to Calendar (.ics)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => commitState({ ...state, nextInterview: null })}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#d70015] hover:underline"
+                  >
+                    <Trash2 className="h-3 w-3" /> Clear Schedule
+                  </button>
+                </div>
               </div>
             </div>
           ) : (

@@ -1,0 +1,21 @@
+{
+  "name": "Tech Journal — Interactive Engineering Platform",
+  "short_name": "Tech Journal",
+  "description": "Guided engineering courses, in-browser coding & SQL IDE, HLD whiteboard, mock interviews, and ATS PDF resume studio.",
+  "start_url": "/my-learning",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0071e3",
+  "icons": [
+    {
+      "src": "/techjournal-icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/techjournal-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

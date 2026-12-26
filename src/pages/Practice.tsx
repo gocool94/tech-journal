@@ -26,6 +26,7 @@ import {
   FileJson,
   FileText,
   Flame,
+  GitPullRequest,
   Layers,
   List,
   Loader2,
@@ -36,12 +37,21 @@ import {
   Send,
   Shuffle,
   Sparkles,
+  Swords,
   Table2,
   Terminal,
   UserCheck,
+  Users,
   X,
   XCircle,
 } from 'lucide-react';
+import CodeTraceVisualizer from '../components/CodeTraceVisualizer';
+import PeerSolutionsPanel from '../components/PeerSolutionsPanel';
+import SocraticHintPanel from '../components/SocraticHintPanel';
+import SqlSchemaExplorer from '../components/SqlSchemaExplorer';
+import { PR_REVIEW_LABS } from '../data/prReviewLabs';
+
+const MultiFilePrLab = lazy(() => import('../components/MultiFilePrLab'));
 import CompanyLogo from '../components/CompanyLogo';
 import ChallengeLogoBadge from '../components/ChallengeLogoBadge';
 import { ChallengeCardScene } from '../components/TileVisualBanner';
@@ -80,7 +90,7 @@ import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
 type Lang = 'py' | 'js' | 'rs';
-type TrackFilter = 'all' | 'python' | 'sql' | 'company';
+type TrackFilter = 'all' | 'python' | 'sql' | 'company' | 'pr-labs';
 type StatusFilter = 'All' | 'Todo' | 'Solved';
 
 interface ExternalExtraQuestion {
@@ -284,7 +294,9 @@ function ProblemCatalog() {
   const initialSheet = searchParams.get('sheet');
 
   const [track, setTrack] = useState<TrackFilter>(() => {
-    if (initialTrack === 'sql' || initialTrack === 'python' || initialTrack === 'company') return initialTrack;
+    if (initialTrack === 'sql' || initialTrack === 'python' || initialTrack === 'company' || initialTrack === 'pr-labs') {
+      return initialTrack;
+    }
     if (initialCompany && initialCompany in COMPANY_LABEL) return 'company';
     if (initialCat && (SQL_CATEGORIES as readonly string[]).includes(initialCat)) return 'sql';
     return 'all';
@@ -588,6 +600,18 @@ function ProblemCatalog() {
             <Briefcase className="h-3.5 w-3.5" />
             Company-Asked ({companyTaggedProblems.length})
           </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTrack('pr-labs')}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
+              track === 'pr-labs'
+                ? 'bg-[#6d28d9] text-white shadow-sm'
+                : 'bg-[#f3e8ff] text-[#6d28d9] hover:bg-[#e9d5ff]'
+            }`}
+          >
+            <GitPullRequest className="h-3.5 w-3.5" />
+            PR &amp; Bug Hunt Labs ({PR_REVIEW_LABS.length})
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -818,7 +842,18 @@ function ProblemCatalog() {
         </button>
       </section>
 
-      {/* Main LeetCode Grid: Problem Table (Left) + Session Card (Right) */}
+      {/* Multi-File PR Labs View OR Main LeetCode Grid */}
+      {track === 'pr-labs' ? (
+        <Suspense
+          fallback={
+            <div className="flex min-h-[35vh] items-center justify-center rounded-3xl border border-black/[0.06] bg-white p-12">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-apple-line border-t-[#6d28d9]" />
+            </div>
+          }
+        >
+          <MultiFilePrLab />
+        </Suspense>
+      ) : (
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         {/* LEFT COLUMN */}
         <div className="min-w-0 space-y-5">
@@ -1458,6 +1493,7 @@ function ProblemCatalog() {
           </div>
         </aside>
       </div>
+      )}
     </div>
   );
 }
@@ -1467,8 +1503,37 @@ function ProblemCatalog() {
    ============================================================================ */
 function ProblemWorkspace({ problemId }: { problemId: string }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { solved } = useProgress();
   const solvedSet = useMemo(() => new Set(solved), [solved]);
+
+  const duelSeed = searchParams.get('duel');
+  const [duelSecsLeft, setDuelSecsLeft] = useState(1800);
+  const [duelCopied, setDuelCopied] = useState(false);
+
+  useEffect(() => {
+    if (!duelSeed) return;
+    setDuelSecsLeft(1800);
+    const id = window.setInterval(() => {
+      setDuelSecsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [duelSeed, problemId]);
+
+  const startOrShareDuel = async () => {
+    const codeSeed = duelSeed || Math.random().toString(36).slice(2, 7).toUpperCase();
+    if (!duelSeed) {
+      setSearchParams({ duel: codeSeed }, { replace: true });
+    }
+    const url = `${window.location.origin}/practice/${problemId}?duel=${codeSeed}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setDuelCopied(true);
+      window.setTimeout(() => setDuelCopied(false), 2200);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   const problem = useMemo(() => problems.find((p) => p.id === problemId) ?? problems[0], [problemId]);
   const isSql = problem.kind === 'sql';
@@ -1492,7 +1557,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const [running, setRunning] = useState(false);
   const [runMode, setRunMode] = useState<'run' | 'submit'>('submit');
 
-  const [leftTab, setLeftTab] = useState<'description' | 'cases' | 'status' | 'submissions'>('description');
+  const [leftTab, setLeftTab] = useState<'description' | 'cases' | 'trace' | 'status' | 'submissions' | 'peers'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
   const [activeCaseIdx, setActiveCaseIdx] = useState(0);
   const [submissions, setSubmissions] = useState<ProblemSubmission[]>(() => getSubmissionsForProblem(problem.id));
@@ -1876,11 +1941,46 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
           </button>
         </div>
 
-        <div className="hidden items-center gap-2 text-xs text-apple-gray sm:flex">
-          <span className="font-semibold text-apple-text">{solved.length}</span>
-          <span>/ {problems.length} Solved</span>
+        <div className="flex items-center gap-2 text-xs text-apple-gray">
+          <button
+            type="button"
+            onClick={() => void startOrShareDuel()}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-semibold transition ${
+              duelSeed
+                ? 'bg-[#fff4e0] text-[#b45309]'
+                : 'border border-black/[0.08] bg-white text-apple-text hover:bg-apple-bg'
+            }`}
+            title="Start or copy 30-min 1v1 Duel link"
+          >
+            <Swords className="h-3.5 w-3.5" />
+            {duelCopied
+              ? 'Duel Link Copied!'
+              : duelSeed
+                ? `Duel ${duelSeed} · ${Math.floor(duelSecsLeft / 60)}:${String(duelSecsLeft % 60).padStart(2, '0')}`
+                : '1v1 Duel'}
+          </button>
+          <span className="hidden font-semibold text-apple-text sm:inline">{solved.length}</span>
+          <span className="hidden sm:inline">/ {problems.length} Solved</span>
         </div>
       </div>
+
+      {duelSeed && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#f59e0b]/35 bg-[#fffbeb] px-4 py-2 text-xs text-[#92400e]">
+          <span className="font-semibold">
+            ⚔️ 1v1 Duel Room <strong className="font-mono">{duelSeed}</strong> Active — Share the copied link with a friend and race to submit an Accepted solution!
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              searchParams.delete('duel');
+              setSearchParams(searchParams, { replace: true });
+            }}
+            className="font-bold underline"
+          >
+            End Duel
+          </button>
+        </div>
+      )}
 
       {/* LEETCODE SPLIT-PANE IDE */}
       <div className="grid gap-3 lg:grid-cols-12">
@@ -1906,6 +2006,17 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
               <Layers className="h-3.5 w-3.5 text-[#00af9b]" />{' '}
               {isSql ? `Datasets (${problem.sqlTests?.length ?? 2})` : `Test Cases (${problem.tests.length})`}
             </button>
+            {!isSql && (
+              <button
+                type="button"
+                onClick={() => setLeftTab('trace')}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  leftTab === 'trace' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#6d28d9]" /> Trace
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setLeftTab('status')}
@@ -1913,7 +2024,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 leftTab === 'status' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5 text-[#7b61ff]" /> {isSql ? 'Hints & DuckDB' : 'Hints & Signature'}
+              <BookOpen className="h-3.5 w-3.5 text-[#7b61ff]" /> {isSql ? 'Coach & Hints' : 'Coach & Hints'}
             </button>
             <button
               type="button"
@@ -1923,6 +2034,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
               }`}
             >
               <Clock className="h-3.5 w-3.5 text-[#f59e0b]" /> Submissions ({submissions.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('peers')}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                leftTab === 'peers' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5 text-[#248a3d]" /> Peer Solutions
             </button>
           </div>
 
@@ -2012,6 +2132,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
                     {isSql ? (
                       <>
+                        {problem.tables && problem.tables.length > 0 && (
+                          <SqlSchemaExplorer tables={problem.tables} />
+                        )}
                         {problem.tables && problem.tables.length > 0 && (
                           <div className="space-y-3 pt-1">
                             <p className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
@@ -2216,8 +2339,28 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   </div>
                 )}
 
+                {leftTab === 'trace' && !isSql && (
+                  <div className="mt-6">
+                    <CodeTraceVisualizer problem={problem} />
+                  </div>
+                )}
+
+                {leftTab === 'peers' && (
+                  <div className="mt-6">
+                    <PeerSolutionsPanel
+                      problem={problem}
+                      isSolved={solvedSet.has(problem.id)}
+                      currentCode={code}
+                      currentLang={lang}
+                      isSql={isSql}
+                      lastRuntimeMs={submissions[0]?.runtimeMs}
+                    />
+                  </div>
+                )}
+
                 {leftTab === 'status' && (
                   <div className="mt-6 space-y-4 text-sm">
+                    <SocraticHintPanel mode="coding" promptTitle={problem.title} userDraft={code} />
                     {isSql ? (
                       <>
                         {problem.hint && (

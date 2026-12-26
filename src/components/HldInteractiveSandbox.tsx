@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Calculator,
   CheckCircle2,
   Cpu,
@@ -8,9 +9,14 @@ import {
   Globe,
   HardDrive,
   Layers,
+  Link2,
+  Plus,
+  RotateCcw,
   Server,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Trash2,
   Zap,
 } from 'lucide-react';
 import type { HldModule } from '../data/companyPrep';
@@ -68,6 +74,50 @@ const DEFAULT_ARCH_NODES: ArchNode[] = [
   },
 ];
 
+type CanvasNodeKind = 'client' | 'cdn' | 'lb' | 'app' | 'cache' | 'queue' | 'db' | 'replica' | 'dlq';
+
+interface WhiteboardNode {
+  id: string;
+  kind: CanvasNodeKind;
+  label: string;
+  x: number; // percentage 8..92
+  y: number; // percentage 15..85
+}
+
+interface WhiteboardEdge {
+  from: string;
+  to: string;
+}
+
+const NODE_PALETTE: Array<{ kind: CanvasNodeKind; label: string }> = [
+  { kind: 'client', label: 'Client' },
+  { kind: 'cdn', label: 'Edge CDN' },
+  { kind: 'lb', label: 'API Gateway / LB' },
+  { kind: 'app', label: 'Stateless App' },
+  { kind: 'cache', label: 'Redis Cache' },
+  { kind: 'queue', label: 'Kafka Bus' },
+  { kind: 'db', label: 'Primary DB' },
+  { kind: 'replica', label: 'Read Replica' },
+  { kind: 'dlq', label: 'Dead-Letter Queue' },
+];
+
+const STARTER_WHITEBOARD_NODES: WhiteboardNode[] = [
+  { id: 'n-client', kind: 'client', label: 'Client', x: 10, y: 50 },
+  { id: 'n-cdn', kind: 'cdn', label: 'Edge CDN', x: 26, y: 24 },
+  { id: 'n-lb', kind: 'lb', label: 'API Gateway / LB', x: 28, y: 65 },
+  { id: 'n-app', kind: 'app', label: 'Stateless App', x: 50, y: 65 },
+  { id: 'n-cache', kind: 'cache', label: 'Redis Cache', x: 70, y: 30 },
+  { id: 'n-db', kind: 'db', label: 'Primary DB', x: 74, y: 72 },
+];
+
+const STARTER_EDGES: WhiteboardEdge[] = [
+  { from: 'n-client', to: 'n-cdn' },
+  { from: 'n-client', to: 'n-lb' },
+  { from: 'n-lb', to: 'n-app' },
+  { from: 'n-app', to: 'n-cache' },
+  { from: 'n-app', to: 'n-db' },
+];
+
 export default function HldInteractiveSandbox({ hld }: { hld: HldModule }) {
   // Interactive Capacity & Back-of-the-Envelope Estimator State
   const [dauMillions, setDauMillions] = useState(25);
@@ -84,6 +134,14 @@ export default function HldInteractiveSandbox({ hld }: { hld: HldModule }) {
 
   // Interactive Bottleneck Diagnosis Check
   const [selectedFix, setSelectedFix] = useState<number | null>(null);
+
+  // Interactive Drag & Connect Whiteboard State
+  const [wbNodes, setWbNodes] = useState<WhiteboardNode[]>(STARTER_WHITEBOARD_NODES);
+  const [wbEdges, setWbEdges] = useState<WhiteboardEdge[]>(STARTER_EDGES);
+  const [connectFromId, setConnectFromId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [wbGraded, setWbGraded] = useState(false);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
   const estimates = useMemo(() => {
     const totalDailyReqs = dauMillions * 1_000_000 * reqsPerUser;
@@ -129,6 +187,81 @@ export default function HldInteractiveSandbox({ hld }: { hld: HldModule }) {
   };
 
   const focusedNode = DEFAULT_ARCH_NODES.find((n) => n.id === focusedNodeId) ?? DEFAULT_ARCH_NODES[0];
+
+  const wbAudit = useMemo(() => {
+    const kinds = new Set(wbNodes.map((n) => n.kind));
+    const hasIncoming = (targetKind: CanvasNodeKind) =>
+      wbEdges.some((e) => {
+        const toNode = wbNodes.find((n) => n.id === e.to);
+        return toNode?.kind === targetKind;
+      });
+    const wins: string[] = [];
+    const warnings: string[] = [];
+    let score = 30;
+
+    if (kinds.has('lb') && kinds.has('app') && hasIncoming('app')) {
+      score += 18;
+      wins.push('API Gateway / Load Balancer fronts stateless compute cleanly.');
+    } else {
+      warnings.push('Place an API Gateway / LB connected into Stateless App workers to avoid direct client-to-backend coupling.');
+    }
+
+    if (readPct >= 75) {
+      if ((kinds.has('cache') || kinds.has('cdn')) && (hasIncoming('cache') || hasIncoming('cdn'))) {
+        score += 18;
+        wins.push(`Cache / CDN absorbs ${readPct}% read-heavy load before hitting Primary DB.`);
+      } else {
+        warnings.push(`Workload is ${readPct}% reads — add and connect Redis Cache or Edge CDN to prevent DB read meltdowns.`);
+      }
+    } else {
+      score += 15;
+    }
+
+    if (estimates.avgQps > 1200 || estimates.totalStorageTb >= 2) {
+      if (kinds.has('replica') || kinds.has('queue')) {
+        score += 18;
+        wins.push('Read Replica / Kafka buffering protects Primary DB against burst traffic & SPOF.');
+      } else {
+        warnings.push('At high QPS/TB scale, add a Read Replica or Kafka Queue to eliminate single Primary DB contention.');
+      }
+    } else {
+      score += 15;
+    }
+
+    if (wbEdges.length >= 4 && kinds.has('db') && hasIncoming('db')) {
+      score += 16;
+      wins.push('Connected persistent storage topology looks coherent end-to-end.');
+    } else {
+      warnings.push('Connect compute/queue nodes down into a Primary DB node so writes persist.');
+    }
+
+    return { score: Math.min(100, score), wins, warnings };
+  }, [wbNodes, wbEdges, readPct, estimates.avgQps, estimates.totalStorageTb]);
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingId || !canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const xPct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(14, Math.min(86, ((e.clientY - rect.top) / rect.height) * 100));
+    setWbNodes((prev) => prev.map((n) => (n.id === draggingId ? { ...n, x: xPct, y: yPct } : n)));
+  };
+
+  const addPaletteNode = (kind: CanvasNodeKind, label: string) => {
+    const offset = (wbNodes.length % 5) * 8;
+    const id = `n-${kind}-${Date.now().toString(36).slice(-4)}`;
+    setWbNodes((prev) => [...prev, { id, kind, label, x: 25 + offset, y: 25 + offset }]);
+    setWbGraded(false);
+  };
+
+  const handleNodeClick = (id: string) => {
+    if (!connectFromId) return;
+    if (connectFromId !== id) {
+      const exists = wbEdges.some((e) => e.from === connectFromId && e.to === id);
+      if (!exists) setWbEdges((prev) => [...prev, { from: connectFromId, to: id }]);
+    }
+    setConnectFromId(null);
+    setWbGraded(false);
+  };
 
   const bottleneckQuiz = useMemo(() => {
     const titleLower = hld.title.toLowerCase();
@@ -383,6 +516,193 @@ export default function HldInteractiveSandbox({ hld }: { hld: HldModule }) {
             <strong>Failure Risk:</strong> {focusedNode.bottleneckRisk}
           </p>
         </div>
+      </div>
+
+      {/* 2B. Interactive Whiteboard Architecture Grader (Hello Interview Style) */}
+      <div className="space-y-3 rounded-2xl border border-apple-blue/20 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
+              <ShieldCheck className="h-4 w-4" /> Whiteboard Architecture Designer &amp; Grader
+            </p>
+            <p className="text-[11px] text-apple-gray">
+              Add components, drag to arrange, click Link between any 2 nodes, then grade for SPOFs &amp; bottlenecks.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setWbNodes(STARTER_WHITEBOARD_NODES);
+                setWbEdges(STARTER_EDGES);
+                setConnectFromId(null);
+                setWbGraded(false);
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-3 py-1 text-[11px] font-semibold text-apple-text hover:bg-[#e5e5ea]"
+            >
+              <RotateCcw className="h-3 w-3" /> Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setWbNodes([]);
+                setWbEdges([]);
+                setConnectFromId(null);
+                setWbGraded(false);
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-3 py-1 text-[11px] font-semibold text-apple-gray hover:text-[#d70015]"
+            >
+              <Trash2 className="h-3 w-3" /> Blank Canvas
+            </button>
+            <button
+              type="button"
+              onClick={() => setWbGraded(true)}
+              className="btn btn-primary !px-3.5 !py-1.5 text-[11px]"
+            >
+              Grade Architecture ({wbAudit.score}%)
+            </button>
+          </div>
+        </div>
+
+        {/* Component Add Palette */}
+        <div className="flex flex-wrap gap-1.5">
+          {NODE_PALETTE.map((item) => (
+            <button
+              key={item.kind}
+              type="button"
+              onClick={() => addPaletteNode(item.kind, item.label)}
+              className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-apple-bg/50 px-2.5 py-1 text-[11px] font-semibold text-apple-text hover:border-apple-blue hover:bg-[#f0f7ff]"
+            >
+              <Plus className="h-3 w-3 text-apple-blue" /> {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Interactive Drag & Edge SVG Whiteboard */}
+        <div
+          ref={canvasRef}
+          onPointerMove={handleCanvasPointerMove}
+          onPointerUp={() => setDraggingId(null)}
+          onPointerLeave={() => setDraggingId(null)}
+          className="relative h-64 w-full select-none overflow-hidden rounded-2xl border border-black/[0.08] bg-[#0e121e] sm:h-72"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(86, 204, 242, 0.16) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
+        >
+          <svg className="pointer-events-none absolute inset-0 h-full w-full">
+            {wbEdges.map((edge, idx) => {
+              const from = wbNodes.find((n) => n.id === edge.from);
+              const to = wbNodes.find((n) => n.id === edge.to);
+              if (!from || !to) return null;
+              return (
+                <line
+                  key={`${edge.from}-${edge.to}-${idx}`}
+                  x1={`${from.x}%`}
+                  y1={`${from.y}%`}
+                  x2={`${to.x}%`}
+                  y2={`${to.y}%`}
+                  stroke="#56ccf2"
+                  strokeWidth="2"
+                  strokeDasharray="5 4"
+                />
+              );
+            })}
+          </svg>
+
+          {wbNodes.length === 0 && (
+            <div className="flex h-full items-center justify-center text-xs text-white/55">
+              Click any component chip above to place nodes onto your architecture canvas.
+            </div>
+          )}
+
+          {wbNodes.map((n) => {
+            const isLinkingSource = connectFromId === n.id;
+            return (
+              <div
+                key={n.id}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  if (connectFromId) {
+                    handleNodeClick(n.id);
+                  } else {
+                    setDraggingId(n.id);
+                  }
+                }}
+                style={{ left: `${n.x}%`, top: `${n.y}%`, transform: 'translate(-50%, -50%)' }}
+                className={`absolute flex cursor-grab items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold shadow-lg active:cursor-grabbing ${
+                  isLinkingSource
+                    ? 'border-[#30d158] bg-[#166534] text-white ring-2 ring-[#30d158]/40'
+                    : 'border-white/20 bg-[#1a2234]/95 text-white hover:border-[#56ccf2]'
+                }`}
+              >
+                <span className="whitespace-nowrap">{n.label}</span>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setConnectFromId(isLinkingSource ? null : n.id);
+                  }}
+                  title={connectFromId ? 'Cancel / Target' : 'Connect arrow from this node'}
+                  className="rounded bg-white/10 p-0.5 text-[#56ccf2] hover:bg-white/25"
+                >
+                  <Link2 className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setWbNodes((prev) => prev.filter((x) => x.id !== n.id));
+                    setWbEdges((prev) => prev.filter((ed) => ed.from !== n.id && ed.to !== n.id));
+                  }}
+                  title="Remove node"
+                  className="rounded bg-white/10 p-0.5 text-white/60 hover:text-[#ff8fa3]"
+                >
+                  <Trash2 className="h-2.5 w-2.5" />
+                </button>
+              </div>
+            );
+          })}
+
+          {connectFromId && (
+            <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-apple-blue px-3 py-1 text-[10.5px] font-bold text-white shadow">
+              Click a destination node to draw an arrow
+            </div>
+          )}
+        </div>
+
+        {/* Whiteboard Grading Report */}
+        {wbGraded && (
+          <div className="grid gap-3 text-xs sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#86efac] bg-[#f0fdf4] p-3.5">
+              <p className="font-bold text-[#166534]">Strong Architecture Decisions ({wbAudit.wins.length})</p>
+              <ul className="mt-1.5 space-y-1 text-[11px] text-[#14532d]">
+                {wbAudit.wins.map((w, idx) => (
+                  <li key={idx}>✓ {w}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-3.5">
+              <p className="font-bold text-[#92400e]">Detected Bottlenecks &amp; SPOFs ({wbAudit.warnings.length})</p>
+              {wbAudit.warnings.length === 0 ? (
+                <p className="mt-1.5 text-[11px] font-semibold text-[#166534]">
+                  Zero structural bottlenecks detected at {Math.round(estimates.avgQps)} QPS!
+                </p>
+              ) : (
+                <ul className="mt-1.5 space-y-1 text-[11px] text-[#78350f]">
+                  {wbAudit.warnings.map((w, idx) => (
+                    <li key={idx} className="flex items-start gap-1">
+                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-[#d97706]" />
+                      <span>{w}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3. Quick Fix-The-Bottleneck Drill */}
