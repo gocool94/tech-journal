@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { openAuthModal, useAuth } from '../lib/auth';
+import FlashcardDeck from '../components/FlashcardDeck';
 import { lessonKey, progress, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import { lessonCount } from '../data/learning';
@@ -917,6 +918,8 @@ export default function MyLearning() {
         </section>
       )}
 
+      <FlashcardDeck userId={user?.id} />
+
       {/* SECTION 5: SPACIOUS LIBRARY TABS (Active Courses vs Recent Watch History) */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -947,9 +950,17 @@ export default function MyLearning() {
             </button>
           </div>
 
-          <Link to="/learn" className="link text-sm font-semibold">
-            Browse all {topics.length} courses <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/portfolio"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#141417] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-apple-blue"
+            >
+              <Award className="h-3.5 w-3.5 text-[#30d158]" /> Verified Portfolio
+            </Link>
+            <Link to="/learn" className="link text-sm font-semibold">
+              Browse all {topics.length} courses <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         {libraryTab === 'courses' ? (

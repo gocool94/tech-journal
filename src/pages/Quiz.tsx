@@ -28,6 +28,7 @@ import { useCourses } from '../lib/videosCsv';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { Reveal } from '../components/motion';
+import CertificateCardModal from '../components/CertificateCard';
 
 type ExamMode = 'practice' | 'proctored';
 type ExamStage = 'setup' | 'running' | 'report';
@@ -339,6 +340,7 @@ function ExamRunner({
   const [needsFullscreenReentry, setNeedsFullscreenReentry] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showCertModal, setShowCertModal] = useState(false);
   const [report, setReport] = useState<SavedAttempt | null>(null);
 
   const stopCamera = useCallback(() => {
@@ -816,20 +818,41 @@ function ExamRunner({
     const badge = integrityBadge(report.integrity_status);
     return (
       <div className="mx-auto max-w-5xl space-y-8 py-8 pb-20">
+        <CertificateCardModal
+          open={showCertModal}
+          onClose={() => setShowCertModal(false)}
+          candidateName={user?.name || 'Tech Journal Candidate'}
+          title={quiz.examTitle}
+          subtitle={`${report.mode === 'proctored' ? 'Proctored Track Assessment' : 'Practice Assessment'} · ${quiz.slug}`}
+          scoreText={`${scaledScore}/1000 (${report.pct}%)`}
+          integrityLabel={badge.label}
+          issuedDate={new Date(report.created_at).toISOString().slice(0, 10)}
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/quiz" className="inline-flex items-center gap-1.5 text-xs font-semibold text-apple-blue hover:underline">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Quiz Catalog
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              setStage('setup');
-              setAgreed(false);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" /> Retake Exam
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {report.passed && (
+              <button
+                type="button"
+                onClick={() => setShowCertModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#248a3d] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              >
+                <Award className="h-3.5 w-3.5" /> View Printable Certificate
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setStage('setup');
+                setAgreed(false);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Retake Exam
+            </button>
+          </div>
         </div>
 
         {/* Score Summary Card */}

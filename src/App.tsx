@@ -45,6 +45,7 @@ const Trainings = lazyRetry(() => import('./pages/Trainings'));
 const About = lazyRetry(() => import('./pages/About'));
 const MyLearning = lazyRetry(() => import('./pages/MyLearning'));
 const Admin = lazyRetry(() => import('./pages/Admin'));
+const Portfolio = lazyRetry(() => import('./pages/Portfolio'));
 const Privacy = lazyRetry(() => import('./pages/Privacy'));
 const Terms = lazyRetry(() => import('./pages/Terms'));
 
@@ -136,6 +137,7 @@ export default function App() {
             <Route path="/trainings" element={<Trainings />} />
             <Route path="/resume" element={<Navigate to="/about" replace />} />
             <Route path="/about" element={<About />} />
+            <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />

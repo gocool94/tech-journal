@@ -21,9 +21,8 @@ import { useSeo } from '../lib/seo';
 import { resolveCourseFallbackVideo } from '../data/curatedVideos';
 import VideoPlayer from '../components/VideoPlayer';
 import { ease } from '../components/motion';
-import { recordDsaCompletionDate } from '../components/DsaStreakHub';
+import DsaStreakHub, { recordDsaCompletionDate } from '../components/DsaStreakHub';
 
-const DsaStreakHub = lazy(() => import('../components/DsaStreakHub'));
 const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOverview'));
 const DsaTopicProblemsStudio = lazy(() => import('../components/DsaTopicProblemsStudio'));
 const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));

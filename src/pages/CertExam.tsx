@@ -11,6 +11,7 @@ import {
   CameraOff,
   CheckCircle2,
   Clock,
+  Download,
   Eye,
   Flag,
   Flame,
@@ -37,6 +38,8 @@ import {
 import { CERT_COMPANIES, CERTIFICATIONS, getCertBySlug, type CertConfig } from '../data/certifications';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
+import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
+import CertificateCardModal from '../components/CertificateCard';
 
 export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard' | 'Very Hard';
 
@@ -185,6 +188,16 @@ function saveCertStats(key: string, stats: LocalCertStats) {
   } catch {
     // Ignore storage quota errors
   }
+  try {
+    const certDump: Record<string, unknown> = {};
+    for (const c of CERTIFICATIONS) {
+      const raw = localStorage.getItem(c.storageKey);
+      if (raw) certDump[c.storageKey] = JSON.parse(raw);
+    }
+    saveCloudWorkspaceSlice('certStats', certDump);
+  } catch {
+    // Non-blocking sync
+  }
 }
 
 function sameAnswerSet(a: number[], b: number[]): boolean {
@@ -321,6 +334,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
   const [proctorBanner, setProctorBanner] = useState<string | null>(null);
   const [needsFullscreen, setNeedsFullscreen] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [showCertModal, setShowCertModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [examResult, setExamResult] = useState<{
     score: number;
@@ -1067,6 +1081,22 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
 
     return (
       <div className="mx-auto max-w-5xl space-y-8 py-8 pb-20">
+        <CertificateCardModal
+          open={showCertModal}
+          onClose={() => setShowCertModal(false)}
+          candidateName={user?.name || 'Tech Journal Candidate'}
+          title={`${cert.company} ${cert.title}`}
+          subtitle={`${cert.examCode} · ${sessionTitle}`}
+          scoreText={`${scaled}/${cert.scaledMax} (${examResult.pct}%)`}
+          integrityLabel={
+            examResult.integrity === 'verified_clean'
+              ? 'Proctored Clean'
+              : sessionMode === 'proctored'
+                ? 'Proctored Pass'
+                : 'Practice Mastery'
+          }
+          issuedDate={new Date().toISOString().slice(0, 10)}
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -1075,22 +1105,33 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to {cert.shortTitle} Hub
           </button>
-          <button
-            type="button"
-            onClick={() =>
-              prepareSession({
-                id: sessionId,
-                title: sessionTitle,
-                questions: sessionQuestions,
-                mode: sessionMode,
-                durationMinutes: Math.round(sessionDurationSec / 60),
-                passPct: passingPct,
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" /> Retake This Set
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {examResult.passed && (
+              <button
+                type="button"
+                onClick={() => setShowCertModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#248a3d] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              >
+                <Award className="h-3.5 w-3.5" /> View Printable Certificate
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                prepareSession({
+                  id: sessionId,
+                  title: sessionTitle,
+                  questions: sessionQuestions,
+                  mode: sessionMode,
+                  durationMinutes: Math.round(sessionDurationSec / 60),
+                  passPct: passingPct,
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full bg-apple-bg px-4 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Retake This Set
+            </button>
+          </div>
         </div>
 
         <section
@@ -2760,16 +2801,43 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
       {/* Exam Cheat Sheet */}
       {hubTab === 'reference' && (
         <section className="space-y-5">
-          <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-apple-blue">
-              <Table2 className="h-4 w-4" /> {cert.examCode} Quick Reference &amp; Exam Cheat Sheet
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-black/[0.06] bg-white p-6 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-apple-blue">
+                <Table2 className="h-4 w-4" /> {cert.examCode} Quick Reference &amp; Exam Cheat Sheet
+              </div>
+              <h2 className="mt-1.5 text-2xl font-semibold text-apple-text">
+                High-Yield {cert.shortTitle} Facts &amp; Matrices
+              </h2>
+              <p className="mt-1 text-xs text-apple-gray">
+                Fast pre-exam lookup tables curated for {cert.title}.
+              </p>
             </div>
-            <h2 className="mt-1.5 text-2xl font-semibold text-apple-text">
-              High-Yield {cert.shortTitle} Facts &amp; Matrices
-            </h2>
-            <p className="mt-1 text-xs text-apple-gray">
-              Fast pre-exam lookup tables curated for {cert.title}.
-            </p>
+            <button
+              type="button"
+              onClick={() => {
+                const lines = [`# ${cert.company} ${cert.title} (${cert.examCode}) Cheat Sheet\n`];
+                for (const s of cert.cheatSheets) {
+                  lines.push(`## ${s.title} (${s.domain})\n`);
+                  lines.push(`| ${s.columns.join(' | ')} |`);
+                  lines.push(`| ${s.columns.map(() => '---').join(' | ')} |`);
+                  for (const row of s.rows) {
+                    lines.push(`| ${row.join(' | ')} |`);
+                  }
+                  lines.push('');
+                }
+                const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${cert.slug}-cheatsheet.md`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="btn btn-primary !py-2.5 text-xs"
+            >
+              <Download className="h-3.5 w-3.5" /> Export Cheat Sheet (.md)
+            </button>
           </div>
 
           <div className="space-y-5">

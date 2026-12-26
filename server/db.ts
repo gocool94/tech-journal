@@ -141,6 +141,14 @@ export function ensureLearningTables(): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user_topic
         ON quiz_attempts (user_id, topic_slug, created_at DESC)
       `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS user_workspace_state (
+          user_id TEXT PRIMARY KEY,
+          state JSONB NOT NULL DEFAULT '{}'::jsonb,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((err) => {
       _tablesReady = null;
       throw err;

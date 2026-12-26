@@ -2,6 +2,7 @@ import type { LearnTopic } from './learning';
 import { problems, type Problem, type StudySheetId } from './problems';
 import { CERTIFICATIONS, type CertConfig } from './certifications';
 import type { CompanyId } from './companyPrep';
+import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 
 export type PlannerAmbition =
   | 'maang-swe'
@@ -115,6 +116,7 @@ export function savePlannerProfile(profile: Planner2027Profile, userId?: string 
   } catch {
     // Ignore storage errors
   }
+  saveCloudWorkspaceSlice('planner2027', profile);
 }
 
 export interface Curated2027Plan {

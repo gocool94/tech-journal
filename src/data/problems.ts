@@ -159,6 +159,7 @@ const classic: Omit<Problem, 'number'>[] = [
       { input: ['Journal'], expected: 'lanruoJ' },
       { input: ['a'], expected: 'a' },
     ],
+    solutionPy: 'def reverse_string(s):\n    return s[::-1]',
   },
   {
     id: 'fizzbuzz',
@@ -182,6 +183,7 @@ const classic: Omit<Problem, 'number'>[] = [
       { input: [1], expected: fizz(1) },
       { input: [30], expected: fizz(30) },
     ],
+    solutionPy: 'def fizz_buzz(n):\n    out = []\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            out.append("FizzBuzz")\n        elif i % 3 == 0:\n            out.append("Fizz")\n        elif i % 5 == 0:\n            out.append("Buzz")\n        else:\n            out.append(str(i))\n    return out',
   },
   {
     id: 'valid-palindrome',
@@ -228,6 +230,7 @@ const classic: Omit<Problem, 'number'>[] = [
       { input: [[]], expected: [] },
       { input: [[5, 5, 5, 5]], expected: [5] },
     ],
+    solutionPy: 'def remove_duplicates(items):\n    seen = set()\n    out = []\n    for x in items:\n        if x not in seen:\n            seen.add(x)\n            out.append(x)\n    return out',
   },
   {
     id: 'max-subarray',
@@ -251,6 +254,7 @@ const classic: Omit<Problem, 'number'>[] = [
       { input: [[5, 4, -1, 7, 8]], expected: 23 },
       { input: [[-3, -1, -2]], expected: -1 },
     ],
+    solutionPy: 'def max_subarray(nums):\n    best = cur = nums[0]\n    for x in nums[1:]:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best',
   },
 ];
 
@@ -263,8 +267,11 @@ interface RawPythonProblem {
   description: string;
   examples: string;
   fn: string;
+  jsFn?: string | null;
   params?: string[];
   starter: string;
+  jsStarter?: string | null;
+  solutionPy?: string;
   tests: TestCase[];
 }
 
@@ -366,6 +373,7 @@ const generatedCompanyProblems: Omit<Problem, 'number'>[] = (rawCompanyProblems 
   params: p.params,
   starter: { py: p.starter, js: p.jsStarter ?? undefined },
   tests: p.tests,
+  solutionPy: p.solutionPy || undefined,
 }));
 
 // Adapted DSA practice bank (includes runnable solutions under CC BY-SA 4.0 from doocs/leetcode where applicable)
@@ -398,10 +406,11 @@ const generatedPython: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPyth
   topic: p.topic,
   description: p.description,
   examples: p.examples,
-  fn: { py: p.fn },
+  fn: { py: p.fn, js: p.jsFn ?? undefined },
   params: p.params,
-  starter: { py: p.starter },
+  starter: { py: p.starter, js: p.jsStarter ?? undefined },
   tests: p.tests,
+  solutionPy: p.solutionPy || undefined,
 }));
 
 const generatedSql: Omit<Problem, 'number'>[] = (rawSqlProblems as RawSqlProblem[]).map((p) => ({

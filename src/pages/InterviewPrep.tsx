@@ -10,6 +10,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  Clock,
   Code2,
   Compass,
   Cpu,
@@ -32,6 +33,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import CompanyLogo from '../components/CompanyLogo';
+import CompanyOaSimulator from '../components/CompanyOaSimulator';
 import CompanyUdemyPlayer from '../components/CompanyUdemyPlayer';
 import {
   COMPANY_BLUEPRINTS,
@@ -120,7 +122,7 @@ export default function InterviewPrep() {
   const p = useProgress();
 
   const [roleFilter, setRoleFilter] = useState<'All Roles' | RoleCategory>('All Roles');
-  const [viewMode, setViewMode] = useState<'player' | 'dossier'>('player');
+  const [viewMode, setViewMode] = useState<'player' | 'oa' | 'dossier'>('player');
   const [stageTab, setStageTab] = useState<PrepStageTab>('all');
   const [dsaTierFilter, setDsaTierFilter] = useState<DsaTierFilter>('All');
   const [problemFilter, setProblemFilter] = useState<ProblemFilter>('All');
@@ -592,6 +594,16 @@ export default function InterviewPrep() {
         </button>
         <button
           type="button"
+          onClick={() => setViewMode('oa')}
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold transition ${
+            viewMode === 'oa' ? 'bg-[#b45309] text-white shadow-sm' : 'text-apple-gray hover:text-apple-text'
+          }`}
+        >
+          <Clock className="h-3.5 w-3.5" />
+          Timed OA Simulator (90m)
+        </button>
+        <button
+          type="button"
           onClick={() => setViewMode('dossier')}
           className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold transition ${
             viewMode === 'dossier' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
@@ -623,6 +635,9 @@ export default function InterviewPrep() {
           totalCount={readiness.totalItems}
         />
       )}
+
+      {/* MODE 2: TIMED MULTI-PROBLEM COMPANY OA SIMULATOR */}
+      {viewMode === 'oa' && <CompanyOaSimulator key={company.id} initialCompanyId={company.id} />}
 
       {/* MODE 2: COMPANY DOSSIER (PAY SCALES, CAMPUS STRATEGY, LOOP & BROWSEABLE INDEX) */}
       {viewMode === 'dossier' && (

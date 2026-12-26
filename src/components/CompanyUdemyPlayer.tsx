@@ -16,6 +16,7 @@ import {
   Code2,
   Cpu,
   Database,
+  Download,
   Flame,
   GitBranch,
   Layers,
@@ -61,7 +62,9 @@ import { rust } from '../lib/rustLang';
 import { buildRustStarter } from '../lib/rustHarness';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
 import ComplexityBadgeBar from './ComplexityBadgeBar';
+import HldInteractiveSandbox from './HldInteractiveSandbox';
 import VideoPlayer from './VideoPlayer';
+import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 
 type IdeLang = 'py' | 'js' | 'rs';
 
@@ -206,6 +209,7 @@ function saveNote(key: string, val: string) {
     const all = loadNotes();
     all[key] = val;
     localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(all));
+    saveCloudWorkspaceSlice('companyNotes', all);
   } catch {
     // ignore storage errors
   }
@@ -1890,6 +1894,8 @@ export default function CompanyUdemyPlayer({
                   {activeItem.hld.tradeoffs}
                 </div>
 
+                <HldInteractiveSandbox hld={activeItem.hld} />
+
                 {activeItem.refLesson && (
                   <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4">
                     <button
@@ -1914,9 +1920,27 @@ export default function CompanyUdemyPlayer({
                 )}
 
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
-                    Architecture Whiteboard Scratchpad (Auto-Saved)
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-apple-gray">
+                      Architecture Whiteboard Scratchpad (Auto-Saved)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const md = `# ${company.name} · ${activeItem.hld.title}\n\n**Scale Target:** ${activeItem.hld.scaleTarget}\n\n## Prompt\n${activeItem.hld.prompt}\n\n## Key Components\n${activeItem.hld.keyComponents.map((k) => `- ${k}`).join('\n')}\n\n## Tradeoffs\n${activeItem.hld.tradeoffs}\n\n## Personal Notes\n${noteText || '_No scratchpad notes written yet._'}\n`;
+                        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${activeItem.hld.id}-design-notes.md`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-apple-bg px-3 py-1 text-[11px] font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                    >
+                      <Download className="h-3 w-3 text-apple-blue" /> Export Design Sheet (.md)
+                    </button>
+                  </div>
                   <textarea
                     value={noteText}
                     onChange={(e) => {

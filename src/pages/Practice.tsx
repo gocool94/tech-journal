@@ -18,6 +18,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Circle,
+  Clock,
   Code2,
   Copy,
   Database,
@@ -65,6 +66,11 @@ import externalExtraBankRaw from '../data/externalExtraBank.json';
 import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { rust } from '../lib/rustLang';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
+import {
+  getSubmissionsForProblem,
+  recordProblemSubmission,
+  type ProblemSubmission,
+} from '../lib/submissions';
 import ComplexityBadgeBar from '../components/ComplexityBadgeBar';
 import { buildRustStarter, formatRustSignature, inferRustSignature } from '../lib/rustHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
@@ -1486,9 +1492,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const [running, setRunning] = useState(false);
   const [runMode, setRunMode] = useState<'run' | 'submit'>('submit');
 
-  const [leftTab, setLeftTab] = useState<'description' | 'cases' | 'status'>('description');
+  const [leftTab, setLeftTab] = useState<'description' | 'cases' | 'status' | 'submissions'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
   const [activeCaseIdx, setActiveCaseIdx] = useState(0);
+  const [submissions, setSubmissions] = useState<ProblemSubmission[]>(() => getSubmissionsForProblem(problem.id));
+  const [compareSubId, setCompareSubId] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerQuery, setDrawerQuery] = useState('');
@@ -1516,7 +1524,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     setConsoleTab('testcase');
     setLeftTab('description');
     setActiveCaseIdx(0);
+    setSubmissions(getSubmissionsForProblem(problem.id));
+    setCompareSubId(null);
   }, [draftKey, isSql, lang, problem, pyParamNames]);
+
+  useEffect(() => {
+    const sync = () => setSubmissions(getSubmissionsForProblem(problem.id));
+    window.addEventListener('tj:workspace-synced', sync);
+    return () => window.removeEventListener('tj:workspace-synced', sync);
+  }, [problem.id]);
 
   useEffect(() => {
     localStorage.setItem('tj:lang', preferredLang);
@@ -1556,8 +1572,25 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
       setSqlOutput(out);
       setRunning(false);
       setActiveCaseIdx(0);
+      const passedCount = out.results.filter((r) => r.pass).length;
+      const totalCount = out.results.length;
+      const passedAll = !out.fatal && totalCount > 0 && passedCount === totalCount;
+      const cx = analyzeCodeComplexity(code, 'sql');
+      setSubmissions(
+        recordProblemSubmission({
+          problemId: problem.id,
+          lang: 'sql',
+          mode: isSubmit ? 'submit' : 'run',
+          passedCount,
+          totalCount,
+          allPassed: passedAll,
+          runtimeMs: out.runtimeMs,
+          timeComplexity: cx.time,
+          spaceComplexity: cx.space,
+          code,
+        }),
+      );
       if (isSubmit && !out.fatal) {
-        const passedAll = out.results.length > 0 && out.results.every((r) => r.pass);
         progress.recordAttempt(problem.id, passedAll);
       }
       return;
@@ -1574,9 +1607,26 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     setCodeOutput(out);
     setRunning(false);
     setActiveCaseIdx(0);
+    const cPassed = out.results.filter((r) => r.pass).length;
+    const cTotal = out.results.length;
+    const cAll = !out.fatal && cTotal > 0 && cPassed === cTotal;
+    const cCx = analyzeCodeComplexity(code, lang);
+    setSubmissions(
+      recordProblemSubmission({
+        problemId: problem.id,
+        lang,
+        mode: isSubmit ? 'submit' : 'run',
+        passedCount: cPassed,
+        totalCount: cTotal,
+        allPassed: cAll,
+        runtimeMs: out.runtimeMs,
+        timeComplexity: cCx.time,
+        spaceComplexity: cCx.space,
+        code,
+      }),
+    );
     if (isSubmit && !out.fatal) {
-      const passedAll = out.results.length > 0 && out.results.every((r) => r.pass);
-      progress.recordAttempt(problem.id, passedAll);
+      progress.recordAttempt(problem.id, cAll);
     }
   };
 
@@ -1865,6 +1915,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
             >
               <BookOpen className="h-3.5 w-3.5 text-[#7b61ff]" /> {isSql ? 'Hints & DuckDB' : 'Hints & Signature'}
             </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('submissions')}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                leftTab === 'submissions' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 text-[#f59e0b]" /> Submissions ({submissions.length})
+            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 sm:p-6">
@@ -2026,6 +2085,97 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   </div>
                 )}
 
+                {leftTab === 'submissions' && (
+                  <div className="mt-6 space-y-3 text-xs">
+                    {submissions.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-black/10 bg-[#f8f9fa] p-6 text-center text-apple-gray">
+                        Run or Submit a solution to record runtime, Big-O complexity trends, and code snapshots here.
+                      </div>
+                    ) : (
+                      submissions.map((sub) => {
+                        const isComparing = compareSubId === sub.id;
+                        return (
+                          <div
+                            key={sub.id}
+                            className="rounded-2xl border border-black/[0.07] bg-[#f8f9fa] p-3.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    sub.allPassed
+                                      ? 'bg-[#e6f7f5] text-[#008c7a]'
+                                      : 'bg-[#ffe8ed] text-[#d91b42]'
+                                  }`}
+                                >
+                                  {sub.allPassed ? 'Accepted' : `${sub.passedCount}/${sub.totalCount}`}
+                                </span>
+                                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-apple-text">
+                                  {sub.lang}
+                                </span>
+                                {typeof sub.runtimeMs === 'number' && (
+                                  <span className="rounded-full bg-[#e8f1fd] px-2 py-0.5 font-mono text-[10px] font-semibold text-apple-blue">
+                                    {sub.runtimeMs < 1 ? `${sub.runtimeMs.toFixed(2)}ms` : `${Math.round(sub.runtimeMs)}ms`}
+                                  </span>
+                                )}
+                                <span className="rounded-full bg-[#f3e8ff] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#6d28d9]">
+                                  {sub.timeComplexity} · {sub.spaceComplexity}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-apple-gray">
+                                {new Date(sub.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCompareSubId(isComparing ? null : sub.id)}
+                                className="rounded-lg border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-semibold text-apple-text hover:bg-apple-bg"
+                              >
+                                {isComparing ? 'Hide Diff' : 'Compare vs Current'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!isSql && (sub.lang === 'py' || sub.lang === 'js' || sub.lang === 'rs')) {
+                                    setPreferredLang(sub.lang);
+                                  }
+                                  onChange(sub.code);
+                                }}
+                                className="rounded-lg bg-apple-blue px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-apple-bluehover"
+                              >
+                                Restore Into Editor
+                              </button>
+                            </div>
+
+                            {isComparing && (
+                              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                <div>
+                                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-apple-gray">
+                                    Saved Snapshot ({sub.timeComplexity})
+                                  </p>
+                                  <pre className="max-h-44 overflow-auto rounded-xl bg-[#141417] p-2.5 font-mono text-[11px] text-white/90">
+                                    {sub.code}
+                                  </pre>
+                                </div>
+                                <div>
+                                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-apple-blue">
+                                    Current Editor Draft
+                                  </p>
+                                  <pre className="max-h-44 overflow-auto rounded-xl bg-[#1e293b] p-2.5 font-mono text-[11px] text-white/90">
+                                    {code}
+                                  </pre>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
                 {leftTab === 'cases' && (
                   <div className="mt-6 space-y-4">
                     {isSql
@@ -2136,6 +2286,97 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                           </div>
                         )}
                       </>
+                    )}
+                  </div>
+                )}
+
+                {leftTab === 'submissions' && (
+                  <div className="mt-6 space-y-3 text-xs">
+                    {submissions.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-black/10 bg-[#f8f9fa] p-6 text-center text-apple-gray">
+                        Run or Submit a solution to record runtime, Big-O complexity trends, and code snapshots here.
+                      </div>
+                    ) : (
+                      submissions.map((sub) => {
+                        const isComparing = compareSubId === sub.id;
+                        return (
+                          <div
+                            key={sub.id}
+                            className="rounded-2xl border border-black/[0.07] bg-[#f8f9fa] p-3.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    sub.allPassed
+                                      ? 'bg-[#e6f7f5] text-[#008c7a]'
+                                      : 'bg-[#ffe8ed] text-[#d91b42]'
+                                  }`}
+                                >
+                                  {sub.allPassed ? 'Accepted' : `${sub.passedCount}/${sub.totalCount}`}
+                                </span>
+                                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-apple-text">
+                                  {sub.lang}
+                                </span>
+                                {typeof sub.runtimeMs === 'number' && (
+                                  <span className="rounded-full bg-[#e8f1fd] px-2 py-0.5 font-mono text-[10px] font-semibold text-apple-blue">
+                                    {sub.runtimeMs < 1 ? `${sub.runtimeMs.toFixed(2)}ms` : `${Math.round(sub.runtimeMs)}ms`}
+                                  </span>
+                                )}
+                                <span className="rounded-full bg-[#f3e8ff] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#6d28d9]">
+                                  {sub.timeComplexity} · {sub.spaceComplexity}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-apple-gray">
+                                {new Date(sub.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCompareSubId(isComparing ? null : sub.id)}
+                                className="rounded-lg border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-semibold text-apple-text hover:bg-apple-bg"
+                              >
+                                {isComparing ? 'Hide Diff' : 'Compare vs Current'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!isSql && (sub.lang === 'py' || sub.lang === 'js' || sub.lang === 'rs')) {
+                                    setPreferredLang(sub.lang);
+                                  }
+                                  onChange(sub.code);
+                                }}
+                                className="rounded-lg bg-apple-blue px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-apple-bluehover"
+                              >
+                                Restore Into Editor
+                              </button>
+                            </div>
+
+                            {isComparing && (
+                              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                <div>
+                                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-apple-gray">
+                                    Saved Snapshot ({sub.timeComplexity})
+                                  </p>
+                                  <pre className="max-h-44 overflow-auto rounded-xl bg-[#141417] p-2.5 font-mono text-[11px] text-white/90">
+                                    {sub.code}
+                                  </pre>
+                                </div>
+                                <div>
+                                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-apple-blue">
+                                    Current Editor Draft
+                                  </p>
+                                  <pre className="max-h-44 overflow-auto rounded-xl bg-[#1e293b] p-2.5 font-mono text-[11px] text-white/90">
+                                    {code}
+                                  </pre>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 )}

@@ -106,6 +106,21 @@ export async function GET(request: Request): Promise<Response> {
     if (!userId) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const url = new URL(request.url);
+    if (url.searchParams.get('include') === 'workspace') {
+      await ensureLearningTables();
+      const sql = getSql();
+      const rows = await sql`
+        SELECT state, updated_at
+        FROM user_workspace_state
+        WHERE user_id = ${userId}
+        LIMIT 1
+      `;
+      return Response.json({
+        state: (rows[0]?.state as Record<string, unknown> | undefined) ?? {},
+        updatedAt: rows[0]?.updated_at ?? null,
+      });
+    }
     const data = await fetchUserProgress(userId);
     return Response.json(data);
   } catch (error) {
@@ -326,6 +341,26 @@ export async function POST(request: Request): Promise<Response> {
         DELETE FROM watch_history
         WHERE user_id = ${userId} AND completed = FALSE
       `;
+    } else if (action === 'save_workspace_state') {
+      const slice = String(body.slice || '').trim();
+      const allowedSlices = new Set(['planner2027', 'certStats', 'companyNotes', 'submissions', 'srsState']);
+      if (!allowedSlices.has(slice)) {
+        return Response.json({ error: 'Invalid workspace slice' }, { status: 400 });
+      }
+      const serialized = JSON.stringify(body.data ?? null);
+      if (serialized.length > 524_288) {
+        return Response.json({ error: 'Workspace state slice exceeds size limit' }, { status: 413 });
+      }
+      const patch = JSON.stringify({ [slice]: body.data ?? null });
+      await sql`
+        INSERT INTO user_workspace_state (user_id, state, updated_at)
+        VALUES (${userId}, ${patch}::jsonb, NOW())
+        ON CONFLICT (user_id)
+        DO UPDATE SET
+          state = COALESCE(user_workspace_state.state, '{}'::jsonb) || ${patch}::jsonb,
+          updated_at = NOW()
+      `;
+      return Response.json({ ok: true, slice });
     } else {
       return Response.json({ error: `Unknown action: ${action}` }, { status: 400 });
     }

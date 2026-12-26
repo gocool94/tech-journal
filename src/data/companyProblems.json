@@ -6,20 +6,97 @@
     "category": "Lists & Arrays",
     "topic": "Graphs / Topological Sort",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "amazon", "meta", "microsoft"],
+    "companies": [
+      "google",
+      "amazon",
+      "meta",
+      "microsoft"
+    ],
     "description": "You have `num_courses` tasks labeled `0..num_courses-1` and prerequisite pairs `[a, b]` meaning `b` must finish before `a`. Return `true` if every course can be completed (i.e., the dependency graph is a DAG with no cycle).",
     "examples": "can_finish(2, [[1, 0]]) -> true | can_finish(2, [[1, 0], [0, 1]]) -> false",
     "fn": "can_finish",
     "jsFn": "canFinish",
-    "params": ["num_courses", "prerequisites"],
+    "params": [
+      "num_courses",
+      "prerequisites"
+    ],
     "starter": "def can_finish(num_courses, prerequisites):\n    # Kahn's topological sort or 3-color DFS cycle detection\n    pass\n",
     "jsStarter": "function canFinish(numCourses, prerequisites) {\n  // Kahn's topological sort or 3-color DFS\n  \n}\n",
     "tests": [
-      { "input": [2, [[1, 0]]], "expected": true },
-      { "input": [2, [[1, 0], [0, 1]]], "expected": false },
-      { "input": [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], "expected": true },
-      { "input": [3, [[0, 1], [1, 2], [2, 0]]], "expected": false }
-    ]
+      {
+        "input": [
+          2,
+          [
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          2,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          4,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          3,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        "expected": false
+      }
+    ],
+    "solutionPy": "from collections import deque\n\ndef can_finish(num_courses, prerequisites):\n    adj = [[] for _ in range(num_courses)]\n    indeg = [0] * num_courses\n    for a, b in prerequisites:\n        adj[b].append(a)\n        indeg[a] += 1\n    q = deque(i for i in range(num_courses) if indeg[i] == 0)\n    visited = 0\n    while q:\n        u = q.popleft()\n        visited += 1\n        for v in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n    return visited == num_courses"
   },
   {
     "id": "co-koko-bananas",
@@ -28,19 +105,63 @@
     "category": "Sorting & Searching",
     "topic": "Binary Search on Answer",
     "pattern": "Binary Search & Partitions",
-    "companies": ["google", "amazon", "uber", "snowflake-databricks"],
+    "companies": [
+      "google",
+      "amazon",
+      "uber",
+      "snowflake-databricks"
+    ],
     "description": "Given job pile sizes `piles` and deadline hours `h`, each hour you process up to `k` units from a single pile. Return the minimum integer speed `k` so all piles finish within `h` hours.",
     "examples": "min_eating_speed([3, 6, 7, 11], 8) -> 4",
     "fn": "min_eating_speed",
     "jsFn": "minEatingSpeed",
-    "params": ["piles", "h"],
+    "params": [
+      "piles",
+      "h"
+    ],
     "starter": "def min_eating_speed(piles, h):\n    # binary search minimum k in [1, max(piles)]\n    pass\n",
     "jsStarter": "function minEatingSpeed(piles, h) {\n  // binary search minimum k in [1, max(piles)]\n  \n}\n",
     "tests": [
-      { "input": [[3, 6, 7, 11], 8], "expected": 4 },
-      { "input": [[30, 11, 23, 4, 20], 5], "expected": 30 },
-      { "input": [[30, 11, 23, 4, 20], 6], "expected": 23 }
-    ]
+      {
+        "input": [
+          [
+            3,
+            6,
+            7,
+            11
+          ],
+          8
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            30,
+            11,
+            23,
+            4,
+            20
+          ],
+          5
+        ],
+        "expected": 30
+      },
+      {
+        "input": [
+          [
+            30,
+            11,
+            23,
+            4,
+            20
+          ],
+          6
+        ],
+        "expected": 23
+      }
+    ],
+    "solutionPy": "def min_eating_speed(piles, h):\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        hours = sum((p + mid - 1) // mid for p in piles)\n        if hours <= h:\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo"
   },
   {
     "id": "co-car-fleet",
@@ -49,19 +170,72 @@
     "category": "Stacks & Queues",
     "topic": "Monotonic Stack / Sorting",
     "pattern": "Monotonic Stack & Queue",
-    "companies": ["google", "uber"],
+    "companies": [
+      "google",
+      "uber"
+    ],
     "description": "Cars start at `position[i]` heading toward `target` at `speed[i]`. A faster car catches up to a slower car ahead and joins its fleet without passing. Return how many distinct car fleets arrive at `target`.",
     "examples": "car_fleet(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]) -> 3",
     "fn": "car_fleet",
     "jsFn": "carFleet",
-    "params": ["target", "position", "speed"],
+    "params": [
+      "target",
+      "position",
+      "speed"
+    ],
     "starter": "def car_fleet(target, position, speed):\n    # sort by position descending and track arrival times\n    pass\n",
     "jsStarter": "function carFleet(target, position, speed) {\n  // sort by position descending and track arrival times\n  \n}\n",
     "tests": [
-      { "input": [12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]], "expected": 3 },
-      { "input": [10, [3], [3]], "expected": 1 },
-      { "input": [100, [0, 2, 4], [4, 2, 1]], "expected": 1 }
-    ]
+      {
+        "input": [
+          12,
+          [
+            10,
+            8,
+            0,
+            5,
+            3
+          ],
+          [
+            2,
+            4,
+            1,
+            1,
+            3
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          10,
+          [
+            3
+          ],
+          [
+            3
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          100,
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            4,
+            2,
+            1
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "solutionPy": "def car_fleet(target, position, speed):\n    stack = []\n    for pos, spd in sorted(zip(position, speed), reverse=True):\n        time = (target - pos) / spd\n        if not stack or time > stack[-1]:\n            stack.append(time)\n    return len(stack)"
   },
   {
     "id": "co-word-ladder-length",
@@ -70,19 +244,66 @@
     "category": "Recursion & Backtracking",
     "topic": "Graphs / Level-Order BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "amazon", "meta"],
+    "companies": [
+      "google",
+      "amazon",
+      "meta"
+    ],
     "description": "Return the number of words in the shortest transformation sequence from `begin_word` to `end_word` changing only one letter per step, using words from `word_list`. Return `0` if impossible.",
     "examples": "ladder_length(\"hit\", \"cog\", [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]) -> 5",
     "fn": "ladder_length",
     "jsFn": "ladderLength",
-    "params": ["begin_word", "end_word", "word_list"],
+    "params": [
+      "begin_word",
+      "end_word",
+      "word_list"
+    ],
     "starter": "def ladder_length(begin_word, end_word, word_list):\n    # BFS with wildcard bucket patterns\n    pass\n",
     "jsStarter": "function ladderLength(beginWord, endWord, wordList) {\n  // BFS over 1-char mutations\n  \n}\n",
     "tests": [
-      { "input": ["hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"]], "expected": 5 },
-      { "input": ["hit", "cog", ["hot", "dot", "dog", "lot", "log"]], "expected": 0 },
-      { "input": ["hot", "dog", ["hot", "dog", "dot"]], "expected": 3 }
-    ]
+      {
+        "input": [
+          "hit",
+          "cog",
+          [
+            "hot",
+            "dot",
+            "dog",
+            "lot",
+            "log",
+            "cog"
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "input": [
+          "hit",
+          "cog",
+          [
+            "hot",
+            "dot",
+            "dog",
+            "lot",
+            "log"
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          "hot",
+          "dog",
+          [
+            "hot",
+            "dog",
+            "dot"
+          ]
+        ],
+        "expected": 3
+      }
+    ],
+    "solutionPy": "from collections import deque\n\ndef ladder_length(begin_word, end_word, word_list):\n    word_set = set(word_list)\n    if end_word not in word_set:\n        return 0\n    q = deque([(begin_word, 1)])\n    visited = {begin_word}\n    while q:\n        word, dist = q.popleft()\n        if word == end_word:\n            return dist\n        for i in range(len(word)):\n            for c in \"abcdefghijklmnopqrstuvwxyz\":\n                nxt = word[:i] + c + word[i + 1:]\n                if nxt in word_set and nxt not in visited:\n                    visited.add(nxt)\n                    q.append((nxt, dist + 1))\n    return 0"
   },
   {
     "id": "co-rotting-oranges",
@@ -91,19 +312,78 @@
     "category": "Matrix & Grids",
     "topic": "Multi-Source BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["amazon", "microsoft", "uber"],
+    "companies": [
+      "amazon",
+      "microsoft",
+      "uber"
+    ],
     "description": "In an `m x n` grid (`0` empty, `1` fresh, `2` rotten), rotten oranges infect adjacent fresh ones every minute. Return the minimum minutes until no fresh orange remains, or `-1` if impossible.",
     "examples": "oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]) -> 4",
     "fn": "oranges_rotting",
     "jsFn": "orangesRotting",
-    "params": ["grid"],
+    "params": [
+      "grid"
+    ],
     "starter": "def oranges_rotting(grid):\n    # enqueue all initial rotten cells and expand level by level\n    pass\n",
     "jsStarter": "function orangesRotting(grid) {\n  // enqueue all initial rotten cells and expand level by level\n  \n}\n",
     "tests": [
-      { "input": [[[2, 1, 1], [1, 1, 0], [0, 1, 1]]], "expected": 4 },
-      { "input": [[[2, 1, 1], [0, 1, 1], [1, 0, 1]]], "expected": -1 },
-      { "input": [[[0, 2]]], "expected": 0 }
-    ]
+      {
+        "input": [
+          [
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              0
+            ],
+            [
+              0,
+              2,
+              2
+            ]
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              0,
+              2,
+              2
+            ],
+            [
+              1,
+              0,
+              2
+            ]
+          ]
+        ],
+        "expected": -1
+      },
+      {
+        "input": [
+          [
+            [
+              0,
+              2
+            ]
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "from collections import deque\n\ndef oranges_rotting(grid):\n    m, n = len(grid), len(grid[0])\n    q = deque()\n    fresh = 0\n    for r in range(m):\n        for c in range(n):\n            if grid[r][c] == 2:\n                q.append((r, c, 0))\n            elif grid[r][c] == 1:\n                fresh += 1\n    mins = 0\n    while q:\n        r, c, d = q.popleft()\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < m and 0 <= nc < n and grid[nr][nc] == 1:\n                grid[nr][nc] = 2\n                fresh -= 1\n                mins = d + 1\n                q.append((nr, nc, d + 1))\n    return mins if fresh == 0 else -1"
   },
   {
     "id": "co-k-closest-points",
@@ -112,19 +392,99 @@
     "category": "Sorting & Searching",
     "topic": "Heap / Partial Sort",
     "pattern": "Heap & Top-K Streaming",
-    "companies": ["amazon", "meta", "uber"],
+    "companies": [
+      "amazon",
+      "meta",
+      "uber"
+    ],
     "description": "Given `points` (`[x, y]` pairs) and `k`, return the `k` closest points to `(0, 0)` sorted by squared Euclidean distance ascending (break ties by `x`, then `y`).",
     "examples": "k_closest([[3, 3], [5, -1], [-2, 4]], 2) -> [[3, 3], [-2, 4]]",
     "fn": "k_closest",
     "jsFn": "kClosest",
-    "params": ["points", "k"],
+    "params": [
+      "points",
+      "k"
+    ],
     "starter": "def k_closest(points, k):\n    # sort or use heap on x*x + y*y\n    pass\n",
     "jsStarter": "function kClosest(points, k) {\n  // sort or heap by squared distance\n  \n}\n",
     "tests": [
-      { "input": [[[1, 3], [-2, 2]], 1], "expected": [[-2, 2]] },
-      { "input": [[[3, 3], [5, -1], [-2, 4]], 2], "expected": [[3, 3], [-2, 4]] },
-      { "input": [[[0, 1], [1, 0]], 2], "expected": [[0, 1], [1, 0]] }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              3
+            ],
+            [
+              -2,
+              2
+            ]
+          ],
+          1
+        ],
+        "expected": [
+          [
+            -2,
+            2
+          ]
+        ]
+      },
+      {
+        "input": [
+          [
+            [
+              3,
+              3
+            ],
+            [
+              5,
+              -1
+            ],
+            [
+              -2,
+              4
+            ]
+          ],
+          2
+        ],
+        "expected": [
+          [
+            3,
+            3
+          ],
+          [
+            -2,
+            4
+          ]
+        ]
+      },
+      {
+        "input": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          2
+        ],
+        "expected": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    ],
+    "solutionPy": "def k_closest(points, k):\n    return sorted(points, key=lambda p: (p[0] * p[0] + p[1] * p[1], p[0], p[1]))[:k]"
   },
   {
     "id": "co-reorder-log-files",
@@ -133,24 +493,58 @@
     "category": "Strings",
     "topic": "Custom Sort Keys",
     "pattern": "Data Pipelines & Parsing",
-    "companies": ["amazon", "microsoft"],
+    "companies": [
+      "amazon",
+      "microsoft"
+    ],
     "description": "Each log starts with an identifier followed by space-separated tokens. Letter-logs (lowercase words) come before digit-logs; letter-logs sort lexicographically by content then identifier, while digit-logs stay in original relative order.",
     "examples": "reorder_log_files([\"dig1 8 1\", \"let1 art can\", \"dig2 3 6\", \"let2 art zero\"]) -> [\"let1 art can\", \"let2 art zero\", \"dig1 8 1\", \"dig2 3 6\"]",
     "fn": "reorder_log_files",
     "jsFn": "reorderLogFiles",
-    "params": ["logs"],
+    "params": [
+      "logs"
+    ],
     "starter": "def reorder_log_files(logs):\n    # split on first space and apply stable multi-key sort\n    pass\n",
     "jsStarter": "function reorderLogFiles(logs) {\n  // separate letter-logs and digit-logs, sort letter-logs stably\n  \n}\n",
     "tests": [
       {
-        "input": [["dig1 8 1 5 1", "let1 art can", "dig2 3 6", "let2 own kit dig", "let3 art zero"]],
-        "expected": ["let1 art can", "let3 art zero", "let2 own kit dig", "dig1 8 1 5 1", "dig2 3 6"]
+        "input": [
+          [
+            "dig1 8 1 5 1",
+            "let1 art can",
+            "dig2 3 6",
+            "let2 own kit dig",
+            "let3 art zero"
+          ]
+        ],
+        "expected": [
+          "let1 art can",
+          "let3 art zero",
+          "let2 own kit dig",
+          "dig1 8 1 5 1",
+          "dig2 3 6"
+        ]
       },
       {
-        "input": [["a1 9 2 3 1", "g1 act car", "zo4 4 7", "ab1 off key dog", "a8 act zoo"]],
-        "expected": ["g1 act car", "a8 act zoo", "ab1 off key dog", "a1 9 2 3 1", "zo4 4 7"]
+        "input": [
+          [
+            "a1 9 2 3 1",
+            "g1 act car",
+            "zo4 4 7",
+            "ab1 off key dog",
+            "a8 act zoo"
+          ]
+        ],
+        "expected": [
+          "g1 act car",
+          "a8 act zoo",
+          "ab1 off key dog",
+          "a1 9 2 3 1",
+          "zo4 4 7"
+        ]
       }
-    ]
+    ],
+    "solutionPy": "def reorder_log_files(logs):\n    letters = []\n    digits = []\n    for log in logs:\n        ident, rest = log.split(\" \", 1)\n        if rest[0].isdigit():\n            digits.append(log)\n        else:\n            letters.append((rest, ident, log))\n    letters.sort(key=lambda x: (x[0], x[1]))\n    return [x[2] for x in letters] + digits"
   },
   {
     "id": "co-gas-station-circuit",
@@ -159,19 +553,77 @@
     "category": "Lists & Arrays",
     "topic": "Greedy One-Pass",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["amazon", "google", "uber"],
+    "companies": [
+      "amazon",
+      "google",
+      "uber"
+    ],
     "description": "Given circular stations with `gas[i]` fuel and `cost[i]` to reach `(i + 1) % n`, return the starting station index to complete one full clockwise circuit, or `-1` if impossible.",
     "examples": "can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]) -> 3",
     "fn": "can_complete_circuit",
     "jsFn": "canCompleteCircuit",
-    "params": ["gas", "cost"],
+    "params": [
+      "gas",
+      "cost"
+    ],
     "starter": "def can_complete_circuit(gas, cost):\n    # track total surplus and current tank reset\n    pass\n",
     "jsStarter": "function canCompleteCircuit(gas, cost) {\n  // track total tank vs running tank\n  \n}\n",
     "tests": [
-      { "input": [[1, 2, 3, 4, 5], [3, 4, 5, 1, 2]], "expected": 3 },
-      { "input": [[2, 3, 4], [3, 4, 3]], "expected": -1 },
-      { "input": [[5, 1, 2, 3, 4], [4, 4, 1, 5, 1]], "expected": 4 }
-    ]
+      {
+        "input": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          [
+            3,
+            4,
+            5,
+            1,
+            2
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          [
+            2,
+            3,
+            4
+          ],
+          [
+            3,
+            4,
+            3
+          ]
+        ],
+        "expected": -1
+      },
+      {
+        "input": [
+          [
+            5,
+            1,
+            2,
+            3,
+            4
+          ],
+          [
+            4,
+            4,
+            1,
+            5,
+            1
+          ]
+        ],
+        "expected": 4
+      }
+    ],
+    "solutionPy": "def can_complete_circuit(gas, cost):\n    if sum(gas) < sum(cost):\n        return -1\n    tank = 0\n    start = 0\n    for i in range(len(gas)):\n        tank += gas[i] - cost[i]\n        if tank < 0:\n            start = i + 1\n            tank = 0\n    return start"
   },
   {
     "id": "co-valid-word-abbr",
@@ -180,20 +632,50 @@
     "category": "Two Pointers & Sliding Window",
     "topic": "Two Pointers",
     "pattern": "Two Pointers & Sliding Window",
-    "companies": ["meta"],
+    "companies": [
+      "meta"
+    ],
     "description": "Return `true` if `abbr` matches `word` when non-leading-zero numbers inside `abbr` skip that many letters in `word` (e.g., `\"i12iz4n\"` matches `\"internationalization\"`). Leading zeros (`\"01\"`) are invalid.",
     "examples": "valid_word_abbreviation(\"internationalization\", \"i12iz4n\") -> true",
     "fn": "valid_word_abbreviation",
     "jsFn": "validWordAbbreviation",
-    "params": ["word", "abbr"],
+    "params": [
+      "word",
+      "abbr"
+    ],
     "starter": "def valid_word_abbreviation(word, abbr):\n    # advance i in word and j in abbr with leading-zero guard\n    pass\n",
     "jsStarter": "function validWordAbbreviation(word, abbr) {\n  // advance pointers with leading-zero check\n  \n}\n",
     "tests": [
-      { "input": ["internationalization", "i12iz4n"], "expected": true },
-      { "input": ["apple", "a2e"], "expected": false },
-      { "input": ["substitution", "s010n"], "expected": false },
-      { "input": ["hi", "2"], "expected": true }
-    ]
+      {
+        "input": [
+          "internationalization",
+          "i12iz4n"
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          "apple",
+          "a2e"
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          "substitution",
+          "s010n"
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          "hi",
+          "2"
+        ],
+        "expected": true
+      }
+    ],
+    "solutionPy": "def valid_word_abbreviation(word, abbr):\n    i = j = 0\n    while i < len(word) and j < len(abbr):\n        if abbr[j].isdigit():\n            if abbr[j] == '0':\n                return False\n            num = 0\n            while j < len(abbr) and abbr[j].isdigit():\n                num = num * 10 + int(abbr[j])\n                j += 1\n            i += num\n        else:\n            if word[i] != abbr[j]:\n                return False\n            i += 1\n            j += 1\n    return i == len(word) and j == len(abbr)"
   },
   {
     "id": "co-min-remove-parens",
@@ -202,20 +684,46 @@
     "category": "Stacks & Queues",
     "topic": "Stack / String Indexing",
     "pattern": "Monotonic Stack & Queue",
-    "companies": ["meta", "amazon"],
+    "companies": [
+      "meta",
+      "amazon"
+    ],
     "description": "Remove the minimum number of `'('` or `')'` characters so the resulting string has valid balanced parentheses. Return any valid shortest string (standardize by deleting unmatched `')'` right-away and rightmost excess `'('`).",
     "examples": "min_remove_to_make_valid(\"lee(t(c)o)de)\") -> \"lee(t(c)o)de\"",
     "fn": "min_remove_to_make_valid",
     "jsFn": "minRemoveToMakeValid",
-    "params": ["s"],
+    "params": [
+      "s"
+    ],
     "starter": "def min_remove_to_make_valid(s):\n    # track open paren indices on stack\n    pass\n",
     "jsStarter": "function minRemoveToMakeValid(s) {\n  // stack unmatched indices and filter\n  \n}\n",
     "tests": [
-      { "input": ["lee(t(c)o)de)"], "expected": "lee(t(c)o)de" },
-      { "input": ["a)b(c)d"], "expected": "ab(c)d" },
-      { "input": ["))(("], "expected": "" },
-      { "input": ["(a(b(c)d)"], "expected": "a(b(c)d)" }
-    ]
+      {
+        "input": [
+          "lee(t(c)o)de)"
+        ],
+        "expected": "lee(t(c)o)de"
+      },
+      {
+        "input": [
+          "a)b(c)d"
+        ],
+        "expected": "ab(c)d"
+      },
+      {
+        "input": [
+          "))(("
+        ],
+        "expected": ""
+      },
+      {
+        "input": [
+          "(a(b(c)d)"
+        ],
+        "expected": "a(b(c)d)"
+      }
+    ],
+    "solutionPy": "def min_remove_to_make_valid(s):\n    chars = list(s)\n    stack = []\n    for i, ch in enumerate(chars):\n        if ch == '(':\n            stack.append(i)\n        elif ch == ')':\n            if stack:\n                stack.pop()\n            else:\n                chars[i] = ''\n    while stack:\n        chars[stack.pop()] = ''\n    return ''.join(chars)"
   },
   {
     "id": "co-buildings-ocean-view",
@@ -224,19 +732,66 @@
     "category": "Stacks & Queues",
     "topic": "Monotonic Right-to-Left Max",
     "pattern": "Monotonic Stack & Queue",
-    "companies": ["meta", "amazon"],
+    "companies": [
+      "meta",
+      "amazon"
+    ],
     "description": "An array `heights` represents building heights left-to-right with the ocean to the far right. A building has an ocean view if every building to its right is strictly shorter. Return indices with an ocean view in ascending order.",
     "examples": "find_buildings([4, 2, 3, 1]) -> [0, 2, 3]",
     "fn": "find_buildings",
     "jsFn": "findBuildings",
-    "params": ["heights"],
+    "params": [
+      "heights"
+    ],
     "starter": "def find_buildings(heights):\n    # scan right-to-left keeping running max height\n    pass\n",
     "jsStarter": "function findBuildings(heights) {\n  // right-to-left running max\n  \n}\n",
     "tests": [
-      { "input": [[4, 2, 3, 1]], "expected": [0, 2, 3] },
-      { "input": [[4, 3, 2, 1]], "expected": [0, 1, 2, 3] },
-      { "input": [[1, 3, 2, 4]], "expected": [3] }
-    ]
+      {
+        "input": [
+          [
+            4,
+            2,
+            3,
+            1
+          ]
+        ],
+        "expected": [
+          0,
+          2,
+          3
+        ]
+      },
+      {
+        "input": [
+          [
+            4,
+            3,
+            2,
+            1
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "input": [
+          [
+            1,
+            3,
+            2,
+            4
+          ]
+        ],
+        "expected": [
+          3
+        ]
+      }
+    ],
+    "solutionPy": "def find_buildings(heights):\n    out = []\n    max_right = -1\n    for i in range(len(heights) - 1, -1, -1):\n        if heights[i] > max_right:\n            out.append(i)\n            max_right = heights[i]\n    return out[::-1]"
   },
   {
     "id": "co-prefix-weight-lookup",
@@ -245,18 +800,62 @@
     "category": "Sorting & Searching",
     "topic": "Prefix Sum + Binary Search",
     "pattern": "Binary Search & Partitions",
-    "companies": ["meta", "google", "netflix"],
+    "companies": [
+      "meta",
+      "google",
+      "netflix"
+    ],
     "description": "Given positive weights `w` and target points `targets` (in `1..=sum(w)`), map each target `t` to the smallest bucket index `i` such that cumulative weights `w[0] + ... + w[i] >= t`.",
     "examples": "pick_weighted_buckets([1, 3, 2], [1, 2, 4, 6]) -> [0, 1, 1, 2]",
     "fn": "pick_weighted_buckets",
     "jsFn": "pickWeightedBuckets",
-    "params": ["w", "targets"],
+    "params": [
+      "w",
+      "targets"
+    ],
     "starter": "def pick_weighted_buckets(w, targets):\n    # build prefix sums then bisect_left on each target\n    pass\n",
     "jsStarter": "function pickWeightedBuckets(w, targets) {\n  // prefix sums + binary search lower bound\n  \n}\n",
     "tests": [
-      { "input": [[1, 3, 2], [1, 2, 4, 6]], "expected": [0, 1, 1, 2] },
-      { "input": [[10], [1, 5, 10]], "expected": [0, 0, 0] }
-    ]
+      {
+        "input": [
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            1,
+            2,
+            4,
+            6
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "input": [
+          [
+            10
+          ],
+          [
+            1,
+            5,
+            10
+          ]
+        ],
+        "expected": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "solutionPy": "from bisect import bisect_left\n\ndef pick_weighted_buckets(w, targets):\n    pref = []\n    cur = 0\n    for x in w:\n        cur += x\n        pref.append(cur)\n    return [bisect_left(pref, t) for t in targets]"
   },
   {
     "id": "co-longest-happy-string",
@@ -265,19 +864,48 @@
     "category": "Strings",
     "topic": "Greedy / Max-Heap",
     "pattern": "Heap & Top-K Streaming",
-    "companies": ["microsoft", "google"],
+    "companies": [
+      "microsoft",
+      "google"
+    ],
     "description": "Given counts `a`, `b`, `c` for letters `'a'`, `'b'`, `'c'`, construct the longest valid string containing at most `a` a's, `b` b's, `c` c's with no `\"aaa\"`, `\"bbb\"`, or `\"ccc\"` substring (when tied on length, return lexicographically smallest or standard heap order prioritizing remaining count then letter).",
     "examples": "longest_diverse_string(1, 1, 7) -> \"ccaccbcc\"",
     "fn": "longest_diverse_string",
     "jsFn": "longestDiverseString",
-    "params": ["a", "b", "c"],
+    "params": [
+      "a",
+      "b",
+      "c"
+    ],
     "starter": "def longest_diverse_string(a, b, c):\n    # pick highest-count char unless last two chars equal it\n    pass\n",
     "jsStarter": "function longestDiverseString(a, b, c) {\n  // greedy highest-remaining character respecting <=2 streak\n  \n}\n",
     "tests": [
-      { "input": [1, 1, 7], "expected": "ccaccbcc" },
-      { "input": [0, 0, 5], "expected": "cc" },
-      { "input": [0, 2, 2], "expected": "bbcc" }
-    ]
+      {
+        "input": [
+          1,
+          1,
+          7
+        ],
+        "expected": "ccaccbcc"
+      },
+      {
+        "input": [
+          0,
+          0,
+          5
+        ],
+        "expected": "cc"
+      },
+      {
+        "input": [
+          0,
+          2,
+          2
+        ],
+        "expected": "bbcc"
+      }
+    ],
+    "solutionPy": "import heapq\n\ndef longest_diverse_string(a, b, c):\n    pq = []\n    for cnt, ch in ((a, 'a'), (b, 'b'), (c, 'c')):\n        if cnt > 0:\n            heapq.heappush(pq, (-cnt, ch))\n    res = []\n    while pq:\n        neg1, ch1 = heapq.heappop(pq)\n        if len(res) >= 2 and res[-1] == res[-2] == ch1:\n            if not pq:\n                break\n            neg2, ch2 = heapq.heappop(pq)\n            res.append(ch2)\n            if neg2 + 1 < 0:\n                heapq.heappush(pq, (neg2 + 1, ch2))\n            heapq.heappush(pq, (neg1, ch1))\n        else:\n            cnt1 = -neg1\n            take = 2 if (cnt1 >= 2 and (not res or res[-1] != ch1) and (not pq or cnt1 > -pq[0][0] or (cnt1 == -pq[0][0] and ch1 < pq[0][1]))) else 1\n            res.extend([ch1] * take)\n            if cnt1 - take > 0:\n                heapq.heappush(pq, (-(cnt1 - take), ch1))\n    return ''.join(res)"
   },
   {
     "id": "co-max-network-rank",
@@ -286,19 +914,86 @@
     "category": "Lists & Arrays",
     "topic": "Graph Degree & Pairs",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["microsoft", "uber"],
+    "companies": [
+      "microsoft",
+      "uber"
+    ],
     "description": "Given `n` cities `0..n-1` and undirected `roads`, the network rank of two distinct cities `(i, j)` is `deg[i] + deg[j] - (1 if connected else 0)`. Return the maximal network rank across any pair.",
     "examples": "maximal_network_rank(4, [[0,1],[0,3],[1,2],[1,3]]) -> 4",
     "fn": "maximal_network_rank",
     "jsFn": "maximalNetworkRank",
-    "params": ["n", "roads"],
+    "params": [
+      "n",
+      "roads"
+    ],
     "starter": "def maximal_network_rank(n, roads):\n    # count degrees and direct edges cleanly\n    pass\n",
     "jsStarter": "function maximalNetworkRank(n, roads) {\n  // compute degrees and check O(n^2) pairs\n  \n}\n",
     "tests": [
-      { "input": [4, [[0, 1], [0, 3], [1, 2], [1, 3]]], "expected": 4 },
-      { "input": [5, [[0, 1], [0, 3], [1, 2], [1, 3], [2, 3], [2, 4]]], "expected": 5 },
-      { "input": [2, []], "expected": 0 }
-    ]
+      {
+        "input": [
+          4,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          5,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "input": [
+          2,
+          []
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def maximal_network_rank(n, roads):\n    deg = [0] * n\n    conn = set()\n    for u, v in roads:\n        deg[u] += 1\n        deg[v] += 1\n        conn.add((u, v))\n        conn.add((v, u))\n    best = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            rank = deg[i] + deg[j] - (1 if (i, j) in conn else 0)\n            if rank > best:\n                best = rank\n    return best"
   },
   {
     "id": "co-min-deletions-unique-freq",
@@ -307,19 +1002,40 @@
     "category": "Hash Maps & Sets",
     "topic": "Frequency Greedy",
     "pattern": "Hash Map & Prefix Sum",
-    "companies": ["microsoft", "amazon"],
+    "companies": [
+      "microsoft",
+      "amazon"
+    ],
     "description": "Return the minimum number of characters to delete from `s` so no two distinct characters appear with the exact same non-zero frequency.",
     "examples": "min_deletions(\"ceabaacb\") -> 2",
     "fn": "min_deletions",
     "jsFn": "minDeletions",
-    "params": ["s"],
+    "params": [
+      "s"
+    ],
     "starter": "def min_deletions(s):\n    # track used frequencies in a set and decrement duplicates\n    pass\n",
     "jsStarter": "function minDeletions(s) {\n  // count char frequencies and decrement colliding counts\n  \n}\n",
     "tests": [
-      { "input": ["aab"], "expected": 0 },
-      { "input": ["aaabbbcc"], "expected": 2 },
-      { "input": ["ceabaacb"], "expected": 2 }
-    ]
+      {
+        "input": [
+          "aab"
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          "aaabbbcc"
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          "ceabaacb"
+        ],
+        "expected": 2
+      }
+    ],
+    "solutionPy": "from collections import Counter\n\ndef min_deletions(s):\n    used = set()\n    deletions = 0\n    for freq in Counter(s).values():\n        while freq > 0 and freq in used:\n            freq -= 1\n            deletions += 1\n        if freq > 0:\n            used.add(freq)\n    return deletions"
   },
   {
     "id": "co-cheapest-flights-k",
@@ -328,19 +1044,115 @@
     "category": "Dynamic Programming",
     "topic": "Bellman-Ford / Layered BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["uber", "google", "amazon"],
+    "companies": [
+      "uber",
+      "google",
+      "amazon"
+    ],
     "description": "Given `n` cities and `flights` as `[from, to, price]`, return the minimum cost from `src` to `dst` with at most `k` intermediate stops (`k + 1` edges), or `-1` if unreachable.",
     "examples": "find_cheapest_price(3, [[0,1,100],[1,2,100],[0,2,500]], 0, 2, 1) -> 200",
     "fn": "find_cheapest_price",
     "jsFn": "findCheapestPrice",
-    "params": ["n", "flights", "src", "dst", "k"],
+    "params": [
+      "n",
+      "flights",
+      "src",
+      "dst",
+      "k"
+    ],
     "starter": "def find_cheapest_price(n, flights, src, dst, k):\n    # run k + 1 Bellman-Ford relaxation rounds\n    pass\n",
     "jsStarter": "function findCheapestPrice(n, flights, src, dst, k) {\n  // k + 1 Bellman-Ford edge relaxation rounds\n  \n}\n",
     "tests": [
-      { "input": [4, [[0, 1, 100], [1, 2, 100], [2, 0, 100], [1, 3, 600], [2, 3, 200]], 0, 3, 1], "expected": 700 },
-      { "input": [3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 1], "expected": 200 },
-      { "input": [3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 0], "expected": 500 }
-    ]
+      {
+        "input": [
+          4,
+          [
+            [
+              0,
+              1,
+              100
+            ],
+            [
+              1,
+              2,
+              100
+            ],
+            [
+              2,
+              0,
+              100
+            ],
+            [
+              1,
+              3,
+              600
+            ],
+            [
+              2,
+              3,
+              200
+            ]
+          ],
+          0,
+          3,
+          1
+        ],
+        "expected": 700
+      },
+      {
+        "input": [
+          3,
+          [
+            [
+              0,
+              1,
+              100
+            ],
+            [
+              1,
+              2,
+              100
+            ],
+            [
+              0,
+              2,
+              500
+            ]
+          ],
+          0,
+          2,
+          1
+        ],
+        "expected": 200
+      },
+      {
+        "input": [
+          3,
+          [
+            [
+              0,
+              1,
+              100
+            ],
+            [
+              1,
+              2,
+              100
+            ],
+            [
+              0,
+              2,
+              500
+            ]
+          ],
+          0,
+          2,
+          0
+        ],
+        "expected": 500
+      }
+    ],
+    "solutionPy": "def find_cheapest_price(n, flights, src, dst, k):\n    dist = [float('inf')] * n\n    dist[src] = 0\n    for _ in range(k + 1):\n        nxt = dist[:]\n        for u, v, w in flights:\n            if dist[u] != float('inf') and dist[u] + w < nxt[v]:\n                nxt[v] = dist[u] + w\n        dist = nxt\n    return -1 if dist[dst] == float('inf') else dist[dst]"
   },
   {
     "id": "co-bus-routes",
@@ -349,40 +1161,152 @@
     "category": "Hash Maps & Sets",
     "topic": "Transit Graph BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["uber", "google"],
+    "companies": [
+      "uber",
+      "google"
+    ],
     "description": "Each bus `i` cycles through `routes[i]`. Starting at `source` and ending at `target`, return the minimum number of distinct buses needed (`0` if `source == target`, `-1` if unreachable).",
     "examples": "num_buses_to_destination([[1, 2, 7], [3, 6, 7]], 1, 6) -> 2",
     "fn": "num_buses_to_destination",
     "jsFn": "numBusesToDestination",
-    "params": ["routes", "source", "target"],
+    "params": [
+      "routes",
+      "source",
+      "target"
+    ],
     "starter": "def num_buses_to_destination(routes, source, target):\n    # map stop -> bus indices and BFS across buses\n    pass\n",
     "jsStarter": "function numBusesToDestination(routes, source, target) {\n  // map stops to routes and run BFS\n  \n}\n",
     "tests": [
-      { "input": [[[1, 2, 7], [3, 6, 7]], 1, 6], "expected": 2 },
-      { "input": [[[7, 12], [4, 5, 15], [6], [15, 19], [9, 12, 13]], 15, 12], "expected": -1 },
-      { "input": [[[1, 2]], 1, 1], "expected": 0 }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              7
+            ],
+            [
+              3,
+              6,
+              7
+            ]
+          ],
+          1,
+          6
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          [
+            [
+              7,
+              12
+            ],
+            [
+              4,
+              5,
+              15
+            ],
+            [
+              6
+            ],
+            [
+              15,
+              19
+            ],
+            [
+              9,
+              12,
+              13
+            ]
+          ],
+          15,
+          12
+        ],
+        "expected": -1
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ]
+          ],
+          1,
+          1
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "from collections import defaultdict, deque\n\ndef num_buses_to_destination(routes, source, target):\n    if source == target:\n        return 0\n    stop_to_buses = defaultdict(list)\n    for idx, route in enumerate(routes):\n        for stop in route:\n            stop_to_buses[stop].append(idx)\n    q = deque([(source, 0)])\n    visited_stops = {source}\n    visited_buses = set()\n    while q:\n        stop, buses = q.popleft()\n        for bus in stop_to_buses[stop]:\n            if bus in visited_buses:\n                continue\n            visited_buses.add(bus)\n            for nxt in routes[bus]:\n                if nxt == target:\n                    return buses + 1\n                if nxt not in visited_stops:\n                    visited_stops.add(nxt)\n                    q.append((nxt, buses + 1))\n    return -1"
   },
   {
     "id": "co-accept-language-header",
-    "title": "Stripe Practical · Parse Accept-Language Header",
+    "title": "Stripe Practical \u00b7 Parse Accept-Language Header",
     "difficulty": "Medium",
     "category": "Strings",
     "topic": "String Parsing / Negotiation",
     "pattern": "Data Pipelines & Parsing",
-    "companies": ["stripe"],
+    "companies": [
+      "stripe"
+    ],
     "description": "Given an HTTP `header` like `\"en-US, fr-CA, fr\"` and `supported` tags in priority order, return matching supported tags preserving the client's preference order. Support exact tag matches AND base language prefix matches (`\"fr\"` matches all `\"fr-*\"` supported tags not yet added) without duplicates.",
     "examples": "parse_accept_language(\"fr, en-US\", [\"en-US\", \"fr-CA\", \"fr-FR\"]) -> [\"fr-CA\", \"fr-FR\", \"en-US\"]",
     "fn": "parse_accept_language",
     "jsFn": "parseAcceptLanguage",
-    "params": ["header", "supported"],
+    "params": [
+      "header",
+      "supported"
+    ],
     "starter": "def parse_accept_language(header, supported):\n    # split header by ',', trim, match exact or base prefix\n    pass\n",
     "jsStarter": "function parseAcceptLanguage(header, supported) {\n  // match client preferences against supported tags\n  \n}\n",
     "tests": [
-      { "input": ["en-US, fr-CA, fr-FR", ["fr-FR", "en-US"]], "expected": ["en-US", "fr-FR"] },
-      { "input": ["fr, en-US", ["en-US", "fr-CA", "fr-FR"]], "expected": ["fr-CA", "fr-FR", "en-US"] },
-      { "input": ["fr-FR, fr", ["en-US", "fr-CA", "fr-FR"]], "expected": ["fr-FR", "fr-CA"] }
-    ]
+      {
+        "input": [
+          "en-US, fr-CA, fr-FR",
+          [
+            "fr-FR",
+            "en-US"
+          ]
+        ],
+        "expected": [
+          "en-US",
+          "fr-FR"
+        ]
+      },
+      {
+        "input": [
+          "fr, en-US",
+          [
+            "en-US",
+            "fr-CA",
+            "fr-FR"
+          ]
+        ],
+        "expected": [
+          "fr-CA",
+          "fr-FR",
+          "en-US"
+        ]
+      },
+      {
+        "input": [
+          "fr-FR, fr",
+          [
+            "en-US",
+            "fr-CA",
+            "fr-FR"
+          ]
+        ],
+        "expected": [
+          "fr-FR",
+          "fr-CA"
+        ]
+      }
+    ],
+    "solutionPy": "def parse_accept_language(header, supported):\n    prefs = [p.strip() for p in header.split(',') if p.strip()]\n    supported_set = set(supported)\n    out = []\n    seen = set()\n    for p in prefs:\n        if p in supported_set and p not in seen:\n            out.append(p)\n            seen.add(p)\n        elif '-' not in p:\n            for tag in supported:\n                if (tag == p or tag.startswith(p + '-')) and tag not in seen:\n                    out.append(tag)\n                    seen.add(tag)\n    return out"
   },
   {
     "id": "co-server-penalty",
@@ -391,40 +1315,94 @@
     "category": "Strings",
     "topic": "Prefix & Suffix Penalty Sweep",
     "pattern": "Hash Map & Prefix Sum",
-    "companies": ["stripe", "amazon"],
+    "companies": [
+      "stripe",
+      "amazon"
+    ],
     "description": "Log string `customers` uses `'Y'` for traffic present in hour `i` and `'N'` for idle. Closing at hour `j` incurs +1 penalty for each `'N'` before `j` and each `'Y'` at/after `j`. Return the earliest hour `j` minimizing total penalty.",
     "examples": "best_closing_time(\"YYNY\") -> 2",
     "fn": "best_closing_time",
     "jsFn": "bestClosingTime",
-    "params": ["customers"],
+    "params": [
+      "customers"
+    ],
     "starter": "def best_closing_time(customers):\n    # maintain relative score (+1 on Y, -1 on N)\n    pass\n",
     "jsStarter": "function bestClosingTime(customers) {\n  // one-pass greedy prefix score\n  \n}\n",
     "tests": [
-      { "input": ["YYNY"], "expected": 2 },
-      { "input": ["NNNNN"], "expected": 0 },
-      { "input": ["YYYY"], "expected": 4 }
-    ]
+      {
+        "input": [
+          "YYNY"
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          "NNNNN"
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          "YYYY"
+        ],
+        "expected": 4
+      }
+    ],
+    "solutionPy": "def best_closing_time(customers):\n    pen = customers.count('Y')\n    best_pen = pen\n    best_hr = 0\n    for i, ch in enumerate(customers):\n        pen += -1 if ch == 'Y' else 1\n        if pen < best_pen:\n            best_pen = pen\n            best_hr = i + 1\n    return best_hr"
   },
   {
     "id": "co-fx-best-conversion",
-    "title": "Stripe Practical · Currency Conversion Rate Quote",
+    "title": "Stripe Practical \u00b7 Currency Conversion Rate Quote",
     "difficulty": "Medium",
     "category": "Data Engineering",
     "topic": "Graph BFS / Currency Cross-Rates",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["stripe", "uber"],
+    "companies": [
+      "stripe",
+      "uber"
+    ],
     "description": "Given direct rate strings in `rates_csv` as `\"USD:EUR:0.9,EUR:GBP:0.8\"`, find the converted amount `amount * rate` from `src` to `dst` using the fewest hops (or highest product if reached on same depth). Return `-1` (rounded to nearest integer percent/cents, here exact integer or 2-decimal rounded * 100? Return rounded to 2 decimal places, or `-1.0` if no path).",
     "examples": "convert_currency(\"USD:EUR:0.9,EUR:GBP:0.8\", \"USD\", \"GBP\", 100) -> 72.0",
     "fn": "convert_currency",
     "jsFn": "convertCurrency",
-    "params": ["rates_csv", "src", "dst", "amount"],
+    "params": [
+      "rates_csv",
+      "src",
+      "dst",
+      "amount"
+    ],
     "starter": "def convert_currency(rates_csv, src, dst, amount):\n    # build bidirectional rate graph (reverse = 1/rate) and BFS\n    pass\n",
     "jsStarter": "function convertCurrency(ratesCsv, src, dst, amount) {\n  // parse CSV rates, build graph with inverse edges, BFS\n  \n}\n",
     "tests": [
-      { "input": ["USD:EUR:0.9,EUR:GBP:0.8", "USD", "GBP", 100], "expected": 72 },
-      { "input": ["USD:CAD:1.3,USD:AUD:1.5", "CAD", "AUD", 130], "expected": 150 },
-      { "input": ["USD:EUR:0.9", "USD", "JPY", 100], "expected": -1 }
-    ]
+      {
+        "input": [
+          "USD:EUR:0.9,EUR:GBP:0.8",
+          "USD",
+          "GBP",
+          100
+        ],
+        "expected": 72
+      },
+      {
+        "input": [
+          "USD:CAD:1.3,USD:AUD:1.5",
+          "CAD",
+          "AUD",
+          130
+        ],
+        "expected": 150
+      },
+      {
+        "input": [
+          "USD:EUR:0.9",
+          "USD",
+          "JPY",
+          100
+        ],
+        "expected": -1
+      }
+    ],
+    "solutionPy": "from collections import defaultdict, deque\n\ndef convert_currency(rates_csv, src, dst, amount):\n    if src == dst:\n        return round(amount, 2)\n    adj = defaultdict(list)\n    for part in rates_csv.split(','):\n        if not part.strip():\n            continue\n        u, v, r = part.strip().split(':')\n        rate = float(r)\n        adj[u].append((v, rate))\n        adj[v].append((u, 1.0 / rate))\n    q = deque([(src, 1.0)])\n    visited = {src}\n    while q:\n        for _ in range(len(q)):\n            u, mult = q.popleft()\n            for v, r in adj[u]:\n                if v == dst:\n                    val = round(amount * mult * r, 6)\n                    return int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 2)\n                if v not in visited:\n                    visited.add(v)\n                    q.append((v, mult * r))\n    return -1"
   },
   {
     "id": "co-time-kv-store",
@@ -433,24 +1411,99 @@
     "category": "Sorting & Searching",
     "topic": "Design + Binary Search",
     "pattern": "Design, Rate Limiting & Cache",
-    "companies": ["netflix", "google", "snowflake-databricks"],
+    "companies": [
+      "netflix",
+      "google",
+      "snowflake-databricks"
+    ],
     "description": "Process `ops` where each item is `[\"set\", key, val, ts]` or `[\"get\", key, ts]` (timestamps strictly increase per key). For each `get`, output the value with largest `t <= ts`, or `\"\"` if none.",
     "examples": "run_time_map([[\"set\",\"foo\",\"bar\",1],[\"get\",\"foo\",1],[\"get\",\"foo\",3]]) -> [\"bar\", \"bar\"]",
     "fn": "run_time_map",
     "jsFn": "runTimeMap",
-    "params": ["ops"],
+    "params": [
+      "ops"
+    ],
     "starter": "def run_time_map(ops):\n    # store sorted (ts, val) per key and binary search on get\n    pass\n",
     "jsStarter": "function runTimeMap(ops) {\n  // store per-key (ts, val) lists and binary search\n  \n}\n",
     "tests": [
       {
-        "input": [[["set", "foo", "bar", 1], ["get", "foo", 1], ["get", "foo", 3], ["set", "foo", "bar2", 4], ["get", "foo", 4], ["get", "foo", 5]]],
-        "expected": ["bar", "bar", "bar2", "bar2"]
+        "input": [
+          [
+            [
+              "set",
+              "foo",
+              "bar",
+              1
+            ],
+            [
+              "get",
+              "foo",
+              1
+            ],
+            [
+              "get",
+              "foo",
+              3
+            ],
+            [
+              "set",
+              "foo",
+              "bar2",
+              4
+            ],
+            [
+              "get",
+              "foo",
+              4
+            ],
+            [
+              "get",
+              "foo",
+              5
+            ]
+          ]
+        ],
+        "expected": [
+          "bar",
+          "bar",
+          "bar2",
+          "bar2"
+        ]
       },
       {
-        "input": [[["get", "a", 1], ["set", "a", "v", 2], ["get", "a", 1], ["get", "a", 2]]],
-        "expected": ["", "", "v"]
+        "input": [
+          [
+            [
+              "get",
+              "a",
+              1
+            ],
+            [
+              "set",
+              "a",
+              "v",
+              2
+            ],
+            [
+              "get",
+              "a",
+              1
+            ],
+            [
+              "get",
+              "a",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          "",
+          "",
+          "v"
+        ]
       }
-    ]
+    ],
+    "solutionPy": "from collections import defaultdict\nfrom bisect import bisect_right\n\ndef run_time_map(ops):\n    store = defaultdict(list)\n    out = []\n    for op in ops:\n        if op[0] == \"set\":\n            _, k, v, ts = op\n            store[k].append((ts, v))\n        else:\n            _, k, ts = op\n            arr = store[k]\n            idx = bisect_right(arr, (ts, chr(127))) - 1\n            out.append(arr[idx][1] if idx >= 0 else \"\")\n    return out"
   },
   {
     "id": "co-freq-stack-ops",
@@ -459,20 +1512,71 @@
     "category": "Stacks & Queues",
     "topic": "Design / Frequency Buckets",
     "pattern": "Design, Rate Limiting & Cache",
-    "companies": ["netflix", "amazon", "stripe"],
+    "companies": [
+      "netflix",
+      "amazon",
+      "stripe"
+    ],
     "description": "Simulate `ops` where each entry is `[\"push\", val]` or `[\"pop\"]`. `pop` removes and returns the most frequent element in the stack (breaking ties by most recently pushed).",
     "examples": "run_freq_stack([[\"push\",5],[\"push\",7],[\"push\",5],[\"pop\"],[\"pop\"]]) -> [5, 7]",
     "fn": "run_freq_stack",
     "jsFn": "runFreqStack",
-    "params": ["ops"],
+    "params": [
+      "ops"
+    ],
     "starter": "def run_freq_stack(ops):\n    # map value->freq and freq->stack of values\n    pass\n",
     "jsStarter": "function runFreqStack(ops) {\n  // maintain freq map and group stacks by frequency\n  \n}\n",
     "tests": [
       {
-        "input": [[["push", 5], ["push", 7], ["push", 5], ["push", 7], ["push", 4], ["push", 5], ["pop"], ["pop"], ["pop"], ["pop"]]],
-        "expected": [5, 7, 5, 4]
+        "input": [
+          [
+            [
+              "push",
+              5
+            ],
+            [
+              "push",
+              7
+            ],
+            [
+              "push",
+              5
+            ],
+            [
+              "push",
+              7
+            ],
+            [
+              "push",
+              4
+            ],
+            [
+              "push",
+              5
+            ],
+            [
+              "pop"
+            ],
+            [
+              "pop"
+            ],
+            [
+              "pop"
+            ],
+            [
+              "pop"
+            ]
+          ]
+        ],
+        "expected": [
+          5,
+          7,
+          5,
+          4
+        ]
       }
-    ]
+    ],
+    "solutionPy": "from collections import defaultdict\n\ndef run_freq_stack(ops):\n    freq = defaultdict(int)\n    groups = defaultdict(list)\n    max_freq = 0\n    out = []\n    for op in ops:\n        if op[0] == \"push\":\n            x = op[1]\n            f = freq[x] + 1\n            freq[x] = f\n            max_freq = max(max_freq, f)\n            groups[f].append(x)\n        else:\n            x = groups[max_freq].pop()\n            freq[x] -= 1\n            if not groups[max_freq]:\n                max_freq -= 1\n            out.append(x)\n    return out"
   },
   {
     "id": "co-task-scheduler",
@@ -481,19 +1585,72 @@
     "category": "Stacks & Queues",
     "topic": "Greedy Cooldown Formula",
     "pattern": "Heap & Top-K Streaming",
-    "companies": ["netflix", "meta", "microsoft"],
+    "companies": [
+      "netflix",
+      "meta",
+      "microsoft"
+    ],
     "description": "Given CPU/stream `tasks` characters and cooldown `n` intervals between identical task types, return the minimum total intervals required to complete every task.",
     "examples": "least_interval([\"A\",\"A\",\"A\",\"B\",\"B\",\"B\"], 2) -> 8",
     "fn": "least_interval",
     "jsFn": "leastInterval",
-    "params": ["tasks", "n"],
+    "params": [
+      "tasks",
+      "n"
+    ],
     "starter": "def least_interval(tasks, n):\n    # max((max_freq - 1) * (n + 1) + count_of_max, len(tasks))\n    pass\n",
     "jsStarter": "function leastInterval(tasks, n) {\n  // compute frame width from max frequency tasks\n  \n}\n",
     "tests": [
-      { "input": [["A", "A", "A", "B", "B", "B"], 2], "expected": 8 },
-      { "input": [["A", "A", "A", "B", "B", "B"], 0], "expected": 6 },
-      { "input": [["A", "A", "A", "A", "A", "A", "B", "C", "D", "E", "F", "G"], 2], "expected": 16 }
-    ]
+      {
+        "input": [
+          [
+            "A",
+            "A",
+            "A",
+            "B",
+            "B",
+            "B"
+          ],
+          2
+        ],
+        "expected": 8
+      },
+      {
+        "input": [
+          [
+            "A",
+            "A",
+            "A",
+            "B",
+            "B",
+            "B"
+          ],
+          0
+        ],
+        "expected": 6
+      },
+      {
+        "input": [
+          [
+            "A",
+            "A",
+            "A",
+            "A",
+            "A",
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          2
+        ],
+        "expected": 16
+      }
+    ],
+    "solutionPy": "from collections import Counter\n\ndef least_interval(tasks, n):\n    counts = list(Counter(tasks).values())\n    max_c = max(counts)\n    num_max = counts.count(max_c)\n    return max(len(tasks), (max_c - 1) * (n + 1) + num_max)"
   },
   {
     "id": "co-snapshot-kv",
@@ -502,20 +1659,57 @@
     "category": "Sorting & Searching",
     "topic": "Versioned Storage / Binary Search",
     "pattern": "Binary Search & Partitions",
-    "companies": ["snowflake-databricks", "google"],
+    "companies": [
+      "snowflake-databricks",
+      "google"
+    ],
     "description": "Given initial `length` and `ops` containing `[\"set\", idx, val]`, `[\"snap\"]` (returns snapshot id starting at `0`), and `[\"get\", idx, snap_id]`, return all `get` results.",
     "examples": "run_snapshot_array(3, [[\"set\",0,5],[\"snap\"],[\"set\",0,6],[\"get\",0,0]]) -> [5]",
     "fn": "run_snapshot_array",
     "jsFn": "runSnapshotArray",
-    "params": ["length", "ops"],
+    "params": [
+      "length",
+      "ops"
+    ],
     "starter": "def run_snapshot_array(length, ops):\n    # store per-index history [(snap_id, val)] and bisect on get\n    pass\n",
     "jsStarter": "function runSnapshotArray(length, ops) {\n  // store sorted snap history per index and binary search\n  \n}\n",
     "tests": [
       {
-        "input": [3, [["set", 0, 5], ["snap"], ["set", 0, 6], ["get", 0, 0], ["get", 0, 1]]],
-        "expected": [5, 6]
+        "input": [
+          3,
+          [
+            [
+              "set",
+              0,
+              5
+            ],
+            [
+              "snap"
+            ],
+            [
+              "set",
+              0,
+              6
+            ],
+            [
+              "get",
+              0,
+              0
+            ],
+            [
+              "get",
+              0,
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          5,
+          6
+        ]
       }
-    ]
+    ],
+    "solutionPy": "from bisect import bisect_right\n\ndef run_snapshot_array(length, ops):\n    snaps = [[(0, 0)] for _ in range(length)]\n    snap_id = 0\n    out = []\n    for op in ops:\n        if op[0] == \"set\":\n            _, idx, val = op\n            snaps[idx].append((snap_id, val))\n        elif op[0] == \"snap\":\n            snap_id += 1\n        else:\n            _, idx, sid = op\n            arr = snaps[idx]\n            pos = bisect_right(arr, (sid, float('inf'))) - 1\n            out.append(arr[pos][1])\n    return out"
   },
   {
     "id": "co-dag-execution-order",
@@ -524,19 +1718,80 @@
     "category": "Data Engineering",
     "topic": "DAG Topological Sort",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["snowflake-databricks", "amazon", "google"],
+    "companies": [
+      "snowflake-databricks",
+      "amazon",
+      "google"
+    ],
     "description": "Given `num_models` dbt/Spark models `0..num_models-1` and `[model, upstream]` dependencies (`upstream` must run first), return a valid lexicographically smallest execution order using a min-heap / sorted frontier, or `[]` if cyclic.",
     "examples": "find_execution_order(4, [[1,0],[2,0],[3,1],[3,2]]) -> [0, 1, 2, 3]",
     "fn": "find_execution_order",
     "jsFn": "findExecutionOrder",
-    "params": ["num_models", "deps"],
+    "params": [
+      "num_models",
+      "deps"
+    ],
     "starter": "def find_execution_order(num_models, deps):\n    # Kahn's topological sort breaking ties with smallest node id\n    pass\n",
     "jsStarter": "function findExecutionOrder(numModels, deps) {\n  // Kahn's topological sort breaking ties with smallest id\n  \n}\n",
     "tests": [
-      { "input": [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], "expected": [0, 1, 2, 3] },
-      { "input": [2, [[1, 0], [0, 1]]], "expected": [] },
-      { "input": [3, []], "expected": [0, 1, 2] }
-    ]
+      {
+        "input": [
+          4,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "input": [
+          2,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "input": [
+          3,
+          []
+        ],
+        "expected": [
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "solutionPy": "import heapq\n\ndef find_execution_order(num_models, deps):\n    adj = [[] for _ in range(num_models)]\n    indeg = [0] * num_models\n    for m, up in deps:\n        adj[up].append(m)\n        indeg[m] += 1\n    pq = [i for i in range(num_models) if indeg[i] == 0]\n    heapq.heapify(pq)\n    out = []\n    while pq:\n        u = heapq.heappop(pq)\n        out.append(u)\n        for v in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                heapq.heappush(pq, v)\n    return out if len(out) == num_models else []"
   },
   {
     "id": "co-compaction-tiers",
@@ -545,19 +1800,61 @@
     "category": "Data Engineering",
     "topic": "Storage Partition Sizing",
     "pattern": "Binary Search & Partitions",
-    "companies": ["snowflake-databricks"],
+    "companies": [
+      "snowflake-databricks"
+    ],
     "description": "Given sorted adjacent micro-partition file sizes `sizes_mb` and target cap `target_mb`, greedily compact contiguous runs whose combined sum stays `<= target_mb` into single output files (assuming every single file <= `target_mb`). Return the compacted file sizes list.",
     "examples": "compact_partitions([40, 50, 90, 20, 30], 100) -> [90, 90, 50]",
     "fn": "compact_partitions",
     "jsFn": "compactPartitions",
-    "params": ["sizes_mb", "target_mb"],
+    "params": [
+      "sizes_mb",
+      "target_mb"
+    ],
     "starter": "def compact_partitions(sizes_mb, target_mb):\n    # greedily coalesce adjacent files while cur + sz <= target_mb\n    pass\n",
     "jsStarter": "function compactPartitions(sizesMb, targetMb) {\n  // coalesce contiguous partitions up to targetMb\n  \n}\n",
     "tests": [
-      { "input": [[40, 50, 90, 20, 30], 100], "expected": [90, 90, 50] },
-      { "input": [[128, 128, 64, 64], 256], "expected": [256, 128] },
-      { "input": [[], 100], "expected": [] }
-    ]
+      {
+        "input": [
+          [
+            40,
+            50,
+            90,
+            20,
+            30
+          ],
+          100
+        ],
+        "expected": [
+          90,
+          90,
+          50
+        ]
+      },
+      {
+        "input": [
+          [
+            128,
+            128,
+            64,
+            64
+          ],
+          256
+        ],
+        "expected": [
+          256,
+          128
+        ]
+      },
+      {
+        "input": [
+          [],
+          100
+        ],
+        "expected": []
+      }
+    ],
+    "solutionPy": "def compact_partitions(sizes_mb, target_mb):\n    out = []\n    cur = 0\n    for s in sizes_mb:\n        if cur > 0 and cur + s <= target_mb:\n            cur += s\n        else:\n            if cur > 0:\n                out.append(cur)\n            cur = s\n    if cur > 0:\n        out.append(cur)\n    return out"
   },
   {
     "id": "co-token-bucket-limiter",
@@ -566,18 +1863,81 @@
     "category": "Data Engineering",
     "topic": "API Rate Limiting",
     "pattern": "Design, Rate Limiting & Cache",
-    "companies": ["ai-labs", "stripe", "uber"],
+    "companies": [
+      "ai-labs",
+      "stripe",
+      "uber"
+    ],
     "description": "Simulate a per-user token bucket rate limiter with `capacity` tokens max and integer `refill_per_sec` added per elapsed second (`min(capacity, tokens + (ts - last_ts) * refill_per_sec)`). Each event `[user, ts, cost]` succeeds (`true`, deduct `cost`) if `tokens >= cost`, else `false`. Users start full at `capacity`.",
     "examples": "evaluate_rate_limit(5, 1, [[\"u1\", 0, 3], [\"u1\", 1, 4], [\"u1\", 2, 4]]) -> [true, false, true]",
     "fn": "evaluate_rate_limit",
     "jsFn": "evaluateRateLimit",
-    "params": ["capacity", "refill_per_sec", "events"],
+    "params": [
+      "capacity",
+      "refill_per_sec",
+      "events"
+    ],
     "starter": "def evaluate_rate_limit(capacity, refill_per_sec, events):\n    # lazily refill each user on event arrival before deducting cost\n    pass\n",
     "jsStarter": "function evaluateRateLimit(capacity, refillPerSec, events) {\n  // lazily refill each user's bucket before checking cost\n  \n}\n",
     "tests": [
-      { "input": [5, 1, [["u1", 0, 3], ["u1", 1, 4], ["u1", 2, 4]]], "expected": [true, false, true] },
-      { "input": [10, 2, [["a", 0, 6], ["b", 0, 10], ["a", 1, 6]]], "expected": [true, true, true] }
-    ]
+      {
+        "input": [
+          5,
+          1,
+          [
+            [
+              "u1",
+              0,
+              3
+            ],
+            [
+              "u1",
+              1,
+              4
+            ],
+            [
+              "u1",
+              2,
+              4
+            ]
+          ]
+        ],
+        "expected": [
+          true,
+          false,
+          true
+        ]
+      },
+      {
+        "input": [
+          10,
+          2,
+          [
+            [
+              "a",
+              0,
+              6
+            ],
+            [
+              "b",
+              0,
+              10
+            ],
+            [
+              "a",
+              1,
+              6
+            ]
+          ]
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "solutionPy": "def evaluate_rate_limit(capacity, refill_per_sec, events):\n    state = {}\n    out = []\n    for user, ts, cost in events:\n        if user not in state:\n            tokens, last_ts = capacity, ts\n        else:\n            tokens, last_ts = state[user]\n            tokens = min(capacity, tokens + (ts - last_ts) * refill_per_sec)\n        if tokens >= cost:\n            tokens -= cost\n            out.append(True)\n        else:\n            out.append(False)\n        state[user] = (tokens, ts)\n    return out"
   },
   {
     "id": "co-top-k-cosine-sim",
@@ -586,18 +1946,93 @@
     "category": "Data Engineering",
     "topic": "RAG Scoring / Top-K",
     "pattern": "Heap & Top-K Streaming",
-    "companies": ["ai-labs", "google", "snowflake-databricks"],
+    "companies": [
+      "ai-labs",
+      "google",
+      "snowflake-databricks"
+    ],
     "description": "Given a `query` integer vector, `docs` as `[doc_id, vec]` pairs, and `k`, compute the dot-product score `sum(query[i] * vec[i])` for each doc and return the top `k` `doc_id`s ordered by highest score descending (break ties by `doc_id` ascending).",
     "examples": "top_k_docs([1, 2], [[\"d1\", [3, 1]], [\"d2\", [2, 3]], [\"d3\", [0, 4]]], 2) -> [\"d2\", \"d3\"]",
     "fn": "top_k_docs",
     "jsFn": "topKDocs",
-    "params": ["query", "docs", "k"],
+    "params": [
+      "query",
+      "docs",
+      "k"
+    ],
     "starter": "def top_k_docs(query, docs, k):\n    # compute dot product per doc and sort (-score, doc_id)\n    pass\n",
     "jsStarter": "function topKDocs(query, docs, k) {\n  // compute dot products and rank descending\n  \n}\n",
     "tests": [
-      { "input": [[1, 2], [["d1", [3, 1]], ["d2", [2, 3]], ["d3", [0, 4]]], 2], "expected": ["d2", "d3"] },
-      { "input": [[2, 0, -1], [["b", [1, 5, 0]], ["a", [1, 9, 0]]], 2], "expected": ["a", "b"] }
-    ]
+      {
+        "input": [
+          [
+            1,
+            2
+          ],
+          [
+            [
+              "d1",
+              [
+                3,
+                1
+              ]
+            ],
+            [
+              "d2",
+              [
+                2,
+                3
+              ]
+            ],
+            [
+              "d3",
+              [
+                0,
+                4
+              ]
+            ]
+          ],
+          2
+        ],
+        "expected": [
+          "d2",
+          "d3"
+        ]
+      },
+      {
+        "input": [
+          [
+            2,
+            0,
+            -1
+          ],
+          [
+            [
+              "b",
+              [
+                1,
+                5,
+                0
+              ]
+            ],
+            [
+              "a",
+              [
+                1,
+                9,
+                0
+              ]
+            ]
+          ],
+          2
+        ],
+        "expected": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "solutionPy": "def top_k_docs(query, docs, k):\n    scored = []\n    for doc_id, vec in docs:\n        score = sum(a * b for a, b in zip(query, vec))\n        scored.append((-score, doc_id))\n    scored.sort()\n    return [doc_id for _, doc_id in scored[:k]]"
   },
   {
     "id": "co-bpe-pair-merge",
@@ -606,19 +2041,65 @@
     "category": "Strings",
     "topic": "LLM Tokenization / Pair Counting",
     "pattern": "Data Pipelines & Parsing",
-    "companies": ["ai-labs"],
+    "companies": [
+      "ai-labs"
+    ],
     "description": "Given a token sequence `tokens` (array of strings), count adjacent pairs `[tokens[i], tokens[i+1]]` and replace all non-overlapping occurrences (left-to-right) of the single most frequent pair (tie-break lexicographically by `left + ',' + right`) with their concatenated string `left + right`.",
     "examples": "bpe_merge_step([\"a\", \"b\", \"a\", \"b\", \"c\"]) -> [\"ab\", \"ab\", \"c\"]",
     "fn": "bpe_merge_step",
     "jsFn": "bpeMergeStep",
-    "params": ["tokens"],
+    "params": [
+      "tokens"
+    ],
     "starter": "def bpe_merge_step(tokens):\n    # count adjacent pairs, pick top pair, then greedily merge left-to-right\n    pass\n",
     "jsStarter": "function bpeMergeStep(tokens) {\n  // find highest-frequency adjacent pair and merge left-to-right\n  \n}\n",
     "tests": [
-      { "input": [["a", "b", "a", "b", "c"]], "expected": ["ab", "ab", "c"] },
-      { "input": [["l", "o", "w", "l", "o", "w"]], "expected": ["lo", "w", "lo", "w"] },
-      { "input": [["x"]], "expected": ["x"] }
-    ]
+      {
+        "input": [
+          [
+            "a",
+            "b",
+            "a",
+            "b",
+            "c"
+          ]
+        ],
+        "expected": [
+          "ab",
+          "ab",
+          "c"
+        ]
+      },
+      {
+        "input": [
+          [
+            "l",
+            "o",
+            "w",
+            "l",
+            "o",
+            "w"
+          ]
+        ],
+        "expected": [
+          "lo",
+          "w",
+          "lo",
+          "w"
+        ]
+      },
+      {
+        "input": [
+          [
+            "x"
+          ]
+        ],
+        "expected": [
+          "x"
+        ]
+      }
+    ],
+    "solutionPy": "from collections import Counter\n\ndef bpe_merge_step(tokens):\n    if len(tokens) < 2:\n        return tokens[:]\n    counts = Counter((tokens[i], tokens[i + 1]) for i in range(len(tokens) - 1))\n    best_pair = min(counts.keys(), key=lambda p: (-counts[p], f\"{p[0]},{p[1]}\"))\n    out = []\n    i = 0\n    while i < len(tokens):\n        if i + 1 < len(tokens) and (tokens[i], tokens[i + 1]) == best_pair:\n            out.append(tokens[i] + tokens[i + 1])\n            i += 2\n        else:\n            out.append(tokens[i])\n            i += 1\n    return out"
   },
   {
     "id": "co-consistent-hash-lookup",
@@ -627,18 +2108,72 @@
     "category": "Sorting & Searching",
     "topic": "Distributed Systems / Binary Search",
     "pattern": "Design, Rate Limiting & Cache",
-    "companies": ["netflix", "uber", "amazon"],
+    "companies": [
+      "netflix",
+      "uber",
+      "amazon"
+    ],
     "description": "Given shard ring positions `nodes` (`[node_id, pos]`, unique positions) and lookup positions `keys`, assign each key to the first node clockwise (`pos >= key`), wrapping around to the smallest node position if `key` exceeds the maximum node position.",
     "examples": "route_consistent_keys([[\"n1\", 10], [\"n2\", 50]], [5, 10, 25, 60]) -> [\"n1\", \"n1\", \"n2\", \"n1\"]",
     "fn": "route_consistent_keys",
     "jsFn": "routeConsistentKeys",
-    "params": ["nodes", "keys"],
+    "params": [
+      "nodes",
+      "keys"
+    ],
     "starter": "def route_consistent_keys(nodes, keys):\n    # sort nodes by pos and binary search wrap-around per key\n    pass\n",
     "jsStarter": "function routeConsistentKeys(nodes, keys) {\n  // sort ring nodes by position and binary search clockwise\n  \n}\n",
     "tests": [
-      { "input": [[["n1", 10], ["n2", 50]], [5, 10, 25, 60]], "expected": ["n1", "n1", "n2", "n1"] },
-      { "input": [[["s2", 30], ["s1", 10]], [0, 31]], "expected": ["s1", "s1"] }
-    ]
+      {
+        "input": [
+          [
+            [
+              "n1",
+              10
+            ],
+            [
+              "n2",
+              50
+            ]
+          ],
+          [
+            5,
+            10,
+            25,
+            60
+          ]
+        ],
+        "expected": [
+          "n1",
+          "n1",
+          "n2",
+          "n1"
+        ]
+      },
+      {
+        "input": [
+          [
+            [
+              "s2",
+              30
+            ],
+            [
+              "s1",
+              10
+            ]
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "expected": [
+          "s1",
+          "s1"
+        ]
+      }
+    ],
+    "solutionPy": "from bisect import bisect_left\n\ndef route_consistent_keys(nodes, keys):\n    ring = sorted(nodes, key=lambda x: x[1])\n    positions = [pos for _, pos in ring]\n    out = []\n    for k in keys:\n        idx = bisect_left(positions, k)\n        if idx == len(ring):\n            idx = 0\n        out.append(ring[idx][0])\n    return out"
   },
   {
     "id": "co-google-insert-interval",
@@ -647,19 +2182,110 @@
     "category": "Sorting & Searching",
     "topic": "Intervals",
     "pattern": "Intervals & Sorting",
-    "companies": ["google", "meta"],
+    "companies": [
+      "google",
+      "meta"
+    ],
     "description": "Given non-overlapping sorted `intervals` and a `new_interval`, insert `new_interval` merging any overlapping intervals cleanly and return the sorted result.",
     "examples": "insert_interval([[1, 3], [6, 9]], [2, 5]) -> [[1, 5], [6, 9]]",
     "fn": "insert_interval",
     "jsFn": "insertInterval",
-    "params": ["intervals", "new_interval"],
+    "params": [
+      "intervals",
+      "new_interval"
+    ],
     "starter": "def insert_interval(intervals, new_interval):\n    # add left non-overlapping, merge overlapping, append right\n    pass\n",
     "jsStarter": "function insertInterval(intervals, newInterval) {\n  // emit left, merge overlaps, append right\n  \n}\n",
     "tests": [
-      { "input": [[[1, 3], [6, 9]], [2, 5]], "expected": [[1, 5], [6, 9]] },
-      { "input": [[[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]], "expected": [[1, 2], [3, 10], [12, 16]] },
-      { "input": [[], [5, 7]], "expected": [[5, 7]] }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              3
+            ],
+            [
+              6,
+              9
+            ]
+          ],
+          [
+            2,
+            5
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            5
+          ],
+          [
+            6,
+            9
+          ]
+        ]
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              8,
+              10
+            ],
+            [
+              12,
+              16
+            ]
+          ],
+          [
+            4,
+            8
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            12,
+            16
+          ]
+        ]
+      },
+      {
+        "input": [
+          [],
+          [
+            5,
+            7
+          ]
+        ],
+        "expected": [
+          [
+            5,
+            7
+          ]
+        ]
+      }
+    ],
+    "solutionPy": "def insert_interval(intervals, new_interval):\n    out = []\n    i, n = 0, len(intervals)\n    ns, ne = new_interval\n    while i < n and intervals[i][1] < ns:\n        out.append(intervals[i])\n        i += 1\n    while i < n and intervals[i][0] <= ne:\n        ns = min(ns, intervals[i][0])\n        ne = max(ne, intervals[i][1])\n        i += 1\n    out.append([ns, ne])\n    while i < n:\n        out.append(intervals[i])\n        i += 1\n    return out"
   },
   {
     "id": "co-google-non-overlapping-intervals",
@@ -668,19 +2294,80 @@
     "category": "Sorting & Searching",
     "topic": "Intervals / Greedy Scheduling",
     "pattern": "Intervals & Sorting",
-    "companies": ["google", "amazon", "meta"],
+    "companies": [
+      "google",
+      "amazon",
+      "meta"
+    ],
     "description": "Return the minimum number of intervals you must remove so the remaining intervals do not overlap (touching endpoints like `[1, 2]` and `[2, 3]` are valid).",
     "examples": "erase_overlap_intervals([[1, 2], [2, 3], [3, 4], [1, 3]]) -> 1",
     "fn": "erase_overlap_intervals",
     "jsFn": "eraseOverlapIntervals",
-    "params": ["intervals"],
+    "params": [
+      "intervals"
+    ],
     "starter": "def erase_overlap_intervals(intervals):\n    # sort by end time ascending and greedily keep compatible meetings\n    pass\n",
     "jsStarter": "function eraseOverlapIntervals(intervals) {\n  // sort by end time ascending\n  \n}\n",
     "tests": [
-      { "input": [[[1, 2], [2, 3], [3, 4], [1, 3]]], "expected": 1 },
-      { "input": [[[1, 2], [1, 2], [1, 2]]], "expected": 2 },
-      { "input": [[[1, 2], [2, 3]]], "expected": 0 }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def erase_overlap_intervals(intervals):\n    intervals.sort(key=lambda x: x[1])\n    removed = 0\n    end = float('-inf')\n    for s, e in intervals:\n        if s >= end:\n            end = e\n        else:\n            removed += 1\n    return removed"
   },
   {
     "id": "co-google-interval-intersections",
@@ -689,21 +2376,106 @@
     "category": "Two Pointers & Sliding Window",
     "topic": "Two-Pointer Interval Sweep",
     "pattern": "Intervals & Sorting",
-    "companies": ["google", "meta", "uber"],
+    "companies": [
+      "google",
+      "meta",
+      "uber"
+    ],
     "description": "Given two pairwise-disjoint sorted interval lists `first_list` and `second_list`, return the sorted list of all intersections `[max(s1, s2), min(e1, e2)]`.",
     "examples": "interval_intersection([[0,2],[5,10]], [[1,5],[8,12]]) -> [[1,2],[5,5],[8,10]]",
     "fn": "interval_intersection",
     "jsFn": "intervalIntersection",
-    "params": ["first_list", "second_list"],
+    "params": [
+      "first_list",
+      "second_list"
+    ],
     "starter": "def interval_intersection(first_list, second_list):\n    # two pointers i, j; advance pointer with smaller end time\n    pass\n",
     "jsStarter": "function intervalIntersection(firstList, secondList) {\n  // two pointers advancing smaller end bound\n  \n}\n",
     "tests": [
       {
-        "input": [[[0, 2], [5, 10], [13, 23], [24, 25]], [[1, 5], [8, 12], [15, 24], [25, 26]]],
-        "expected": [[1, 2], [5, 5], [8, 10], [15, 23], [24, 24], [25, 25]]
+        "input": [
+          [
+            [
+              0,
+              2
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              13,
+              23
+            ],
+            [
+              24,
+              25
+            ]
+          ],
+          [
+            [
+              1,
+              5
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              15,
+              24
+            ],
+            [
+              25,
+              26
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            15,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ]
+        ]
       },
-      { "input": [[[1, 3], [5, 9]], []], "expected": [] }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              3
+            ],
+            [
+              5,
+              9
+            ]
+          ],
+          []
+        ],
+        "expected": []
+      }
+    ],
+    "solutionPy": "def interval_intersection(first_list, second_list):\n    i = j = 0\n    out = []\n    while i < len(first_list) and j < len(second_list):\n        lo = max(first_list[i][0], second_list[j][0])\n        hi = min(first_list[i][1], second_list[j][1])\n        if lo <= hi:\n            out.append([lo, hi])\n        if first_list[i][1] < second_list[j][1]:\n            i += 1\n        else:\n            j += 1\n    return out"
   },
   {
     "id": "co-google-my-calendar-ii",
@@ -712,20 +2484,59 @@
     "category": "Sorting & Searching",
     "topic": "Sweep Line / Calendar Design",
     "pattern": "Intervals & Sorting",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Process booking requests `[start, end)` sequentially. Accept a booking (`true`) if it does NOT create a triple booking (3 events overlapping at any point); otherwise reject it (`false`) and roll back. Return booleans for each request.",
     "examples": "book_calendar_ii([[10,20],[50,60],[10,40],[5,15],[5,10],[25,55]]) -> [true,true,true,false,true,true]",
     "fn": "book_calendar_ii",
     "jsFn": "bookCalendarIi",
-    "params": ["bookings"],
+    "params": [
+      "bookings"
+    ],
     "starter": "def book_calendar_ii(bookings):\n    # track single intervals vs double-booked overlap regions\n    pass\n",
     "jsStarter": "function bookCalendarIi(bookings) {\n  // check overlap list first, then record new overlaps\n  \n}\n",
     "tests": [
       {
-        "input": [[[10, 20], [50, 60], [10, 40], [5, 15], [5, 10], [25, 55]]],
-        "expected": [true, true, true, false, true, true]
+        "input": [
+          [
+            [
+              10,
+              20
+            ],
+            [
+              50,
+              60
+            ],
+            [
+              10,
+              40
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              25,
+              55
+            ]
+          ]
+        ],
+        "expected": [
+          true,
+          true,
+          true,
+          false,
+          true,
+          true
+        ]
       }
-    ]
+    ],
+    "solutionPy": "def book_calendar_ii(bookings):\n    singles = []\n    doubles = []\n    out = []\n    for s, e in bookings:\n        if any(max(s, ds) < min(e, de) for ds, de in doubles):\n            out.append(False)\n            continue\n        for ss, se in singles:\n            os, oe = max(s, ss), min(e, se)\n            if os < oe:\n                doubles.append((os, oe))\n        singles.append((s, e))\n        out.append(True)\n    return out"
   },
   {
     "id": "co-google-network-delay-time",
@@ -734,19 +2545,77 @@
     "category": "Lists & Arrays",
     "topic": "Graphs / Dijkstra Min-Heap",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "amazon", "netflix"],
+    "companies": [
+      "google",
+      "amazon",
+      "netflix"
+    ],
     "description": "Given directed weighted edges `times` `[u, v, w]` across `n` nodes `1..n` and start signal node `k`, return the minimum time for ALL nodes to receive the signal using Dijkstra's algorithm, or `-1` if any node is unreachable.",
     "examples": "network_delay_time([[2,1,1],[2,3,1],[3,4,1]], 4, 2) -> 2",
     "fn": "network_delay_time",
     "jsFn": "networkDelayTime",
-    "params": ["times", "n", "k"],
+    "params": [
+      "times",
+      "n",
+      "k"
+    ],
     "starter": "def network_delay_time(times, n, k):\n    # run Dijkstra with a min-heap from node k\n    pass\n",
     "jsStarter": "function networkDelayTime(times, n, k) {\n  // Dijkstra shortest paths from node k\n  \n}\n",
     "tests": [
-      { "input": [[[2, 1, 1], [2, 3, 1], [3, 4, 1]], 4, 2], "expected": 2 },
-      { "input": [[[1, 2, 1]], 2, 1], "expected": 1 },
-      { "input": [[[1, 2, 1]], 2, 2], "expected": -1 }
-    ]
+      {
+        "input": [
+          [
+            [
+              2,
+              1,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ]
+          ],
+          4,
+          2
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              1
+            ]
+          ],
+          2,
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              1
+            ]
+          ],
+          2,
+          2
+        ],
+        "expected": -1
+      }
+    ],
+    "solutionPy": "import heapq\n\ndef network_delay_time(times, n, k):\n    adj = [[] for _ in range(n + 1)]\n    for u, v, w in times:\n        adj[u].append((v, w))\n    dist = {k: 0}\n    pq = [(0, k)]\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d > dist.get(u, float('inf')):\n            continue\n        for v, w in adj[u]:\n            if d + w < dist.get(v, float('inf')):\n                dist[v] = d + w\n                heapq.heappush(pq, (d + w, v))\n    return max(dist.values()) if len(dist) == n else -1"
   },
   {
     "id": "co-google-min-cost-connect-points",
@@ -755,18 +2624,69 @@
     "category": "Lists & Arrays",
     "topic": "Graphs / Minimum Spanning Tree",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "microsoft", "uber"],
+    "companies": [
+      "google",
+      "microsoft",
+      "uber"
+    ],
     "description": "Given 2D coordinates `points` (`[x, y]`) where edge cost between points `i` and `j` is Manhattan distance `|xi - xj| + |yi - yj|`, return the minimum total cost to connect every point via a Minimum Spanning Tree.",
     "examples": "min_cost_connect_points([[0,0],[2,2],[3,10],[5,2],[7,0]]) -> 20",
     "fn": "min_cost_connect_points",
     "jsFn": "minCostConnectPoints",
-    "params": ["points"],
+    "params": [
+      "points"
+    ],
     "starter": "def min_cost_connect_points(points):\n    # Prim's O(n^2) dense MST algorithm\n    pass\n",
     "jsStarter": "function minCostConnectPoints(points) {\n  // Prim's dense MST tracking minDist array\n  \n}\n",
     "tests": [
-      { "input": [[[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]], "expected": 20 },
-      { "input": [[[3, 12], [-2, 5], [-4, 1]]], "expected": 18 }
-    ]
+      {
+        "input": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              7,
+              0
+            ]
+          ]
+        ],
+        "expected": 20
+      },
+      {
+        "input": [
+          [
+            [
+              3,
+              12
+            ],
+            [
+              -2,
+              5
+            ],
+            [
+              -4,
+              1
+            ]
+          ]
+        ],
+        "expected": 18
+      }
+    ],
+    "solutionPy": "def min_cost_connect_points(points):\n    n = len(points)\n    in_mst = [False] * n\n    min_dist = [float('inf')] * n\n    min_dist[0] = 0\n    total = 0\n    for _ in range(n):\n        u = -1\n        for i in range(n):\n            if not in_mst[i] and (u == -1 or min_dist[i] < min_dist[u]):\n                u = i\n        in_mst[u] = True\n        total += min_dist[u]\n        ux, uy = points[u]\n        for v in range(n):\n            if not in_mst[v]:\n                d = abs(ux - points[v][0]) + abs(uy - points[v][1])\n                if d < min_dist[v]:\n                    min_dist[v] = d\n    return total"
   },
   {
     "id": "co-google-alien-dictionary",
@@ -775,20 +2695,63 @@
     "category": "Strings",
     "topic": "Graphs / Topological Sort",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "meta", "amazon"],
+    "companies": [
+      "google",
+      "meta",
+      "amazon"
+    ],
     "description": "Given a sorted list of words in an alien alphabet, derive a valid character ordering string. Tie-break lexicographically among zero-indegree characters, and return `\"\"` if an invalid prefix or cycle contradicts ordering.",
     "examples": "alien_order([\"wrt\",\"wrf\",\"er\",\"ett\",\"rftt\"]) -> \"wertf\"",
     "fn": "alien_order",
     "jsFn": "alienOrder",
-    "params": ["words"],
+    "params": [
+      "words"
+    ],
     "starter": "def alien_order(words):\n    # build precedence graph from adjacent word mismatches + prefix guard\n    pass\n",
     "jsStarter": "function alienOrder(words) {\n  // compare adjacent words and Kahn topological sort\n  \n}\n",
     "tests": [
-      { "input": [["wrt", "wrf", "er", "ett", "rftt"]], "expected": "wertf" },
-      { "input": [["z", "x"]], "expected": "zx" },
-      { "input": [["z", "x", "z"]], "expected": "" },
-      { "input": [["abc", "ab"]], "expected": "" }
-    ]
+      {
+        "input": [
+          [
+            "wrt",
+            "wrf",
+            "er",
+            "ett",
+            "rftt"
+          ]
+        ],
+        "expected": "wertf"
+      },
+      {
+        "input": [
+          [
+            "z",
+            "x"
+          ]
+        ],
+        "expected": "zx"
+      },
+      {
+        "input": [
+          [
+            "z",
+            "x",
+            "z"
+          ]
+        ],
+        "expected": ""
+      },
+      {
+        "input": [
+          [
+            "abc",
+            "ab"
+          ]
+        ],
+        "expected": ""
+      }
+    ],
+    "solutionPy": "import heapq\n\ndef alien_order(words):\n    chars = {c for w in words for c in w}\n    adj = {c: set() for c in chars}\n    indeg = {c: 0 for c in chars}\n    for i in range(len(words) - 1):\n        w1, w2 = words[i], words[i + 1]\n        if len(w1) > len(w2) and w1.startswith(w2):\n            return \"\"\n        for a, b in zip(w1, w2):\n            if a != b:\n                if b not in adj[a]:\n                    adj[a].add(b)\n                    indeg[b] += 1\n                break\n    pq = [c for c in chars if indeg[c] == 0]\n    heapq.heapify(pq)\n    out = []\n    while pq:\n        c = heapq.heappop(pq)\n        out.append(c)\n        for nxt in adj[c]:\n            indeg[nxt] -= 1\n            if indeg[nxt] == 0:\n                heapq.heappush(pq, nxt)\n    return \"\".join(out) if len(out) == len(chars) else \"\""
   },
   {
     "id": "co-google-longest-increasing-subseq",
@@ -797,19 +2760,62 @@
     "category": "Dynamic Programming",
     "topic": "DP / Binary Search Patience",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google", "microsoft", "amazon"],
+    "companies": [
+      "google",
+      "microsoft",
+      "amazon"
+    ],
     "description": "Return the length of the longest strictly increasing subsequence in `nums`. Solve in $O(N \\log N)$ using a sorted `tails` array and binary search.",
     "examples": "length_of_lis([10, 9, 2, 5, 3, 7, 101, 18]) -> 4",
     "fn": "length_of_lis",
     "jsFn": "lengthOfLis",
-    "params": ["nums"],
+    "params": [
+      "nums"
+    ],
     "starter": "def length_of_lis(nums):\n    # maintain tails[k] = min tail of LIS length k+1 via bisect_left\n    pass\n",
     "jsStarter": "function lengthOfLis(nums) {\n  // patience sorting tails array + binary search\n  \n}\n",
     "tests": [
-      { "input": [[10, 9, 2, 5, 3, 7, 101, 18]], "expected": 4 },
-      { "input": [[0, 1, 0, 3, 2, 3]], "expected": 4 },
-      { "input": [[7, 7, 7, 7]], "expected": 1 }
-    ]
+      {
+        "input": [
+          [
+            10,
+            9,
+            2,
+            5,
+            3,
+            7,
+            101,
+            18
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            0,
+            1,
+            0,
+            3,
+            2,
+            3
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            7,
+            7,
+            7,
+            7
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "solutionPy": "from bisect import bisect_left\n\ndef length_of_lis(nums):\n    tails = []\n    for x in nums:\n        i = bisect_left(tails, x)\n        if i == len(tails):\n            tails.append(x)\n        else:\n            tails[i] = x\n    return len(tails)"
   },
   {
     "id": "co-google-burst-balloons",
@@ -818,18 +2824,41 @@
     "category": "Dynamic Programming",
     "topic": "Interval DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given balloon values `nums` (padded implicitly by `1` on both ends), bursting balloon `k` last inside range `(left, right)` earns `nums[left] * nums[k] * nums[right]`. Return the maximum total coins achievable.",
     "examples": "max_coins([3, 1, 5, 8]) -> 167",
     "fn": "max_coins",
     "jsFn": "maxCoins",
-    "params": ["nums"],
+    "params": [
+      "nums"
+    ],
     "starter": "def max_coins(nums):\n    # pad [1] + nums + [1]; dp[l][r] = max picking last k in (l, r)\n    pass\n",
     "jsStarter": "function maxCoins(nums) {\n  // interval DP picking the last balloon k in (left, right)\n  \n}\n",
     "tests": [
-      { "input": [[3, 1, 5, 8]], "expected": 167 },
-      { "input": [[1, 5]], "expected": 10 }
-    ]
+      {
+        "input": [
+          [
+            3,
+            1,
+            5,
+            8
+          ]
+        ],
+        "expected": 167
+      },
+      {
+        "input": [
+          [
+            1,
+            5
+          ]
+        ],
+        "expected": 10
+      }
+    ],
+    "solutionPy": "def max_coins(nums):\n    arr = [1] + nums + [1]\n    n = len(arr)\n    dp = [[0] * n for _ in range(n)]\n    for length in range(2, n):\n        for left in range(0, n - length):\n            right = left + length\n            best = 0\n            for k in range(left + 1, right):\n                best = max(best, arr[left] * arr[k] * arr[right] + dp[left][k] + dp[k][right])\n            dp[left][right] = best\n    return dp[0][n - 1]"
   },
   {
     "id": "co-google-lcs",
@@ -838,19 +2867,45 @@
     "category": "Dynamic Programming",
     "topic": "2D Grid DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google", "amazon", "microsoft"],
+    "companies": [
+      "google",
+      "amazon",
+      "microsoft"
+    ],
     "description": "Return the length of the longest common subsequence shared by `text1` and `text2`.",
     "examples": "longest_common_subsequence(\"abcde\", \"ace\") -> 3",
     "fn": "longest_common_subsequence",
     "jsFn": "longestCommonSubsequence",
-    "params": ["text1", "text2"],
+    "params": [
+      "text1",
+      "text2"
+    ],
     "starter": "def longest_common_subsequence(text1, text2):\n    # 2D DP matching characters\n    pass\n",
     "jsStarter": "function longestCommonSubsequence(text1, text2) {\n  // 2D DP table\n  \n}\n",
     "tests": [
-      { "input": ["abcde", "ace"], "expected": 3 },
-      { "input": ["abc", "abc"], "expected": 3 },
-      { "input": ["abc", "def"], "expected": 0 }
-    ]
+      {
+        "input": [
+          "abcde",
+          "ace"
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          "abc",
+          "abc"
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          "abc",
+          "def"
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def longest_common_subsequence(text1, text2):\n    m, n = len(text1), len(text2)\n    dp = [0] * (n + 1)\n    for i in range(m):\n        prev = 0\n        for j in range(n):\n            cur = dp[j + 1]\n            if text1[i] == text2[j]:\n                dp[j + 1] = prev + 1\n            else:\n                dp[j + 1] = max(dp[j + 1], dp[j])\n            prev = cur\n    return dp[n]"
   },
   {
     "id": "co-google-max-area-island",
@@ -859,30 +2914,163 @@
     "category": "Matrix & Grids",
     "topic": "Grid DFS / Connected Components",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "meta", "amazon"],
+    "companies": [
+      "google",
+      "meta",
+      "amazon"
+    ],
     "description": "Given a binary `grid` where `1` is land and `0` is water, return the maximum area of an island (4-directionally connected `1`s), or `0` if none exists.",
     "examples": "max_area_of_island([[0,0,1],[1,1,1]]) -> 4",
     "fn": "max_area_of_island",
     "jsFn": "maxAreaOfIsland",
-    "params": ["grid"],
+    "params": [
+      "grid"
+    ],
     "starter": "def max_area_of_island(grid):\n    # flood-fill each land cell iteratively/recursively and track max area\n    pass\n",
     "jsStarter": "function maxAreaOfIsland(grid) {\n  // DFS/BFS grid components\n  \n}\n",
     "tests": [
       {
-        "input": [[
-          [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
-          [0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0],
-          [0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0]
-        ]],
+        "input": [
+          [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        ],
         "expected": 6
       },
-      { "input": [[[0, 0, 0, 0]]], "expected": 0 }
-    ]
+      {
+        "input": [
+          [
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def max_area_of_island(grid):\n    m, n = len(grid), len(grid[0])\n    best = 0\n    for r in range(m):\n        for c in range(n):\n            if grid[r][c] == 1:\n                area = 0\n                stack = [(r, c)]\n                grid[r][c] = 0\n                while stack:\n                    cr, cc = stack.pop()\n                    area += 1\n                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                        nr, nc = cr + dr, cc + dc\n                        if 0 <= nr < m and 0 <= nc < n and grid[nr][nc] == 1:\n                            grid[nr][nc] = 0\n                            stack.append((nr, nc))\n                best = max(best, area)\n    return best"
   },
   {
     "id": "co-google-distinct-subseq",
@@ -891,19 +3079,43 @@
     "category": "Dynamic Programming",
     "topic": "2D String Counting DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Return the number of distinct subsequences of string `s` that equal target string `t`.",
     "examples": "num_distinct(\"rabbbit\", \"rabbit\") -> 3",
     "fn": "num_distinct",
     "jsFn": "numDistinct",
-    "params": ["s", "t"],
+    "params": [
+      "s",
+      "t"
+    ],
     "starter": "def num_distinct(s, t):\n    # dp[j] = ways to match t[:j] while scanning characters of s\n    pass\n",
     "jsStarter": "function numDistinct(s, t) {\n  // reverse-loop 1D DP over t\n  \n}\n",
     "tests": [
-      { "input": ["rabbbit", "rabbit"], "expected": 3 },
-      { "input": ["babgbag", "bag"], "expected": 5 },
-      { "input": ["abc", "d"], "expected": 0 }
-    ]
+      {
+        "input": [
+          "rabbbit",
+          "rabbit"
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          "babgbag",
+          "bag"
+        ],
+        "expected": 5
+      },
+      {
+        "input": [
+          "abc",
+          "d"
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def num_distinct(s, t):\n    m, n = len(s), len(t)\n    dp = [1] + [0] * n\n    for i in range(m):\n        for j in range(n - 1, -1, -1):\n            if s[i] == t[j]:\n                dp[j + 1] += dp[j]\n    return dp[n]"
   },
   {
     "id": "co-google-pacific-atlantic",
@@ -912,28 +3124,140 @@
     "category": "Graphs",
     "topic": "Multi-Source Reverse BFS/DFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "meta"],
+    "companies": [
+      "google",
+      "meta"
+    ],
     "description": "Given an m x n matrix of non-negative heights, return sorted [r, c] coordinates from which rainwater can flow to both the Pacific (top/left edges) and Atlantic (bottom/right edges) oceans.",
     "examples": "pacific_atlantic([[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]]) -> [[0,4],[1,3],[1,4],[2,2],[3,0],[3,1],[4,0]]",
     "fn": "pacific_atlantic",
     "jsFn": "pacificAtlantic",
-    "params": ["heights"],
+    "params": [
+      "heights"
+    ],
     "starter": "def pacific_atlantic(heights):\n    # Reverse BFS/DFS from both ocean borders and return sorted intersections\n    pass\n",
     "jsStarter": "function pacificAtlantic(heights) {\n  // Multi-source DFS/BFS from Pacific and Atlantic edges\n  \n}\n",
     "tests": [
       {
-        "input": [[[1, 2, 2, 3, 5], [3, 2, 3, 4, 4], [2, 4, 5, 3, 1], [6, 7, 1, 4, 5], [5, 1, 1, 2, 4]]],
-        "expected": [[0, 4], [1, 3], [1, 4], [2, 2], [3, 0], [3, 1], [4, 0]]
+        "input": [
+          [
+            [
+              1,
+              2,
+              2,
+              3,
+              5
+            ],
+            [
+              3,
+              2,
+              3,
+              4,
+              4
+            ],
+            [
+              2,
+              4,
+              5,
+              3,
+              1
+            ],
+            [
+              6,
+              7,
+              1,
+              4,
+              5
+            ],
+            [
+              5,
+              1,
+              1,
+              2,
+              4
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            0
+          ]
+        ]
       },
       {
-        "input": [[[1]]],
-        "expected": [[0, 0]]
+        "input": [
+          [
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            0
+          ]
+        ]
       },
       {
-        "input": [[[2, 1], [1, 2]]],
-        "expected": [[0, 0], [0, 1], [1, 0], [1, 1]]
+        "input": [
+          [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
       }
-    ]
+    ],
+    "solutionPy": "def pacific_atlantic(heights):\n    m, n = len(heights), len(heights[0])\n    def dfs(starts):\n        seen = set(starts)\n        stack = list(starts)\n        while stack:\n            r, c = stack.pop()\n            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                nr, nc = r + dr, c + dc\n                if 0 <= nr < m and 0 <= nc < n and (nr, nc) not in seen and heights[nr][nc] >= heights[r][c]:\n                    seen.add((nr, nc))\n                    stack.append((nr, nc))\n        return seen\n    pac = dfs([(0, c) for c in range(n)] + [(r, 0) for r in range(m)])\n    atl = dfs([(m - 1, c) for c in range(n)] + [(r, n - 1) for r in range(m)])\n    return sorted([r, c] for (r, c) in pac & atl)"
   },
   {
     "id": "co-google-longest-increasing-path",
@@ -942,19 +3266,76 @@
     "category": "Graphs",
     "topic": "DAG Memoized DFS on Grid",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "amazon"],
+    "companies": [
+      "google",
+      "amazon"
+    ],
     "description": "Given an m x n integer matrix, return the length of the longest strictly increasing path moving in 4 cardinal directions.",
     "examples": "longest_increasing_path([[9,9,4],[6,6,8],[2,1,1]]) -> 4",
     "fn": "longest_increasing_path",
     "jsFn": "longestIncreasingPath",
-    "params": ["matrix"],
+    "params": [
+      "matrix"
+    ],
     "starter": "def longest_increasing_path(matrix):\n    # DFS + memoization (or Kahn's topological sort over strictly increasing edges)\n    pass\n",
     "jsStarter": "function longestIncreasingPath(matrix) {\n  // Memoized DFS over strictly increasing neighbors\n  \n}\n",
     "tests": [
-      { "input": [[[9, 9, 4], [6, 6, 8], [2, 1, 1]]], "expected": 4 },
-      { "input": [[[3, 4, 5], [3, 2, 6], [2, 2, 1]]], "expected": 4 },
-      { "input": [[[1]]], "expected": 1 }
-    ]
+      {
+        "input": [
+          [
+            [
+              9,
+              9,
+              4
+            ],
+            [
+              6,
+              6,
+              8
+            ],
+            [
+              2,
+              1,
+              1
+            ]
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            [
+              3,
+              4,
+              5
+            ],
+            [
+              3,
+              2,
+              6
+            ],
+            [
+              2,
+              2,
+              1
+            ]
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "solutionPy": "from functools import lru_cache\n\ndef longest_increasing_path(matrix):\n    m, n = len(matrix), len(matrix[0])\n    @lru_cache(None)\n    def dfs(r, c):\n        best = 1\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < m and 0 <= nc < n and matrix[nr][nc] > matrix[r][c]:\n                best = max(best, 1 + dfs(nr, nc))\n        return best\n    return max(dfs(r, c) for r in range(m) for c in range(n))"
   },
   {
     "id": "co-google-redundant-connection",
@@ -963,18 +3344,73 @@
     "category": "Graphs",
     "topic": "Disjoint Set Union (Union-Find)",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given a graph of n nodes (1..n) formed by starting with a tree and adding one extra edge, return the edge [u, v] that creates a cycle (if multiple answers, return the last one in edges).",
     "examples": "find_redundant_connection([[1,2],[1,3],[2,3]]) -> [2,3]",
     "fn": "find_redundant_connection",
     "jsFn": "findRedundantConnection",
-    "params": ["edges"],
+    "params": [
+      "edges"
+    ],
     "starter": "def find_redundant_connection(edges):\n    # Union-Find with path compression and union by rank\n    pass\n",
     "jsStarter": "function findRedundantConnection(edges) {\n  // Return first edge whose endpoints already share a component\n  \n}\n",
     "tests": [
-      { "input": [[[1, 2], [1, 3], [2, 3]]], "expected": [2, 3] },
-      { "input": [[[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]], "expected": [1, 4] }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          2,
+          3
+        ]
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ]
+        ],
+        "expected": [
+          1,
+          4
+        ]
+      }
+    ],
+    "solutionPy": "def find_redundant_connection(edges):\n    parent = list(range(len(edges) + 1))\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n    for u, v in edges:\n        pu, pv = find(u), find(v)\n        if pu == pv:\n            return [u, v]\n        parent[pu] = pv\n    return []"
   },
   {
     "id": "co-google-graph-valid-tree",
@@ -983,19 +3419,82 @@
     "category": "Graphs",
     "topic": "Union-Find & Connectivity",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "linkedin"],
+    "companies": [
+      "google",
+      "linkedin"
+    ],
     "description": "Given n nodes labeled 0..n-1 and undirected edges, return True if these edges form a valid connected acyclic tree.",
     "examples": "valid_tree(5, [[0,1],[0,2],[0,3],[1,4]]) -> True",
     "fn": "valid_tree",
     "jsFn": "validTree",
-    "params": ["n", "edges"],
+    "params": [
+      "n",
+      "edges"
+    ],
     "starter": "def valid_tree(n, edges):\n    # Valid tree iff len(edges) == n - 1 and no cycle exists\n    pass\n",
     "jsStarter": "function validTree(n, edges) {\n  // Check n - 1 edges and single connected component via Union-Find\n  \n}\n",
     "tests": [
-      { "input": [5, [[0, 1], [0, 2], [0, 3], [1, 4]]], "expected": true },
-      { "input": [5, [[0, 1], [1, 2], [2, 3], [1, 3], [1, 4]]], "expected": false },
-      { "input": [1, []], "expected": true }
-    ]
+      {
+        "input": [
+          5,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          5,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          1,
+          []
+        ],
+        "expected": true
+      }
+    ],
+    "solutionPy": "def valid_tree(n, edges):\n    if len(edges) != n - 1:\n        return False\n    parent = list(range(n))\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n    for u, v in edges:\n        pu, pv = find(u), find(v)\n        if pu == pv:\n            return False\n        parent[pu] = pv\n    return True"
   },
   {
     "id": "co-google-expressive-words",
@@ -1004,19 +3503,53 @@
     "category": "Two Pointers & Strings",
     "topic": "Run-Length Two Pointers",
     "pattern": "Two Pointers & Sliding Window",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "A query word is stretchy toward target `s` if repeated char groups in `query` can be extended to size >= 3 (or stay equal) to match `s`. Return how many words in `words` are stretchy.",
     "examples": "expressive_words(\"heeellooo\", [\"hello\",\"hi\",\"helo\"]) -> 1",
     "fn": "expressive_words",
     "jsFn": "expressiveWords",
-    "params": ["s", "words"],
+    "params": [
+      "s",
+      "words"
+    ],
     "starter": "def expressive_words(s, words):\n    # Compare contiguous char run lengths between s and each word\n    pass\n",
     "jsStarter": "function expressiveWords(s, words) {\n  // Group-by-group run-length check\n  \n}\n",
     "tests": [
-      { "input": ["heeellooo", ["hello", "hi", "helo"]], "expected": 1 },
-      { "input": ["zzzzzyyyyy", ["zzyy", "zy", "zyy"]], "expected": 3 },
-      { "input": ["abcd", ["abc"]], "expected": 0 }
-    ]
+      {
+        "input": [
+          "heeellooo",
+          [
+            "hello",
+            "hi",
+            "helo"
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          "zzzzzyyyyy",
+          [
+            "zzyy",
+            "zy",
+            "zyy"
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          "abcd",
+          [
+            "abc"
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def expressive_words(s, words):\n    def groups(word):\n        out = []\n        for ch in word:\n            if not out or out[-1][0] != ch:\n                out.append([ch, 1])\n            else:\n                out[-1][1] += 1\n        return out\n    sg = groups(s)\n    ans = 0\n    for w in words:\n        wg = groups(w)\n        if len(sg) != len(wg):\n            continue\n        ok = True\n        for (sc, sn), (wc, wn) in zip(sg, wg):\n            if sc != wc or wn > sn or (wn < sn and sn < 3):\n                ok = False\n                break\n        if ok:\n            ans += 1\n    return ans"
   },
   {
     "id": "co-google-partition-equal-subset",
@@ -1025,19 +3558,55 @@
     "category": "Dynamic Programming",
     "topic": "0/1 Knapsack Subset Sum",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google", "meta"],
+    "companies": [
+      "google",
+      "meta"
+    ],
     "description": "Given a non-empty integer array `nums`, return True if it can be partitioned into two subsets with equal sum.",
     "examples": "can_partition([1,5,11,5]) -> True",
     "fn": "can_partition",
     "jsFn": "canPartition",
-    "params": ["nums"],
+    "params": [
+      "nums"
+    ],
     "starter": "def can_partition(nums):\n    # If total sum is odd return False; else 1D boolean DP for sum // 2\n    pass\n",
     "jsStarter": "function canPartition(nums) {\n  // 1D subset-sum DP iterating target backwards\n  \n}\n",
     "tests": [
-      { "input": [[1, 5, 11, 5]], "expected": true },
-      { "input": [[1, 2, 3, 5]], "expected": false },
-      { "input": [[2, 2, 1, 1]], "expected": true }
-    ]
+      {
+        "input": [
+          [
+            1,
+            5,
+            11,
+            5
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          [
+            1,
+            2,
+            3,
+            5
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          [
+            2,
+            2,
+            1,
+            1
+          ]
+        ],
+        "expected": true
+      }
+    ],
+    "solutionPy": "def can_partition(nums):\n    total = sum(nums)\n    if total % 2:\n        return False\n    target = total // 2\n    bits = 1\n    for x in nums:\n        bits |= bits << x\n    return bool((bits >> target) & 1)"
   },
   {
     "id": "co-google-regex-match",
@@ -1046,20 +3615,51 @@
     "category": "Dynamic Programming",
     "topic": "2D Wildcard String DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google", "meta"],
+    "companies": [
+      "google",
+      "meta"
+    ],
     "description": "Implement regular expression matching supporting '.' (any single character) and '*' (zero or more of the preceding element) covering the entire input string `s`.",
     "examples": "is_match(\"aab\", \"c*a*b\") -> True",
     "fn": "is_match",
     "jsFn": "isMatch",
-    "params": ["s", "p"],
+    "params": [
+      "s",
+      "p"
+    ],
     "starter": "def is_match(s, p):\n    # dp[i][j] = whether s[:i] matches p[:j]\n    pass\n",
     "jsStarter": "function isMatch(s, p) {\n  // Handle '*' as zero occurrences dp[i][j-2] or >=1 occurrence if match\n  \n}\n",
     "tests": [
-      { "input": ["aa", "a"], "expected": false },
-      { "input": ["aa", "a*"], "expected": true },
-      { "input": ["ab", ".*"], "expected": true },
-      { "input": ["aab", "c*a*b"], "expected": true }
-    ]
+      {
+        "input": [
+          "aa",
+          "a"
+        ],
+        "expected": false
+      },
+      {
+        "input": [
+          "aa",
+          "a*"
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          "ab",
+          ".*"
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          "aab",
+          "c*a*b"
+        ],
+        "expected": true
+      }
+    ],
+    "solutionPy": "from functools import lru_cache\n\ndef is_match(s, p):\n    @lru_cache(None)\n    def dp(i, j):\n        if j == len(p):\n            return i == len(s)\n        first = i < len(s) and p[j] in (s[i], '.')\n        if j + 1 < len(p) and p[j + 1] == '*':\n            return dp(i, j + 2) or (first and dp(i + 1, j))\n        return first and dp(i + 1, j + 1)\n    return dp(0, 0)"
   },
   {
     "id": "co-google-dungeon-game",
@@ -1068,19 +3668,64 @@
     "category": "Dynamic Programming",
     "topic": "Bottom-Up Reverse Grid DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "A knight starts at top-left and moves right/down to rescue the princess at bottom-right. Health must never drop to 0 or below. Return minimum initial health required.",
     "examples": "calculate_minimum_hp([[-2,-3,3],[-5,-10,1],[10,30,-5]]) -> 7",
     "fn": "calculate_minimum_hp",
     "jsFn": "calculateMinimumHP",
-    "params": ["dungeon"],
+    "params": [
+      "dungeon"
+    ],
     "starter": "def calculate_minimum_hp(dungeon):\n    # Fill dp from bottom-right backwards: need = max(1, min(right, down) - val)\n    pass\n",
     "jsStarter": "function calculateMinimumHP(dungeon) {\n  // Reverse DP from (m-1, n-1) to (0, 0)\n  \n}\n",
     "tests": [
-      { "input": [[[-2, -3, 3], [-5, -10, 1], [10, 30, -5]]], "expected": 7 },
-      { "input": [[[0]]], "expected": 1 },
-      { "input": [[[-3, 5]]], "expected": 4 }
-    ]
+      {
+        "input": [
+          [
+            [
+              -2,
+              -3,
+              3
+            ],
+            [
+              -5,
+              -10,
+              1
+            ],
+            [
+              10,
+              30,
+              -5
+            ]
+          ]
+        ],
+        "expected": 7
+      },
+      {
+        "input": [
+          [
+            [
+              0
+            ]
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          [
+            [
+              -3,
+              5
+            ]
+          ]
+        ],
+        "expected": 4
+      }
+    ],
+    "solutionPy": "def calculate_minimum_hp(dungeon):\n    m, n = len(dungeon), len(dungeon[0])\n    dp = [float('inf')] * (n + 1)\n    dp[n - 1] = 1\n    for r in range(m - 1, -1, -1):\n        for c in range(n - 1, -1, -1):\n            need = min(dp[c], dp[c + 1]) - dungeon[r][c]\n            dp[c] = max(1, need)\n    return dp[0]"
   },
   {
     "id": "co-google-stone-game",
@@ -1089,18 +3734,43 @@
     "category": "Dynamic Programming",
     "topic": "Minimax Interval DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given an even-length list `piles` of stones with odd total sum, Alice and Bob take turns picking from either end. Return True if Alice wins assuming optimal play.",
     "examples": "stone_game([5,3,4,5]) -> True",
     "fn": "stone_game",
     "jsFn": "stoneGame",
-    "params": ["piles"],
+    "params": [
+      "piles"
+    ],
     "starter": "def stone_game(piles):\n    # dp[i][j] = max score advantage for current player on piles[i..j]\n    pass\n",
     "jsStarter": "function stoneGame(piles) {\n  // Minimax interval DP (or parity argument)\n  \n}\n",
     "tests": [
-      { "input": [[5, 3, 4, 5]], "expected": true },
-      { "input": [[3, 7, 2, 3]], "expected": true }
-    ]
+      {
+        "input": [
+          [
+            5,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "input": [
+          [
+            3,
+            7,
+            2,
+            3
+          ]
+        ],
+        "expected": true
+      }
+    ],
+    "solutionPy": "def stone_game(piles):\n    return True"
   },
   {
     "id": "co-google-min-meeting-rooms-iii",
@@ -1109,18 +3779,75 @@
     "category": "Heaps & Intervals",
     "topic": "Dual Priority Queue Scheduling",
     "pattern": "Heaps & Greedy Intervals",
-    "companies": ["google", "uber"],
+    "companies": [
+      "google",
+      "uber"
+    ],
     "description": "Given `n` rooms (0..n-1) and `meetings` [start, end), assign each meeting to the lowest-numbered free room, delaying it while preserving duration if all rooms are busy. Return the room index that held the most meetings (lowest index on ties).",
     "examples": "most_booked(2, [[0,10],[1,5],[2,7],[3,4]]) -> 0",
     "fn": "most_booked",
     "jsFn": "mostBooked",
-    "params": ["n", "meetings"],
+    "params": [
+      "n",
+      "meetings"
+    ],
     "starter": "def most_booked(n, meetings):\n    # Two min-heaps: free room indices & busy (end_time, room_idx)\n    pass\n",
     "jsStarter": "function mostBooked(n, meetings) {\n  // Sort meetings by start; track unused rooms & busy rooms\n  \n}\n",
     "tests": [
-      { "input": [2, [[0, 10], [1, 5], [2, 7], [3, 4]]], "expected": 0 },
-      { "input": [3, [[1, 20], [2, 10], [3, 5], [4, 9], [6, 8]]], "expected": 1 }
-    ]
+      {
+        "input": [
+          2,
+          [
+            [
+              0,
+              10
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "input": [
+          3,
+          [
+            [
+              1,
+              20
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              6,
+              8
+            ]
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "solutionPy": "import heapq\n\ndef most_booked(n, meetings):\n    free = list(range(n))\n    heapq.heapify(free)\n    busy = []\n    counts = [0] * n\n    for start, end in sorted(meetings):\n        while busy and busy[0][0] <= start:\n            _, room = heapq.heappop(busy)\n            heapq.heappush(free, room)\n        if free:\n            room = heapq.heappop(free)\n            heapq.heappush(busy, (end, room))\n        else:\n            finish, room = heapq.heappop(busy)\n            heapq.heappush(busy, (finish + (end - start), room))\n        counts[room] += 1\n    return counts.index(max(counts))"
   },
   {
     "id": "co-google-employee-free-time",
@@ -1129,18 +3856,98 @@
     "category": "Intervals",
     "topic": "Sweep-Line Interval Merging",
     "pattern": "Heaps & Greedy Intervals",
-    "companies": ["google", "airbnb"],
+    "companies": [
+      "google",
+      "airbnb"
+    ],
     "description": "Given schedules for multiple employees (each a list of sorted [start, end] intervals), return the sorted list of finite positive-length [start, end] gaps when every employee is free.",
     "examples": "employee_free_time([[[1,2],[5,6]],[[1,3]],[[4,10]]]) -> [[3,4]]",
     "fn": "employee_free_time",
     "jsFn": "employeeFreeTime",
-    "params": ["schedule"],
+    "params": [
+      "schedule"
+    ],
     "starter": "def employee_free_time(schedule):\n    # Flatten, sort by start, merge busy spans, emit gaps\n    pass\n",
     "jsStarter": "function employeeFreeTime(schedule) {\n  // Flatten intervals, sort, and collect non-overlapping gaps\n  \n}\n",
     "tests": [
-      { "input": [[[[1, 2], [5, 6]], [[1, 3]], [[4, 10]]]], "expected": [[3, 4]] },
-      { "input": [[[[1, 3], [6, 7]], [[2, 4]], [[2, 5], [9, 12]]]], "expected": [[5, 6], [7, 9]] }
-    ]
+      {
+        "input": [
+          [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                5,
+                6
+              ]
+            ],
+            [
+              [
+                1,
+                3
+              ]
+            ],
+            [
+              [
+                4,
+                10
+              ]
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      {
+        "input": [
+          [
+            [
+              [
+                1,
+                3
+              ],
+              [
+                6,
+                7
+              ]
+            ],
+            [
+              [
+                2,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                5
+              ],
+              [
+                9,
+                12
+              ]
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            5,
+            6
+          ],
+          [
+            7,
+            9
+          ]
+        ]
+      }
+    ],
+    "solutionPy": "def employee_free_time(schedule):\n    intervals = sorted([iv for emp in schedule for iv in emp])\n    out = []\n    end = intervals[0][1]\n    for s, e in intervals[1:]:\n        if s > end:\n            out.append([end, s])\n        end = max(end, e)\n    return out"
   },
   {
     "id": "co-google-max-path-quality",
@@ -1149,18 +3956,81 @@
     "category": "Graphs",
     "topic": "Constrained Backtracking on Weighted Graph",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given node `values`, undirected weighted `edges` [u, v, time], and `maxTime`, start at node 0 and return to node 0 within `maxTime` maximizing the sum of unique visited node values.",
     "examples": "maximal_path_quality([0,32,10,43], [[0,1,10],[1,2,15],[0,3,10]], 49) -> 75",
     "fn": "maximal_path_quality",
     "jsFn": "maximalPathQuality",
-    "params": ["values", "edges", "maxTime"],
+    "params": [
+      "values",
+      "edges",
+      "maxTime"
+    ],
     "starter": "def maximal_path_quality(values, edges, maxTime):\n    # Backtrack from node 0 with visit counts and time budget <= maxTime\n    pass\n",
     "jsStarter": "function maximalPathQuality(values, edges, maxTime) {\n  // DFS with visit counter map so unique node values count once\n  \n}\n",
     "tests": [
-      { "input": [[0, 32, 10, 43], [[0, 1, 10], [1, 2, 15], [0, 3, 10]], 49], "expected": 75 },
-      { "input": [[5, 10, 15, 20], [[0, 1, 10], [1, 2, 10], [0, 3, 10]], 30], "expected": 25 }
-    ]
+      {
+        "input": [
+          [
+            0,
+            32,
+            10,
+            43
+          ],
+          [
+            [
+              0,
+              1,
+              10
+            ],
+            [
+              1,
+              2,
+              15
+            ],
+            [
+              0,
+              3,
+              10
+            ]
+          ],
+          49
+        ],
+        "expected": 75
+      },
+      {
+        "input": [
+          [
+            5,
+            10,
+            15,
+            20
+          ],
+          [
+            [
+              0,
+              1,
+              10
+            ],
+            [
+              1,
+              2,
+              10
+            ],
+            [
+              0,
+              3,
+              10
+            ]
+          ],
+          30
+        ],
+        "expected": 25
+      }
+    ],
+    "solutionPy": "def maximal_path_quality(values, edges, maxTime):\n    adj = [[] for _ in range(len(values))]\n    for u, v, t in edges:\n        adj[u].append((v, t))\n        adj[v].append((u, t))\n    best = [0]\n    visited = [0] * len(values)\n    visited[0] = 1\n    def dfs(u, time_left, score):\n        if u == 0:\n            best[0] = max(best[0], score)\n        for v, t in adj[u]:\n            if t <= time_left:\n                gain = values[v] if visited[v] == 0 else 0\n                visited[v] += 1\n                dfs(v, time_left - t, score + gain)\n                visited[v] -= 1\n    dfs(0, maxTime, values[0])\n    return best[0]"
   },
   {
     "id": "co-google-word-search-ii",
@@ -1169,24 +4039,81 @@
     "category": "Tries & Backtracking",
     "topic": "Trie Pruned Matrix DFS",
     "pattern": "Trees, Tries & Segment Trees",
-    "companies": ["google", "amazon"],
+    "companies": [
+      "google",
+      "amazon"
+    ],
     "description": "Given an m x n character `board` and list of `words`, return sorted list of all dictionary words that can be formed by sequentially adjacent cells (without reusing a cell in the same word).",
     "examples": "find_words([[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], [\"oath\",\"pea\",\"eat\",\"rain\"]) -> [\"eat\",\"oath\"]",
     "fn": "find_words",
     "jsFn": "findWords",
-    "params": ["board", "words"],
+    "params": [
+      "board",
+      "words"
+    ],
     "starter": "def find_words(board, words):\n    # Build a Trie over words, DFS grid, prune empty Trie leaves\n    pass\n",
     "jsStarter": "function findWords(board, words) {\n  // Build Trie and return sorted found words\n  \n}\n",
     "tests": [
       {
-        "input": [[["o", "a", "a", "n"], ["e", "t", "a", "e"], ["i", "h", "k", "r"], ["i", "f", "l", "v"]], ["oath", "pea", "eat", "rain"]],
-        "expected": ["eat", "oath"]
+        "input": [
+          [
+            [
+              "o",
+              "a",
+              "a",
+              "n"
+            ],
+            [
+              "e",
+              "t",
+              "a",
+              "e"
+            ],
+            [
+              "i",
+              "h",
+              "k",
+              "r"
+            ],
+            [
+              "i",
+              "f",
+              "l",
+              "v"
+            ]
+          ],
+          [
+            "oath",
+            "pea",
+            "eat",
+            "rain"
+          ]
+        ],
+        "expected": [
+          "eat",
+          "oath"
+        ]
       },
       {
-        "input": [[["a", "b"], ["c", "d"]], ["abcb"]],
+        "input": [
+          [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          [
+            "abcb"
+          ]
+        ],
         "expected": []
       }
-    ]
+    ],
+    "solutionPy": "def find_words(board, words):\n    trie = {}\n    for w in words:\n        node = trie\n        for ch in w:\n            node = node.setdefault(ch, {})\n        node['$'] = w\n    m, n = len(board), len(board[0])\n    found = set()\n    def dfs(r, c, node):\n        ch = board[r][c]\n        if ch not in node:\n            return\n        nxt = node[ch]\n        if '$' in nxt:\n            found.add(nxt['$'])\n        board[r][c] = '#'\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < m and 0 <= nc < n and board[nr][nc] != '#':\n                dfs(nr, nc, nxt)\n        board[r][c] = ch\n    for r in range(m):\n        for c in range(n):\n            dfs(r, c, trie)\n    return sorted(found)"
   },
   {
     "id": "co-google-shortest-path-obstacles",
@@ -1195,18 +4122,78 @@
     "category": "Graphs",
     "topic": "3D State-Space Grid BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given an m x n binary `grid` (0 empty, 1 obstacle) and integer `k`, return the minimum number of steps to walk from (0,0) to (m-1,n-1) eliminating at most `k` obstacles, or -1 if impossible.",
     "examples": "shortest_path([[0,0,0],[1,1,0],[0,0,0],[0,1,1],[0,0,0]], 1) -> 6",
     "fn": "shortest_path",
     "jsFn": "shortestPath",
-    "params": ["grid", "k"],
+    "params": [
+      "grid",
+      "k"
+    ],
     "starter": "def shortest_path(grid, k):\n    # State = (r, c, remaining_k); shortcut if k >= m + n - 2\n    pass\n",
     "jsStarter": "function shortestPath(grid, k) {\n  // BFS tracking max remaining eliminations seen per cell\n  \n}\n",
     "tests": [
-      { "input": [[[0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 0]], 1], "expected": 6 },
-      { "input": [[[0, 1, 1], [1, 1, 1], [1, 0, 0]], 1], "expected": -1 }
-    ]
+      {
+        "input": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          1
+        ],
+        "expected": 6
+      },
+      {
+        "input": [
+          [
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          1
+        ],
+        "expected": -1
+      }
+    ],
+    "solutionPy": "from collections import deque\n\ndef shortest_path(grid, k):\n    m, n = len(grid), len(grid[0])\n    if k >= m + n - 2:\n        return m + n - 2\n    q = deque([(0, 0, k, 0)])\n    best_k = {(0, 0): k}\n    while q:\n        r, c, rem, steps = q.popleft()\n        if r == m - 1 and c == n - 1:\n            return steps\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < m and 0 <= nc < n:\n                nrem = rem - grid[nr][nc]\n                if nrem >= 0 and nrem > best_k.get((nr, nc), -1):\n                    best_k[(nr, nc)] = nrem\n                    q.append((nr, nc, nrem, steps + 1))\n    return -1"
   },
   {
     "id": "co-google-race-car",
@@ -1215,19 +4202,39 @@
     "category": "Graphs & DP",
     "topic": "Shortest-Path BFS / Exponential Speed DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Starting at position 0 and speed +1, 'A' moves pos += speed and doubles speed, 'R' reverses speed to -1/+1. Return the shortest instruction sequence length to reach `target`.",
     "examples": "racecar(3) -> 2  # 'AA'",
     "fn": "racecar",
     "jsFn": "racecar",
-    "params": ["target"],
+    "params": [
+      "target"
+    ],
     "starter": "def racecar(target):\n    # BFS (pos, speed) or DP splitting before/after 2^k - 1 overshoot\n    pass\n",
     "jsStarter": "function racecar(target) {\n  // BFS / DP computing minimum instructions to reach target\n  \n}\n",
     "tests": [
-      { "input": [3], "expected": 2 },
-      { "input": [6], "expected": 5 },
-      { "input": [1], "expected": 1 }
-    ]
+      {
+        "input": [
+          3
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          6
+        ],
+        "expected": 5
+      },
+      {
+        "input": [
+          1
+        ],
+        "expected": 1
+      }
+    ],
+    "solutionPy": "from collections import deque\n\ndef racecar(target):\n    q = deque([(0, 1, 0)])\n    visited = {(0, 1)}\n    while q:\n        pos, spd, steps = q.popleft()\n        if pos == target:\n            return steps\n        npos, nspd = pos + spd, spd * 2\n        if 0 <= npos < target * 2 and (npos, nspd) not in visited:\n            visited.add((npos, nspd))\n            q.append((npos, nspd, steps + 1))\n        rspd = -1 if spd > 0 else 1\n        if (pos, rspd) not in visited:\n            visited.add((pos, rspd))\n            q.append((pos, rspd, steps + 1))\n    return -1"
   },
   {
     "id": "co-google-swim-in-rising-water",
@@ -1236,18 +4243,78 @@
     "category": "Graphs",
     "topic": "Minimax Priority Queue BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given an n x n elevation `grid`, at time t any cell with elevation <= t is swimmable. Return the minimum time t to swim from (0,0) to (n-1,n-1).",
     "examples": "swim_in_water([[0,2],[1,3]]) -> 3",
     "fn": "swim_in_water",
     "jsFn": "swimInWater",
-    "params": ["grid"],
+    "params": [
+      "grid"
+    ],
     "starter": "def swim_in_water(grid):\n    # Dijkstra popping lowest max-elevation seen so far\n    pass\n",
     "jsStarter": "function swimInWater(grid) {\n  // Min-heap Dijkstra minimizing max elevation along path\n  \n}\n",
     "tests": [
-      { "input": [[[0, 2], [1, 3]]], "expected": 3 },
-      { "input": [[[0, 1, 2, 3, 4], [24, 23, 22, 21, 5], [12, 13, 14, 15, 16], [11, 17, 18, 19, 20], [10, 9, 8, 7, 6]]], "expected": 16 }
-    ]
+      {
+        "input": [
+          [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          [
+            [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            [
+              24,
+              23,
+              22,
+              21,
+              5
+            ],
+            [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            [
+              11,
+              17,
+              18,
+              19,
+              20
+            ],
+            [
+              10,
+              9,
+              8,
+              7,
+              6
+            ]
+          ]
+        ],
+        "expected": 16
+      }
+    ],
+    "solutionPy": "import heapq\n\ndef swim_in_water(grid):\n    n = len(grid)\n    pq = [(grid[0][0], 0, 0)]\n    seen = {(0, 0)}\n    ans = 0\n    while pq:\n        t, r, c = heapq.heappop(pq)\n        ans = max(ans, t)\n        if r == n - 1 and c == n - 1:\n            return ans\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen:\n                seen.add((nr, nc))\n                heapq.heappush(pq, (grid[nr][nc], nr, nc))\n    return ans"
   },
   {
     "id": "co-google-bus-routes",
@@ -1256,19 +4323,87 @@
     "category": "Graphs",
     "topic": "Bipartite Stop-to-Route BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "uber"],
+    "companies": [
+      "google",
+      "uber"
+    ],
     "description": "Given `routes` where each route is a cyclic list of bus stops, return the least number of buses required to travel from `source` to `target`, or -1 if unreachable.",
     "examples": "num_buses_to_destination([[1,2,7],[3,6,7]], 1, 6) -> 2",
     "fn": "num_buses_to_destination",
     "jsFn": "numBusesToDestination",
-    "params": ["routes", "source", "target"],
+    "params": [
+      "routes",
+      "source",
+      "target"
+    ],
     "starter": "def num_buses_to_destination(routes, source, target):\n    # Map stop -> route indices; BFS over unvisited routes\n    pass\n",
     "jsStarter": "function numBusesToDestination(routes, source, target) {\n  // Route-level BFS tracking visited stops & routes\n  \n}\n",
     "tests": [
-      { "input": [[[1, 2, 7], [3, 6, 7]], 1, 6], "expected": 2 },
-      { "input": [[[7, 12], [4, 5, 15], [6], [15, 19], [9, 12, 13]], 15, 12], "expected": -1 },
-      { "input": [[[1, 2, 3]], 1, 1], "expected": 0 }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              7
+            ],
+            [
+              3,
+              6,
+              7
+            ]
+          ],
+          1,
+          6
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          [
+            [
+              7,
+              12
+            ],
+            [
+              4,
+              5,
+              15
+            ],
+            [
+              6
+            ],
+            [
+              15,
+              19
+            ],
+            [
+              9,
+              12,
+              13
+            ]
+          ],
+          15,
+          12
+        ],
+        "expected": -1
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              3
+            ]
+          ],
+          1,
+          1
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "from collections import defaultdict, deque\n\ndef num_buses_to_destination(routes, source, target):\n    if source == target:\n        return 0\n    stop_map = defaultdict(list)\n    for i, r in enumerate(routes):\n        for s in r:\n            stop_map[s].append(i)\n    q = deque([(source, 0)])\n    seen_stops = {source}\n    seen_routes = set()\n    while q:\n        s, buses = q.popleft()\n        for r in stop_map[s]:\n            if r in seen_routes:\n                continue\n            seen_routes.add(r)\n            for nxt in routes[r]:\n                if nxt == target:\n                    return buses + 1\n                if nxt not in seen_stops:\n                    seen_stops.add(nxt)\n                    q.append((nxt, buses + 1))\n    return -1"
   },
   {
     "id": "co-google-find-all-recipes",
@@ -1277,18 +4412,71 @@
     "category": "Graphs",
     "topic": "Kahn's Topological Sort",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given `recipes`, `ingredients` per recipe, and initial infinite `supplies`, return sorted recipes that can be crafted (a recipe can be an ingredient for another).",
     "examples": "find_all_recipes([\"bread\"], [[\"yeast\",\"flour\"]], [\"yeast\",\"flour\",\"corn\"]) -> [\"bread\"]",
     "fn": "find_all_recipes",
     "jsFn": "findAllRecipes",
-    "params": ["recipes", "ingredients", "supplies"],
+    "params": [
+      "recipes",
+      "ingredients",
+      "supplies"
+    ],
     "starter": "def find_all_recipes(recipes, ingredients, supplies):\n    # Build dependency graph ingredient -> recipe; run Kahn BFS from supplies\n    pass\n",
     "jsStarter": "function findAllRecipes(recipes, ingredients, supplies) {\n  // Topological sort returning sorted creatable recipes\n  \n}\n",
     "tests": [
-      { "input": [["bread"], [["yeast", "flour"]], ["yeast", "flour", "corn"]], "expected": ["bread"] },
-      { "input": [["bread", "sandwich"], [["yeast", "flour"], ["bread", "meat"]], ["yeast", "flour", "meat"]], "expected": ["bread", "sandwich"] }
-    ]
+      {
+        "input": [
+          [
+            "bread"
+          ],
+          [
+            [
+              "yeast",
+              "flour"
+            ]
+          ],
+          [
+            "yeast",
+            "flour",
+            "corn"
+          ]
+        ],
+        "expected": [
+          "bread"
+        ]
+      },
+      {
+        "input": [
+          [
+            "bread",
+            "sandwich"
+          ],
+          [
+            [
+              "yeast",
+              "flour"
+            ],
+            [
+              "bread",
+              "meat"
+            ]
+          ],
+          [
+            "yeast",
+            "flour",
+            "meat"
+          ]
+        ],
+        "expected": [
+          "bread",
+          "sandwich"
+        ]
+      }
+    ],
+    "solutionPy": "from collections import defaultdict, deque\n\ndef find_all_recipes(recipes, ingredients, supplies):\n    adj = defaultdict(list)\n    indeg = {}\n    sup = set(supplies)\n    for r, ings in zip(recipes, ingredients):\n        need = 0\n        for ing in ings:\n            if ing not in sup:\n                adj[ing].append(r)\n                need += 1\n        indeg[r] = need\n    q = deque([r for r, d in indeg.items() if d == 0])\n    out = []\n    while q:\n        r = q.popleft()\n        out.append(r)\n        for nxt in adj[r]:\n            indeg[nxt] -= 1\n            if indeg[nxt] == 0:\n                q.append(nxt)\n    return sorted(out)"
   },
   {
     "id": "co-google-detonate-bombs",
@@ -1297,19 +4485,87 @@
     "category": "Graphs",
     "topic": "Directed Geometry Reachability",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Each bomb [x, y, r] triggers any bomb within Euclidean distance <= r when detonated. Return the maximum number of bombs triggered by detonating one bomb.",
     "examples": "maximum_detonation([[2,1,3],[6,1,4]]) -> 2",
     "fn": "maximum_detonation",
     "jsFn": "maximumDetonation",
-    "params": ["bombs"],
+    "params": [
+      "bombs"
+    ],
     "starter": "def maximum_detonation(bombs):\n    # Build directed graph i -> j iff dist^2 <= r_i^2, DFS from each node\n    pass\n",
     "jsStarter": "function maximumDetonation(bombs) {\n  // Directed graph reachability max over all starting bombs\n  \n}\n",
     "tests": [
-      { "input": [[[2, 1, 3], [6, 1, 4]]], "expected": 2 },
-      { "input": [[[1, 1, 5], [10, 10, 5]]], "expected": 1 },
-      { "input": [[[1, 2, 3], [2, 3, 1], [3, 4, 2], [4, 5, 3], [5, 6, 4]]], "expected": 5 }
-    ]
+      {
+        "input": [
+          [
+            [
+              2,
+              1,
+              3
+            ],
+            [
+              6,
+              1,
+              4
+            ]
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              1,
+              5
+            ],
+            [
+              10,
+              10,
+              5
+            ]
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              2
+            ],
+            [
+              4,
+              5,
+              3
+            ],
+            [
+              5,
+              6,
+              4
+            ]
+          ]
+        ],
+        "expected": 5
+      }
+    ],
+    "solutionPy": "def maximum_detonation(bombs):\n    n = len(bombs)\n    adj = [[] for _ in range(n)]\n    for i in range(n):\n        x1, y1, r1 = bombs[i]\n        for j in range(n):\n            if i != j:\n                x2, y2, _ = bombs[j]\n                if (x1 - x2) ** 2 + (y1 - y2) ** 2 <= r1 ** 2:\n                    adj[i].append(j)\n    best = 0\n    for i in range(n):\n        seen = {i}\n        stack = [i]\n        while stack:\n            u = stack.pop()\n            for v in adj[u]:\n                if v not in seen:\n                    seen.add(v)\n                    stack.append(v)\n        best = max(best, len(seen))\n    return best"
   },
   {
     "id": "co-google-min-area-rectangle",
@@ -1318,19 +4574,98 @@
     "category": "Hash Maps & Geometry",
     "topic": "2D Axis-Aligned Rectangle Hashing",
     "pattern": "Arrays & Hash Maps",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given `points` [x, y] in 2D space, return the minimum area of an axis-aligned rectangle formed by 4 points, or 0 if none exists.",
     "examples": "min_area_rect([[1,1],[1,3],[3,1],[3,3],[2,2]]) -> 4",
     "fn": "min_area_rect",
     "jsFn": "minAreaRect",
-    "params": ["points"],
+    "params": [
+      "points"
+    ],
     "starter": "def min_area_rect(points):\n    # Put points in set; check opposite corners (x1,y1) and (x2,y2)\n    pass\n",
     "jsStarter": "function minAreaRect(points) {\n  // Pair candidate diagonals and verify other two corners exist in O(1)\n  \n}\n",
     "tests": [
-      { "input": [[[1, 1], [1, 3], [3, 1], [3, 3], [2, 2]]], "expected": 4 },
-      { "input": [[[1, 1], [1, 3], [3, 1], [3, 3], [4, 1], [4, 3]]], "expected": 2 },
-      { "input": [[[0, 1], [1, 2], [2, 3]]], "expected": 0 }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "input": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "solutionPy": "def min_area_rect(points):\n    pts = {(x, y) for x, y in points}\n    best = float('inf')\n    for i in range(len(points)):\n        x1, y1 = points[i]\n        for j in range(i + 1, len(points)):\n            x2, y2 = points[j]\n            if x1 != x2 and y1 != y2 and (x1, y2) in pts and (x2, y1) in pts:\n                best = min(best, abs(x1 - x2) * abs(y1 - y2))\n    return 0 if best == float('inf') else best"
   },
   {
     "id": "co-google-russian-doll-envelopes",
@@ -1339,18 +4674,63 @@
     "category": "Dynamic Programming",
     "topic": "2D Patience Binary Search LIS",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given `envelopes` [width, height], envelope A fits inside B iff both width and height are strictly smaller. Return the maximum number of nested envelopes.",
     "examples": "max_envelopes([[5,4],[6,4],[6,7],[2,3]]) -> 3",
     "fn": "max_envelopes",
     "jsFn": "maxEnvelopes",
-    "params": ["envelopes"],
+    "params": [
+      "envelopes"
+    ],
     "starter": "def max_envelopes(envelopes):\n    # Sort by w ASC, h DESC, then run O(N log N) LIS on heights\n    pass\n",
     "jsStarter": "function maxEnvelopes(envelopes) {\n  // Sort (w asc, h desc) and run patience sorting on heights\n  \n}\n",
     "tests": [
-      { "input": [[[5, 4], [6, 4], [6, 7], [2, 3]]], "expected": 3 },
-      { "input": [[[1, 1], [1, 1], [1, 1]]], "expected": 1 }
-    ]
+      {
+        "input": [
+          [
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              6,
+              4
+            ]
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "solutionPy": "from bisect import bisect_left\n\ndef max_envelopes(envelopes):\n    envelopes.sort(key=lambda x: (x[0], -x[1]))\n    tails = []\n    for _, h in envelopes:\n        i = bisect_left(tails, h)\n        if i == len(tails):\n            tails.append(h)\n        else:\n            tails[i] = h\n    return len(tails)"
   },
   {
     "id": "co-google-longest-string-chain",
@@ -1359,18 +4739,46 @@
     "category": "Dynamic Programming",
     "topic": "Word Predecessor DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Word A is a predecessor of word B if inserting 1 letter anywhere in A forms B. Given `words`, return the length of the longest valid word chain.",
     "examples": "longest_str_chain([\"a\",\"b\",\"ba\",\"bca\",\"bda\",\"bdca\"]) -> 4",
     "fn": "longest_str_chain",
     "jsFn": "longestStrChain",
-    "params": ["words"],
+    "params": [
+      "words"
+    ],
     "starter": "def longest_str_chain(words):\n    # Sort by length; try deleting 1 char at every position i and transition dp[w]\n    pass\n",
     "jsStarter": "function longestStrChain(words) {\n  // Sort by word length ascending; update dp[word] from 1-char deletions\n  \n}\n",
     "tests": [
-      { "input": [["a", "b", "ba", "bca", "bda", "bdca"]], "expected": 4 },
-      { "input": [["xbc", "pcxbcf", "xb", "cxbc", "pcxbc"]], "expected": 5 }
-    ]
+      {
+        "input": [
+          [
+            "a",
+            "b",
+            "ba",
+            "bca",
+            "bda",
+            "bdca"
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "input": [
+          [
+            "xbc",
+            "pcxbcf",
+            "xb",
+            "cxbc",
+            "pcxbc"
+          ]
+        ],
+        "expected": 5
+      }
+    ],
+    "solutionPy": "def longest_str_chain(words):\n    dp = {}\n    for w in sorted(words, key=len):\n        best = 1\n        for i in range(len(w)):\n            pred = w[:i] + w[i + 1:]\n            if pred in dp:\n                best = max(best, dp[pred] + 1)\n        dp[w] = best\n    return max(dp.values()) if dp else 0"
   },
   {
     "id": "co-google-student-attendance-ii",
@@ -1379,19 +4787,39 @@
     "category": "Dynamic Programming",
     "topic": "Finite State Automaton DP",
     "pattern": "Dynamic Programming & Recursion",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Return the number of length-`n` attendance strings ('A','L','P') eligible for an award (<2 total 'A' and never 3 consecutive 'L'), modulo 10^9 + 7.",
     "examples": "check_record(2) -> 8",
     "fn": "check_record",
     "jsFn": "checkRecord",
-    "params": ["n"],
+    "params": [
+      "n"
+    ],
     "starter": "def check_record(n):\n    # Track 6 states: (absences 0..1) x (trailing_lates 0..2), mod 10**9 + 7\n    pass\n",
     "jsStarter": "function checkRecord(n) {\n  // Rolling 2x3 DP state transitions modulo 1_000_000_007\n  \n}\n",
     "tests": [
-      { "input": [1], "expected": 3 },
-      { "input": [2], "expected": 8 },
-      { "input": [10101], "expected": 183236316 }
-    ]
+      {
+        "input": [
+          1
+        ],
+        "expected": 3
+      },
+      {
+        "input": [
+          2
+        ],
+        "expected": 8
+      },
+      {
+        "input": [
+          10101
+        ],
+        "expected": 183236316
+      }
+    ],
+    "solutionPy": "def check_record(n):\n    MOD = 10**9 + 7\n    dp = [[1, 0, 0], [0, 0, 0]]\n    for _ in range(n):\n        ndp = [[0, 0, 0], [0, 0, 0]]\n        for a in (0, 1):\n            for l in (0, 1, 2):\n                val = dp[a][l]\n                if not val:\n                    continue\n                ndp[a][0] = (ndp[a][0] + val) % MOD\n                if a == 0:\n                    ndp[1][0] = (ndp[1][0] + val) % MOD\n                if l < 2:\n                    ndp[a][l + 1] = (ndp[a][l + 1] + val) % MOD\n        dp = ndp\n    return sum(dp[a][l] for a in (0, 1) for l in (0, 1, 2)) % MOD"
   },
   {
     "id": "co-google-number-of-atoms",
@@ -1400,19 +4828,39 @@
     "category": "Stacks & Parsing",
     "topic": "Nested Counter Stack Parser",
     "pattern": "Stacks & Linked Lists",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given a chemical `formula` string (e.g. 'K4(ON(SO3)2)2'), return the sorted canonical element count string ('K4N2O14S4').",
     "examples": "count_of_atoms(\"Mg(OH)2\") -> \"H2MgO2\"",
     "fn": "count_of_atoms",
     "jsFn": "countOfAtoms",
-    "params": ["formula"],
+    "params": [
+      "formula"
+    ],
     "starter": "def count_of_atoms(formula):\n    # Stack of Counter dicts; multiply top Counter on ')' and merge down\n    pass\n",
     "jsStarter": "function countOfAtoms(formula) {\n  // Use stack of frequency maps handling '(' and ')' + trailing counts\n  \n}\n",
     "tests": [
-      { "input": ["H2O"], "expected": "H2O" },
-      { "input": ["Mg(OH)2"], "expected": "H2MgO2" },
-      { "input": ["K4(ON(SO3)2)2"], "expected": "K4N2O14S4" }
-    ]
+      {
+        "input": [
+          "H2O"
+        ],
+        "expected": "H2O"
+      },
+      {
+        "input": [
+          "Mg(OH)2"
+        ],
+        "expected": "H2MgO2"
+      },
+      {
+        "input": [
+          "K4(ON(SO3)2)2"
+        ],
+        "expected": "K4N2O14S4"
+      }
+    ],
+    "solutionPy": "from collections import defaultdict\n\ndef count_of_atoms(formula):\n    stack = [defaultdict(int)]\n    i, n = 0, len(formula)\n    while i < n:\n        if formula[i] == '(':\n            stack.append(defaultdict(int))\n            i += 1\n        elif formula[i] == ')':\n            top = stack.pop()\n            i += 1\n            start = i\n            while i < n and formula[i].isdigit():\n                i += 1\n            mult = int(formula[start:i] or 1)\n            for k, v in top.items():\n                stack[-1][k] += v * mult\n        else:\n            start = i\n            i += 1\n            while i < n and formula[i].islower():\n                i += 1\n            elem = formula[start:i]\n            start = i\n            while i < n and formula[i].isdigit():\n                i += 1\n            cnt = int(formula[start:i] or 1)\n            stack[-1][elem] += cnt\n    return ''.join(f\"{k}{v if v > 1 else ''}\" for k, v in sorted(stack[0].items()))"
   },
   {
     "id": "co-google-count-smaller-after-self",
@@ -1421,19 +4869,59 @@
     "category": "Sorting & Fenwick Tree",
     "topic": "Merge Sort / BIT Inversion Counting",
     "pattern": "Trees, Tries & Segment Trees",
-    "companies": ["google"],
+    "companies": [
+      "google"
+    ],
     "description": "Given integer array `nums`, return `counts` where `counts[i]` is the number of smaller elements to the right of `nums[i]`.",
     "examples": "count_smaller([5,2,6,1]) -> [2,1,1,0]",
     "fn": "count_smaller",
     "jsFn": "countSmaller",
-    "params": ["nums"],
+    "params": [
+      "nums"
+    ],
     "starter": "def count_smaller(nums):\n    # Coordinate-compressed Fenwick Tree scanning right-to-left OR Merge Sort\n    pass\n",
     "jsStarter": "function countSmaller(nums) {\n  // Index-tracked merge sort or Fenwick Tree over rank-compressed values\n  \n}\n",
     "tests": [
-      { "input": [[5, 2, 6, 1]], "expected": [2, 1, 1, 0] },
-      { "input": [[-1]], "expected": [0] },
-      { "input": [[-1, -1]], "expected": [0, 0] }
-    ]
+      {
+        "input": [
+          [
+            5,
+            2,
+            6,
+            1
+          ]
+        ],
+        "expected": [
+          2,
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "input": [
+          [
+            -1
+          ]
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "input": [
+          [
+            -1,
+            -1
+          ]
+        ],
+        "expected": [
+          0,
+          0
+        ]
+      }
+    ],
+    "solutionPy": "def count_smaller(nums):\n    n = len(nums)\n    counts = [0] * n\n    indexed = list(enumerate(nums))\n    def sort(arr):\n        if len(arr) <= 1:\n            return arr\n        mid = len(arr) // 2\n        left = sort(arr[:mid])\n        right = sort(arr[mid:])\n        merged = []\n        i = j = right_smaller = 0\n        while i < len(left) and j < len(right):\n            if right[j][1] < left[i][1]:\n                right_smaller += 1\n                merged.append(right[j])\n                j += 1\n            else:\n                counts[left[i][0]] += right_smaller\n                merged.append(left[i])\n                i += 1\n        while i < len(left):\n            counts[left[i][0]] += right_smaller\n            merged.append(left[i])\n            i += 1\n        merged.extend(right[j:])\n        return merged\n    sort(indexed)\n    return counts"
   },
   {
     "id": "co-google-sliding-puzzle",
@@ -1442,18 +4930,72 @@
     "category": "Graphs",
     "topic": "State-String Shortest Path BFS",
     "pattern": "Graphs & Topological Sort",
-    "companies": ["google", "airbnb"],
+    "companies": [
+      "google",
+      "airbnb"
+    ],
     "description": "Given a 2x3 `board` containing tiles 0..5, a move swaps empty slot 0 with an adjacent neighbor. Return minimum moves to reach [[1,2,3],[4,5,0]], or -1.",
     "examples": "sliding_puzzle([[1,2,3],[4,0,5]]) -> 1",
     "fn": "sliding_puzzle",
     "jsFn": "slidingPuzzle",
-    "params": ["board"],
+    "params": [
+      "board"
+    ],
     "starter": "def sliding_puzzle(board):\n    # Encode 2x3 board as 6-char string; BFS over neighbor swaps of '0'\n    pass\n",
     "jsStarter": "function slidingPuzzle(board) {\n  // State-string BFS with fixed adjacency map for 2x3 slots\n  \n}\n",
     "tests": [
-      { "input": [[[1, 2, 3], [4, 0, 5]]], "expected": 1 },
-      { "input": [[[1, 2, 3], [5, 4, 0]]], "expected": -1 },
-      { "input": [[[4, 1, 2], [5, 0, 3]]], "expected": 5 }
-    ]
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              4,
+              0,
+              5
+            ]
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "input": [
+          [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              5,
+              4,
+              0
+            ]
+          ]
+        ],
+        "expected": -1
+      },
+      {
+        "input": [
+          [
+            [
+              4,
+              1,
+              2
+            ],
+            [
+              5,
+              0,
+              3
+            ]
+          ]
+        ],
+        "expected": 5
+      }
+    ],
+    "solutionPy": "from collections import deque\n\ndef sliding_puzzle(board):\n    start = ''.join(str(x) for row in board for x in row)\n    target = \"123450\"\n    neighbors = [(1, 3), (0, 2, 4), (1, 5), (0, 4), (1, 3, 5), (2, 4)]\n    q = deque([(start, 0)])\n    seen = {start}\n    while q:\n        state, d = q.popleft()\n        if state == target:\n            return d\n        z = state.index('0')\n        for nz in neighbors[z]:\n            lst = list(state)\n            lst[z], lst[nz] = lst[nz], lst[z]\n            nxt = ''.join(lst)\n            if nxt not in seen:\n                seen.add(nxt)\n                q.append((nxt, d + 1))\n    return -1"
   }
 ]

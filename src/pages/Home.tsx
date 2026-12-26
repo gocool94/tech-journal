@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { site } from '../data/site';
 import { lessonCount } from '../data/learning';
-import { CATEGORIES, problems, sqlProblems } from '../data/problems';
+import { CATEGORIES, problems, pythonProblems, sqlProblems } from '../data/problems';
 import { posts } from '../lib/blogs';
 import { lessonKey, streak, useProgress } from '../lib/progress';
 import { recordCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
@@ -71,6 +71,9 @@ export default function Home() {
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
   const lastTopic = learnTopics.find((t) => t.slug === p.last?.topic) ?? learnTopics[0];
   const nextProblem = problems.find((pr) => !p.solved.includes(pr.id)) ?? problems[0];
+  const daySeed = Math.floor(Date.now() / 86_400_000);
+  const dailyCode = pythonProblems[daySeed % pythonProblems.length] ?? problems[0];
+  const dailySql = sqlProblems[daySeed % sqlProblems.length] ?? sqlProblems[0];
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -472,6 +475,55 @@ export default function Home() {
               </div>
             </Link>
           ))}
+        </div>
+      </section>
+
+      {/* DAILY CODING + SQL CHALLENGE SPOTLIGHT */}
+      <section className="rounded-3xl border border-apple-blue/20 bg-gradient-to-r from-[#f0f7ff] via-white to-[#ecfdf5] p-6 shadow-xs sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-apple-blue shadow-2xs">
+              <Flame className="h-3.5 w-3.5 text-[#ff9500]" /> Today&apos;s Dual Challenge (Coding + SQL)
+            </span>
+            <h2 className="mt-2 text-2xl font-semibold text-apple-text">Keep Your {days}-Day Streak Alive</h2>
+          </div>
+          <Link to="/portfolio" className="btn btn-dark !px-4 !py-2 text-xs">
+            View Verified Portfolio <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          {[
+            { item: dailyCode, badge: 'Daily Coding (Py / JS / Rust)', accent: 'text-apple-blue bg-[#e8f1fd]' },
+            { item: dailySql, badge: 'Daily Analytical SQL (DuckDB)', accent: 'text-[#008c7a] bg-[#e6f7f5]' },
+          ].map(({ item, badge, accent }) => {
+            if (!item) return null;
+            const done = p.solved.includes(item.id);
+            return (
+              <Link
+                key={item.id}
+                to={`/practice/${item.id}`}
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-black/[0.06] bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-apple-blue/40 hover:shadow-md"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${accent}`}>{badge}</span>
+                    <span className="text-[11px] font-semibold text-apple-gray">{item.difficulty}</span>
+                    {done && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2 py-0.5 text-[10px] font-bold text-[#248a3d]">
+                        <CheckCircle2 className="h-3 w-3" /> Solved Today
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 truncate text-base font-semibold text-apple-text group-hover:text-apple-blue">
+                    #{item.number} {item.title}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-apple-gray">{item.category}</p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-apple-gray transition group-hover:translate-x-1 group-hover:text-apple-blue" />
+              </Link>
+            );
+          })}
         </div>
       </section>
 
