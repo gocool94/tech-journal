@@ -351,6 +351,7 @@ export async function POST(request: Request): Promise<Response> {
         'srsState',
         'resumes',
         'interviewSchedule',
+        'learningSport',
       ]);
       if (!allowedSlices.has(slice)) {
         return Response.json({ error: 'Invalid workspace slice' }, { status: 400 });

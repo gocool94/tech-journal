@@ -356,8 +356,8 @@ export default function Layout() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease }}
         className={`relative z-10 w-full flex-1 ${
-          pathname.startsWith('/practice/')
-            ? 'bg-[#f4f5f7]/85 px-3 pt-20 pb-6 backdrop-blur-sm sm:px-5'
+          pathname.startsWith('/practice/') || pathname.startsWith('/my-learning')
+            ? 'bg-[#f4f5f7]/85 px-3 pt-20 pb-8 backdrop-blur-sm sm:px-5 lg:px-6'
             : 'px-4 pt-20 pb-16 sm:px-8 lg:px-12'
         }`}
       >

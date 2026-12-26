@@ -31,6 +31,7 @@ import { openAuthModal, useAuth } from '../lib/auth';
 import FlashcardDeck from '../components/FlashcardDeck';
 import InterviewConfidenceHub from '../components/InterviewConfidenceHub';
 import LearningMomentumHub from '../components/LearningMomentumHub';
+import LearningSportArena from '../components/LearningSportArena';
 import { lessonKey, progress, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import { lessonCount } from '../data/learning';
@@ -259,7 +260,7 @@ export default function MyLearning() {
   }, [p.history]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-12 py-8 pb-24 sm:space-y-14 sm:py-10">
+    <div className="w-full space-y-7 py-2 pb-16 sm:space-y-8 sm:py-4">
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3.5 text-xs">
           <div className="flex items-center gap-2.5 text-apple-text">
@@ -472,8 +473,8 @@ export default function MyLearning() {
         )}
       </AnimatePresence>
 
-      {/* SECTION 1: HERO WORKSPACE HEADER + COMPACT MOMENTS */}
-      <section className="holo-dark-panel relative overflow-hidden rounded-[2.25rem] border border-white/10 p-7 text-white sm:p-11">
+      {/* SECTION 1: FULL-SCREEN HERO WORKSPACE HEADER */}
+      <section className="holo-dark-panel relative overflow-hidden rounded-[2rem] border border-white/10 p-6 text-white sm:p-8">
         <div className="pointer-events-none absolute -right-12 -top-8 hidden h-72 w-72 opacity-65 lg:block">
           <Suspense fallback={null}>
             <ThreeHeroShowcase variant="learn" />
@@ -590,6 +591,16 @@ export default function MyLearning() {
 
       {portalTab === 'overview' && (
         <>
+          <LearningSportArena
+            userId={user?.id}
+            onSwitchTab={(t) => {
+              if (t === 'confidence') {
+                setSearchParams({ tab: 'resume', mode: 'confidence' }, { replace: true });
+              } else {
+                switchPortalTab(t);
+              }
+            }}
+          />
           <InterviewConfidenceHub
             variant="overview"
             userId={user?.id}

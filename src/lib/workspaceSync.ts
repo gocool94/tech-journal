@@ -7,7 +7,8 @@ export type WorkspaceSliceName =
   | 'submissions'
   | 'srsState'
   | 'resumes'
-  | 'interviewSchedule';
+  | 'interviewSchedule'
+  | 'learningSport';
 
 export interface WorkspaceSnapshot {
   planner2027?: unknown;
@@ -17,6 +18,7 @@ export interface WorkspaceSnapshot {
   srsState?: Record<string, unknown>;
   resumes?: unknown;
   interviewSchedule?: unknown;
+  learningSport?: unknown;
 }
 
 const timers = new Map<WorkspaceSliceName, number>();
@@ -102,6 +104,13 @@ export async function hydrateWorkspaceFromCloud(): Promise<void> {
       const ivKey = `tj:interview-schedule:v1:${user.id}`;
       if (!localStorage.getItem(ivKey)) {
         localStorage.setItem(ivKey, JSON.stringify(st.interviewSchedule));
+      }
+    }
+
+    if (st.learningSport && typeof st.learningSport === 'object') {
+      const spKey = `tj:learning-sport:v1:${user.id}`;
+      if (!localStorage.getItem(spKey)) {
+        localStorage.setItem(spKey, JSON.stringify(st.learningSport));
       }
     }
 
