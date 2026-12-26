@@ -1,5 +1,7 @@
 import rawPythonProblems from './pythonProblems.json';
 import rawSqlProblems from './sqlProblems.json';
+import rawExpandedCodeProblems from './expandedCodeProblems.json';
+import { expandedSqlProblems } from './expandedSqlLoader';
 import rawCompanyProblems from './companyProblems.json';
 import rawImportedDsaProblems from './importedDsaProblems.json';
 import rawStudySheets from './studySheets.json';
@@ -397,47 +399,56 @@ const importedDsaBank: Omit<Problem, 'number'>[] = (rawImportedDsaProblems as Ra
   externalUrl: p.externalUrl ?? undefined,
 }));
 
-const generatedPython: Omit<Problem, 'number'>[] = (rawPythonProblems as RawPythonProblem[]).map((p) => ({
-  id: p.id,
-  kind: 'code',
-  title: p.title,
-  difficulty: p.difficulty,
-  category: p.category,
-  topic: p.topic,
-  description: p.description,
-  examples: p.examples,
-  fn: { py: p.fn, js: p.jsFn ?? undefined },
-  params: p.params,
-  starter: { py: p.starter, js: p.jsStarter ?? undefined },
-  tests: p.tests,
-  solutionPy: p.solutionPy || undefined,
-}));
+const mapRawCode = (rows: RawPythonProblem[]): Omit<Problem, 'number'>[] =>
+  rows.map((p) => ({
+    id: p.id,
+    kind: 'code',
+    title: p.title,
+    difficulty: p.difficulty,
+    category: p.category,
+    topic: p.topic,
+    description: p.description,
+    examples: p.examples,
+    fn: { py: p.fn, js: p.jsFn ?? undefined },
+    params: p.params,
+    starter: { py: p.starter, js: p.jsStarter ?? undefined },
+    tests: p.tests,
+    solutionPy: p.solutionPy || undefined,
+  }));
 
-const generatedSql: Omit<Problem, 'number'>[] = (rawSqlProblems as RawSqlProblem[]).map((p) => ({
-  id: p.id,
-  kind: 'sql',
-  title: p.title,
-  difficulty: p.difficulty,
-  category: p.category,
-  topic: p.topic,
-  description: p.description,
-  examples: p.tests[0]?.expectedColumns.join(', ') ?? '',
-  fn: { py: '' },
-  starter: { py: '' },
-  tests: [],
-  orderMatters: p.orderMatters,
-  hint: p.hint,
-  starterSql: p.starterSql,
-  tables: p.tables ?? p.tests[0]?.tables ?? [],
-  sqlTests: p.tests,
-}));
+const mapRawSql = (rows: RawSqlProblem[]): Omit<Problem, 'number'>[] =>
+  rows.map((p) => ({
+    id: p.id,
+    kind: 'sql',
+    title: p.title,
+    difficulty: p.difficulty,
+    category: p.category,
+    topic: p.topic,
+    description: p.description,
+    examples: p.tests[0]?.expectedColumns.join(', ') ?? '',
+    fn: { py: '' },
+    starter: { py: '' },
+    tests: [],
+    orderMatters: p.orderMatters,
+    hint: p.hint,
+    starterSql: p.starterSql,
+    tables: p.tables ?? p.tests[0]?.tables ?? [],
+    sqlTests: p.tests,
+  }));
+
+const generatedPython = mapRawCode(rawPythonProblems as RawPythonProblem[]);
+const expandedCode = mapRawCode(rawExpandedCodeProblems as RawPythonProblem[]);
+const generatedSql = mapRawSql(rawSqlProblems as RawSqlProblem[]);
+const expandedSql = mapRawSql(expandedSqlProblems as RawSqlProblem[]);
 
 export const problems: Problem[] = [
   ...classic,
   ...generatedCompanyProblems,
   ...importedDsaBank,
   ...generatedPython,
+  ...expandedCode,
   ...generatedSql,
+  ...expandedSql,
 ].map((p, index) => {
   const merged = new Set<CompanyId>(p.companies ?? []);
   for (const cid of blueprintCompaniesByProblem.get(p.id) ?? []) merged.add(cid);

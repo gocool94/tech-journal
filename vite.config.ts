@@ -23,6 +23,12 @@ export default defineConfig({
           if (id.includes('src/data/importedDsaProblems.json') || id.includes('src/data/externalExtraBank.json')) {
             return 'data-dsa-bank';
           }
+          if (id.includes('src/data/expandedCodeProblems.json')) {
+            return 'data-expanded-code';
+          }
+          if (id.includes('src/data/expandedSqlProblems.json') || id.includes('src/data/expandedSqlFixtures.json')) {
+            return 'data-expanded-sql';
+          }
           if (id.includes('src/data/sqlProblems.json') || id.includes('src/data/pythonProblems.json')) {
             return 'data-practice-core';
           }

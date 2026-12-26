@@ -146,6 +146,7 @@ export default function CommandPalette() {
   );
 
   const results = useMemo(() => {
+    if (!open) return [];
     const s = q.trim().toLowerCase();
     return all
       .filter((i) => {
@@ -154,7 +155,7 @@ export default function CommandPalette() {
         return i.title.toLowerCase().includes(s) || i.group.toLowerCase().includes(s);
       })
       .slice(0, 12);
-  }, [q, all, groupFilter]);
+  }, [open, q, all, groupFilter]);
 
   const go = (item?: Item) => {
     closePalette();
