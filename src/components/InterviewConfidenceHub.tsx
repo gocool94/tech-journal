@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Clock,
   Flame,
+  MessageSquare,
   Mic,
   Pause,
   Play,
@@ -29,10 +30,12 @@ import {
   suggestDefaultInterviewDate,
   type InterviewPrepState,
   type InterviewRoundType,
+  type MockInterviewSessionRecord,
   type ScheduledInterview,
 } from '../data/interviewSchedule';
 import { loadResumesWorkspace, type ResumeData } from '../data/resumeBuilder';
 import type { CompanyId } from '../data/companyPrep';
+import LiveMockInterview from './LiveMockInterview';
 
 function dispatchScheduleEvent() {
   window.dispatchEvent(new Event('tj:interview-schedule-updated'));
@@ -81,6 +84,7 @@ export default function InterviewConfidenceHub({
 
   // Inline scheduler form state
   const [editingSchedule, setEditingSchedule] = useState(!state.nextInterview && variant === 'studio');
+  const [overviewMockOpen, setOverviewMockOpen] = useState(false);
   const [companyId, setCompanyId] = useState<CompanyId | 'custom'>(
     state.nextInterview?.companyId ?? 'google',
   );
@@ -187,6 +191,13 @@ export default function InterviewConfidenceHub({
     });
   };
 
+  const handleSaveMockSession = (record: MockInterviewSessionRecord) => {
+    commitState({
+      ...state,
+      mockSessions: [record, ...(state.mockSessions ?? [])].slice(0, 12),
+    });
+  };
+
   const togglePitchRehearsed = () => {
     const current = state.nextInterview;
     if (!current) {
@@ -266,6 +277,18 @@ export default function InterviewConfidenceHub({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOverviewMockOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                overviewMockOpen
+                  ? 'bg-[#6d28d9] text-white'
+                  : 'border border-[#6d28d9]/30 bg-[#f3e8ff] text-[#6d28d9] hover:bg-[#e9d5ff]'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              {overviewMockOpen ? 'Hide Mock Room' : 'Start Mock Interview'}
+            </button>
             <button
               type="button"
               onClick={() => setEditingSchedule((v) => !v)}
@@ -395,6 +418,17 @@ export default function InterviewConfidenceHub({
             })}
           </div>
         )}
+
+        {overviewMockOpen && (
+          <div className="mt-5 border-t border-black/[0.06] pt-5">
+            <LiveMockInterview
+              resume={activeResume}
+              companyName={state.nextInterview?.companyName || 'Top Tech'}
+              pastSessions={state.mockSessions ?? []}
+              onCompleteSession={handleSaveMockSession}
+            />
+          </div>
+        )}
       </section>
     );
   }
@@ -432,7 +466,15 @@ export default function InterviewConfidenceHub({
         </div>
       </div>
 
-      {/* 2. Two-Column Core: Interview Date Scheduler + 60s Elevator Pitch Rehearsal */}
+      {/* 2. Live Simulated Mock Interview Room */}
+      <LiveMockInterview
+        resume={activeResume}
+        companyName={state.nextInterview?.companyName || 'Top Tech'}
+        pastSessions={state.mockSessions ?? []}
+        onCompleteSession={handleSaveMockSession}
+      />
+
+      {/* 3. Two-Column Core: Interview Date Scheduler + 60s Elevator Pitch Rehearsal */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Scheduler Card */}
         <div className="rounded-3xl border border-black/[0.07] bg-white p-6 shadow-sm lg:col-span-6">
