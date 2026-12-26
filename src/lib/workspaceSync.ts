@@ -5,7 +5,8 @@ export type WorkspaceSliceName =
   | 'certStats'
   | 'companyNotes'
   | 'submissions'
-  | 'srsState';
+  | 'srsState'
+  | 'resumes';
 
 export interface WorkspaceSnapshot {
   planner2027?: unknown;
@@ -13,6 +14,7 @@ export interface WorkspaceSnapshot {
   companyNotes?: Record<string, string>;
   submissions?: Record<string, unknown>;
   srsState?: Record<string, unknown>;
+  resumes?: unknown;
 }
 
 const timers = new Map<WorkspaceSliceName, number>();
@@ -84,6 +86,13 @@ export async function hydrateWorkspaceFromCloud(): Promise<void> {
       const srsKey = `tj:srs:v1:${user.id}`;
       if (!localStorage.getItem(srsKey)) {
         localStorage.setItem(srsKey, JSON.stringify(st.srsState));
+      }
+    }
+
+    if (st.resumes && typeof st.resumes === 'object') {
+      const resKey = `tj:resumes:v1:${user.id}`;
+      if (!localStorage.getItem(resKey)) {
+        localStorage.setItem(resKey, JSON.stringify(st.resumes));
       }
     }
 

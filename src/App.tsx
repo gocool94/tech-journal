@@ -136,6 +136,7 @@ export default function App() {
             <Route path="/blogs/:slug" element={<BlogPostPage />} />
             <Route path="/trainings" element={<Trainings />} />
             <Route path="/resume" element={<Navigate to="/about" replace />} />
+            <Route path="/resume-builder" element={<Navigate to="/my-learning?tab=resume" replace />} />
             <Route path="/about" element={<About />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/admin" element={<Admin />} />

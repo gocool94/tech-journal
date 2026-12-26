@@ -148,10 +148,34 @@ h3 {
   background: rgba(0, 0, 0, 0.28);
 }
 
+.tj-print-portal {
+  display: none;
+}
+
 @media print {
   nav,
   footer,
   .no-print {
     display: none !important;
+  }
+
+  body.tj-printing-resume {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.tj-printing-resume #root {
+    display: none !important;
+  }
+
+  body.tj-printing-resume .tj-print-portal {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
   }
 }

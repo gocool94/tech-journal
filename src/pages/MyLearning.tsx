@@ -1,9 +1,10 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Award,
+  Brain,
   Briefcase,
   Calendar,
   Check,
@@ -11,6 +12,7 @@ import {
   Clock,
   Code2,
   Compass,
+  FileText,
   Flame,
   GraduationCap,
   History,
@@ -27,6 +29,7 @@ import {
 } from 'lucide-react';
 import { openAuthModal, useAuth } from '../lib/auth';
 import FlashcardDeck from '../components/FlashcardDeck';
+import LearningMomentumHub from '../components/LearningMomentumHub';
 import { lessonKey, progress, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import { lessonCount } from '../data/learning';
@@ -48,6 +51,9 @@ import { Reveal, Tilt3DCard, Words, ease } from '../components/motion';
 import { useSeo } from '../lib/seo';
 
 const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
+const ResumeBuilder = lazy(() => import('../components/ResumeBuilder'));
+
+type PortalTab = 'overview' | 'resume' | 'recall' | 'library';
 
 interface SimpleRoadmap {
   id: string;
@@ -120,6 +126,16 @@ export default function MyLearning() {
   const user = useAuth();
   const p = useProgress();
   const { topics } = useCourses();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const rawTab = searchParams.get('tab');
+  const portalTab: PortalTab =
+    rawTab === 'resume' || rawTab === 'recall' || rawTab === 'library' ? rawTab : 'overview';
+
+  const switchPortalTab = (next: PortalTab) => {
+    if (next === 'overview') setSearchParams({}, { replace: true });
+    else setSearchParams({ tab: next }, { replace: true });
+  };
 
   const [libraryTab, setLibraryTab] = useState<'courses' | 'history'>('courses');
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
@@ -472,8 +488,30 @@ export default function MyLearning() {
               <Words text="Resume Your Learning." wordClassName="text-white" />
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              Everything you were working on — your last lesson, saved code drafts, career roadmap, and 2027 target track — organized in one calm space.
+              Everything you were working on — your last lesson, saved code drafts, career roadmap, 2027 target track, and interactive PDF resume studio — organized in one calm space.
             </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => switchPortalTab('resume')}
+                className="inline-flex items-center gap-2 rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-bluehover"
+              >
+                <FileText className="h-3.5 w-3.5" /> Create ATS Resume (PDF)
+              </button>
+              <Link
+                to="/portfolio"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                <Award className="h-3.5 w-3.5 text-[#30d158]" /> Verified Portfolio
+              </Link>
+              <button
+                type="button"
+                onClick={openPlannerWizard}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/15 hover:text-white"
+              >
+                <Rocket className="h-3.5 w-3.5 text-[#a78bfa]" /> 2027 Career Plan
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:shrink-0">
@@ -511,8 +549,49 @@ export default function MyLearning() {
         </div>
       </section>
 
-      {/* SECTION 2: INTERACTIVE 2027 CAREER PLANNER BANNER */}
-      <section>
+      {/* STUDIO NAVIGATION STRIP */}
+      <nav aria-label="My Learning Workspace Tabs" className="no-print flex flex-wrap items-center gap-2 rounded-3xl border border-black/[0.07] bg-white p-2 shadow-xs">
+        {([
+          { id: 'overview', label: 'Overview & Momentum', icon: Compass, badge: null },
+          { id: 'resume', label: 'Create Resume (PDF)', icon: FileText, badge: 'Free PDF' },
+          { id: 'recall', label: 'Daily Recall (SM-2)', icon: Brain, badge: null },
+          { id: 'library', label: `Courses & History (${startedCourses.length})`, icon: GraduationCap, badge: null },
+        ] as const).map((tab) => {
+          const active = portalTab === tab.id;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => switchPortalTab(tab.id)}
+              className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
+                active
+                  ? 'bg-apple-text text-white shadow-sm'
+                  : 'text-apple-gray hover:bg-apple-bg/70 hover:text-apple-text'
+              }`}
+            >
+              <Icon className={`h-4 w-4 ${active ? 'text-[#56ccf2]' : ''}`} />
+              <span>{tab.label}</span>
+              {tab.badge && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    active ? 'bg-[#30d158] text-[#0b0d14]' : 'bg-[#e8f5e9] text-[#248a3d]'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {portalTab === 'overview' && (
+        <>
+          <LearningMomentumHub userId={user?.id} onOpenResumeBuilder={() => switchPortalTab('resume')} />
+
+          {/* SECTION 2: INTERACTIVE 2027 CAREER PLANNER BANNER */}
+          <section>
         <button
           type="button"
           onClick={openPlannerWizard}
@@ -917,11 +996,25 @@ export default function MyLearning() {
           </div>
         </section>
       )}
+        </>
+      )}
 
-      <FlashcardDeck userId={user?.id} />
+      {portalTab === 'resume' && (
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center rounded-3xl border border-black/[0.06] bg-white p-12">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-apple-line border-t-apple-blue" />
+            </div>
+          }
+        >
+          <ResumeBuilder />
+        </Suspense>
+      )}
 
-      {/* SECTION 5: SPACIOUS LIBRARY TABS (Active Courses vs Recent Watch History) */}
-      <section className="space-y-6">
+      {portalTab === 'recall' && <FlashcardDeck userId={user?.id} />}
+
+      {portalTab === 'library' && (
+        <section className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex rounded-2xl border border-black/[0.06] bg-white p-1.5 shadow-xs">
             <button
@@ -1127,6 +1220,7 @@ export default function MyLearning() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
