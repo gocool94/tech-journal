@@ -4,6 +4,9 @@ import { getPool } from './db.js';
 let _auth: ReturnType<typeof createAuth> | null = null;
 
 function createAuth() {
+  const githubClientId = process.env.GITHUB_CLIENT_ID;
+  const githubClientSecret = process.env.GITHUB_CLIENT_SECRET;
+
   return betterAuth({
     database: getPool(),
     secret: process.env.BETTER_AUTH_SECRET,
@@ -24,6 +27,17 @@ function createAuth() {
       enabled: true,
       minPasswordLength: 6,
     },
+    ...(githubClientId && githubClientSecret
+      ? {
+          socialProviders: {
+            github: {
+              clientId: githubClientId,
+              clientSecret: githubClientSecret,
+              scope: ['read:user', 'repo'],
+            },
+          },
+        }
+      : {}),
     user: {
       additionalFields: {
         goal: {
