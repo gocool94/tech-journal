@@ -343,7 +343,15 @@ export async function POST(request: Request): Promise<Response> {
       `;
     } else if (action === 'save_workspace_state') {
       const slice = String(body.slice || '').trim();
-      const allowedSlices = new Set(['planner2027', 'certStats', 'companyNotes', 'submissions', 'srsState', 'resumes']);
+      const allowedSlices = new Set([
+        'planner2027',
+        'certStats',
+        'companyNotes',
+        'submissions',
+        'srsState',
+        'resumes',
+        'interviewSchedule',
+      ]);
       if (!allowedSlices.has(slice)) {
         return Response.json({ error: 'Invalid workspace slice' }, { status: 400 });
       }

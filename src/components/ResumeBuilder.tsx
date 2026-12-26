@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Award,
   Briefcase,
+  Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -39,6 +41,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import InterviewConfidenceHub from './InterviewConfidenceHub';
 import { lessonKey, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import { CERTIFICATIONS } from '../data/certifications';
@@ -663,7 +666,13 @@ function ResumePaper({ resume }: { resume: ResumeData }) {
 /* ==========================================================================
  * MAIN RESUME STUDIO WORKSPACE
  * ========================================================================== */
-export default function ResumeBuilder() {
+export type ResumeStudioMode = 'content' | 'design' | 'ats' | 'confidence';
+
+export default function ResumeBuilder({
+  initialMode = 'content',
+}: {
+  initialMode?: ResumeStudioMode;
+}) {
   const user = useAuth();
   const p = useProgress();
   const { topics } = useCourses();
@@ -671,7 +680,8 @@ export default function ResumeBuilder() {
   const [workspace, setWorkspace] = useState<ResumesWorkspaceState>(() =>
     loadResumesWorkspace(user?.id),
   );
-  const [studioTab, setStudioTab] = useState<'content' | 'design' | 'ats'>('content');
+  const [studioTab, setStudioTab] = useState<ResumeStudioMode>(initialMode);
+  const [postExportBanner, setPostExportBanner] = useState(false);
   const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
   const [openAccordion, setOpenAccordion] = useState<string>('basics');
   const [zoom, setZoom] = useState<number>(0.68);
@@ -682,6 +692,10 @@ export default function ResumeBuilder() {
   const [renameVal, setRenameVal] = useState('');
   const [newSkillText, setNewSkillText] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setStudioTab(initialMode);
+  }, [initialMode]);
 
   useEffect(() => {
     const syncListener = () => setWorkspace(loadResumesWorkspace(user?.id));
@@ -736,6 +750,7 @@ export default function ResumeBuilder() {
     const cleanup = () => {
       document.body.classList.remove('tj-printing-resume');
       document.title = prevTitle;
+      setPostExportBanner(true);
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
@@ -1037,6 +1052,18 @@ export default function ResumeBuilder() {
             </button>
             <button
               type="button"
+              onClick={() => setStudioTab(studioTab === 'confidence' ? 'content' : 'confidence')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                studioTab === 'confidence'
+                  ? 'bg-[#248a3d] text-white'
+                  : 'border border-[#248a3d]/30 bg-[#e8f5e9] text-[#248a3d] hover:bg-[#d8f0db]'
+              }`}
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              {studioTab === 'confidence' ? 'Back to Resume Editor' : 'Interview Confidence & Date'}
+            </button>
+            <button
+              type="button"
               onClick={() => setCompareOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-apple-bg/70 px-3.5 py-2 text-xs font-semibold text-apple-text hover:bg-apple-bg"
             >
@@ -1204,8 +1231,54 @@ export default function ResumeBuilder() {
             <CheckCircle2 className="h-4 w-4 shrink-0" /> {toast}
           </div>
         )}
+
+        {postExportBanner && studioTab !== 'confidence' && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-apple-blue/25 bg-[#f0f7ff] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-apple-text">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#248a3d]" />
+              <span>
+                Resume exported! Next step: lock in your next interview date &amp; practice talking points built directly from this resume.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStudioTab('confidence')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-1.5 font-semibold text-white hover:bg-apple-bluehover"
+            >
+              Build Interview Confidence <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
+      {studioTab === 'confidence' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/[0.07] bg-white p-2 shadow-xs">
+            {([
+              ['content', 'Edit Sections', FileText],
+              ['design', 'Templates & Style', LayoutTemplate],
+              ['ats', `ATS & JD Match (${audit.score})`, Gauge],
+              ['confidence', 'Confidence & Interview Date', Calendar],
+            ] as const).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStudioTab(key)}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                  studioTab === key
+                    ? 'bg-apple-text text-white shadow-sm'
+                    : 'text-apple-gray hover:text-apple-text'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <InterviewConfidenceHub variant="studio" userId={user?.id} resumeOverride={activeResume} />
+        </div>
+      ) : (
+      <>
       {/* Mobile Edit/Preview Sticky Switcher */}
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-white p-2 lg:hidden">
         <button
@@ -1238,6 +1311,7 @@ export default function ResumeBuilder() {
               ['content', 'Edit Sections', FileText],
               ['design', 'Templates & Style', LayoutTemplate],
               ['ats', `ATS & JD Match (${audit.score})`, Gauge],
+              ['confidence', 'Confidence & Date', Calendar],
             ] as const).map(([key, label, Icon]) => (
               <button
                 key={key}
@@ -2608,6 +2682,8 @@ export default function ResumeBuilder() {
           </p>
         </div>
       </div>
+      </>
+      )}
     </section>
   );
 }

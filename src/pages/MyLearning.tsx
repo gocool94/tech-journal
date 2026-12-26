@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { openAuthModal, useAuth } from '../lib/auth';
 import FlashcardDeck from '../components/FlashcardDeck';
+import InterviewConfidenceHub from '../components/InterviewConfidenceHub';
 import LearningMomentumHub from '../components/LearningMomentumHub';
 import { lessonKey, progress, streak, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
@@ -129,6 +130,7 @@ export default function MyLearning() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawTab = searchParams.get('tab');
+  const rawMode = searchParams.get('mode');
   const portalTab: PortalTab =
     rawTab === 'resume' || rawTab === 'recall' || rawTab === 'library' ? rawTab : 'overview';
 
@@ -588,6 +590,11 @@ export default function MyLearning() {
 
       {portalTab === 'overview' && (
         <>
+          <InterviewConfidenceHub
+            variant="overview"
+            userId={user?.id}
+            onOpenFullConfidenceKit={() => setSearchParams({ tab: 'resume', mode: 'confidence' }, { replace: true })}
+          />
           <LearningMomentumHub userId={user?.id} onOpenResumeBuilder={() => switchPortalTab('resume')} />
 
           {/* SECTION 2: INTERACTIVE 2027 CAREER PLANNER BANNER */}
@@ -1007,7 +1014,7 @@ export default function MyLearning() {
             </div>
           }
         >
-          <ResumeBuilder />
+          <ResumeBuilder initialMode={rawMode === 'confidence' ? 'confidence' : 'content'} />
         </Suspense>
       )}
 
