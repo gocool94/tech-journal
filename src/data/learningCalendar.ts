@@ -195,7 +195,196 @@ export const QUICK_BLOCK_TEMPLATES: QuickBlockTemplate[] = [
     notes: 'Sketch API contracts, DB schema, caching & sharding bottlenecks.',
     linkedUrl: '/interview-prep',
   },
+  {
+    id: 'cowork-buddy',
+    label: 'Study Buddy Room (60m)',
+    title: 'Accountability Co-Working & Silent Sprint',
+    eventKind: 'meeting',
+    category: 'learning',
+    durationMin: 60,
+    notes: 'Share goals at minute 0, silent deep-work sprint for 50m, wrap-up recap last 10m.',
+    linkedUrl: '/practice',
+    generateMeet: true,
+  },
 ];
+
+export interface WeeklyBlueprintProposal {
+  id: string;
+  date: string;
+  startTime: string;
+  durationMin: number;
+  title: string;
+  eventKind: GoogleCalendarEventKind;
+  category: CalendarEventCategory;
+  notes: string;
+  linkedUrl?: string;
+  meetingLink?: string;
+  reason: string;
+}
+
+/** Generate Mon–Sun conflict-free study proposals tailored to weekly pace, weakest radar axis, due mistakes & interviews. */
+export function generateWeeklyBlueprintProposals(params: {
+  existingEvents: CalendarBlockEvent[];
+  weekStartIso: string;
+  hoursPerWeek: number;
+  weakestAxisTitle: string;
+  weakestAxisRoute: string;
+  openMistakesCount: number;
+  dueFlashcardsCount: number;
+  interviewCompany?: string;
+  interviewDate?: string;
+  preferredTime?: string;
+}): WeeklyBlueprintProposal[] {
+  const {
+    existingEvents,
+    weekStartIso,
+    hoursPerWeek,
+    weakestAxisTitle,
+    weakestAxisRoute,
+    openMistakesCount,
+    dueFlashcardsCount,
+    interviewCompany,
+    interviewDate,
+    preferredTime = '09:00',
+  } = params;
+
+  const sessionCount = hoursPerWeek >= 15 ? 6 : hoursPerWeek <= 5 ? 3 : 5;
+  const durationPerBlock = hoursPerWeek >= 15 ? 90 : hoursPerWeek <= 5 ? 45 : 60;
+
+  const slots: Array<{
+    dayOffset: number;
+    title: string;
+    eventKind: GoogleCalendarEventKind;
+    category: CalendarEventCategory;
+    durationMin: number;
+    linkedUrl: string;
+    reason: string;
+    notes: string;
+    generateMeet?: boolean;
+  }> = [
+    {
+      dayOffset: 1, // Monday
+      title: `Skill Gap Focus: ${weakestAxisTitle}`,
+      eventKind: 'focus',
+      category: 'practice',
+      durationMin: durationPerBlock,
+      linkedUrl: weakestAxisRoute,
+      reason: 'Targets your weakest Skill Radar axis',
+      notes: 'Deep-work block prioritized by your Skill Radar gap analysis.',
+    },
+    {
+      dayOffset: 2, // Tuesday
+      title:
+        openMistakesCount > 0
+          ? `Mistake Ledger & SM-2 Recall (${openMistakesCount} open)`
+          : `SM-2 Flashcards + Timed Practice (${dueFlashcardsCount} due)`,
+      eventKind: 'task',
+      category: 'todo',
+      durationMin: 45,
+      linkedUrl: '/my-learning?tab=mastery',
+      reason: 'Clears remediation queue & boosts retention',
+      notes: 'Re-solve failed cases from first principles and convert rules to flashcards.',
+    },
+    {
+      dayOffset: 3, // Wednesday
+      title: interviewCompany
+        ? `${interviewCompany} Architecture & Coding Sprint`
+        : 'Core DSA + SQL Pattern Matrix Sprint',
+      eventKind: 'focus',
+      category: 'practice',
+      durationMin: durationPerBlock,
+      linkedUrl: '/practice',
+      reason: 'Builds pattern speed & Big-O fluency',
+      notes: 'Complete 2 pattern problems cleanly with complexity verification.',
+    },
+    {
+      dayOffset: 4, // Thursday
+      title: interviewCompany ? `${interviewCompany} Live Mock Interview Call` : 'Peer Mock Interview & Pitch Call',
+      eventKind: 'meeting',
+      category: 'interview',
+      durationMin: 45,
+      linkedUrl: '/my-learning?tab=interview',
+      reason: interviewDate ? `Ahead of your ${interviewDate} interview` : 'Builds spoken clarity under timer',
+      notes: '45m simulated interview with follow-up probing & scorecard.',
+      generateMeet: true,
+    },
+    {
+      dayOffset: 5, // Friday
+      title: 'Course Lesson + Concept Vault Notes',
+      eventKind: 'focus',
+      category: 'learning',
+      durationMin: durationPerBlock,
+      linkedUrl: '/learn',
+      reason: 'Closes active course milestones',
+      notes: 'Watch video lesson and export takeaways to Knowledge Vault.',
+    },
+    {
+      dayOffset: 0, // Sunday review
+      title: 'Sunday Weekly Review & Plan Reset',
+      eventKind: 'event',
+      category: 'note',
+      durationMin: 30,
+      linkedUrl: '/calendar',
+      reason: 'Locks in streak & next week blueprint',
+      notes: 'Review weekly productivity score, claim streak shield if needed, set next week blocks.',
+    },
+  ];
+
+  const proposals: WeeklyBlueprintProposal[] = [];
+  const simulatedEvents = [...existingEvents];
+
+  for (const item of slots.slice(0, sessionCount)) {
+    const date = addDaysIso(weekStartIso, item.dayOffset);
+    const freeStart = findNextFreeSlot(simulatedEvents, date, item.durationMin, preferredTime);
+    const propId = `prop-${date}-${item.dayOffset}`;
+    proposals.push({
+      id: propId,
+      date,
+      startTime: freeStart,
+      durationMin: item.durationMin,
+      title: item.title,
+      eventKind: item.eventKind,
+      category: item.category,
+      notes: item.notes,
+      linkedUrl: item.linkedUrl,
+      meetingLink: item.generateMeet ? generateMeetingRoomUrl(item.title) : undefined,
+      reason: item.reason,
+    });
+    simulatedEvents.push({
+      id: propId,
+      date,
+      startTime: freeStart,
+      durationMin: item.durationMin,
+      category: item.category,
+      title: item.title,
+      notes: item.notes,
+      done: false,
+      blocked: true,
+      createdAt: '',
+    });
+  }
+
+  return proposals.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+}
+
+export function buildAccountabilityShareText(params: {
+  name: string;
+  date: string;
+  score: number;
+  grade: string;
+  streakDays: number;
+  learnedCount: number;
+  weakestAxisLabel: string;
+}): string {
+  return [
+    `Tech Journal Daily Check-In (${params.date}) — ${params.name}`,
+    `• Productivity Score: ${params.score}/100 (Grade ${params.grade})`,
+    `• Active Streak: ${params.streakDays} days`,
+    `• Completed & Learnt Today: ${params.learnedCount} item(s)`,
+    `• Current Focus Goal: ${params.weakestAxisLabel}`,
+    `Track your own prep at https://www.techjournal.in/calendar`,
+  ].join('\n');
+}
 
 export function todayIsoDate(): string {
   const d = new Date();

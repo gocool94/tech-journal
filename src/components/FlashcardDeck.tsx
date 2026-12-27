@@ -11,7 +11,11 @@ export default function FlashcardDeck({ userId }: { userId?: string | null }) {
     const refresh = () => setDeckData(getDueFlashcards(userId));
     refresh();
     window.addEventListener('tj:workspace-synced', refresh);
-    return () => window.removeEventListener('tj:workspace-synced', refresh);
+    window.addEventListener('tj:srs-updated', refresh);
+    return () => {
+      window.removeEventListener('tj:workspace-synced', refresh);
+      window.removeEventListener('tj:srs-updated', refresh);
+    };
   }, [userId]);
 
   const activeList: SrsCard[] = deckData.dueCards.length > 0 ? deckData.dueCards : deckData.allCards;

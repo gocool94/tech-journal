@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { lessonKey, useProgress } from '../lib/progress';
+import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 import { useCourses } from '../lib/videosCsv';
 import { CERTIFICATIONS } from '../data/certifications';
 import { loadCertStats } from '../pages/CertExam';
@@ -665,7 +666,45 @@ function ResumePaper({ resume }: { resume: ResumeData }) {
 /* ==========================================================================
  * MAIN RESUME STUDIO WORKSPACE
  * ========================================================================== */
-export type ResumeStudioMode = 'content' | 'design' | 'ats';
+export type ResumeStudioMode = 'content' | 'design' | 'ats' | 'proof';
+
+interface CapstoneProofProject {
+  id: string;
+  name: string;
+  stack: string;
+  repoUrl: string;
+  problemSolved: string;
+  metricResult: string;
+  architectureMethod: string;
+  checks: {
+    readme: boolean;
+    diagram: boolean;
+    benchmarks: boolean;
+    tests: boolean;
+  };
+}
+
+function loadCapstones(userId?: string | null): CapstoneProofProject[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const key = userId ? `tj:capstone-projects:v1:${userId}` : 'tj:capstone-projects:v1';
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as CapstoneProofProject[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCapstones(items: CapstoneProofProject[], userId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  const key = userId ? `tj:capstone-projects:v1:${userId}` : 'tj:capstone-projects:v1';
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore
+  }
+  saveCloudWorkspaceSlice('capstoneProjects', items);
+}
 
 export default function ResumeBuilder({
   initialMode = 'content',
@@ -692,6 +731,13 @@ export default function ResumeBuilder({
   const [renameMode, setRenameMode] = useState(false);
   const [renameVal, setRenameVal] = useState('');
   const [newSkillText, setNewSkillText] = useState<Record<string, string>>({});
+  const [capstones, setCapstones] = useState<CapstoneProofProject[]>(() => loadCapstones(user?.id));
+  const [capName, setCapName] = useState('');
+  const [capStack, setCapStack] = useState('');
+  const [capRepo, setCapRepo] = useState('');
+  const [capProblem, setCapProblem] = useState('');
+  const [capMetric, setCapMetric] = useState('');
+  const [capMethod, setCapMethod] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -699,10 +745,66 @@ export default function ResumeBuilder({
   }, [initialMode]);
 
   useEffect(() => {
-    const syncListener = () => setWorkspace(loadResumesWorkspace(user?.id));
+    const syncListener = () => {
+      setWorkspace(loadResumesWorkspace(user?.id));
+      setCapstones(loadCapstones(user?.id));
+    };
     window.addEventListener('tj:workspace-synced', syncListener);
     return () => window.removeEventListener('tj:workspace-synced', syncListener);
   }, [user?.id]);
+
+  const addCapstoneProject = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!capName.trim()) return;
+    const item: CapstoneProofProject = {
+      id: `cap-${uid()}`,
+      name: capName.trim(),
+      stack: capStack.trim() || 'Python, React, PostgreSQL',
+      repoUrl: capRepo.trim(),
+      problemSolved: capProblem.trim() || 'scalable workflow bottleneck',
+      metricResult: capMetric.trim() || '42% faster p99 latency under 1,200 req/s',
+      architectureMethod: capMethod.trim() || 'Redis write-through caching + indexed SQL partitioning',
+      checks: { readme: true, diagram: false, benchmarks: Boolean(capMetric.trim()), tests: false },
+    };
+    const next = [item, ...capstones];
+    setCapstones(next);
+    saveCapstones(next, user?.id);
+    setCapName('');
+    setCapStack('');
+    setCapRepo('');
+    setCapProblem('');
+    setCapMetric('');
+    setCapMethod('');
+  };
+
+  const toggleCapstoneCheck = (id: string, key: keyof CapstoneProofProject['checks']) => {
+    const next = capstones.map((c) =>
+      c.id === id ? { ...c, checks: { ...c.checks, [key]: !c.checks[key] } } : c,
+    );
+    setCapstones(next);
+    saveCapstones(next, user?.id);
+  };
+
+  const pushCapstoneToResume = (cap: CapstoneProofProject) => {
+    const xyzBullet = `Engineered ${cap.name} solving ${cap.problemSolved}, achieving ${cap.metricResult} by implementing ${cap.architectureMethod}.`;
+    const proofBullet = `Verified reliability via automated test suite, system architecture documentation, and reproducible benchmarks (${cap.stack}).`;
+    updateActive((cur) => ({
+      ...cur,
+      hiddenSections: cur.hiddenSections.filter((s) => s !== 'projects'),
+      projects: [
+        {
+          id: `proj-${uid()}`,
+          name: cap.name,
+          stack: cap.stack,
+          link: cap.repoUrl,
+          dates: '2026',
+          bullets: [xyzBullet, proofBullet],
+        },
+        ...cur.projects.filter((p) => p.name !== cap.name),
+      ],
+    }));
+    showToast(`Pushed "${cap.name}" with Google XYZ bullet into your live Resume!`);
+  };
 
   const activeResume = useMemo(
     () =>
@@ -1272,6 +1374,7 @@ export default function ResumeBuilder({
               ['content', 'Edit Sections', FileText],
               ['design', 'Templates & Style', LayoutTemplate],
               ['ats', `ATS & JD Match (${audit.score})`, Gauge],
+              ['proof', `Proof Projects (${capstones.length})`, FolderKanban],
             ] as const).map(([key, label, Icon]) => (
               <button
                 key={key}
@@ -2568,6 +2671,104 @@ export default function ResumeBuilder({
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* STUDIO TAB 4: CAPSTONE PROOF-OF-WORK BUILDER -> XYZ BULLET SYNC */}
+          {studioTab === 'proof' && (
+            <div className="space-y-5 rounded-3xl border border-black/[0.07] bg-white p-5 shadow-sm sm:p-6">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#008c7a]">
+                  <Sparkles className="h-3 w-3" /> Proof-of-Work &amp; XYZ Bullet Generator
+                </span>
+                <h3 className="mt-1.5 text-lg font-bold text-apple-text">
+                  Capstone Project Verifier
+                </h3>
+                <p className="text-xs text-apple-gray">
+                  Turn shipped projects + benchmark numbers into recruiter-grade Google XYZ bullets and sync directly into your live PDF resume.
+                </p>
+              </div>
+
+              <form onSubmit={addCapstoneProject} className="space-y-2.5 rounded-2xl border border-black/[0.08] bg-apple-bg/45 p-4">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <FieldInput label="Project Name" value={capName} onChange={setCapName} placeholder="Distributed Rate Limiter" />
+                  <FieldInput label="Tech Stack" value={capStack} onChange={setCapStack} placeholder="Go, Redis, Docker, Prometheus" />
+                  <FieldInput label="GitHub / Live Demo URL" value={capRepo} onChange={setCapRepo} placeholder="https://github.com/user/limiter" />
+                  <FieldInput label="Problem Solved (X)" value={capProblem} onChange={setCapProblem} placeholder="burst traffic spikes on public APIs" />
+                  <FieldInput label="Quantified Benchmark (Y)" value={capMetric} onChange={setCapMetric} placeholder="18k RPS at <3.2ms p99 latency" />
+                  <FieldInput label="Engineering Approach (Z)" value={capMethod} onChange={setCapMethod} placeholder="atomic Redis Lua token-bucket scripts" />
+                </div>
+                <button type="submit" className="btn btn-primary w-full !py-2 text-xs">
+                  <Plus className="h-3.5 w-3.5" /> Save Capstone &amp; Track Readiness
+                </button>
+              </form>
+
+              {capstones.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-xs text-apple-gray">
+                  Add a project above to track README, Architecture Diagram, Benchmarks, and Automated Tests before pushing to your Resume.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {capstones.map((cap) => {
+                    const checkCount = Object.values(cap.checks).filter(Boolean).length;
+                    return (
+                      <div key={cap.id} className="rounded-2xl border border-black/[0.08] bg-apple-bg/35 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h4 className="text-sm font-bold text-apple-text">{cap.name}</h4>
+                            <p className="text-[11px] font-semibold text-apple-blue">{cap.stack}</p>
+                          </div>
+                          <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#248a3d] ring-1 ring-black/[0.06]">
+                            {checkCount}/4 Proof Checks
+                          </span>
+                        </div>
+                        <p className="mt-2 rounded-xl bg-white p-2.5 text-xs text-apple-text">
+                          <strong>XYZ Preview:</strong> Engineered {cap.name} solving {cap.problemSolved}, achieving{' '}
+                          {cap.metricResult} by implementing {cap.architectureMethod}.
+                        </p>
+                        <div className="mt-2.5 flex flex-wrap gap-3 text-[11px]">
+                          {([
+                            ['readme', 'README'],
+                            ['diagram', 'Architecture Diagram'],
+                            ['benchmarks', 'Benchmarks'],
+                            ['tests', 'Tests'],
+                          ] as const).map(([k, lbl]) => (
+                            <label key={k} className="inline-flex cursor-pointer items-center gap-1 font-semibold text-apple-text">
+                              <input
+                                type="checkbox"
+                                checked={cap.checks[k]}
+                                onChange={() => toggleCapstoneCheck(cap.id, k)}
+                                className="h-3.5 w-3.5 accent-apple-blue"
+                              />
+                              {lbl}
+                            </label>
+                          ))}
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] pt-2.5">
+                          <button
+                            type="button"
+                            onClick={() => pushCapstoneToResume(cap)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-apple-blue px-3 py-1.5 text-xs font-bold text-white hover:bg-apple-bluehover"
+                          >
+                            <Wand2 className="h-3.5 w-3.5" /> Push to Resume PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = capstones.filter((x) => x.id !== cap.id);
+                              setCapstones(next);
+                              saveCapstones(next, user?.id);
+                            }}
+                            className="text-xs font-semibold text-[#d70015] hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -11,7 +11,10 @@ export type WorkspaceSliceName =
   | 'learningSport'
   | 'jobPipeline'
   | 'learningCalendar'
-  | 'dailyActivity';
+  | 'dailyActivity'
+  | 'mistakeLedger'
+  | 'knowledgeVault'
+  | 'capstoneProjects';
 
 export interface WorkspaceSnapshot {
   planner2027?: unknown;
@@ -25,6 +28,9 @@ export interface WorkspaceSnapshot {
   jobPipeline?: unknown;
   learningCalendar?: unknown;
   dailyActivity?: unknown;
+  mistakeLedger?: unknown;
+  knowledgeVault?: unknown;
+  capstoneProjects?: unknown;
 }
 
 const timers = new Map<WorkspaceSliceName, number>();
@@ -138,6 +144,27 @@ export async function hydrateWorkspaceFromCloud(): Promise<void> {
       const daKey = `tj:daily-activity:v1:${user.id}`;
       if (!localStorage.getItem(daKey)) {
         localStorage.setItem(daKey, JSON.stringify(st.dailyActivity));
+      }
+    }
+
+    if (Array.isArray(st.mistakeLedger)) {
+      const mlKey = `tj:mistake-ledger:v1:${user.id}`;
+      if (!localStorage.getItem(mlKey)) {
+        localStorage.setItem(mlKey, JSON.stringify(st.mistakeLedger));
+      }
+    }
+
+    if (Array.isArray(st.knowledgeVault)) {
+      const kvKey = `tj:knowledge-vault:v1:${user.id}`;
+      if (!localStorage.getItem(kvKey)) {
+        localStorage.setItem(kvKey, JSON.stringify(st.knowledgeVault));
+      }
+    }
+
+    if (Array.isArray(st.capstoneProjects)) {
+      const cpKey = `tj:capstone-projects:v1:${user.id}`;
+      if (!localStorage.getItem(cpKey)) {
+        localStorage.setItem(cpKey, JSON.stringify(st.capstoneProjects));
       }
     }
 

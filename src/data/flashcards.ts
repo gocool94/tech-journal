@@ -2,7 +2,7 @@ import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 
 export interface SrsCard {
   id: string;
-  deck: 'DSA & Algorithms' | 'SQL & Warehousing' | 'Cert Wrong Answers' | 'System Design';
+  deck: 'DSA & Algorithms' | 'SQL & Warehousing' | 'Cert Wrong Answers' | 'System Design' | 'Mistake Ledger';
   front: string;
   back: string;
   hint?: string;
@@ -131,12 +131,41 @@ export function reviewSrsCard(
   return state;
 }
 
+function customCardsKey(userId?: string | null): string {
+  return `tj:srs-custom:v1:${userId || 'guest'}`;
+}
+
+export function loadCustomFlashcards(userId?: string | null): SrsCard[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(customCardsKey(userId));
+    return raw ? (JSON.parse(raw) as SrsCard[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addCustomFlashcard(card: SrsCard, userId?: string | null): SrsCard[] {
+  const existing = loadCustomFlashcards(userId);
+  if (existing.some((c) => c.id === card.id)) return existing;
+  const next = [card, ...existing].slice(0, 120);
+  try {
+    localStorage.setItem(customCardsKey(userId), JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(new Event('tj:srs-updated'));
+  return next;
+}
+
 export function getDueFlashcards(userId?: string | null): { allCards: SrsCard[]; dueCards: SrsCard[]; state: Record<string, SrsProgressEntry> } {
   const state = loadSrsState(userId);
+  const custom = loadCustomFlashcards(userId);
+  const allCards = [...custom, ...CORE_FLASHCARDS];
   const today = todayIso();
-  const dueCards = CORE_FLASHCARDS.filter((c) => {
+  const dueCards = allCards.filter((c) => {
     const entry = state[c.id];
     return !entry || entry.dueAt <= today;
   });
-  return { allCards: CORE_FLASHCARDS, dueCards, state };
+  return { allCards, dueCards, state };
 }

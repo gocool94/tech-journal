@@ -18,6 +18,7 @@ import {
   History,
   Layers,
   PlayCircle,
+  Radar,
   Rocket,
   ShieldCheck,
   SlidersHorizontal,
@@ -57,6 +58,7 @@ import { loadInterviewPrepState } from '../data/interviewSchedule';
 import { loadLearningSportState } from '../data/learningSport';
 import { readAllSubmissions } from '../lib/submissions';
 import { computeDailyProductivityReport, toLocalDateKey, useDailyActivity } from '../lib/dailyActivity';
+import { useMistakeLedger } from '../lib/mistakeLedger';
 import { Reveal, Tilt3DCard, Words, ease } from '../components/motion';
 import { useSeo } from '../lib/seo';
 
@@ -64,8 +66,19 @@ const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 const ResumeBuilder = lazy(() => import('../components/ResumeBuilder'));
 const JobPipelineTracker = lazy(() => import('../components/JobPipelineTracker'));
 const LearningCalendar = lazy(() => import('../components/LearningCalendar'));
+const MistakeAndMasteryHub = lazy(() => import('../components/MistakeAndMasteryHub'));
+const KnowledgeVaultHub = lazy(() => import('../components/KnowledgeVaultHub'));
 
-type PortalTab = 'overview' | 'calendar' | 'interview' | 'resume' | 'jobs' | 'arena' | 'recall' | 'library';
+type PortalTab =
+  | 'overview'
+  | 'calendar'
+  | 'mastery'
+  | 'interview'
+  | 'resume'
+  | 'jobs'
+  | 'arena'
+  | 'recall'
+  | 'library';
 
 interface SimpleRoadmap {
   id: string;
@@ -138,6 +151,9 @@ export default function MyLearning() {
   const user = useAuth();
   const p = useProgress();
   const dailyStore = useDailyActivity(user?.id);
+  const mistakes = useMistakeLedger(user?.id);
+  const openMistakesCount = useMemo(() => mistakes.filter((m) => !m.mastered).length, [mistakes]);
+  const [recallSubTab, setRecallSubTab] = useState<'cards' | 'vault'>('cards');
   const { topics } = useCourses();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -147,12 +163,13 @@ export default function MyLearning() {
     rawTab === 'resume' && rawMode === 'confidence'
       ? 'interview'
       : rawTab === 'calendar' ||
-          rawTab === 'interview' ||
-          rawTab === 'resume' ||
-          rawTab === 'jobs' ||
-          rawTab === 'arena' ||
-          rawTab === 'recall' ||
-          rawTab === 'library'
+          rawTab === 'mastery' ||
+        rawTab === 'interview' ||
+        rawTab === 'resume' ||
+        rawTab === 'jobs' ||
+        rawTab === 'arena' ||
+        rawTab === 'recall' ||
+        rawTab === 'library'
         ? rawTab
         : 'overview';
 
@@ -396,11 +413,10 @@ export default function MyLearning() {
                           key={opt.id}
                           type="button"
                           onClick={() => setDraftAmbition(opt.id)}
-                          className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
-                            active
-                              ? 'border-apple-blue bg-[#f0f7ff] ring-2 ring-apple-blue/20'
-                              : 'border-black/[0.08] bg-apple-bg/40 hover:bg-apple-bg'
-                          }`}
+                          className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${active
+                            ? 'border-apple-blue bg-[#f0f7ff] ring-2 ring-apple-blue/20'
+                            : 'border-black/[0.08] bg-apple-bg/40 hover:bg-apple-bg'
+                            }`}
                         >
                           <div>
                             <p className="text-sm font-semibold text-apple-text">{opt.label}</p>
@@ -426,11 +442,10 @@ export default function MyLearning() {
                           key={r.id}
                           type="button"
                           onClick={() => setDraftRole(r.id)}
-                          className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
-                            active
-                              ? 'border-apple-blue bg-[#f0f7ff] ring-2 ring-apple-blue/20'
-                              : 'border-black/[0.08] bg-apple-bg/40 hover:bg-apple-bg'
-                          }`}
+                          className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${active
+                            ? 'border-apple-blue bg-[#f0f7ff] ring-2 ring-apple-blue/20'
+                            : 'border-black/[0.08] bg-apple-bg/40 hover:bg-apple-bg'
+                            }`}
                         >
                           <div>
                             <p className="text-xs font-semibold text-apple-text sm:text-sm">{r.label}</p>
@@ -456,11 +471,10 @@ export default function MyLearning() {
                           key={lv.id}
                           type="button"
                           onClick={() => setDraftLevel(lv.id)}
-                          className={`rounded-2xl border p-3.5 text-left transition ${
-                            active
-                              ? 'border-apple-blue bg-[#f0f7ff] ring-2 ring-apple-blue/20'
-                              : 'border-black/[0.08] bg-apple-bg/40 hover:bg-apple-bg'
-                          }`}
+                          className={`rounded-2xl border p-3.5 text-left transition ${active
+                            ? 'border-apple-blue bg-[#f0f7ff] ring-2 ring-apple-blue/20'
+                            : 'border-black/[0.08] bg-apple-bg/40 hover:bg-apple-bg'
+                            }`}
                         >
                           <p className="text-xs font-semibold text-apple-text">{lv.label}</p>
                           <p className="mt-1 text-[11px] text-apple-gray">{lv.hint}</p>
@@ -482,11 +496,10 @@ export default function MyLearning() {
                           key={hrs}
                           type="button"
                           onClick={() => setDraftHours(hrs)}
-                          className={`flex-1 rounded-2xl border py-2.5 text-xs font-semibold transition ${
-                            draftHours === hrs
-                              ? 'border-apple-blue bg-apple-blue text-white'
-                              : 'border-black/[0.08] bg-apple-bg/50 text-apple-text hover:bg-apple-bg'
-                          }`}
+                          className={`flex-1 rounded-2xl border py-2.5 text-xs font-semibold transition ${draftHours === hrs
+                            ? 'border-apple-blue bg-apple-blue text-white'
+                            : 'border-black/[0.08] bg-apple-bg/50 text-apple-text hover:bg-apple-bg'
+                            }`}
                         >
                           {hrs}+ hrs / wk
                         </button>
@@ -504,11 +517,10 @@ export default function MyLearning() {
                           key={q}
                           type="button"
                           onClick={() => setDraftQuarter(q)}
-                          className={`rounded-2xl border py-2.5 text-xs font-semibold transition ${
-                            draftQuarter === q
-                              ? 'border-apple-text bg-apple-text text-white'
-                              : 'border-black/[0.08] bg-apple-bg/50 text-apple-text hover:bg-apple-bg'
-                          }`}
+                          className={`rounded-2xl border py-2.5 text-xs font-semibold transition ${draftQuarter === q
+                            ? 'border-apple-text bg-apple-text text-white'
+                            : 'border-black/[0.08] bg-apple-bg/50 text-apple-text hover:bg-apple-bg'
+                            }`}
                         >
                           {q}
                         </button>
@@ -630,12 +642,13 @@ export default function MyLearning() {
         {([
           { id: 'overview', label: 'Overview', icon: Compass, badge: null },
           { id: 'calendar', label: 'Calendar & Score', icon: Calendar, badge: `${todayReport.score}/100` },
+          { id: 'mastery', label: 'Mistakes & Radar', icon: Radar, badge: openMistakesCount > 0 ? `${openMistakesCount} Open` : 'Skills' },
           { id: 'interview', label: 'Interview Prep', icon: ShieldCheck, badge: ivState.nextInterview ? ivState.nextInterview.companyName.split(' ')[0] : 'Mock AI' },
-          { id: 'resume', label: 'Create Resume (PDF)', icon: FileText, badge: 'Free PDF' },
-          { id: 'jobs', label: 'Jobs CRM', icon: Briefcase, badge: null },
+          { id: 'resume', label: 'Create Resume', icon: FileText, badge: 'Free PDF' },
+          { id: 'jobs', label: 'Jobs & Offers', icon: Briefcase, badge: null },
           { id: 'arena', label: 'Arena & Focus', icon: Trophy, badge: null },
-          { id: 'recall', label: 'Daily Recall', icon: Brain, badge: null },
-          { id: 'library', label: `Courses & History (${startedCourses.length})`, icon: GraduationCap, badge: null },
+          { id: 'recall', label: 'Recall & Vault', icon: Brain, badge: null },
+          { id: 'library', label: `Courses (${startedCourses.length})`, icon: GraduationCap, badge: null },
         ] as const).map((tab) => {
           const active = portalTab === tab.id;
           const Icon = tab.icon;
@@ -644,19 +657,17 @@ export default function MyLearning() {
               key={tab.id}
               type="button"
               onClick={() => switchPortalTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
-                active
-                  ? 'bg-apple-text text-white shadow-sm'
-                  : 'text-apple-gray hover:bg-apple-bg/70 hover:text-apple-text'
-              }`}
+              className={`inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${active
+                ? 'bg-apple-text text-white shadow-sm'
+                : 'text-apple-gray hover:bg-apple-bg/70 hover:text-apple-text'
+                }`}
             >
               <Icon className={`h-4 w-4 ${active ? 'text-[#56ccf2]' : ''}`} />
               <span>{tab.label}</span>
               {tab.badge && (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    active ? 'bg-[#30d158] text-[#0b0d14]' : 'bg-[#e8f5e9] text-[#248a3d]'
-                  }`}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-[#30d158] text-[#0b0d14]' : 'bg-[#e8f5e9] text-[#248a3d]'
+                    }`}
                 >
                   {tab.badge}
                 </span>
@@ -723,410 +734,408 @@ export default function MyLearning() {
 
           {/* SECTION 2: INTERACTIVE 2027 CAREER PLANNER BANNER */}
           <section>
-        <button
-          type="button"
-          onClick={openPlannerWizard}
-          className="holo-card group flex w-full flex-col justify-between gap-6 rounded-[2rem] border border-apple-blue/25 bg-gradient-to-r from-[#eef6ff] via-white to-[#f4f0ff] p-6 text-left shadow-sm sm:flex-row sm:items-center sm:p-8"
-        >
-          <div className="flex items-start gap-4 sm:items-center sm:gap-5">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-apple-blue to-[#7c3aed] text-white shadow-md shadow-apple-blue/20">
-              <Rocket className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-apple-blue px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
-                  2027 Planner
-                </span>
-                {curatedPlan ? (
-                  <span className="rounded-full bg-[#e8f5e9] px-3 py-0.5 text-[11px] font-semibold text-[#248a3d]">
-                    Active Blueprint · {plannerProfile?.targetQuarter}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-[#f3e8ff] px-3 py-0.5 text-[11px] font-semibold text-[#6d28d9]">
-                    Personalize Your Feed
-                  </span>
-                )}
-              </div>
-              <h2 className="mt-2 text-xl font-semibold tracking-tight text-apple-text sm:text-2xl">
-                {curatedPlan ? curatedPlan.headline : 'Plan What You Want to Become in 2027'}
-              </h2>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-apple-gray sm:text-sm">
-                {curatedPlan
-                  ? `${curatedPlan.subheadline} — Click anytime to adjust your target role, pace, or curated recommendations.`
-                  : 'Answer 4 quick questions (what you want to become, target role, level & hours/week) to specially curate courses, company prep, and problems right here.'}
-              </p>
-            </div>
-          </div>
-
-          <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-apple-text px-5 py-3 text-xs font-semibold text-white shadow-sm transition group-hover:bg-apple-blue sm:self-center">
-            {curatedPlan ? (
-              <>
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Update 2027 Plan
-              </>
-            ) : (
-              <>
-                Start 2027 Planner <ArrowRight className="h-3.5 w-3.5" />
-              </>
-            )}
-          </span>
-        </button>
-      </section>
-
-      {/* SECTION 3: RESUME WHERE YOU LEFT OFF (Spacious 3-Card Resume Hub) */}
-      <section className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-apple-blue">
-              Zero-Friction Continuation
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Jump Right Back In
-            </h2>
-          </div>
-          <span className="text-xs text-apple-gray">Pick up lessons, saved code drafts &amp; roadmaps cleanly</span>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Card 1: Resume Last Lesson */}
-          <Tilt3DCard className="rounded-3xl">
-            <div className="cyber-glass holo-card flex h-full flex-col justify-between rounded-3xl p-7">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue/10 px-3 py-1 text-[11px] font-bold text-apple-blue">
-                    <PlayCircle className="h-3.5 w-3.5" />
-                    {primaryResumeCourse ? 'Resume Course' : 'Recommended Start'}
-                  </span>
-                  {primaryResumeCourse && (
-                    <span className="text-xs font-semibold text-[#248a3d]">
-                      {primaryResumeCourse.pct}% done
+            <button
+              type="button"
+              onClick={openPlannerWizard}
+              className="holo-card group flex w-full flex-col justify-between gap-6 rounded-[2rem] border border-apple-blue/25 bg-gradient-to-r from-[#eef6ff] via-white to-[#f4f0ff] p-6 text-left shadow-sm sm:flex-row sm:items-center sm:p-8"
+            >
+              <div className="flex items-start gap-4 sm:items-center sm:gap-5">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-apple-blue to-[#7c3aed] text-white shadow-md shadow-apple-blue/20">
+                  <Rocket className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-apple-blue px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                      2027 Planner
                     </span>
-                  )}
+                    {curatedPlan ? (
+                      <span className="rounded-full bg-[#e8f5e9] px-3 py-0.5 text-[11px] font-semibold text-[#248a3d]">
+                        Active Blueprint · {plannerProfile?.targetQuarter}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-[#f3e8ff] px-3 py-0.5 text-[11px] font-semibold text-[#6d28d9]">
+                        Personalize Your Feed
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="mt-2 text-xl font-semibold tracking-tight text-apple-text sm:text-2xl">
+                    {curatedPlan ? curatedPlan.headline : 'Plan What You Want to Become in 2027'}
+                  </h2>
+                  <p className="mt-1 max-w-2xl text-xs leading-relaxed text-apple-gray sm:text-sm">
+                    {curatedPlan
+                      ? `${curatedPlan.subheadline} — Click anytime to adjust your target role, pace, or curated recommendations.`
+                      : 'Answer 4 quick questions (what you want to become, target role, level & hours/week) to specially curate courses, company prep, and problems right here.'}
+                  </p>
                 </div>
+              </div>
 
-                {primaryResumeCourse ? (
+              <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-apple-text px-5 py-3 text-xs font-semibold text-white shadow-sm transition group-hover:bg-apple-blue sm:self-center">
+                {curatedPlan ? (
                   <>
-                    <h3 className="mt-4 text-xl font-semibold text-apple-text">
-                      {primaryResumeCourse.topic.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-apple-gray">
-                      {primaryResumeCourse.latest ? (
-                        <>
-                          Stopped at <strong>Lesson {primaryResumeCourse.latest.lessonNumber}</strong>:{' '}
-                          {primaryResumeCourse.latest.lessonTitle}
-                        </>
-                      ) : (
-                        <>
-                          Next up: <strong>Lesson {primaryResumeCourse.nextUnfinished.number}</strong>:{' '}
-                          {primaryResumeCourse.nextUnfinished.title}
-                        </>
-                      )}
-                    </p>
-                    <div className="mt-5 h-2 overflow-hidden rounded-full bg-apple-bg">
-                      <div
-                        className="h-full rounded-full bg-apple-blue transition-all duration-500"
-                        style={{ width: `${primaryResumeCourse.pct}%` }}
-                      />
-                    </div>
+                    <SlidersHorizontal className="h-3.5 w-3.5" /> Update 2027 Plan
                   </>
                 ) : (
                   <>
-                    <h3 className="mt-4 text-xl font-semibold text-apple-text">
-                      {fallbackStarterCourse.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-apple-gray">
-                      Begin Lesson 1 ({fallbackStarterCourse.lessons[0]?.title}) with video + 6 topic exercises.
-                    </p>
+                    Start 2027 Planner <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 )}
-              </div>
+              </span>
+            </button>
+          </section>
 
-              <div className="mt-7 pt-2">
-                <Link
-                  to={
-                    primaryResumeCourse
-                      ? `/learn/${primaryResumeCourse.topic.slug}/${
-                          primaryResumeCourse.latest?.lessonId ?? primaryResumeCourse.nextUnfinished.id
-                        }`
-                      : `/learn/${fallbackStarterCourse.slug}`
-                  }
-                  className="btn btn-primary w-full justify-between !py-3 text-xs sm:text-sm"
-                >
-                  <span>
-                    {primaryResumeCourse
-                      ? `Resume Lesson ${
-                          primaryResumeCourse.latest?.lessonNumber ?? primaryResumeCourse.nextUnfinished.number
-                        }`
-                      : 'Start Lesson 1'}
-                  </span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </Tilt3DCard>
-
-          {/* Card 2: Resume Coding / Saved Practice Draft */}
-          <Tilt3DCard className="rounded-3xl">
-            <div className="cyber-glass holo-card flex h-full flex-col justify-between rounded-3xl p-7">
+          {/* SECTION 3: RESUME WHERE YOU LEFT OFF (Spacious 3-Card Resume Hub) */}
+          <section className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-1 text-[11px] font-bold text-[#008c7a]">
-                    <Code2 className="h-3.5 w-3.5" />
-                    {draftProblems.length > 0 ? 'Saved Code Draft' : 'Next Practice Challenge'}
+                <p className="text-xs font-bold uppercase tracking-wider text-apple-blue">
+                  Zero-Friction Continuation
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Jump Right Back In
+                </h2>
+              </div>
+              <span className="text-xs text-apple-gray">Pick up lessons, saved code drafts &amp; roadmaps cleanly</span>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-3">
+              {/* Card 1: Resume Last Lesson */}
+              <Tilt3DCard className="rounded-3xl">
+                <div className="cyber-glass holo-card flex h-full flex-col justify-between rounded-3xl p-7">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue/10 px-3 py-1 text-[11px] font-bold text-apple-blue">
+                        <PlayCircle className="h-3.5 w-3.5" />
+                        {primaryResumeCourse ? 'Resume Course' : 'Recommended Start'}
+                      </span>
+                      {primaryResumeCourse && (
+                        <span className="text-xs font-semibold text-[#248a3d]">
+                          {primaryResumeCourse.pct}% done
+                        </span>
+                      )}
+                    </div>
+
+                    {primaryResumeCourse ? (
+                      <>
+                        <h3 className="mt-4 text-xl font-semibold text-apple-text">
+                          {primaryResumeCourse.topic.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm text-apple-gray">
+                          {primaryResumeCourse.latest ? (
+                            <>
+                              Stopped at <strong>Lesson {primaryResumeCourse.latest.lessonNumber}</strong>:{' '}
+                              {primaryResumeCourse.latest.lessonTitle}
+                            </>
+                          ) : (
+                            <>
+                              Next up: <strong>Lesson {primaryResumeCourse.nextUnfinished.number}</strong>:{' '}
+                              {primaryResumeCourse.nextUnfinished.title}
+                            </>
+                          )}
+                        </p>
+                        <div className="mt-5 h-2 overflow-hidden rounded-full bg-apple-bg">
+                          <div
+                            className="h-full rounded-full bg-apple-blue transition-all duration-500"
+                            style={{ width: `${primaryResumeCourse.pct}%` }}
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h3 className="mt-4 text-xl font-semibold text-apple-text">
+                          {fallbackStarterCourse.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm text-apple-gray">
+                          Begin Lesson 1 ({fallbackStarterCourse.lessons[0]?.title}) with video + 6 topic exercises.
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="mt-7 pt-2">
+                    <Link
+                      to={
+                        primaryResumeCourse
+                          ? `/learn/${primaryResumeCourse.topic.slug}/${primaryResumeCourse.latest?.lessonId ?? primaryResumeCourse.nextUnfinished.id
+                          }`
+                          : `/learn/${fallbackStarterCourse.slug}`
+                      }
+                      className="btn btn-primary w-full justify-between !py-3 text-xs sm:text-sm"
+                    >
+                      <span>
+                        {primaryResumeCourse
+                          ? `Resume Lesson ${primaryResumeCourse.latest?.lessonNumber ?? primaryResumeCourse.nextUnfinished.number
+                          }`
+                          : 'Start Lesson 1'}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </div>
+              </Tilt3DCard>
+
+              {/* Card 2: Resume Coding / Saved Practice Draft */}
+              <Tilt3DCard className="rounded-3xl">
+                <div className="cyber-glass holo-card flex h-full flex-col justify-between rounded-3xl p-7">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-1 text-[11px] font-bold text-[#008c7a]">
+                        <Code2 className="h-3.5 w-3.5" />
+                        {draftProblems.length > 0 ? 'Saved Code Draft' : 'Next Practice Challenge'}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-apple-gray">
+                        {primaryProblemToResume.difficulty}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 text-xl font-semibold text-apple-text">
+                      #{primaryProblemToResume.number}. {primaryProblemToResume.title}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 text-sm text-apple-gray">
+                      {draftProblems.length > 0
+                        ? `You have an unfinished ${draftProblems[0].langLabel} draft saved for this problem.`
+                        : `${primaryProblemToResume.category} · ${primaryProblemToResume.topic}`}
+                    </p>
+
+                    {draftProblems.length > 1 && (
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {draftProblems.slice(1).map((d) => (
+                          <Link
+                            key={d.problem.id}
+                            to={`/practice/${d.problem.id}`}
+                            className="rounded-full bg-apple-bg px-3 py-1 text-[11px] font-medium text-apple-text hover:text-apple-blue"
+                          >
+                            Draft: {d.problem.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-7 pt-2">
+                    <Link
+                      to={`/practice/${primaryProblemToResume.id}`}
+                      className="btn btn-dark w-full justify-between !py-3 text-xs sm:text-sm"
+                    >
+                      <span>{draftProblems.length > 0 ? 'Resume Saved Draft' : 'Solve in Browser IDE'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </div>
+              </Tilt3DCard>
+
+              {/* Card 3: Resume Roadmap & Target Company */}
+              <Tilt3DCard className="rounded-3xl">
+                <div className="cyber-glass holo-card flex h-full flex-col justify-between rounded-3xl p-7">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-3 py-1 text-[11px] font-bold text-[#6d28d9]">
+                        <Compass className="h-3.5 w-3.5" /> Career Roadmap
+                      </span>
+                      {activeRoadmapProgress && (
+                        <span className="text-xs font-semibold text-[#6d28d9]">
+                          {activeRoadmapProgress.pct}%
+                        </span>
+                      )}
+                    </div>
+
+                    {activeRoadmapProgress ? (
+                      <>
+                        <h3 className="mt-4 text-xl font-semibold text-apple-text">
+                          {activeRoadmapProgress.roadmap.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm text-apple-gray">
+                          {activeRoadmapProgress.done} of {activeRoadmapProgress.total} skill milestones checked off.
+                        </p>
+                        <div className="mt-5 h-2 overflow-hidden rounded-full bg-apple-bg">
+                          <div
+                            className="h-full rounded-full bg-[#7c3aed] transition-all duration-500"
+                            style={{ width: `${activeRoadmapProgress.pct}%` }}
+                          />
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-7 flex flex-wrap gap-2.5 pt-2">
+                    <Link
+                      to={activeRoadmapProgress ? `/roadmap/${activeRoadmapProgress.roadmap.id}` : '/roadmap'}
+                      className="btn btn-ghost flex-1 justify-between !py-2.5 text-xs"
+                    >
+                      <span>Open Roadmap</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    {curatedPlan && (
+                      <Link
+                        to={`/interview-prep/${curatedPlan.companyId}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-4 py-2.5 text-xs font-semibold text-[#6d28d9] hover:bg-[#e9d5ff]"
+                      >
+                        <Briefcase className="h-3.5 w-3.5" /> {curatedPlan.companyLabel.split(' ')[0]} Prep
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </Tilt3DCard>
+            </div>
+          </section>
+
+          {/* SECTION 4: CURATED 2027 KNOWLEDGE TRACK (Shown when user configured 2027 Planner) */}
+          {curatedPlan && (
+            <section className="space-y-8 rounded-[2.25rem] border border-apple-blue/20 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-10">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.06] pb-6">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+                    <Target className="h-3.5 w-3.5" /> Specially Curated For Your 2027 Role
                   </span>
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-apple-gray">
-                    {primaryProblemToResume.difficulty}
-                  </span>
+                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-apple-text sm:text-3xl">
+                    {curatedPlan.headline}
+                  </h2>
+                  <p className="mt-1 text-sm text-apple-gray">{curatedPlan.subheadline}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    to={`/interview-prep/${curatedPlan.companyId}`}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#7c3aed] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6d28d9]"
+                  >
+                    <Briefcase className="h-3.5 w-3.5" /> {curatedPlan.companyLabel}
+                  </Link>
+                  <Link
+                    to={curatedPlan.practiceTrackUrl}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#008c7a] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                  >
+                    <Layers className="h-3.5 w-3.5" /> {curatedPlan.studySheet?.name ?? 'SQL Practice Track'}
+                  </Link>
+                </div>
+              </div>
+
+              {/* 3-Step 2027 Milestones Strip */}
+              <div className="grid gap-4 md:grid-cols-3">
+                {curatedPlan.milestones.map((m, idx) => (
+                  <div key={idx} className="rounded-2xl bg-apple-bg/70 p-4">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+                      2027 Milestone {idx + 1}
+                    </span>
+                    <p className="mt-1 text-sm font-semibold text-apple-text">{m}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Curated Courses Sequence */}
+              <div>
+                <h3 className="text-base font-semibold text-apple-text">
+                  Recommended Course Sequence ({curatedPlan.courses.length} Tracks)
+                </h3>
+                <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {curatedPlan.courses.map((topic, idx) => {
+                    const total = topic.lessons.length;
+                    const done = topic.lessons.filter((l) =>
+                      p.lessons.includes(lessonKey(topic.slug, l.id)),
+                    ).length;
+                    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                    const nextLesson =
+                      topic.lessons.find((l) => !p.lessons.includes(lessonKey(topic.slug, l.id))) ??
+                      topic.lessons[0];
+
+                    return (
+                      <div
+                        key={topic.slug}
+                        className="holo-card flex flex-col justify-between rounded-2xl border border-black/[0.07] bg-white p-5 shadow-xs"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 font-bold text-apple-blue">
+                              Step {idx + 1}
+                            </span>
+                            <span className="font-semibold text-apple-gray">
+                              {done}/{total} done
+                            </span>
+                          </div>
+                          <h4 className="mt-3 text-lg font-semibold text-apple-text">{topic.title}</h4>
+                          <p className="mt-1 line-clamp-2 text-xs text-apple-gray">{topic.blurb}</p>
+                          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-apple-bg">
+                            <div
+                              className="h-full rounded-full bg-apple-blue transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                        <Link
+                          to={`/learn/${topic.slug}/${nextLesson.id}`}
+                          className="mt-5 inline-flex items-center justify-between rounded-xl bg-apple-bg px-4 py-2.5 text-xs font-semibold text-apple-text transition hover:bg-apple-blue hover:text-white"
+                        >
+                          <span>{done > 0 ? `Resume #${nextLesson.number}` : 'Start Step 1'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Curated Problems + Certifications Split */}
+              <div className="grid gap-6 border-t border-black/[0.06] pt-6 lg:grid-cols-12">
+                <div className="space-y-3 lg:col-span-7">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-semibold text-apple-text">
+                      Curated Practice Drills for Your Role
+                    </h3>
+                    <Link to={curatedPlan.practiceTrackUrl} className="text-xs font-semibold text-apple-blue hover:underline">
+                      View all →
+                    </Link>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {curatedPlan.practiceProblems.map((prob) => {
+                      const done = solvedSet.has(prob.id);
+                      return (
+                        <Link
+                          key={prob.id}
+                          to={`/practice/${prob.id}`}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-apple-bg/40 px-4 py-3 text-xs transition hover:border-apple-blue hover:bg-[#f0f7ff]"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-apple-text">{prob.title}</p>
+                            <p className="mt-0.5 text-[11px] text-apple-gray">
+                              {prob.difficulty} · {prob.category}
+                            </p>
+                          </div>
+                          {done ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#248a3d]" />
+                          ) : (
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-apple-gray" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <h3 className="mt-4 text-xl font-semibold text-apple-text">
-                  #{primaryProblemToResume.number}. {primaryProblemToResume.title}
-                </h3>
-                <p className="mt-1.5 line-clamp-2 text-sm text-apple-gray">
-                  {draftProblems.length > 0
-                    ? `You have an unfinished ${draftProblems[0].langLabel} draft saved for this problem.`
-                    : `${primaryProblemToResume.category} · ${primaryProblemToResume.topic}`}
-                </p>
-
-                {draftProblems.length > 1 && (
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {draftProblems.slice(1).map((d) => (
+                <div className="space-y-3 lg:col-span-5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-semibold text-apple-text">Recommended Certifications</h3>
+                    <Link to="/certifications" className="text-xs font-semibold text-apple-blue hover:underline">
+                      All exams →
+                    </Link>
+                  </div>
+                  <div className="space-y-2.5">
+                    {curatedPlan.certifications.map((cert) => (
                       <Link
-                        key={d.problem.id}
-                        to={`/practice/${d.problem.id}`}
-                        className="rounded-full bg-apple-bg px-3 py-1 text-[11px] font-medium text-apple-text hover:text-apple-blue"
+                        key={cert.slug}
+                        to={`/certifications/${cert.slug}`}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4 transition hover:border-apple-blue hover:bg-[#f0f7ff]"
                       >
-                        Draft: {d.problem.title}
+                        <div className="min-w-0">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-apple-blue">
+                            <Award className="h-3 w-3" /> {cert.examCode}
+                          </span>
+                          <p className="mt-0.5 truncate text-sm font-semibold text-apple-text">{cert.title}</p>
+                        </div>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-apple-gray" />
                       </Link>
                     ))}
                   </div>
-                )}
-              </div>
-
-              <div className="mt-7 pt-2">
-                <Link
-                  to={`/practice/${primaryProblemToResume.id}`}
-                  className="btn btn-dark w-full justify-between !py-3 text-xs sm:text-sm"
-                >
-                  <span>{draftProblems.length > 0 ? 'Resume Saved Draft' : 'Solve in Browser IDE'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </Tilt3DCard>
-
-          {/* Card 3: Resume Roadmap & Target Company */}
-          <Tilt3DCard className="rounded-3xl">
-            <div className="cyber-glass holo-card flex h-full flex-col justify-between rounded-3xl p-7">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-3 py-1 text-[11px] font-bold text-[#6d28d9]">
-                    <Compass className="h-3.5 w-3.5" /> Career Roadmap
-                  </span>
-                  {activeRoadmapProgress && (
-                    <span className="text-xs font-semibold text-[#6d28d9]">
-                      {activeRoadmapProgress.pct}%
-                    </span>
-                  )}
                 </div>
-
-                {activeRoadmapProgress ? (
-                  <>
-                    <h3 className="mt-4 text-xl font-semibold text-apple-text">
-                      {activeRoadmapProgress.roadmap.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-apple-gray">
-                      {activeRoadmapProgress.done} of {activeRoadmapProgress.total} skill milestones checked off.
-                    </p>
-                    <div className="mt-5 h-2 overflow-hidden rounded-full bg-apple-bg">
-                      <div
-                        className="h-full rounded-full bg-[#7c3aed] transition-all duration-500"
-                        style={{ width: `${activeRoadmapProgress.pct}%` }}
-                      />
-                    </div>
-                  </>
-                ) : null}
               </div>
-
-              <div className="mt-7 flex flex-wrap gap-2.5 pt-2">
-                <Link
-                  to={activeRoadmapProgress ? `/roadmap/${activeRoadmapProgress.roadmap.id}` : '/roadmap'}
-                  className="btn btn-ghost flex-1 justify-between !py-2.5 text-xs"
-                >
-                  <span>Open Roadmap</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                {curatedPlan && (
-                  <Link
-                    to={`/interview-prep/${curatedPlan.companyId}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-4 py-2.5 text-xs font-semibold text-[#6d28d9] hover:bg-[#e9d5ff]"
-                  >
-                    <Briefcase className="h-3.5 w-3.5" /> {curatedPlan.companyLabel.split(' ')[0]} Prep
-                  </Link>
-                )}
-              </div>
-            </div>
-          </Tilt3DCard>
-        </div>
-      </section>
-
-      {/* SECTION 4: CURATED 2027 KNOWLEDGE TRACK (Shown when user configured 2027 Planner) */}
-      {curatedPlan && (
-        <section className="space-y-8 rounded-[2.25rem] border border-apple-blue/20 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.06] pb-6">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-                <Target className="h-3.5 w-3.5" /> Specially Curated For Your 2027 Role
-              </span>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-apple-text sm:text-3xl">
-                {curatedPlan.headline}
-              </h2>
-              <p className="mt-1 text-sm text-apple-gray">{curatedPlan.subheadline}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                to={`/interview-prep/${curatedPlan.companyId}`}
-                className="inline-flex items-center gap-2 rounded-full bg-[#7c3aed] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6d28d9]"
-              >
-                <Briefcase className="h-3.5 w-3.5" /> {curatedPlan.companyLabel}
-              </Link>
-              <Link
-                to={curatedPlan.practiceTrackUrl}
-                className="inline-flex items-center gap-2 rounded-full bg-[#008c7a] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-              >
-                <Layers className="h-3.5 w-3.5" /> {curatedPlan.studySheet?.name ?? 'SQL Practice Track'}
-              </Link>
-            </div>
-          </div>
-
-          {/* 3-Step 2027 Milestones Strip */}
-          <div className="grid gap-4 md:grid-cols-3">
-            {curatedPlan.milestones.map((m, idx) => (
-              <div key={idx} className="rounded-2xl bg-apple-bg/70 p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-                  2027 Milestone {idx + 1}
-                </span>
-                <p className="mt-1 text-sm font-semibold text-apple-text">{m}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Curated Courses Sequence */}
-          <div>
-            <h3 className="text-base font-semibold text-apple-text">
-              Recommended Course Sequence ({curatedPlan.courses.length} Tracks)
-            </h3>
-            <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {curatedPlan.courses.map((topic, idx) => {
-                const total = topic.lessons.length;
-                const done = topic.lessons.filter((l) =>
-                  p.lessons.includes(lessonKey(topic.slug, l.id)),
-                ).length;
-                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-                const nextLesson =
-                  topic.lessons.find((l) => !p.lessons.includes(lessonKey(topic.slug, l.id))) ??
-                  topic.lessons[0];
-
-                return (
-                  <div
-                    key={topic.slug}
-                    className="holo-card flex flex-col justify-between rounded-2xl border border-black/[0.07] bg-white p-5 shadow-xs"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 font-bold text-apple-blue">
-                          Step {idx + 1}
-                        </span>
-                        <span className="font-semibold text-apple-gray">
-                          {done}/{total} done
-                        </span>
-                      </div>
-                      <h4 className="mt-3 text-lg font-semibold text-apple-text">{topic.title}</h4>
-                      <p className="mt-1 line-clamp-2 text-xs text-apple-gray">{topic.blurb}</p>
-                      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-apple-bg">
-                        <div
-                          className="h-full rounded-full bg-apple-blue transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                    <Link
-                      to={`/learn/${topic.slug}/${nextLesson.id}`}
-                      className="mt-5 inline-flex items-center justify-between rounded-xl bg-apple-bg px-4 py-2.5 text-xs font-semibold text-apple-text transition hover:bg-apple-blue hover:text-white"
-                    >
-                      <span>{done > 0 ? `Resume #${nextLesson.number}` : 'Start Step 1'}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Curated Problems + Certifications Split */}
-          <div className="grid gap-6 border-t border-black/[0.06] pt-6 lg:grid-cols-12">
-            <div className="space-y-3 lg:col-span-7">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-apple-text">
-                  Curated Practice Drills for Your Role
-                </h3>
-                <Link to={curatedPlan.practiceTrackUrl} className="text-xs font-semibold text-apple-blue hover:underline">
-                  View all →
-                </Link>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {curatedPlan.practiceProblems.map((prob) => {
-                  const done = solvedSet.has(prob.id);
-                  return (
-                    <Link
-                      key={prob.id}
-                      to={`/practice/${prob.id}`}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-apple-bg/40 px-4 py-3 text-xs transition hover:border-apple-blue hover:bg-[#f0f7ff]"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-apple-text">{prob.title}</p>
-                        <p className="mt-0.5 text-[11px] text-apple-gray">
-                          {prob.difficulty} · {prob.category}
-                        </p>
-                      </div>
-                      {done ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#248a3d]" />
-                      ) : (
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-apple-gray" />
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-3 lg:col-span-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-apple-text">Recommended Certifications</h3>
-                <Link to="/certifications" className="text-xs font-semibold text-apple-blue hover:underline">
-                  All exams →
-                </Link>
-              </div>
-              <div className="space-y-2.5">
-                {curatedPlan.certifications.map((cert) => (
-                  <Link
-                    key={cert.slug}
-                    to={`/certifications/${cert.slug}`}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4 transition hover:border-apple-blue hover:bg-[#f0f7ff]"
-                  >
-                    <div className="min-w-0">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-apple-blue">
-                        <Award className="h-3 w-3" /> {cert.examCode}
-                      </span>
-                      <p className="mt-0.5 truncate text-sm font-semibold text-apple-text">{cert.title}</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-apple-gray" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+            </section>
+          )}
         </>
       )}
 
@@ -1139,6 +1148,21 @@ export default function MyLearning() {
           }
         >
           <LearningCalendar variant="full" userId={user?.id} />
+        </Suspense>
+      )}
+
+      {portalTab === 'mastery' && (
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center rounded-3xl border border-black/[0.06] bg-white p-12">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-apple-line border-t-apple-blue" />
+            </div>
+          }
+        >
+          <MistakeAndMasteryHub
+            userId={user?.id}
+            onOpenCalendar={() => switchPortalTab('calendar')}
+          />
         </Suspense>
       )}
 
@@ -1186,215 +1210,247 @@ export default function MyLearning() {
         </Suspense>
       )}
 
-      {portalTab === 'recall' && <FlashcardDeck userId={user?.id} />}
+      {portalTab === 'recall' && (
+        <div className="space-y-4">
+          <div className="inline-flex rounded-2xl border border-black/[0.07] bg-white p-1.5 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setRecallSubTab('cards')}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                recallSubTab === 'cards' ? 'bg-apple-text text-white shadow-xs' : 'text-apple-gray hover:text-apple-text'
+              }`}
+            >
+              SM-2 Flashcards
+            </button>
+            <button
+              type="button"
+              onClick={() => setRecallSubTab('vault')}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                recallSubTab === 'vault' ? 'bg-apple-text text-white shadow-xs' : 'text-apple-gray hover:text-apple-text'
+              }`}
+            >
+              Knowledge Vault (.md Export)
+            </button>
+          </div>
+
+          {recallSubTab === 'cards' ? (
+            <FlashcardDeck userId={user?.id} />
+          ) : (
+            <Suspense
+              fallback={
+                <div className="flex min-h-[35vh] items-center justify-center rounded-3xl border border-black/[0.06] bg-white p-12">
+                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-apple-line border-t-apple-blue" />
+                </div>
+              }
+            >
+              <KnowledgeVaultHub userId={user?.id} />
+            </Suspense>
+          )}
+        </div>
+      )}
 
       {portalTab === 'library' && (
         <section className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex rounded-2xl border border-black/[0.06] bg-white p-1.5 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setLibraryTab('courses')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                libraryTab === 'courses'
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="inline-flex rounded-2xl border border-black/[0.06] bg-white p-1.5 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setLibraryTab('courses')}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${libraryTab === 'courses'
                   ? 'bg-apple-text text-white shadow-sm'
                   : 'text-apple-gray hover:text-apple-text'
-              }`}
-            >
-              <GraduationCap className="h-4 w-4" />
-              Active Courses ({startedCourses.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setLibraryTab('history')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                libraryTab === 'history'
+                  }`}
+              >
+                <GraduationCap className="h-4 w-4" />
+                Active Courses ({startedCourses.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setLibraryTab('history')}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${libraryTab === 'history'
                   ? 'bg-apple-text text-white shadow-sm'
                   : 'text-apple-gray hover:text-apple-text'
-              }`}
-            >
-              <History className="h-4 w-4" />
-              Watch History ({p.history.length})
-            </button>
-          </div>
+                  }`}
+              >
+                <History className="h-4 w-4" />
+                Watch History ({p.history.length})
+              </button>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/portfolio"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#141417] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-apple-blue"
-            >
-              <Award className="h-3.5 w-3.5 text-[#30d158]" /> Verified Portfolio
-            </Link>
-            <Link to="/learn" className="link text-sm font-semibold">
-              Browse all {topics.length} courses <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-
-        {libraryTab === 'courses' ? (
-          startedCourses.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-apple-line bg-white/80 p-12 text-center">
-              <GraduationCap className="mx-auto h-10 w-10 text-apple-blue" />
-              <h3 className="mt-3 text-lg font-semibold">No courses started yet</h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-apple-gray">
-                Open any course or click Start in your 2027 plan above — every lesson you view appears here cleanly.
-              </p>
-              <Link to="/learn" className="btn btn-primary mt-6 !py-2.5 text-sm">
-                Browse Courses <ArrowRight className="h-4 w-4" />
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/portfolio"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#141417] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-apple-blue"
+              >
+                <Award className="h-3.5 w-3.5 text-[#30d158]" /> Verified Portfolio
+              </Link>
+              <Link to="/learn" className="link text-sm font-semibold">
+                Browse all {topics.length} courses <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-          ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {startedCourses.map((c, idx) => (
-                <Reveal key={c.topic.slug} delay={(idx % 3) * 0.04} y={14}>
-                  <div className="holo-card flex h-full flex-col justify-between rounded-3xl border border-black/[0.08] bg-white p-7 shadow-sm">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="rounded-full bg-apple-blue/10 px-3 py-1 font-semibold text-apple-blue">
-                          {c.watchedCount} seen
-                        </span>
-                        <span className="font-semibold text-[#248a3d]">
-                          {c.completedCount}/{c.total} completed
-                        </span>
+          </div>
+
+          {libraryTab === 'courses' ? (
+            startedCourses.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-apple-line bg-white/80 p-12 text-center">
+                <GraduationCap className="mx-auto h-10 w-10 text-apple-blue" />
+                <h3 className="mt-3 text-lg font-semibold">No courses started yet</h3>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-apple-gray">
+                  Open any course or click Start in your 2027 plan above — every lesson you view appears here cleanly.
+                </p>
+                <Link to="/learn" className="btn btn-primary mt-6 !py-2.5 text-sm">
+                  Browse Courses <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {startedCourses.map((c, idx) => (
+                  <Reveal key={c.topic.slug} delay={(idx % 3) * 0.04} y={14}>
+                    <div className="holo-card flex h-full flex-col justify-between rounded-3xl border border-black/[0.08] bg-white p-7 shadow-sm">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="rounded-full bg-apple-blue/10 px-3 py-1 font-semibold text-apple-blue">
+                            {c.watchedCount} seen
+                          </span>
+                          <span className="font-semibold text-[#248a3d]">
+                            {c.completedCount}/{c.total} completed
+                          </span>
+                        </div>
+
+                        <h3 className="mt-4 text-xl font-semibold text-apple-text">{c.topic.title}</h3>
+                        {c.latest && (
+                          <p className="mt-1.5 text-xs text-apple-gray">
+                            Stopped at <strong className="text-apple-text">Lesson {c.latest.lessonNumber}</strong> ·{' '}
+                            {formatWatchTime(c.latest.lastWatchedAt)}
+                          </p>
+                        )}
+
+                        <div className="mt-5 space-y-1.5">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-apple-gray">Completion</span>
+                            <span className="font-semibold text-apple-text">{c.pct}%</span>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-apple-bg">
+                            <div
+                              className="h-full rounded-full bg-apple-blue transition-all duration-500"
+                              style={{ width: `${c.pct}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
 
-                      <h3 className="mt-4 text-xl font-semibold text-apple-text">{c.topic.title}</h3>
-                      {c.latest && (
-                        <p className="mt-1.5 text-xs text-apple-gray">
-                          Stopped at <strong className="text-apple-text">Lesson {c.latest.lessonNumber}</strong> ·{' '}
-                          {formatWatchTime(c.latest.lastWatchedAt)}
-                        </p>
-                      )}
-
-                      <div className="mt-5 space-y-1.5">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-apple-gray">Completion</span>
-                          <span className="font-semibold text-apple-text">{c.pct}%</span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-apple-bg">
-                          <div
-                            className="h-full rounded-full bg-apple-blue transition-all duration-500"
-                            style={{ width: `${c.pct}%` }}
-                          />
-                        </div>
-                      </div>
+                      <Link
+                        to={`/learn/${c.topic.slug}/${c.latest?.lessonId ?? c.nextUnfinished.id}`}
+                        className="btn btn-primary mt-6 w-full justify-between !px-5 !py-3 text-xs"
+                      >
+                        <span>Resume Lesson {c.latest?.lessonNumber ?? c.nextUnfinished.number}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
                     </div>
-
-                    <Link
-                      to={`/learn/${c.topic.slug}/${c.latest?.lessonId ?? c.nextUnfinished.id}`}
-                      className="btn btn-primary mt-6 w-full justify-between !px-5 !py-3 text-xs"
-                    >
-                      <span>Resume Lesson {c.latest?.lessonNumber ?? c.nextUnfinished.number}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          )
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {historyCourses.length > 1 && (
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setCourseFilter('ALL')}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      courseFilter === 'ALL'
+                  </Reveal>
+                ))}
+              </div>
+            )
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {historyCourses.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCourseFilter('ALL')}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${courseFilter === 'ALL'
                         ? 'bg-apple-text text-white'
                         : 'bg-white text-apple-gray hover:text-apple-text'
-                    }`}
-                  >
-                    All ({p.history.length})
-                  </button>
-                  {historyCourses.map(([slug, title]) => (
-                    <button
-                      key={slug}
-                      type="button"
-                      onClick={() => setCourseFilter(slug)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                        courseFilter === slug
+                        }`}
+                    >
+                      All ({p.history.length})
+                    </button>
+                    {historyCourses.map(([slug, title]) => (
+                      <button
+                        key={slug}
+                        type="button"
+                        onClick={() => setCourseFilter(slug)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${courseFilter === slug
                           ? 'bg-apple-text text-white'
                           : 'bg-white text-apple-gray hover:text-apple-text'
-                      }`}
+                          }`}
+                      >
+                        {title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {p.history.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => progress.clearHistory()}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-gray transition hover:border-[#d70015]/30 hover:text-[#d70015]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Clear History
+                  </button>
+                )}
+              </div>
+
+              {filteredHistory.length === 0 ? (
+                <div className="rounded-3xl bg-white p-10 text-center text-sm text-apple-gray shadow-xs">
+                  <History className="mx-auto mb-2 h-6 w-6 text-apple-gray" />
+                  No watched history items yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredHistory.slice(0, 20).map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[0.07] bg-white p-5 shadow-2xs transition hover:border-apple-blue/40 sm:flex-row sm:items-center sm:px-7"
                     >
-                      {title}
-                    </button>
+                      <div className="flex items-center gap-4">
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.completed
+                            ? 'bg-[#e8f5e9] text-[#248a3d]'
+                            : 'bg-apple-blue/10 text-apple-blue'
+                            }`}
+                        >
+                          {item.completed ? <CheckCircle2 className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
+                        </div>
+
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
+                              {item.courseTitle}
+                            </span>
+                            <span className="font-semibold text-apple-blue">Lesson {item.lessonNumber}</span>
+                            <span className="inline-flex items-center gap-1 text-apple-gray">
+                              <Clock className="h-3 w-3" /> {formatWatchTime(item.lastWatchedAt)}
+                            </span>
+                          </div>
+                          <h3 className="mt-1 text-sm font-semibold text-apple-text sm:text-base">{item.lessonTitle}</h3>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => progress.toggleLesson(item.key)}
+                          className="rounded-full bg-apple-bg px-3.5 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
+                        >
+                          {item.completed ? 'Done ✓' : 'Mark Done'}
+                        </button>
+                        <Link
+                          to={`/learn/${item.courseSlug}/${item.lessonId}`}
+                          className="btn btn-primary !px-4 !py-2 text-xs"
+                        >
+                          Resume <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
-
-              {p.history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => progress.clearHistory()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-gray transition hover:border-[#d70015]/30 hover:text-[#d70015]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Clear History
-                </button>
-              )}
             </div>
-
-            {filteredHistory.length === 0 ? (
-              <div className="rounded-3xl bg-white p-10 text-center text-sm text-apple-gray shadow-xs">
-                <History className="mx-auto mb-2 h-6 w-6 text-apple-gray" />
-                No watched history items yet.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {filteredHistory.slice(0, 20).map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-black/[0.07] bg-white p-5 shadow-2xs transition hover:border-apple-blue/40 sm:flex-row sm:items-center sm:px-7"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
-                          item.completed
-                            ? 'bg-[#e8f5e9] text-[#248a3d]'
-                            : 'bg-apple-blue/10 text-apple-blue'
-                        }`}
-                      >
-                        {item.completed ? <CheckCircle2 className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
-                      </div>
-
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="rounded-full bg-apple-bg px-2.5 py-0.5 font-semibold text-apple-text">
-                            {item.courseTitle}
-                          </span>
-                          <span className="font-semibold text-apple-blue">Lesson {item.lessonNumber}</span>
-                          <span className="inline-flex items-center gap-1 text-apple-gray">
-                            <Clock className="h-3 w-3" /> {formatWatchTime(item.lastWatchedAt)}
-                          </span>
-                        </div>
-                        <h3 className="mt-1 text-sm font-semibold text-apple-text sm:text-base">{item.lessonTitle}</h3>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => progress.toggleLesson(item.key)}
-                        className="rounded-full bg-apple-bg px-3.5 py-2 text-xs font-semibold text-apple-text hover:bg-[#e5e5ea]"
-                      >
-                        {item.completed ? 'Done ✓' : 'Mark Done'}
-                      </button>
-                      <Link
-                        to={`/learn/${item.courseSlug}/${item.lessonId}`}
-                        className="btn btn-primary !px-4 !py-2 text-xs"
-                      >
-                        Resume <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+          )}
+        </section>
       )}
     </div>
   );

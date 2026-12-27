@@ -30,6 +30,8 @@ function formatMoney(currency: 'USD' | 'INR', n: number): string {
 
 export default function JobPipelineTracker({ userId }: { userId?: string | null }) {
   const [pipeline, setPipeline] = useState<JobPipelineState>(() => loadJobPipelineState(userId));
+  const [viewTab, setViewTab] = useState<'crm' | 'offers'>('crm');
+  const [targetLevel, setTargetLevel] = useState<'L3' | 'L4' | 'L5'>('L4');
   const [stageFilter, setStageFilter] = useState<'ALL' | JobStage>('ALL');
   const [showAdd, setShowAdd] = useState(false);
 
@@ -105,8 +107,31 @@ export default function JobPipelineTracker({ userId }: { userId?: string | null 
   const calcB = computeOfferBreakdown(offerB);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Sub-tab Switcher (Keeps Job CRM & Offers Uncluttered) */}
+      <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-black/[0.07] bg-white p-2.5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setViewTab('crm')}
+          className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+            viewTab === 'crm' ? 'bg-apple-text text-white shadow-xs' : 'text-apple-gray hover:text-apple-text'
+          }`}
+        >
+          <Briefcase className="h-4 w-4" /> Applications CRM ({pipeline.items.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewTab('offers')}
+          className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+            viewTab === 'offers' ? 'bg-apple-text text-white shadow-xs' : 'text-apple-gray hover:text-apple-text'
+          }`}
+        >
+          <Calculator className="h-4 w-4" /> Offers &amp; Comp Negotiation
+        </button>
+      </div>
+
       {/* Header + Stage Counts */}
+      {viewTab === 'crm' && (
       <section className="rounded-[2rem] border border-black/[0.08] bg-white p-6 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-black/[0.06] pb-5">
           <div className="flex items-start gap-3">
@@ -336,8 +361,10 @@ export default function JobPipelineTracker({ userId }: { userId?: string | null 
           ))}
         </div>
       </section>
+      )}
 
-      {/* Total Comp & Equity Offer Comparator */}
+      {/* Total Comp & Equity Offer Comparator + Negotiation Readiness */}
+      {viewTab === 'offers' && (
       <section className="rounded-[2rem] border border-black/[0.08] bg-white p-6 shadow-sm sm:p-7">
         <div className="flex items-center gap-2.5 border-b border-black/[0.06] pb-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f3e8ff] text-[#6d28d9]">
@@ -433,7 +460,66 @@ export default function JobPipelineTracker({ userId }: { userId?: string | null 
             </div>
           ))}
         </div>
+
+        {/* Role Leveling & Negotiation Counter-Offer Guidance */}
+        <div className="mt-6 rounded-2xl border border-black/[0.07] bg-apple-bg/45 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-apple-text">
+                Goal-Based Leveling &amp; Counter-Offer Benchmark
+              </p>
+              <p className="text-[11px] text-apple-gray">
+                Select target engineering level to inspect market TC bands &amp; recommended counter-ask (+12% base/equity headroom).
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              {([
+                ['L3', 'L3 / New Grad ($165k–$215k)'],
+                ['L4', 'L4 / Mid SWE ($235k–$310k)'],
+                ['L5', 'L5 / Senior ($340k–$460k)'],
+              ] as const).map(([lvl, label]) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setTargetLevel(lvl)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    targetLevel === lvl ? 'bg-apple-blue text-white' : 'bg-white text-apple-gray hover:text-apple-text'
+                  }`}
+                >
+                  {label.split(' ')[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl bg-white p-3 text-xs">
+              <p className="text-[10px] font-bold uppercase text-apple-gray">Market Target Band</p>
+              <p className="mt-1 font-bold text-apple-text">
+                {targetLevel === 'L3'
+                  ? '$165k – $215k TC (USD) / ₹22L–₹38L (IN)'
+                  : targetLevel === 'L4'
+                    ? '$235k – $310k TC (USD) / ₹42L–₹68L (IN)'
+                    : '$340k – $460k+ TC (USD) / ₹75L–₹1.2Cr (IN)'}
+              </p>
+            </div>
+            <div className="rounded-xl bg-white p-3 text-xs">
+              <p className="text-[10px] font-bold uppercase text-apple-gray">Suggested Counter-Offer (Offer A +12%)</p>
+              <p className="mt-1 font-mono font-bold text-[#248a3d]">
+                {formatMoney(offerA.currency, Math.round(calcA.year1Total * 1.12))} Year-1
+              </p>
+            </div>
+            <div className="rounded-xl bg-white p-3 text-xs">
+              <p className="text-[10px] font-bold uppercase text-apple-gray">Offer Delta (A vs B Recurring)</p>
+              <p className="mt-1 font-mono font-bold text-apple-blue">
+                {calcA.recurringAnnual >= calcB.recurringAnnual ? 'Offer A +' : 'Offer B +'}
+                {formatMoney(offerA.currency, Math.abs(calcA.recurringAnnual - calcB.recurringAnnual))}/yr
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
+      )}
     </div>
   );
 }

@@ -89,6 +89,7 @@ import { buildRustStarter, formatRustSignature, inferRustSignature } from '../li
 import { buildJavaStarter, formatJavaSignature, inferJavaSignature } from '../lib/javaHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
 import { progress, streak, useProgress } from '../lib/progress';
+import { recordMistake, resolveMistakeByProblem } from '../lib/mistakeLedger';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
@@ -1676,8 +1677,24 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
           code,
         }),
       );
-      if (isSubmit && !out.fatal) {
-        progress.recordAttempt(problem.id, passedAll);
+      if (isSubmit) {
+        if (!out.fatal) progress.recordAttempt(problem.id, passedAll);
+        if (passedAll) {
+          resolveMistakeByProblem(problem.id);
+        } else {
+          const failedRes = out.results.find((r) => !r.pass);
+          const symptom =
+            out.fatal ||
+            (failedRes ? failedRes.error || `SQL dataset ${passedCount}/${totalCount} failed` : 'SQL query mismatch');
+          recordMistake({
+            source: 'practice',
+            title: problem.title,
+            problemId: problem.id,
+            category: `${problem.category} · ${problem.difficulty}`,
+            symptom,
+            route: `/practice/${problem.id}`,
+          });
+        }
       }
       return;
     }
@@ -1718,8 +1735,27 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         code,
       }),
     );
-    if (isSubmit && !out.fatal) {
-      progress.recordAttempt(problem.id, cAll);
+    if (isSubmit) {
+      if (!out.fatal) progress.recordAttempt(problem.id, cAll);
+      if (cAll) {
+        resolveMistakeByProblem(problem.id);
+      } else {
+        const failedCase = out.results.find((r) => !r.pass);
+        const symptom =
+          out.fatal ||
+          (failedCase
+            ? failedCase.error ||
+              `Input ${show(failedCase.input)}: expected ${show(failedCase.expected)}, got ${show(failedCase.got)}`
+            : `Passed ${cPassed}/${cTotal} cases`);
+        recordMistake({
+          source: 'practice',
+          title: problem.title,
+          problemId: problem.id,
+          category: `${problem.category} · ${problem.difficulty}`,
+          symptom,
+          route: `/practice/${problem.id}`,
+        });
+      }
     }
   };
 

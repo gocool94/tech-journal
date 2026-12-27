@@ -27,6 +27,8 @@ import {
   Plus,
   Repeat,
   Search,
+  Share2,
+  ShieldCheck,
   Sparkles,
   StickyNote,
   Target,
@@ -34,6 +36,7 @@ import {
   TrendingUp,
   Users,
   Video,
+  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -44,6 +47,7 @@ import {
   RECURRENCE_OPTIONS,
   REMINDER_OPTIONS,
   addDaysIso,
+  buildAccountabilityShareText,
   buildEventsIcs,
   buildGoogleCalendarTemplateUrl,
   expandRecurrenceDates,
@@ -51,6 +55,7 @@ import {
   findOverlappingBlocks,
   formatTime12h,
   generateMeetingRoomUrl,
+  generateWeeklyBlueprintProposals,
   loadLearningCalendar,
   minutesToTime,
   saveLearningCalendar,
@@ -64,13 +69,23 @@ import {
   type GoogleCalendarEventKind,
   type LearningCalendarState,
   type QuickBlockTemplate,
+  type WeeklyBlueprintProposal,
 } from '../data/learningCalendar';
 import { loadInterviewPrepState, type ScheduledInterview } from '../data/interviewSchedule';
 import { loadLearningSportState } from '../data/learningSport';
 import { loadPlannerProfile } from '../data/planner2027';
 import { problems } from '../data/problems';
-import { useProgress } from '../lib/progress';
+import { getDueFlashcards } from '../data/flashcards';
+import { useAuth } from '../lib/auth';
+import { streak, useProgress } from '../lib/progress';
 import { readAllSubmissions } from '../lib/submissions';
+import { useMistakeLedger } from '../lib/mistakeLedger';
+import {
+  applyStreakFreezeShield,
+  computePeakFocusInsights,
+  computeSkillRadar,
+  computeWeeklyReviewAndShields,
+} from '../lib/learningAnalytics';
 import {
   computeDailyProductivityReport,
   recordDailyActivity,
@@ -81,7 +96,7 @@ import {
   type LearnedDigestItem,
 } from '../lib/dailyActivity';
 
-type CalendarView = 'month' | 'week' | 'day' | 'agenda';
+type CalendarView = 'month' | 'week' | 'day' | 'agenda' | 'insights';
 
 const TIME_OPTIONS: string[] = Array.from({ length: 48 }, (_, idx) => minutesToTime(idx * 30));
 const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 180] as const;
@@ -229,8 +244,10 @@ export default function LearningCalendar({
   onOpenFullCalendar?: () => void;
 }) {
   const today = useMemo(() => todayIsoDate(), []);
+  const user = useAuth();
   const progressState = useProgress();
   const dailyStore = useDailyActivity(userId);
+  const mistakes = useMistakeLedger(userId);
 
   const [calState, setCalState] = useState<LearningCalendarState>(() => loadLearningCalendar(userId));
   const [interviews, setInterviews] = useState<ScheduledInterview[]>(() => readInterviewsArray(userId));
@@ -238,6 +255,13 @@ export default function LearningCalendar({
   const [interviewState, setInterviewState] = useState(() => loadInterviewPrepState(userId));
   const [sportState, setSportState] = useState(() => loadLearningSportState(userId));
   const [plannerProfile, setPlannerProfile] = useState(() => loadPlannerProfile(userId));
+
+  // Auto-Plan Week modal + Insights states
+  const [autoPlanOpen, setAutoPlanOpen] = useState(false);
+  const [proposals, setProposals] = useState<WeeklyBlueprintProposal[]>([]);
+  const [acceptedPropIds, setAcceptedPropIds] = useState<Record<string, boolean>>({});
+  const [shareCopied, setShareCopied] = useState(false);
+  const [shieldTick, setShieldTick] = useState(0);
 
   const problemLookup = useMemo(() => {
     const map = new Map<string, { title: string; category: string; difficulty: string }>();
@@ -777,6 +801,106 @@ export default function LearningCalendar({
       .reduce((acc, e) => acc + (e.allDay ? 60 : e.durationMin), 0);
   }, [calState.events, weekDaysIso]);
 
+  const radarSummary = useMemo(
+    () =>
+      computeSkillRadar({
+        progressState,
+        interviewState,
+        sportState,
+        plannerProfile,
+      }),
+    [progressState, interviewState, sportState, plannerProfile],
+  );
+
+  const peakInsights = useMemo(
+    () => computePeakFocusInsights(submissionsMap, progressState),
+    [submissionsMap, progressState],
+  );
+
+  const weeklyDigest = useMemo(
+    () =>
+      computeWeeklyReviewAndShields({
+        today,
+        userId,
+        progressState,
+        calendarState: calState,
+        dailyStore,
+        submissionsMap,
+        interviewState,
+        sportState,
+        plannerProfile,
+        mistakes,
+      }),
+    [today, userId, progressState, calState, dailyStore, submissionsMap, interviewState, sportState, plannerProfile, mistakes, shieldTick],
+  );
+
+  const openAutoPlannerModal = () => {
+    const dueCardsCount = getDueFlashcards(userId).dueCards.length;
+    const openMistakesCount = mistakes.filter((m) => !m.mastered).length;
+    const gen = generateWeeklyBlueprintProposals({
+      existingEvents: calState.events,
+      weekStartIso,
+      hoursPerWeek: plannerProfile?.hoursPerWeek ?? 10,
+      weakestAxisTitle: radarSummary.weakestAxis.label,
+      weakestAxisRoute: radarSummary.weakestAxis.fixRoute,
+      openMistakesCount,
+      dueFlashcardsCount: dueCardsCount,
+      interviewCompany: interviewState.nextInterview?.companyName,
+      interviewDate: interviewState.nextInterview?.interviewDate,
+    });
+    const initSel: Record<string, boolean> = {};
+    for (const p of gen) initSel[p.id] = true;
+    setProposals(gen);
+    setAcceptedPropIds(initSel);
+    setAutoPlanOpen(true);
+  };
+
+  const commitWeeklyProposals = () => {
+    const chosen = proposals.filter((p) => acceptedPropIds[p.id]);
+    if (chosen.length === 0) {
+      setAutoPlanOpen(false);
+      return;
+    }
+    const newBlocks: CalendarBlockEvent[] = chosen.map((p) => ({
+      id: `cal-auto-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      date: p.date,
+      startTime: p.startTime,
+      durationMin: p.durationMin,
+      category: p.category,
+      eventKind: p.eventKind,
+      color: p.eventKind === 'meeting' ? '#0071e3' : p.eventKind === 'task' ? '#7c3aed' : '#008c7a',
+      title: p.title,
+      notes: `${p.notes} (${p.reason})`,
+      done: false,
+      blocked: true,
+      availability: 'busy',
+      linkedUrl: p.linkedUrl,
+      meetingLink: p.meetingLink,
+      createdAt: new Date().toISOString(),
+    }));
+    persist({ ...calState, events: [...calState.events, ...newBlocks] });
+    setAutoPlanOpen(false);
+  };
+
+  const handleCopyAccountability = async () => {
+    const txt = buildAccountabilityShareText({
+      name: user?.name || 'Tech Journal Learner',
+      date: selectedDate,
+      score: selectedDayReport.score,
+      grade: selectedDayReport.grade,
+      streakDays: streak([...progressState.days, ...weeklyDigest.usedDates]),
+      learnedCount: selectedDayReport.learnedItems.length,
+      weakestAxisLabel: radarSummary.weakestAxis.label,
+    });
+    try {
+      await navigator.clipboard.writeText(txt);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   // Compact variant if invoked externally
   if (variant === 'compact') {
     const todayBlocks = eventsByDate.get(today) ?? [];
@@ -894,12 +1018,22 @@ export default function LearningCalendar({
               />
             </div>
 
+            <button
+              type="button"
+              onClick={openAutoPlannerModal}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#f3e8ff] px-3 text-xs font-bold text-[#6d28d9] transition hover:bg-[#e9d5ff]"
+              title="Auto-generate Mon-Sun focus blocks tailored to your weakest skill & pace"
+            >
+              <Wand2 className="h-3.5 w-3.5" /> Auto-Plan Week
+            </button>
+
             <div className="flex rounded-xl bg-apple-bg p-1">
               {([
                 { id: 'month', label: 'Month' },
                 { id: 'week', label: 'Week' },
                 { id: 'day', label: 'Day' },
                 { id: 'agenda', label: 'Schedule' },
+                { id: 'insights', label: 'Insights' },
               ] as const).map((tab) => (
                 <button
                   key={tab.id}
@@ -1391,6 +1525,126 @@ export default function LearningCalendar({
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {view === 'insights' && (
+            <div className="space-y-4">
+              {/* Peak Focus Chronotype Insights */}
+              <div className="rounded-2xl border border-black/[0.07] bg-apple-bg/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-apple-text">
+                    <Clock className="h-4 w-4 text-apple-blue" /> Peak Focus &amp; Chronotype Analytics
+                  </h3>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-apple-gray">
+                    {peakInsights.totalSignals} logged activity timestamp{peakInsights.totalSignals === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-apple-text/85">{peakInsights.recommendation}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {peakInsights.buckets.map((b) => {
+                    const isPeak = peakInsights.peakBucket?.id === b.id;
+                    return (
+                      <div
+                        key={b.id}
+                        className={`rounded-xl border p-3 ${
+                          isPeak ? 'border-apple-blue bg-[#f0f7ff]' : 'border-black/[0.06] bg-white'
+                        }`}
+                      >
+                        <p className="text-[11px] font-bold text-apple-text">{b.label}</p>
+                        <p className="text-[10px] text-apple-gray">{b.hoursLabel}</p>
+                        <p className="mt-2 text-base font-extrabold text-apple-blue">
+                          {b.passRatePct !== null ? `${b.passRatePct}%` : `${b.totalEvents}`}
+                        </p>
+                        <p className="text-[10px] text-apple-gray">
+                          {b.passRatePct !== null ? `Pass rate · ${b.totalEvents} runs` : 'activities'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Weekly Review Digest + Streak Freeze Shields */}
+              <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#78350f]">
+                      <ShieldCheck className="h-4 w-4 text-[#d97706]" /> 7-Day Review &amp; Streak Freeze Shields
+                    </h3>
+                    <p className="text-[11px] text-[#92400e]">
+                      Earn 1 Freeze Shield every 5 active days (max 2 banked) to protect your streak on busy days.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#b45309] shadow-2xs">
+                    {weeklyDigest.availableShields} / 2 Shields Ready
+                  </span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="rounded-xl bg-white p-2.5 text-center">
+                    <p className="text-base font-extrabold text-apple-text">{weeklyDigest.avgProductivityScore}</p>
+                    <p className="text-[10px] font-semibold text-apple-gray">Avg Daily Score</p>
+                  </div>
+                  <div className="rounded-xl bg-white p-2.5 text-center">
+                    <p className="text-base font-extrabold text-apple-text">{weeklyDigest.focusedHours}h</p>
+                    <p className="text-[10px] font-semibold text-apple-gray">Focused 7d</p>
+                  </div>
+                  <div className="rounded-xl bg-white p-2.5 text-center">
+                    <p className="text-base font-extrabold text-apple-text">{weeklyDigest.problemsSolved7d}</p>
+                    <p className="text-[10px] font-semibold text-apple-gray">Solved 7d</p>
+                  </div>
+                  <div className="rounded-xl bg-white p-2.5 text-center">
+                    <p className="text-base font-extrabold text-apple-text">{weeklyDigest.openMistakesCount}</p>
+                    <p className="text-[10px] font-semibold text-apple-gray">Open Mistakes</p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 text-xs">
+                  <span className="text-[#78350f]">{weeklyDigest.recommendedNextFocus}</span>
+                  {weeklyDigest.shieldableMissedDate && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        applyStreakFreezeShield(weeklyDigest.shieldableMissedDate!, userId);
+                        setShieldTick((t) => t + 1);
+                      }}
+                      className="rounded-lg bg-[#d97706] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#b45309]"
+                    >
+                      Protect {weeklyDigest.shieldableMissedDate}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Study Buddies Co-Work Room & Shareable Accountability Card */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-white p-4">
+                <div>
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-apple-text">
+                    <Users className="h-4 w-4 text-[#008c7a]" /> Accountability &amp; Study Buddy Room
+                  </h3>
+                  <p className="mt-0.5 text-xs text-apple-gray">
+                    Copy your Daily Check-In summary for study partners or start an instant Jitsi silent co-working room.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyAccountability}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-apple-bg px-3.5 py-2 text-xs font-bold text-apple-text hover:bg-[#e5e5ea]"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-apple-blue" />
+                    {shareCopied ? 'Copied Check-In ✓' : 'Copy Check-In'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate(QUICK_BLOCK_TEMPLATES[QUICK_BLOCK_TEMPLATES.length - 1])}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#008c7a] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                  >
+                    <Video className="h-3.5 w-3.5" /> Start Co-Work Room
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -2329,6 +2583,92 @@ export default function LearningCalendar({
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* AUTO-PLAN WEEK MODAL */}
+      {autoPlanOpen && (
+        <div
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setAutoPlanOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-black/[0.08] bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-black/[0.06] pb-3.5">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6d28d9]">
+                  <Wand2 className="h-3 w-3" /> Smart Weekly Scheduler
+                </span>
+                <h3 className="mt-1.5 text-lg font-bold text-apple-text">
+                  Auto-Planned Study Blueprint ({proposals.length} Blocks)
+                </h3>
+                <p className="text-xs text-apple-gray">
+                  Built conflict-free from your {plannerProfile?.hoursPerWeek ?? 10}h/wk pace, Skill Radar gap ({radarSummary.weakestAxis.label}), and due review items.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAutoPlanOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-apple-bg text-apple-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {proposals.map((prop) => {
+                const checked = Boolean(acceptedPropIds[prop.id]);
+                return (
+                  <label
+                    key={prop.id}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
+                      checked ? 'border-apple-blue bg-[#f0f7ff]' : 'border-black/[0.07] bg-apple-bg/40 opacity-65'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setAcceptedPropIds((prev) => ({ ...prev, [prop.id]: !prev[prop.id] }))
+                      }
+                      className="mt-1 h-4 w-4 accent-apple-blue"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                        <span className="text-apple-text">{formatReadableDate(prop.date)}</span>
+                        <span className="text-apple-blue">
+                          {formatTime12h(prop.startTime)} ({prop.durationMin}m)
+                        </span>
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-[#6d28d9]">
+                          {prop.reason}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm font-bold text-apple-text">{prop.title}</p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2 border-t border-black/[0.06] pt-4">
+              <button
+                type="button"
+                onClick={() => setAutoPlanOpen(false)}
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-apple-gray hover:bg-apple-bg"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={commitWeeklyProposals}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-apple-blue px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-apple-bluehover"
+              >
+                <CalendarPlus className="h-4 w-4" /> Add Selected to Calendar
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

@@ -40,6 +40,7 @@ import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 import { recordDailyActivity } from '../lib/dailyActivity';
+import { recordMistake } from '../lib/mistakeLedger';
 import CertificateCardModal from '../components/CertificateCard';
 import QueryProfileLab from '../components/QueryProfileLab';
 
@@ -546,12 +547,28 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
       let score = 0;
       const answeredUpdates: Record<string, { correct: boolean; picked: number[] }> = {};
 
+      let loggedCertMistakes = 0;
       for (const q of sessionQuestions) {
         const picked = answers[q.id] ?? [];
         const ok = sameAnswerSet(picked, q.correctIndices);
         if (ok) score += 1;
         if (picked.length > 0) {
           answeredUpdates[q.id] = { correct: ok, picked };
+          if (!ok && loggedCertMistakes < 5) {
+            loggedCertMistakes += 1;
+            recordMistake(
+              {
+                source: 'cert',
+                title: `${cert.examCode}: ${q.question.slice(0, 72)}${q.question.length > 72 ? '...' : ''}`,
+                category: q.domain,
+                symptom: `Missed question in ${q.domain}`,
+                rootCauseTag: 'Conceptual Gap',
+                preventionRule: q.explanation?.slice(0, 220) || 'Review certification domain documentation.',
+                route: `/certifications/${cert.slug}`,
+              },
+              user?.id,
+            );
+          }
         }
       }
 
