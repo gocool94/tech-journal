@@ -5,26 +5,30 @@ import {
   ArrowRight,
   Award,
   Briefcase,
+  Calendar,
   CheckCircle2,
   Cpu,
   Database,
   FileText,
   Flame,
+  FolderGit2,
   Gauge,
   Layers,
   Lock,
   Pause,
   Play,
+  Radar,
   RotateCw,
   ShieldCheck,
   Terminal,
+  Video,
   Wand2,
 } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import { ease } from './motion';
 
-type StationId = 'ide' | 'hld' | 'company' | 'resume' | 'certs';
-type LangDemo = 'python' | 'sql' | 'rust';
+type StationId = 'ide' | 'projects' | 'calendar' | 'mastery' | 'hld' | 'company' | 'resume' | 'certs';
+type LangDemo = 'python' | 'sql' | 'rust' | 'java';
 
 const STATIONS: Array<{
   id: StationId;
@@ -36,40 +40,64 @@ const STATIONS: Array<{
 }> = [
   {
     id: 'ide',
-    label: 'Code & SQL IDE',
-    tagline: 'Python · JS · Rust · DuckDB',
+    label: '5-Lang IDE',
+    tagline: 'Py · JS · Rust · Java · SQL',
     route: '/practice',
     ctaLabel: 'Launch Coding & SQL IDE',
     icon: Terminal,
   },
   {
+    id: 'projects',
+    label: '20K Projects',
+    tagline: '13 Courses · 20 Categories',
+    route: '/projects',
+    ctaLabel: 'Browse 20,000 Projects',
+    icon: FolderGit2,
+  },
+  {
+    id: 'calendar',
+    label: 'Calendar & Score',
+    tagline: 'Google-Style · Today Log',
+    route: '/calendar',
+    ctaLabel: 'Open Study Calendar',
+    icon: Calendar,
+  },
+  {
+    id: 'mastery',
+    label: 'Radar & Mistakes',
+    tagline: '7-Axis · 1d→3d→7d · Vault',
+    route: '/my-learning?tab=mastery',
+    ctaLabel: 'Open Skill Radar & Vault',
+    icon: Radar,
+  },
+  {
     id: 'hld',
-    label: 'System Design Lab',
-    tagline: 'Live Topology & QPS Estimator',
+    label: 'System Design',
+    tagline: 'Live QPS & Bottlenecks',
     route: '/interview-prep/google',
     ctaLabel: 'Open HLD Sandbox',
     icon: Layers,
   },
   {
     id: 'company',
-    label: 'Company Loops & OA',
-    tagline: 'Google · Snowflake · Meta · Amazon',
+    label: 'Company & Mock AI',
+    tagline: '9 Loops · 90m OA · Pitch',
     route: '/interview-prep',
     ctaLabel: 'Explore Company Prep',
     icon: Briefcase,
   },
   {
     id: 'resume',
-    label: 'ATS Resume Studio',
-    tagline: '6 Layouts · XYZ Coach · PDF',
+    label: 'Resume & Offers',
+    tagline: '6 PDFs · XYZ · Equity Comp',
     route: '/my-learning?tab=resume',
     ctaLabel: 'Create ATS PDF Resume',
     icon: FileText,
   },
   {
     id: 'certs',
-    label: 'Certs & 2027 Plan',
-    tagline: 'SnowPro COF-C03 · SM-2 · Portfolio',
+    label: 'Certs & Arena',
+    tagline: 'SnowPro · Leagues · 2027',
     route: '/certifications/snowflake-core-cof-c03',
     ctaLabel: 'Start Exam & Career Plan',
     icon: Award,
@@ -150,19 +178,106 @@ const IDE_DEMOS: Record<
     timeComplexity: 'O(log N)',
     spaceComplexity: 'O(1)',
   },
+  java: {
+    badge: 'Java · LRU / Concurrent Cache',
+    file: 'Solution.java',
+    lines: [
+      'class Solution {',
+      '    public int[] topKFrequent(int[] nums, int k) {',
+      '        Map<Integer, Integer> freq = new HashMap<>();',
+      '        for (int n : nums) freq.merge(n, 1, Integer::sum);',
+      '        PriorityQueue<Integer> pq = new PriorityQueue<>(',
+      '            Comparator.comparingInt(freq::get));',
+      '        for (int key : freq.keySet()) {',
+      '            pq.offer(key); if (pq.size() > k) pq.poll();',
+      '        }',
+      '        return pq.stream().mapToInt(Integer::intValue).toArray();',
+      '    }',
+      '}',
+    ],
+    tests: [
+      { name: 'Case 1: [1,1,1,2,2,3], k=2', ms: '1.1ms', out: '[1, 2]' },
+      { name: 'Single Element Stream', ms: '0.4ms', out: '[1]' },
+      { name: 'Min-Heap Bound Proof', ms: '1.4ms', out: 'O(N log k)' },
+    ],
+    timeComplexity: 'O(N log k)',
+    spaceComplexity: 'O(N)',
+  },
 };
+
+const PROJECT_SHOWCASE = [
+  {
+    id: 'backend-py',
+    category: 'Backend Python (All Stacks)',
+    course: 'Backend Python Projects: Django, FastAPI, Celery, GraphQL, gRPC',
+    count: '1,000 Unique Ideas · 8-Module Build Course',
+    featured: 'Multi-Tenant SaaS Billing Engine (FastAPI + Celery + Strawberry GraphQL + OpenTelemetry)',
+    milestones: [
+      'Async FastAPI + Pydantic v2 gateway with idempotent webhook consumer',
+      'Celery Beat + Redis distributed rate-limited retry queues & DLQ recovery',
+      'Django DRF Admin + Strawberry GraphQL federated schema + gRPC internal billing RPC',
+    ],
+    route: '/learn/backend-python-projects',
+  },
+  {
+    id: 'ai-rag',
+    category: 'AI Agents, LLMs & Hybrid RAG',
+    course: 'AI & LLM Production Project Track',
+    count: '1,000 Unique Ideas · Evals + Guardrails',
+    featured: 'Citation-Verified Enterprise Hybrid RAG (pgvector + BM25 + Tool-Calling Router)',
+    milestones: [
+      'Hybrid dense + sparse retrieval with Reciprocal Rank Fusion & reranking',
+      'Deterministic JSON structured output parser with schema validation retries',
+      'Automated hallucination & groundedness eval suite with token budget telemetry',
+    ],
+    route: '/learn/ai-projects',
+  },
+  {
+    id: 'data-eng',
+    category: 'Snowflake & Lakehouse DE',
+    course: 'Snowflake & Modern Data Engineering Projects',
+    count: '1,000 Unique Ideas · Medallion + dbt',
+    featured: 'Zero-Copy CDC Pipeline (Kafka -> Iceberg -> DuckDB/Snowflake -> dbt Tests)',
+    milestones: [
+      'Incremental merge ingestion handling late-arriving out-of-order events',
+      'Dynamic Tables & clustering key audit minimizing remote disk spill',
+      'Row-access masking policies + CI schema contract checks',
+    ],
+    route: '/learn/snowflake-de-projects',
+  },
+  {
+    id: 'rust-sys',
+    category: 'Rust & Go Distributed Systems',
+    course: 'Systems Programming: Raft, Storage & Proxies',
+    count: '1,000 Unique Ideas · Zero-Copy I/O',
+    featured: 'Write-Ahead Log (WAL) & LSM-Tree Key-Value Engine in Rust',
+    milestones: [
+      'Append-only segmented log with CRC32 checksums and crash recovery',
+      'MemTable skip-list flushing sorted SSTables + Bloom filter lookups',
+      'Leveled background compaction & Criterion throughput benchmarks',
+    ],
+    route: '/learn/rust-go-systems-projects',
+  },
+] as const;
+
+const CALENDAR_SEED = [
+  { id: 'c1', time: '08:30 AM', title: 'Deep Work: Graphs & Union-Find (3 Mediums)', kind: 'focus', done: true },
+  { id: 'c2', time: '12:15 PM', title: 'Live AI Mock Interview + 60s Elevator Pitch', kind: 'meeting', done: true },
+  { id: 'c3', time: '05:30 PM', title: 'Build FastAPI + Celery Rate Limiter Project', kind: 'task', done: false },
+  { id: 'c4', time: '08:00 PM', title: 'Mistake Ledger 3d Review + SM-2 Flashcards', kind: 'task', done: false },
+];
 
 const COMPANY_DEMO = {
   google: {
     name: 'Google',
-    role: 'L3 / L4 Software Engineer',
+    role: 'L3 / L4 Software Engineer + AI Rounds',
     comp: '$195k – $310k TC',
     modules: [
       { label: 'Graphs, Trees & Dynamic Programming', pct: 86 },
-      { label: 'Distributed Systems & MapReduce HLD', pct: 74 },
-      { label: 'Timed 90m Google OA Simulator', pct: 92 },
+      { label: 'AI System Design, LLM Safety & Agent Loops', pct: 82 },
+      { label: 'Timed 90m Google OA + Mock Interviewer', pct: 92 },
     ],
-    featured: 'Serialize & Deserialize N-ary Tree + Designing Global Search Autocomplete',
+    featured: 'Serialize & Deserialize N-ary Tree + Designing Global AI Search Autocomplete',
   },
   'snowflake-databricks': {
     name: 'Snowflake & Data',
@@ -209,21 +324,34 @@ export default function HomeInteractiveShowcase({
   const [station, setStation] = useState<StationId>('ide');
   const [autoPlay, setAutoPlay] = useState(true);
 
-  // Station 1 state (IDE)
+  // Station 1 state (IDE + 5s staged toggle)
   const [lang, setLang] = useState<LangDemo>('python');
-  const [runPhase, setRunPhase] = useState<0 | 1 | 2>(2);
+  const [stagedAnalysis, setStagedAnalysis] = useState(true);
+  const [runPhase, setRunPhase] = useState<0 | 1 | 2 | 3>(3); // 0=running, 1=runtime, 2=time, 3=space complete
 
-  // Station 2 state (HLD QPS simulator)
+  // Station 2 state (Projects)
+  const [projIdx, setProjIdx] = useState(0);
+  const [projChecked, setProjChecked] = useState<number[]>([0]);
+
+  // Station 3 state (Calendar + Daily Productivity Score)
+  const [calTasks, setCalTasks] = useState(CALENDAR_SEED);
+  const [calView, setCalView] = useState<'week' | 'day' | 'score'>('week');
+
+  // Station 4 state (Radar & Mistake Ledger)
+  const [radarRole, setRadarRole] = useState<'swe' | 'de'>('swe');
+  const [convertedMistake, setConvertedMistake] = useState(true);
+
+  // Station 5 state (HLD QPS simulator)
   const [qpsK, setQpsK] = useState(45);
 
-  // Station 3 state (Company switcher)
+  // Station 6 state (Company switcher)
   const [coKey, setCoKey] = useState<keyof typeof COMPANY_DEMO>('google');
 
-  // Station 4 state (Resume XYZ upgrade toggle)
+  // Station 7 state (Resume XYZ upgrade toggle)
   const [resumeUpgraded, setResumeUpgraded] = useState(true);
   const [resumeStyleDark, setResumeStyleDark] = useState(true);
 
-  // Station 5 state (Snowflake interactive question)
+  // Station 8 state (Snowflake interactive question)
   const [certChoice, setCertChoice] = useState<number | null>(1);
 
   useEffect(() => {
@@ -233,19 +361,31 @@ export default function HomeInteractiveShowcase({
         const idx = STATIONS.findIndex((s) => s.id === prev);
         return STATIONS[(idx + 1) % STATIONS.length].id;
       });
-    }, 6500);
+    }, 7000);
     return () => window.clearInterval(timer);
   }, [autoPlay]);
 
-  const triggerIdeSimulation = (nextLang?: LangDemo) => {
+  const triggerIdeSimulation = (nextLang?: LangDemo, useStaged = stagedAnalysis) => {
     if (nextLang) setLang(nextLang);
+    if (!useStaged) {
+      setRunPhase(0);
+      window.setTimeout(() => setRunPhase(3), 260);
+      return;
+    }
     setRunPhase(0);
-    window.setTimeout(() => setRunPhase(1), 280);
-    window.setTimeout(() => setRunPhase(2), 760);
+    window.setTimeout(() => setRunPhase(1), 500);
+    window.setTimeout(() => setRunPhase(2), 1400);
+    window.setTimeout(() => setRunPhase(3), 2300);
   };
 
   const activeMeta = STATIONS.find((s) => s.id === station) ?? STATIONS[0];
   const ide = IDE_DEMOS[lang];
+  const activeProj = PROJECT_SHOWCASE[projIdx] ?? PROJECT_SHOWCASE[0];
+
+  // Derived calendar score (0-100)
+  const completedCount = calTasks.filter((t) => t.done).length;
+  const scoreValue = Math.min(100, 62 + completedCount * 9);
+  const scoreGrade = scoreValue >= 90 ? 'S' : scoreValue >= 80 ? 'A' : 'B';
 
   // Derived HLD simulation math
   const cacheHitPct = Math.max(76, Math.min(97, Math.round(96 - qpsK * 0.06)));
@@ -293,8 +433,8 @@ export default function HomeInteractiveShowcase({
             </div>
           </div>
 
-          {/* 5 Interactive Station Tabs */}
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {/* 8 Interactive Station Tabs covering EVERY Platform Capability */}
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
             {STATIONS.map((s) => {
               const Icon = s.icon;
               const active = s.id === station;
@@ -306,7 +446,7 @@ export default function HomeInteractiveShowcase({
                     setAutoPlay(false);
                     setStation(s.id);
                   }}
-                  className={`relative overflow-hidden rounded-2xl border p-3 text-left transition ${
+                  className={`relative overflow-hidden rounded-2xl border p-2.5 text-left transition ${
                     active
                       ? 'border-[#56ccf2]/60 bg-white/[0.11] shadow-lg shadow-apple-blue/10'
                       : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]'
@@ -314,15 +454,15 @@ export default function HomeInteractiveShowcase({
                 >
                   <div className="flex items-center gap-2">
                     <div
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
                         active ? 'bg-apple-blue text-white' : 'bg-white/10 text-white/70'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
                     </div>
-                    <span className="truncate text-xs font-bold text-white">{s.label}</span>
+                    <span className="truncate text-[11px] font-bold text-white">{s.label}</span>
                   </div>
-                  <p className="mt-1.5 truncate text-[10.5px] text-white/60">{s.tagline}</p>
+                  <p className="mt-1.5 truncate text-[10px] text-white/60">{s.tagline}</p>
                   {active && (
                     <motion.div
                       layoutId="home-showcase-bar"
@@ -335,9 +475,9 @@ export default function HomeInteractiveShowcase({
           </div>
 
           {/* ANIMATED STATION CANVAS */}
-          <div className="mt-6 min-h-[340px] rounded-3xl border border-white/10 bg-black/40 p-5 sm:p-7">
+          <div className="mt-6 min-h-[350px] rounded-3xl border border-white/10 bg-black/40 p-5 sm:p-7">
             <AnimatePresence mode="wait">
-              {/* STATION 1: POLYGLOT CODE & SQL IDE */}
+              {/* STATION 1: 5-LANGUAGE CODE & SQL IDE + 5S STAGED ANALYSIS */}
               {station === 'ide' && (
                 <motion.div
                   key="ide"
@@ -350,7 +490,7 @@ export default function HomeInteractiveShowcase({
                   <div className="space-y-4 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-1.5">
-                        {(['python', 'sql', 'rust'] as const).map((l) => (
+                        {(['python', 'sql', 'rust', 'java'] as const).map((l) => (
                           <button
                             key={l}
                             type="button"
@@ -364,20 +504,43 @@ export default function HomeInteractiveShowcase({
                                 : 'bg-white/10 text-white/75 hover:bg-white/20'
                             }`}
                           >
-                            {l === 'python' ? 'Python 3' : l === 'sql' ? 'DuckDB SQL' : 'Rust'}
+                            {l === 'python'
+                              ? 'Python 3'
+                              : l === 'sql'
+                                ? 'DuckDB SQL'
+                                : l === 'rust'
+                                  ? 'Rust'
+                                  : 'Java'}
                           </button>
                         ))}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAutoPlay(false);
-                          triggerIdeSimulation();
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158] px-3.5 py-1 text-xs font-bold text-[#0b0d14] transition hover:opacity-90"
-                      >
-                        <Play className="h-3 w-3 fill-current" /> Run Live Simulation
-                      </button>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            setStagedAnalysis((v) => !v);
+                          }}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            stagedAnalysis
+                              ? 'border-[#56ccf2]/50 bg-[#56ccf2]/15 text-[#56ccf2]'
+                              : 'border-white/15 bg-white/5 text-white/60'
+                          }`}
+                        >
+                          5s Staged Reveal: {stagedAnalysis ? 'ON' : 'OFF'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            triggerIdeSimulation();
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158] px-3.5 py-1 text-xs font-bold text-[#0b0d14] transition hover:opacity-90"
+                        >
+                          <Play className="h-3 w-3 fill-current" /> Run
+                        </button>
+                      </div>
                     </div>
 
                     <div className="rounded-2xl border border-white/10 bg-[#090c14] p-4 font-mono text-xs leading-6 sm:text-[13px]">
@@ -390,7 +553,7 @@ export default function HomeInteractiveShowcase({
                           key={`${lang}-${i}`}
                           initial={{ opacity: 0, x: -10 }}
                           animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: i * 0.06, duration: 0.28 }}
+                          transition={{ delay: i * 0.04, duration: 0.25 }}
                           className="flex gap-3"
                         >
                           <span className="w-4 select-none text-right text-white/25">{i + 1}</span>
@@ -400,15 +563,15 @@ export default function HomeInteractiveShowcase({
                     </div>
                   </div>
 
-                  {/* Right Output + Complexity Telemetry */}
+                  {/* Right Output + Sequential 1-by-1 Complexity Telemetry */}
                   <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 lg:col-span-5">
                     <div>
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
-                          Automated Test Runner
+                          Staged Runtime &amp; Big-O Inspector
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold">
-                          <Cpu className="h-3 w-3 text-[#30d158]" /> Zero-Setup WASM
+                          <Cpu className="h-3 w-3 text-[#30d158]" /> 5-Lang WASM
                         </span>
                       </div>
 
@@ -421,11 +584,11 @@ export default function HomeInteractiveShowcase({
                               opacity: runPhase >= 1 ? 1 : 0.45,
                               scale: 1,
                             }}
-                            transition={{ delay: idx * 0.12 }}
+                            transition={{ delay: idx * 0.08 }}
                             className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
                           >
                             <div className="flex items-center gap-2 truncate">
-                              {runPhase === 2 ? (
+                              {runPhase >= 1 ? (
                                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#30d158]" />
                               ) : (
                                 <RotateCw className="h-3.5 w-3.5 shrink-0 animate-spin text-[#56ccf2]" />
@@ -433,7 +596,7 @@ export default function HomeInteractiveShowcase({
                               <span className="truncate font-medium text-white/90">{tc.name}</span>
                             </div>
                             <span className="ml-2 shrink-0 font-mono text-[11px] text-[#7ee787]">
-                              {runPhase === 2 ? `${tc.out} · ${tc.ms}` : 'Running...'}
+                              {runPhase >= 1 ? `${tc.out} · ${tc.ms}` : 'Step 1: Running...'}
                             </span>
                           </motion.div>
                         ))}
@@ -442,19 +605,387 @@ export default function HomeInteractiveShowcase({
 
                     <div className="grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4">
                       <div className="rounded-xl bg-[#30d158]/15 p-3">
-                        <p className="text-[10px] font-bold uppercase text-[#7ee787]">Measured Time</p>
-                        <p className="mt-0.5 font-mono text-lg font-bold text-white">{ide.timeComplexity}</p>
+                        <p className="text-[10px] font-bold uppercase text-[#7ee787]">2. Time Complexity</p>
+                        <p className="mt-0.5 font-mono text-lg font-bold text-white">
+                          {runPhase >= 2 ? ide.timeComplexity : 'Analyzing...'}
+                        </p>
                       </div>
                       <div className="rounded-xl bg-[#2997ff]/15 p-3">
-                        <p className="text-[10px] font-bold uppercase text-[#56ccf2]">Measured Space</p>
-                        <p className="mt-0.5 font-mono text-lg font-bold text-white">{ide.spaceComplexity}</p>
+                        <p className="text-[10px] font-bold uppercase text-[#56ccf2]">3. Space Complexity</p>
+                        <p className="mt-0.5 font-mono text-lg font-bold text-white">
+                          {runPhase >= 3 ? ide.spaceComplexity : runPhase >= 2 ? 'Measuring...' : 'Queued...'}
+                        </p>
                       </div>
                     </div>
                   </div>
                 </motion.div>
               )}
 
-              {/* STATION 2: INTERACTIVE HLD TOPOLOGY + QPS SLIDER */}
+              {/* STATION 2: 20,000 UNIQUE PROJECTS & 13 BUILD-ONLY COURSES */}
+              {station === 'projects' && (
+                <motion.div
+                  key="projects"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.3, ease }}
+                  className="grid gap-6 lg:grid-cols-12"
+                >
+                  <div className="space-y-3 lg:col-span-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
+                        20 Categories · 20,000 Unique Projects
+                      </span>
+                      <span className="rounded-full bg-[#30d158]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#7ee787]">
+                        +13 Project Courses
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-semibold text-white">
+                      Every framework from basics to deployed capstone
+                    </h3>
+                    <div className="space-y-2">
+                      {PROJECT_SHOWCASE.map((item, idx) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            setProjIdx(idx);
+                            setProjChecked([0]);
+                          }}
+                          className={`w-full rounded-2xl border p-3 text-left transition ${
+                            projIdx === idx
+                              ? 'border-[#56ccf2] bg-white/15'
+                              : 'border-white/10 bg-white/[0.04] hover:bg-white/10'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-white">{item.category}</span>
+                            <span className="text-[10px] font-mono text-[#7ee787]">{item.count.split('·')[0]}</span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-white/65">{item.course}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-white/10 bg-white/[0.05] p-5 lg:col-span-7">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#56ccf2]">
+                            {activeProj.count}
+                          </span>
+                          <h4 className="mt-0.5 text-sm font-bold text-white sm:text-base">
+                            {activeProj.featured}
+                          </h4>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+                          Interactive Build Milestone Checklist
+                        </p>
+                        {activeProj.milestones.map((m, i) => {
+                          const checked = projChecked.includes(i);
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => {
+                                setAutoPlay(false);
+                                setProjChecked((prev) =>
+                                  prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i],
+                                );
+                              }}
+                              className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                                checked
+                                  ? 'border-[#30d158]/50 bg-[#30d158]/10 text-[#d1fae5]'
+                                  : 'border-white/10 bg-black/30 text-white/80 hover:bg-white/10'
+                              }`}
+                            >
+                              <CheckCircle2
+                                className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                                  checked ? 'text-[#30d158]' : 'text-white/30'
+                                }`}
+                              />
+                              <span>{m}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px]">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onEnterFeature('/calendar')}
+                          className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 font-semibold text-white hover:bg-white/20"
+                        >
+                          <Calendar className="h-3 w-3 text-[#56ccf2]" /> Schedule Build Slot
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onEnterFeature('/my-learning?tab=resume')}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#7c3aed]/25 px-3 py-1 font-semibold text-[#ddd6fe] hover:bg-[#7c3aed]/40"
+                        >
+                          <Wand2 className="h-3 w-3" /> Push to Resume XYZ
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onEnterFeature(activeProj.route)}
+                        className="font-semibold text-[#7ee787] hover:underline"
+                      >
+                        Open Track →
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* STATION 3: GOOGLE-STYLE CALENDAR & DAILY PRODUCTIVITY SCORE */}
+              {station === 'calendar' && (
+                <motion.div
+                  key="calendar"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.3, ease }}
+                  className="grid gap-6 lg:grid-cols-12"
+                >
+                  <div className="space-y-4 lg:col-span-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
+                          Google-Style Study Calendar · Auto-Plan Week
+                        </span>
+                        <h3 className="mt-0.5 text-base font-semibold text-white">
+                          Check off tasks or focus blocks to update today’s Productivity Score live
+                        </h3>
+                      </div>
+                      <div className="flex rounded-full bg-white/10 p-0.5 text-[11px] font-semibold">
+                        {(['week', 'day', 'score'] as const).map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => {
+                              setAutoPlay(false);
+                              setCalView(v);
+                            }}
+                            className={`rounded-full px-2.5 py-1 capitalize transition ${
+                              calView === v ? 'bg-apple-blue text-white' : 'text-white/70'
+                            }`}
+                          >
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      {calTasks.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            setCalTasks((prev) =>
+                              prev.map((row) => (row.id === t.id ? { ...row, done: !row.done } : row)),
+                            );
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-xs transition ${
+                            t.done
+                              ? 'border-[#30d158]/40 bg-[#30d158]/10 text-white'
+                              : 'border-white/10 bg-black/35 text-white/85 hover:bg-white/10'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <CheckCircle2
+                              className={`h-4 w-4 shrink-0 ${t.done ? 'text-[#30d158]' : 'text-white/30'}`}
+                            />
+                            <div className="min-w-0">
+                              <p className={`truncate font-semibold ${t.done ? 'line-through opacity-80' : ''}`}>
+                                {t.title}
+                              </p>
+                              <p className="text-[10px] text-white/55">
+                                {t.time} ·{' '}
+                                {t.kind === 'meeting'
+                                  ? 'Video Meet (Jitsi Link Ready)'
+                                  : t.kind === 'focus'
+                                    ? 'Deep Focus Block · 90m'
+                                    : 'Scheduled Task'}
+                              </p>
+                            </div>
+                          </div>
+                          {t.kind === 'meeting' && <Video className="h-3.5 w-3.5 shrink-0 text-[#56ccf2]" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right Daily Productivity Score Card */}
+                  <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.05] p-5 lg:col-span-5">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#7ee787]">
+                          What I Did Today
+                        </span>
+                        <span className="rounded-full bg-[#30d158]/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#7ee787]">
+                          Grade {scoreGrade}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-baseline gap-2">
+                        <span className="font-mono text-4xl font-bold text-white">{scoreValue}</span>
+                        <span className="text-xs text-white/60">/ 100 Personalized Score</span>
+                      </div>
+                      <p className="mt-1 text-xs text-white/70">
+                        {completedCount} of {calTasks.length} scheduled blocks done · Peak Chronotype: 8 AM – 11 AM · Streak Freeze Shield Active
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-center">
+                      <div className="rounded-xl bg-black/35 p-2.5">
+                        <p className="font-mono text-sm font-bold text-[#56ccf2]">+140 XP</p>
+                        <p className="text-[10px] text-white/55">Earned Today</p>
+                      </div>
+                      <div className="rounded-xl bg-black/35 p-2.5">
+                        <p className="font-mono text-sm font-bold text-[#7ee787]">2.5 hrs</p>
+                        <p className="text-[10px] text-white/55">Deep Focus</p>
+                      </div>
+                      <div className="rounded-xl bg-black/35 p-2.5">
+                        <p className="font-mono text-sm font-bold text-[#ffd60a]">2 Shields</p>
+                        <p className="text-[10px] text-white/55">Streak Guards</p>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* STATION 4: 7-AXIS SKILL RADAR, MISTAKE LEDGER & OBSIDIAN VAULT */}
+              {station === 'mastery' && (
+                <motion.div
+                  key="mastery"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.3, ease }}
+                  className="grid gap-6 lg:grid-cols-12"
+                >
+                  {/* 7-Axis Radar Visualization */}
+                  <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] p-5 lg:col-span-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
+                        7-Axis Developer Skill Radar
+                      </span>
+                      <div className="flex gap-1 rounded-full bg-white/10 p-0.5 text-[10px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            setRadarRole('swe');
+                          }}
+                          className={`rounded-full px-2.5 py-1 ${radarRole === 'swe' ? 'bg-apple-blue text-white' : 'text-white/70'}`}
+                        >
+                          vs L4 SWE Benchmark
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            setRadarRole('de');
+                          }}
+                          className={`rounded-full px-2.5 py-1 ${radarRole === 'de' ? 'bg-apple-blue text-white' : 'text-white/70'}`}
+                        >
+                          vs Staff Data Eng
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      {(radarRole === 'swe'
+                        ? [
+                            { axis: 'DSA & Coding Patterns', you: 84, target: 85 },
+                            { axis: 'System Design (HLD & LLD)', you: 76, target: 80 },
+                            { axis: 'SQL & Query Tuning', you: 88, target: 75 },
+                            { axis: 'Speed & First-Pass Accuracy', you: 79, target: 85 },
+                            { axis: 'AI / LLM Engineering', you: 82, target: 75 },
+                          ]
+                        : [
+                            { axis: 'Snowflake & Lakehouse SQL', you: 91, target: 90 },
+                            { axis: 'Distributed Spark & Kafka', you: 80, target: 85 },
+                            { axis: 'DSA & Python Systems', you: 84, target: 75 },
+                            { axis: 'Data Modeling & dbt Tests', you: 86, target: 85 },
+                            { axis: 'Consistency & Streak Velocity', you: 90, target: 85 },
+                          ]
+                      ).map((row) => (
+                        <div key={row.axis}>
+                          <div className="flex justify-between text-[11px]">
+                            <span className="text-white/85">{row.axis}</span>
+                            <span className="font-mono text-[#7ee787]">
+                              You {row.you}% · Target {row.target}%
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${row.you}%` }}
+                              transition={{ duration: 0.45, ease }}
+                              className="h-full rounded-full bg-gradient-to-r from-[#56ccf2] to-[#30d158]"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Mistake Ledger 1d -> 3d -> 7d + Knowledge Vault */}
+                  <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 lg:col-span-6">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#ffd60a]">
+                          Mistake Ledger (1d → 3d → 7d Remediation)
+                        </span>
+                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white/80">
+                          Obsidian .md Export
+                        </span>
+                      </div>
+                      <div className="mt-3 rounded-xl border border-white/10 bg-black/40 p-3.5 text-xs">
+                        <p className="font-semibold text-white">
+                          Off-by-one boundary in Binary Search Upper Bound (`hi = n` vs `n - 1`)
+                        </p>
+                        <p className="mt-1 text-[11px] text-white/65">
+                          Root Cause: Pattern Edge-Case · Scheduled due in 3 days · Linked to Sheet Matrix
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAutoPlay(false);
+                            setConvertedMistake((v) => !v);
+                          }}
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                            convertedMistake
+                              ? 'bg-[#30d158]/20 text-[#7ee787]'
+                              : 'bg-apple-blue text-white'
+                          }`}
+                        >
+                          <CheckCircle2 className="h-3 w-3" />
+                          {convertedMistake ? 'Synced to SM-2 Flashcard Deck ✓' : 'Convert to SM-2 Flashcard'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-white/10 bg-[#090c14] p-3 font-mono text-[11px] text-white/75">
+                      <p className="text-[#56ccf2]"># Knowledge Vault · binary_search_invariants.md</p>
+                      <p className="mt-1">- Half-open invariant `[lo, hi)` removes +1/-1 loops.</p>
+                      <p>- Ready for instant `.md` Obsidian Vault bundle download.</p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* STATION 5: INTERACTIVE HLD TOPOLOGY + QPS SLIDER */}
               {station === 'hld' && (
                 <motion.div
                   key="hld"
@@ -493,15 +1024,14 @@ export default function HomeInteractiveShowcase({
                   {/* Animated Architecture Pipeline */}
                   <div className="grid gap-3 sm:grid-cols-5">
                     {[
-                      { name: 'Global CDN', sub: `${Math.round(qpsK * 0.42)}K hit/s`, icon: Activity, active: true },
-                      { name: 'API Gateway', sub: 'Token Bucket', icon: ShieldCheck, active: true },
-                      { name: 'Redis Cluster', sub: `${cacheHitPct}% Cache Hit`, icon: Gauge, active: true },
-                      { name: 'Kafka Stream', sub: 'Async Fan-Out', icon: Layers, active: true },
+                      { name: 'Global CDN', sub: `${Math.round(qpsK * 0.42)}K hit/s`, icon: Activity },
+                      { name: 'API Gateway', sub: 'Token Bucket', icon: ShieldCheck },
+                      { name: 'Redis Cluster', sub: `${cacheHitPct}% Cache Hit`, icon: Gauge },
+                      { name: 'Kafka Stream', sub: 'Async Fan-Out', icon: Layers },
                       {
                         name: autoScaleActive ? 'Sharded DB (3x)' : 'Primary Postgres',
                         sub: `${dbLoadPct}% Load`,
                         icon: Database,
-                        active: autoScaleActive,
                       },
                     ].map((node, i) => {
                       const NIcon = node.icon;
@@ -553,7 +1083,7 @@ export default function HomeInteractiveShowcase({
                 </motion.div>
               )}
 
-              {/* STATION 3: COMPANY INTERVIEW LOOPS & 90M OA */}
+              {/* STATION 6: COMPANY INTERVIEW LOOPS & LIVE MOCK AI */}
               {station === 'company' && (
                 <motion.div
                   key="company"
@@ -565,10 +1095,10 @@ export default function HomeInteractiveShowcase({
                 >
                   <div className="space-y-4 lg:col-span-5">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
-                      9 End-to-End Target Company Loops
+                      9 Company Loops + Live Mock AI &amp; 60s Pitch
                     </span>
                     <h3 className="text-xl font-semibold text-white">
-                      Select a company to preview its unified player
+                      Select a company to preview its unified prep player
                     </h3>
                     <div className="grid grid-cols-2 gap-2.5">
                       {(Object.keys(COMPANY_DEMO) as Array<keyof typeof COMPANY_DEMO>).map((cid) => (
@@ -629,7 +1159,7 @@ export default function HomeInteractiveShowcase({
                 </motion.div>
               )}
 
-              {/* STATION 4: ATS RESUME STUDIO (PDF) */}
+              {/* STATION 7: ATS RESUME STUDIO + JOB CRM + EQUITY OFFER COMPARATOR */}
               {station === 'resume' && (
                 <motion.div
                   key="resume"
@@ -642,7 +1172,7 @@ export default function HomeInteractiveShowcase({
                   <div className="space-y-4 lg:col-span-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#7ee787]">
-                        Google XYZ Bullet Coach + ATS Scorer
+                        Google XYZ Coach + Proof Projects + Offer Comp
                       </span>
                       <button
                         type="button"
@@ -676,7 +1206,7 @@ export default function HomeInteractiveShowcase({
                           : 'Worked on backend database queries and helped improve speed for the ingestion service.'}
                       </motion.p>
 
-                      <div className="flex items-center justify-between pt-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                         <div>
                           <span className="text-xs text-white/60">Live ATS Match Score</span>
                           <p className="font-mono text-2xl font-bold text-[#7ee787]">
@@ -697,8 +1227,8 @@ export default function HomeInteractiveShowcase({
                     </div>
                   </div>
 
-                  {/* Mini Live Paper Card */}
-                  <div className="lg:col-span-6">
+                  {/* Mini Live Paper Card + 4-Year Equity Offer Callout */}
+                  <div className="space-y-3 lg:col-span-6">
                     <div className="overflow-hidden rounded-2xl bg-white text-[#0f172a] shadow-xl">
                       <div
                         className={`p-4 ${
@@ -718,8 +1248,8 @@ export default function HomeInteractiveShowcase({
                         </div>
                       </div>
                       <div className="space-y-2 p-4 text-[11px] leading-relaxed text-slate-700">
-                        <p className="font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
-                          Experience
+                        <p className="border-b border-slate-200 pb-1 font-bold uppercase tracking-wider text-slate-900">
+                          Experience &amp; Proof Projects
                         </p>
                         <p className="font-semibold text-slate-900">ScaleGrid Systems · Software Engineer Intern</p>
                         <p>
@@ -728,17 +1258,22 @@ export default function HomeInteractiveShowcase({
                             ? 'Partitioned batched PostgreSQL writes, cutting p99 insert latency by 57%.'
                             : 'Worked on backend database queries for the ingestion service.'}
                         </p>
-                        <p className="font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pt-1 pb-1">
+                        <p className="border-b border-slate-200 pb-1 pt-1 font-bold uppercase tracking-wider text-slate-900">
                           Verified Tech Journal Skills
                         </p>
-                        <p>Python 3 · Rust · TypeScript · DuckDB SQL · Snowflake COF-C03 · Kafka</p>
+                        <p>Python 3 · Rust · Java · DuckDB SQL · Snowflake COF-C03 · Kafka</p>
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs">
+                      <span className="text-white/75">Built-in Kanban Job CRM &amp; 4-Yr Equity Offer Comparator</span>
+                      <span className="font-mono font-bold text-[#7ee787]">L4 vs E4 · +$38k Counter</span>
                     </div>
                   </div>
                 </motion.div>
               )}
 
-              {/* STATION 5: CERTS + 2027 CAREER PLANNER */}
+              {/* STATION 8: CERTS, LEARNING SPORT ARENA & 2027 PLANNER */}
               {station === 'certs' && (
                 <motion.div
                   key="certs"
@@ -751,7 +1286,7 @@ export default function HomeInteractiveShowcase({
                   <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] p-5 lg:col-span-7">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#56ccf2]">
-                        Interactive Mini Question · SnowPro COF-C03
+                        Proctored Exam Bank · SnowPro COF-C03 + 6 More
                       </span>
                       <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-[#7ee787]">
                         Domain 2.0 Performance
@@ -799,13 +1334,13 @@ export default function HomeInteractiveShowcase({
                   <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 lg:col-span-5">
                     <div>
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#ff9500]">
-                        <Flame className="h-3.5 w-3.5" /> Plus: 2027 Personalized Workspace
+                        <Flame className="h-3.5 w-3.5" /> Learning Sport Arena &amp; 2027 Planner
                       </span>
                       <h4 className="mt-2 text-lg font-semibold text-white">
-                        Certificates, Flashcards &amp; Momentum Heatmap
+                        GitHub / LeetCode Pulse, XP Leagues &amp; Verified Portfolio
                       </h4>
                       <p className="mt-1.5 text-xs leading-relaxed text-white/70">
-                        Earn printable verification IDs, review SM-2 recall cards daily, and sync every streak &amp; draft to your account.
+                        Link GitHub, LeetCode &amp; Codeforces handles, compete in weekly Diamond/Gold leagues, earn printable certification IDs, and stay locked on your 2027 target role.
                       </p>
                     </div>
                     <div className="grid grid-cols-7 gap-1.5 pt-2">

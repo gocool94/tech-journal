@@ -1,29 +1,37 @@
-import { Suspense, lazy, useRef, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   Award,
+  BookOpen,
   Briefcase,
+  Calendar,
   CheckCircle2,
   Code2,
   Compass,
   FileText,
   Flame,
+  FolderGit2,
   GraduationCap,
   Layers,
   Lock,
+  Mic,
   Play,
   PlayCircle,
+  Radar,
   Rocket,
   ShieldCheck,
   Sparkles,
+  Target,
+  Trophy,
   UserPlus,
   Youtube,
 } from 'lucide-react';
 import { site } from '../data/site';
 import { lessonCount } from '../data/learning';
 import { CATEGORIES, problems, pythonProblems, sqlProblems } from '../data/problems';
+import { PROJECT_CATEGORY_MAPPINGS } from '../data/projectCategoryMap';
 import { lessonKey, streak, useProgress } from '../lib/progress';
 import { sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
 import { useCourses } from '../lib/videosCsv';
@@ -44,58 +52,29 @@ const levelStyle = {
   Advanced: 'bg-[#fff3e0] text-[#c93400]',
 } as const;
 
-const WORKFLOW_STEPS = [
-  {
-    step: '01',
-    title: 'Plan & Learn Core Tracks',
-    subtitle: '2027 Career Planner + 48+ Guided Courses',
-    detail:
-      'Set your 2027 role target, build a custom course roadmap, and watch structured video lessons from basics to production architectures.',
-    badge: 'Courses & Roadmaps',
-    route: '/learn',
-    icon: GraduationCap,
-    color: '#0071e3',
-  },
-  {
-    step: '02',
-    title: 'Write Code & SQL In-Browser',
-    subtitle: '1,430+ Problems · Py · JS · Rust · DuckDB SQL',
-    detail:
-      'Zero local installs. Run code & window SQL queries in your browser, measure Big-O time/space complexity, and diff past submissions.',
-    badge: 'Coding & SQL IDE',
-    route: '/practice',
-    icon: Code2,
-    color: '#008c7a',
-  },
-  {
-    step: '03',
-    title: 'Train Company Loops & HLD',
-    subtitle: 'Google · Amazon · Meta · Snowflake + 90m OA',
-    detail:
-      'Simulate real capacity & throughput traffic in the HLD sandbox, drill 90-minute multi-problem OAs, and pass proctored vendor mock exams.',
-    badge: 'Company Prep & OA',
-    route: '/interview-prep',
-    icon: Briefcase,
-    color: '#7c3aed',
-  },
-  {
-    step: '04',
-    title: 'Export ATS PDF Resume & Portfolio',
-    subtitle: '6 Templates · Google XYZ Coach · Verified IDs',
-    detail:
-      'Auto-import solved problems & certification scores straight into 6 recruiter-ready templates, score your JD keyword match, and download crisp vector PDFs.',
-    badge: 'Resume Studio (PDF)',
-    route: '/my-learning?tab=resume',
-    icon: FileText,
-    color: '#d97706',
-  },
-] as const;
+type FeaturePillar = 'all' | 'os' | 'build' | 'practice' | 'career';
+
+const PILLAR_TABS: Array<{ id: FeaturePillar; label: string }> = [
+  { id: 'all', label: 'All 16 Modules' },
+  { id: 'os', label: 'Calendar, Score & 2027 OS' },
+  { id: 'build', label: '13 Project Courses & 20K Ideas' },
+  { id: 'practice', label: '5-Lang IDE, Radar & Mistakes' },
+  { id: 'career', label: 'Company Loops, Resume & Offers' },
+];
+
+const FEATURED_PROJECT_SLUGS = [
+  'backend-python-projects',
+  'ai-projects',
+  'fastapi-projects',
+  'snowflake-de-projects',
+  'rust-go-systems-projects',
+];
 
 export default function Home() {
   useSeo({
-    title: 'Tech Journal — Courses, Roadmaps, Hands-On Practice & Exam Prep',
+    title: 'Tech Journal — Courses, 20K Projects, Calendar, IDE, Company Prep & ATS Resume',
     description:
-      'Guided technology courses, clear career roadmaps, interactive in-browser coding and SQL practice, ATS resume builder, and certification mock exams.',
+      'Complete engineering mastery workspace: structured video courses, 13 project tracks, 20,000 project ideas, Google-style study calendar with daily productivity score, 5-language coding & SQL IDE, mistake ledger, skill radar, AI mock interviews, and ATS PDF resume builder.',
     path: '/',
     jsonLd: {
       '@type': 'WebSite',
@@ -114,7 +93,289 @@ export default function Home() {
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
   const nextProblem = problems.find((pr) => !p.solved.includes(pr.id)) ?? problems[0];
 
+  const projectCourses = useMemo(
+    () => learnTopics.filter((t) => t.slug.endsWith('-projects')),
+    [learnTopics],
+  );
+  const featuredProjectCourses = useMemo(
+    () =>
+      FEATURED_PROJECT_SLUGS.map((slug) => learnTopics.find((t) => t.slug === slug)).filter(
+        (t): t is (typeof learnTopics)[number] => Boolean(t),
+      ),
+    [learnTopics],
+  );
+
   const [activeWorkflowIdx, setActiveWorkflowIdx] = useState(0);
+  const [activePillar, setActivePillar] = useState<FeaturePillar>('all');
+
+  const workflowSteps = useMemo(
+    () => [
+      {
+        step: '01',
+        title: 'Plan 2027 Role & Google-Style Calendar',
+        subtitle: 'Auto-Plan Week · Video Meets · Daily Productivity Score (0–100)',
+        detail:
+          'Pick your 2027 target role, schedule deep focus blocks, tasks, and Jitsi video meetings in Month/Week/Day views, track "What I Did Today", and protect streaks with Freeze Shields.',
+        badge: 'Calendar & 2027 Planner',
+        route: '/calendar',
+        icon: Calendar,
+        color: '#0071e3',
+      },
+      {
+        step: '02',
+        title: `Learn ${learnTopics.length}+ Courses & Build ${projectCourses.length} Project Tracks`,
+        subtitle: '20,000 Unique Project Ideas · 20 Categories · Backend Python All-Stacks',
+        detail:
+          'Master Python, Rust, Java, SQL, Snowflake, and AI Engineering through video courses and build-only tracks (Django, FastAPI, Celery, GraphQL, gRPC, RAG) plus 20,000 mapped build ideas.',
+        badge: 'Courses & 20K Projects',
+        route: '/projects',
+        icon: FolderGit2,
+        color: '#059669',
+      },
+      {
+        step: '03',
+        title: 'Code in 5-Lang IDE with 5s Staged Analysis',
+        subtitle: `${problems.length.toLocaleString()}+ Problems · Python · JS · Rust · Java · DuckDB SQL`,
+        detail:
+          'Zero local setup. Solve Blind 75, NeetCode 150, Striver A2Z & company banks, toggle sequential 5s runtime -> time -> space reveal, diff submissions, and log edge cases.',
+        badge: 'Coding & SQL IDE',
+        route: '/practice',
+        icon: Code2,
+        color: '#008c7a',
+      },
+      {
+        step: '04',
+        title: 'Convert Mistakes into Permanent Mastery',
+        subtitle: 'Mistake Ledger (1d→3d→7d) · 7-Axis Skill Radar · Obsidian .md Vault',
+        detail:
+          'Benchmark 7 engineering axes against L4 SWE or Staff Data roles, review weak patterns on spaced-repetition cadence, turn mistakes into SM-2 flashcards, and export .md study notes.',
+        badge: 'Radar, Mistakes & Vault',
+        route: '/my-learning?tab=mastery',
+        icon: Radar,
+        color: '#6366f1',
+      },
+      {
+        step: '05',
+        title: 'Train Company Loops, HLD, AI Rounds & Mock AI',
+        subtitle: '9 Target Companies · 90m OAs · AI Interviewer · 60s Elevator Pitch',
+        detail:
+          'Simulate real capacity & throughput traffic in the HLD sandbox, drill Google AI Engineering & System Design rounds, complete 90-minute OAs, and rehearse with STAR & live AI mocks.',
+        badge: 'Company Prep & Mock AI',
+        route: '/interview-prep',
+        icon: Briefcase,
+        color: '#7c3aed',
+      },
+      {
+        step: '06',
+        title: 'Export ATS PDF Resume, Track Jobs & Compare Offers',
+        subtitle: '6 Templates · XYZ Coach · Proof Projects · 4-Yr Equity Comparator',
+        detail:
+          'Build vector ATS resumes scored against job descriptions, push finished projects as Proof bullets, track applications in Kanban CRM, and benchmark leveling + RSU counter-offers.',
+        badge: 'Resume Studio & Offers',
+        route: '/my-learning?tab=resume',
+        icon: FileText,
+        color: '#d97706',
+      },
+    ],
+    [learnTopics.length, projectCourses.length],
+  );
+
+  const platformModules: Array<{
+    id: string;
+    pillar: Exclude<FeaturePillar, 'all'>;
+    tag: string;
+    title: string;
+    metric: string;
+    desc: string;
+    route: string;
+    icon: typeof Calendar;
+    accent: string;
+  }> = [
+    {
+      id: 'calendar',
+      pillar: 'os',
+      tag: 'Google-Style Scheduler',
+      title: 'Study Calendar & Auto-Plan Week',
+      metric: 'Month · Week · Day · Insights',
+      desc: 'Tasks, Jitsi meeting links, focus blocks, recurrence, reminders, and automatic gap filling.',
+      route: '/calendar',
+      icon: Calendar,
+      accent: 'text-apple-blue bg-[#e8f1fd]',
+    },
+    {
+      id: 'score',
+      pillar: 'os',
+      tag: 'Daily Telemetry',
+      title: 'What I Did Today & Productivity Score',
+      metric: '0–100 Score · Grade S–D',
+      desc: 'Combines focus minutes, solved problems, calendar adherence, and streak momentum every day.',
+      route: '/calendar',
+      icon: Target,
+      accent: 'text-[#248a3d] bg-[#e8f5e9]',
+    },
+    {
+      id: 'planner2027',
+      pillar: 'os',
+      tag: 'Role Personalizer',
+      title: '2027 Career Planner & Chronotype Engine',
+      metric: 'Peak Focus Hours + Shields',
+      desc: 'Adapts courses, roadmaps, and weekly study sprints to your ambition, experience level, and Streak Freeze Shields.',
+      route: '/my-learning',
+      icon: Compass,
+      accent: 'text-[#7c3aed] bg-[#f3e8ff]',
+    },
+    {
+      id: 'sport',
+      pillar: 'os',
+      tag: 'Accountability & Co-Work',
+      title: 'Learning Sport Arena & GitHub Pulse',
+      metric: 'XP Leagues · Co-Work Timer',
+      desc: 'Sync GitHub, LeetCode & Codeforces activity, climb weekly XP tiers, and run live co-work Pomodoro sprints.',
+      route: '/my-learning?tab=arena',
+      icon: Trophy,
+      accent: 'text-[#d97706] bg-[#fff3e0]',
+    },
+    {
+      id: 'projects-20k',
+      pillar: 'build',
+      tag: `${PROJECT_CATEGORY_MAPPINGS.length} Categories`,
+      title: '20,000 Unique Mapped Project Ideas',
+      metric: '1,000 Ideas / Category',
+      desc: 'Every idea includes interactive milestones, direct calendar scheduling, and one-click Google XYZ resume phrasing.',
+      route: '/projects',
+      icon: FolderGit2,
+      accent: 'text-[#059669] bg-[#ecfdf5]',
+    },
+    {
+      id: 'backend-python',
+      pillar: 'build',
+      tag: 'Flagship Build Course',
+      title: 'Backend Python: All Frameworks Track',
+      metric: '8 Modules · Zero to SaaS',
+      desc: 'Flask, FastAPI, Django DRF, Celery/Redis, Strawberry GraphQL, WebSockets, gRPC & OpenTelemetry.',
+      route: '/learn/backend-python-projects',
+      icon: Layers,
+      accent: 'text-apple-blue bg-[#e8f1fd]',
+    },
+    {
+      id: 'project-courses',
+      pillar: 'build',
+      tag: `${projectCourses.length} Build-Only Courses`,
+      title: 'Specialized Framework Project Courses',
+      metric: 'Python · AI · SQL · Rust · Java',
+      desc: 'Dedicated project tracks for FastAPI, AI/RAG Agents, React/TS, Snowflake DE, Rust/Go Systems, Cloud & Spring Boot.',
+      route: '/learn',
+      icon: GraduationCap,
+      accent: 'text-[#7c3aed] bg-[#f3e8ff]',
+    },
+    {
+      id: 'core-courses',
+      pillar: 'build',
+      tag: `${learnTopics.length}+ Total Tracks`,
+      title: 'Interactive Video & Hands-On Courses',
+      metric: `${totalLessons}+ Guided Lessons`,
+      desc: 'Interactive algorithm visualizers, napkin-math calculators, Rust course modules, and structured roadmaps.',
+      route: '/learn',
+      icon: PlayCircle,
+      accent: 'text-[#0284c7] bg-[#e0f2fe]',
+    },
+    {
+      id: 'ide-5lang',
+      pillar: 'practice',
+      tag: 'In-Browser WASM',
+      title: '5-Language Coding & DuckDB SQL IDE',
+      metric: `${problems.length.toLocaleString()}+ Challenges`,
+      desc: 'Write Python, JavaScript, Rust, Java & DuckDB SQL in-browser with Blind 75, NeetCode 150, Striver A2Z & Love Babbar 450.',
+      route: '/practice',
+      icon: Code2,
+      accent: 'text-[#008c7a] bg-[#e6f7f5]',
+    },
+    {
+      id: 'staged-5s',
+      pillar: 'practice',
+      tag: 'Step-by-Step Analysis',
+      title: '5-Second Sequential Complexity Reveal',
+      metric: 'Tests → Time O(?) → Space O(?)',
+      desc: 'Deliberately paces test execution and complexity diagnostics one by one so you internalize bottlenecks before moving on.',
+      route: '/practice',
+      icon: Flame,
+      accent: 'text-[#c93400] bg-[#fff3e0]',
+    },
+    {
+      id: 'radar-mistakes',
+      pillar: 'practice',
+      tag: 'Diagnostic Loop',
+      title: '7-Axis Skill Radar & Mistake Ledger',
+      metric: '1d → 3d → 7d Remediation',
+      desc: 'Compare your 7 skill axes against target engineering levels and convert every mistake into SM-2 spaced repetition flashcards.',
+      route: '/my-learning?tab=mastery',
+      icon: Radar,
+      accent: 'text-[#4f46e5] bg-[#eef2ff]',
+    },
+    {
+      id: 'vault',
+      pillar: 'practice',
+      tag: 'Personal Wiki',
+      title: 'Obsidian-Ready Knowledge Vault',
+      metric: 'Markdown .md Export',
+      desc: 'Store architecture patterns, saved SQL/code snippets, and post-mortems in a searchable personal vault exportable to Obsidian.',
+      route: '/my-learning?tab=library',
+      icon: BookOpen,
+      accent: 'text-[#0f766e] bg-[#f0fdfa]',
+    },
+    {
+      id: 'company-prep',
+      pillar: 'career',
+      tag: '9 Target Loops',
+      title: 'Company Roadmaps, HLD, LLD & 90m OAs',
+      metric: 'Google + AI Rounds Included',
+      desc: 'Unified Udemy-style interview prep players with Google AI engineering rounds, QPS capacity sandboxes, and machine coding.',
+      route: '/interview-prep',
+      icon: Briefcase,
+      accent: 'text-[#7c3aed] bg-[#f3e8ff]',
+    },
+    {
+      id: 'mock-ai',
+      pillar: 'career',
+      tag: 'Dedicated Confidence Tab',
+      title: 'AI Mock Interviewer, STAR & 60s Pitch',
+      metric: 'Live Follow-Ups & Rubric',
+      desc: 'Dedicated Interview Prep tab inside My Learning with timed behavioral coaching, STAR builders, and readiness tracking.',
+      route: '/my-learning?tab=interview',
+      icon: Mic,
+      accent: 'text-apple-blue bg-[#e8f1fd]',
+    },
+    {
+      id: 'resume-studio',
+      pillar: 'career',
+      tag: '6 ATS Templates',
+      title: 'ATS Vector PDF Resume & Proof Projects',
+      metric: 'Google XYZ + JD Matcher',
+      desc: 'Build multi-template PDF resumes synced with Tech Journal Proof Projects, keyword gap scoring, and instant XYZ bullet upgrades.',
+      route: '/my-learning?tab=resume',
+      icon: FileText,
+      accent: 'text-[#d97706] bg-[#fff3e0]',
+    },
+    {
+      id: 'jobs-certs',
+      pillar: 'career',
+      tag: 'Offers & Credentials',
+      title: 'Job CRM, Equity Comparator & Proctored Exams',
+      metric: '4-Yr RSU + SnowPro COF-C03',
+      desc: 'Track applications in Kanban, compare 4-year equity & counter-offers, and pass domain-weighted SnowPro & cloud exams.',
+      route: '/my-learning?tab=jobs',
+      icon: Award,
+      accent: 'text-[#248a3d] bg-[#e8f5e9]',
+    },
+  ];
+
+  const visibleModules = useMemo(
+    () =>
+      activePillar === 'all'
+        ? platformModules
+        : platformModules.filter((m) => m.pillar === activePillar),
+    [activePillar, platformModules],
+  );
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -129,12 +390,12 @@ export default function Home() {
     }
   };
 
-  const activeWorkflow = WORKFLOW_STEPS[activeWorkflowIdx] ?? WORKFLOW_STEPS[0];
+  const activeWorkflow = workflowSteps[activeWorkflowIdx] ?? workflowSteps[0];
 
   return (
     <div className="space-y-20 py-4 sm:space-y-28 sm:py-8">
       {/* =================================================================
-          1. HERO SECTION + INTERACTIVE ENTRY GATE
+          1. HERO SECTION + INTERACTIVE 8-STATION THEATER
       ================================================================= */}
       <section ref={heroRef} className="relative">
         <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 overflow-hidden">
@@ -161,15 +422,15 @@ export default function Home() {
             <span className="flex h-2 w-2 animate-pulse rounded-full bg-[#30d158]" />
             <span>
               {user
-                ? `Signed in as ${user.name} · All Application Studios Unlocked`
-                : 'Interactive Engineering Studio · Sign In Free to Launch Workspace'}
+                ? `Signed in as ${user.name} · Full Learning OS Unlocked`
+                : 'Complete Engineering OS · Try All 8 Live Previews Below Before Signing In'}
             </span>
           </motion.div>
 
           <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.08] tracking-tight sm:mt-6 sm:text-6xl lg:text-[4.65rem] lg:leading-[1.04]">
-            <Words text="Learn, Practice & Get Hired." delay={0.05} />
+            <Words text="Plan, Build, Practice & Get Hired." delay={0.05} />
             <br />
-            <Words text="Watch the entire app work live." wordClassName="gradient-text" delay={0.35} />
+            <Words text="Every tool in one unified OS." wordClassName="gradient-text" delay={0.35} />
           </h1>
 
           <motion.p
@@ -178,21 +439,21 @@ export default function Home() {
             transition={{ duration: 0.7, delay: 0.55, ease }}
             className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-apple-gray sm:text-xl"
           >
-            One unified engineering platform: guided video courses, in-browser Python/JS/Rust &amp; DuckDB SQL IDE, interactive System Design sandboxes, timed company OAs, certification mock exams, and an ATS PDF Resume Studio.
+            {learnTopics.length}+ guided &amp; project courses, 20,000 category-mapped project ideas, Google-style study calendar with personalized productivity score, 5-language IDE with 5s staged analysis, skill radar, AI mock interviews, and ATS PDF resume studio.
           </motion.p>
 
-          {/* Animated Stat Pills */}
+          {/* Animated Live Telemetry Stat Pills */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.65, ease }}
-            className="mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-2 text-xs font-semibold"
+            className="mx-auto mt-6 flex max-w-4xl flex-wrap items-center justify-center gap-2 text-xs font-semibold"
           >
             {[
-              { label: `${problems.length.toLocaleString()}+ Coding & SQL Problems`, dot: 'bg-[#30d158]' },
-              { label: `${learnTopics.length}+ Structured Courses (${totalLessons}+ Lessons)`, dot: 'bg-apple-blue' },
-              { label: '9 Target Company Prep Loops', dot: 'bg-[#7c3aed]' },
-              { label: 'Free Vector PDF Resume Builder', dot: 'bg-[#ff9500]' },
+              { label: `${problems.length.toLocaleString()}+ Coding & SQL Problems (Py · JS · Rust · Java · SQL)`, dot: 'bg-[#30d158]' },
+              { label: `${learnTopics.length}+ Courses (${projectCourses.length} Build-Only Project Tracks)`, dot: 'bg-apple-blue' },
+              { label: `20,000 Unique Project Ideas (${PROJECT_CATEGORY_MAPPINGS.length} Categories)`, dot: 'bg-[#059669]' },
+              { label: 'Google Calendar · Daily Score · Skill Radar · ATS PDF', dot: 'bg-[#7c3aed]' },
             ].map((pill) => (
               <span
                 key={pill.label}
@@ -219,23 +480,31 @@ export default function Home() {
                   className="btn btn-primary shadow-lg shadow-apple-blue/25"
                 >
                   <Rocket className="h-4 w-4" />
-                  Enter Workspace
+                  Open My Learning
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate('/my-learning?tab=resume')}
+                  onClick={() => navigate('/calendar')}
                   className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
                 >
-                  <FileText className="h-4 w-4 text-[#248a3d]" />
-                  Resume Studio (PDF)
+                  <Calendar className="h-4 w-4 text-apple-blue" />
+                  Study Calendar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/projects')}
+                  className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
+                >
+                  <FolderGit2 className="h-4 w-4 text-[#059669]" />
+                  20K Project Ideas
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate(`/practice/${nextProblem.id}`)}
                   className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
                 >
-                  <Code2 className="h-4 w-4 text-apple-blue" />
-                  Open Coding IDE
+                  <Code2 className="h-4 w-4 text-[#008c7a]" />
+                  5-Lang IDE
                 </button>
               </>
             ) : (
@@ -257,11 +526,11 @@ export default function Home() {
                   Create Free Account
                 </button>
                 <a
-                  href="#app-tour"
+                  href="#platform-suite"
                   className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
                 >
                   <Sparkles className="h-4 w-4 text-apple-blue" />
-                  Try Interactive Tour
+                  Explore All 16 Features
                 </a>
               </>
             )}
@@ -277,7 +546,7 @@ export default function Home() {
           </motion.div>
         </div>
 
-        {/* Interactive Multi-Mode App Showcase Theater */}
+        {/* Interactive 8-Station Pre-Sign-In App Showcase */}
         <motion.div
           style={{ y: heroY, scale: heroScale }}
           initial={{ opacity: 0, y: 40 }}
@@ -293,7 +562,95 @@ export default function Home() {
       </section>
 
       {/* =================================================================
-          2. INTERACTIVE 4-STAGE APPLICATION WORKFLOW EXPLORER
+          2. COMPLETE PLATFORM SUITE (FILTERABLE 16-MODULE DIRECTORY)
+      ================================================================= */}
+      <section id="platform-suite" className="scroll-mt-24 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+              <Layers className="h-3.5 w-3.5" /> Everything Included · Zero Add-Ons
+            </span>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">
+              Explore Every Workspace Before Signing In.
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-apple-gray sm:text-base">
+              Filter by pillar to inspect all 16 integrated studios — from your daily Google-style calendar and 20,000 buildable projects to Mistake Ledger remediation and equity offer modeling.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => enterAppTarget('/my-learning')}
+            className="btn btn-dark !px-5 !py-2.5 text-xs sm:text-sm"
+          >
+            {!user && <Lock className="h-3.5 w-3.5" />}
+            {user ? 'Open Full Workspace' : 'Sign In & Unlock All 16'}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Clean Filter Pills */}
+        <div className="flex flex-wrap gap-2">
+          {PILLAR_TABS.map((tab) => {
+            const active = activePillar === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActivePillar(tab.id)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-apple-text text-white shadow-sm'
+                    : 'border border-black/[0.08] bg-white text-apple-gray hover:text-apple-text'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {visibleModules.map((mod, idx) => {
+            const Icon = mod.icon;
+            return (
+              <Reveal key={mod.id} delay={(idx % 4) * 0.04} y={16}>
+                <button
+                  type="button"
+                  onClick={() => enterAppTarget(mod.route)}
+                  className="group flex h-full w-full flex-col justify-between rounded-3xl border border-black/[0.07] bg-white p-5 text-left shadow-xs transition hover:-translate-y-1 hover:border-apple-blue/40 hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-2xl ${mod.accent}`}>
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-apple-gray">
+                        {mod.tag}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-base font-semibold text-apple-text group-hover:text-apple-blue">
+                      {mod.title}
+                    </h3>
+                    <p className="mt-1 font-mono text-[11px] font-semibold text-apple-blue">{mod.metric}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-apple-gray">{mod.desc}</p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs font-semibold text-apple-text">
+                    <span className="inline-flex items-center gap-1.5 group-hover:text-apple-blue">
+                      {!user && <Lock className="h-3 w-3 text-apple-gray" />}
+                      {user ? 'Launch Module' : 'Sign In to Open'}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-apple-gray transition group-hover:translate-x-0.5 group-hover:text-apple-blue" />
+                  </div>
+                </button>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* =================================================================
+          3. INTERACTIVE 6-STAGE END-TO-END WORKFLOW EXPLORER
       ================================================================= */}
       <section id="features" className="scroll-mt-24 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -302,7 +659,7 @@ export default function Home() {
               <Compass className="h-3.5 w-3.5" /> How Tech Journal Works End-to-End
             </span>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">
-              From First Lesson to Final Offer.
+              From First Calendar Block to Final Offer.
             </h2>
           </div>
           <span className="text-xs font-medium text-apple-gray">
@@ -312,8 +669,8 @@ export default function Home() {
 
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Interactive Stepper List */}
-          <div className="space-y-3 lg:col-span-5">
-            {WORKFLOW_STEPS.map((st, idx) => {
+          <div className="space-y-2.5 lg:col-span-5">
+            {workflowSteps.map((st, idx) => {
               const active = activeWorkflowIdx === idx;
               const Icon = st.icon;
               return (
@@ -321,27 +678,27 @@ export default function Home() {
                   key={st.step}
                   type="button"
                   onClick={() => setActiveWorkflowIdx(idx)}
-                  className={`flex w-full items-start gap-4 rounded-3xl border p-5 text-left transition ${
+                  className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
                     active
                       ? 'border-apple-blue bg-[#f0f7ff] shadow-md shadow-apple-blue/10'
                       : 'border-black/[0.07] bg-white hover:bg-apple-bg/50'
                   }`}
                 >
                   <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
                     style={{ backgroundColor: active ? st.color : '#6e6e73' }}
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-apple-blue">STEP {st.step}</span>
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-apple-gray shadow-2xs">
+                      <span className="font-mono text-[10.5px] font-bold text-apple-blue">STEP {st.step}</span>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-apple-gray shadow-2xs">
                         {st.badge}
                       </span>
                     </div>
-                    <h3 className="mt-1 text-base font-semibold text-apple-text">{st.title}</h3>
-                    <p className="mt-0.5 text-xs text-apple-gray">{st.subtitle}</p>
+                    <h3 className="mt-0.5 text-sm font-semibold text-apple-text">{st.title}</h3>
+                    <p className="mt-0.5 truncate text-[11px] text-apple-gray">{st.subtitle}</p>
                   </div>
                 </button>
               );
@@ -372,12 +729,11 @@ export default function Home() {
                 <h3 className="mt-5 text-2xl font-semibold sm:text-4xl">{activeWorkflow.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">{activeWorkflow.detail}</p>
 
-                {/* Animated Progress Pipeline Preview */}
                 <div className="mt-7 grid gap-3 sm:grid-cols-3">
                   {[
                     { k: 'Free Access', v: '100% Free Forever' },
                     { k: 'Cloud Sync', v: 'Neon Postgres Saved' },
-                    { k: 'Runtime', v: 'Browser Instant Execution' },
+                    { k: 'Execution', v: 'In-Browser Zero Setup' },
                   ].map((stat) => (
                     <div key={stat.k} className="rounded-2xl border border-white/10 bg-white/[0.06] p-3.5">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-white/55">{stat.k}</p>
@@ -389,7 +745,7 @@ export default function Home() {
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
                 <div className="flex gap-1.5">
-                  {WORKFLOW_STEPS.map((_, idx) => (
+                  {workflowSteps.map((_, idx) => (
                     <button
                       key={idx}
                       type="button"
@@ -421,7 +777,7 @@ export default function Home() {
       <section className="w-full py-2">
         <ScrollWords
           className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
-          text="Guided courses, clear career roadmaps, live coding and SQL practice, ATS resume design, and certification mock exams—one cohesive platform unlocked the moment you sign in."
+          text="20,000 buildable projects, 13 hands-on project courses, Google-style calendar analytics, 5-language coding IDE with 5s complexity reveal, mistake remediation, AI mock interviews, and ATS resume design—all unlocked free at sign in."
         />
       </section>
 
@@ -429,48 +785,59 @@ export default function Home() {
       <section className="-mx-4 sm:-mx-8 lg:-mx-12">
         <Marquee
           items={[
-            'Python & Rust',
+            'Python · JS · Rust · Java',
             'DuckDB Analytical SQL',
-            'Snowflake COF-C03',
-            'System Design Sandbox',
-            'ATS PDF Resume Studio',
-            'Timed 90m Company OA',
-            'SM-2 Flashcards',
-            'Apache Spark & Airflow',
-            'Google · Meta · Amazon Prep',
-            'Verified Portfolio',
+            '20,000 Mapped Projects',
+            '13 Build-Only Project Courses',
+            'Google-Style Study Calendar',
+            '0–100 Productivity Score',
+            '7-Axis Skill Radar & Vault',
+            'Snowflake COF-C03 Bank',
+            'System Design & AI Rounds',
+            'ATS PDF & Offer Comparator',
           ]}
         />
       </section>
 
       {/* =================================================================
-          3. PREVIEW TRACKS & ANIMATED COURSE TILES (SIGN-IN GATED)
+          4. CURRICULUM + 13 BUILD-ONLY PROJECT COURSES & 20K PROJECTS
       ================================================================= */}
-      <section id="tracks" className="scroll-mt-24">
+      <section id="tracks" className="scroll-mt-24 space-y-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
-              Structured Curriculum Preview · {learnTopics.length} Complete Tracks
+              Structured Curriculum &amp; Project Courses · {learnTopics.length} Complete Tracks
             </p>
             <h2 className="mt-1 text-3xl font-semibold sm:text-5xl">
-              Explore Courses Inside the App.
+              Explore Courses &amp; Project Tracks Inside.
             </h2>
             <p className="mt-2 max-w-2xl text-base text-apple-gray">
-              Every lesson combines clear video explanations with hands-on exercises. {user ? 'Click any track to jump right in.' : 'Sign in free once to unlock all courses and track your completion.'}
+              Learn core languages and cloud stacks, then ship real architecture across {projectCourses.length} dedicated project courses and 20,000 category-mapped ideas.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => enterAppTarget('/learn')}
-            className="btn btn-dark !px-5 !py-2.5 text-sm"
-          >
-            {!user && <Lock className="h-3.5 w-3.5" />}
-            {user ? `Explore All ${learnTopics.length} Tracks` : `Sign In for All ${learnTopics.length} Tracks`}
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => enterAppTarget('/projects')}
+              className="btn border border-black/10 bg-white !px-4 !py-2.5 text-xs text-apple-text shadow-xs hover:bg-apple-bg sm:text-sm"
+            >
+              {!user && <Lock className="h-3.5 w-3.5" />}
+              20,000 Project Ideas
+            </button>
+            <button
+              type="button"
+              onClick={() => enterAppTarget('/learn')}
+              className="btn btn-dark !px-5 !py-2.5 text-xs sm:text-sm"
+            >
+              {!user && <Lock className="h-3.5 w-3.5" />}
+              {user ? `Explore All ${learnTopics.length} Tracks` : `Sign In for All ${learnTopics.length} Tracks`}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {/* 7+1 Core Course Tiles */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {(Object.keys(courseUsage).length > 0
             ? sortTopicsByUsage(learnTopics, courseUsage).slice(0, 7)
             : ['python', 'sql', 'ai-engineering', 'data-engineering', 'pyspark', 'rust', 'cloud']
@@ -573,7 +940,7 @@ export default function Home() {
                   +{Math.max(0, learnTopics.length - 7)} More Tracks
                 </h3>
                 <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-white/70">
-                  Snowflake, Databricks, Kafka, Airflow, DuckDB, Polars, RAG, AI Agents, Docker, Kubernetes &amp; System Design.
+                  Including {projectCourses.length} Build-Only Project Courses (Backend Python All-Stacks, FastAPI, AI/RAG, Snowflake DE, Rust &amp; Spring Boot), Kafka, Airflow &amp; DuckDB.
                 </p>
               </div>
               <button
@@ -590,29 +957,86 @@ export default function Home() {
             </div>
           </Reveal>
         </div>
+
+        {/* Dedicated Build-Only Project Courses + 20,000 Category-Mapped Ideas Banner */}
+        <div className="rounded-3xl border border-black/[0.07] bg-gradient-to-br from-[#ecfdf5] via-white to-[#eef6ff] p-6 shadow-xs sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#059669]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#059669]">
+                <FolderGit2 className="h-3.5 w-3.5" /> {projectCourses.length} Project Courses · 20,000 Mapped Project Ideas
+              </span>
+              <h3 className="mt-2 text-2xl font-semibold text-apple-text sm:text-3xl">
+                Ship Real Production Systems — Not Just Toy Snippets
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => enterAppTarget('/projects')}
+              className="btn btn-primary !px-4 !py-2 text-xs"
+            >
+              {!user && <Lock className="h-3.5 w-3.5" />}
+              Open 20,000 Project Bank <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {featuredProjectCourses.map((pc) => (
+              <button
+                key={pc.slug}
+                type="button"
+                onClick={() => enterAppTarget(`/learn/${pc.slug}`)}
+                className="group flex flex-col justify-between rounded-2xl border border-black/[0.07] bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#059669]/50 hover:shadow-md"
+              >
+                <div>
+                  <span className="inline-block rounded-full bg-[#ecfdf5] px-2.5 py-0.5 text-[10px] font-bold text-[#059669]">
+                    {lessonCount(pc)} Build Modules
+                  </span>
+                  <h4 className="mt-2 line-clamp-2 text-sm font-semibold text-apple-text group-hover:text-apple-blue">
+                    {pc.title}
+                  </h4>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-apple-gray">{pc.blurb}</p>
+                </div>
+                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-apple-blue">
+                  {!user && <Lock className="h-3 w-3" />}
+                  Start Building →
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* =================================================================
-          4. COMPANY PREP LOGOS + SAMPLE PRACTICE CHALLENGES PREVIEW
+          5. COMPANY PREP LOGOS (WITH GOOGLE AI ROUNDS + HLD/LLD/OA)
       ================================================================= */}
       <section className="rounded-3xl border border-black/[0.06] bg-apple-bg/50 p-6 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-apple-blue">
-              Target Company Roadmaps &amp; Timed 90m OAs
+              Target Company Roadmaps, Google AI Rounds &amp; Timed 90m OAs
             </p>
             <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">
               End-to-End Loops Ready Inside
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => enterAppTarget('/interview-prep')}
-            className="btn btn-dark !px-4 !py-2 text-xs"
-          >
-            {!user && <Lock className="h-3.5 w-3.5" />}
-            Open Company Prep <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => enterAppTarget('/my-learning?tab=interview')}
+              className="btn border border-black/10 bg-white !px-4 !py-2 text-xs text-apple-text"
+            >
+              {!user && <Lock className="h-3.5 w-3.5" />}
+              AI Mock Interviewer
+            </button>
+            <button
+              type="button"
+              onClick={() => enterAppTarget('/interview-prep')}
+              className="btn btn-dark !px-4 !py-2 text-xs"
+            >
+              {!user && <Lock className="h-3.5 w-3.5" />}
+              Open Company Prep <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
@@ -638,16 +1062,18 @@ export default function Home() {
         </div>
       </section>
 
-      {/* PRACTICE & RESUME SPOTLIGHT BENTO */}
+      {/* =================================================================
+          6. PRACTICE IDE + CALENDAR/SCORE + RESUME/OFFERS + CERTS BENTO
+      ================================================================= */}
       <section className="grid gap-6 lg:grid-cols-12">
         <Reveal className="card flex flex-col justify-between p-7 sm:p-9 lg:col-span-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-apple-blue">
-                  <Code2 className="h-4 w-4" /> In-Browser Coding &amp; SQL Arena
+                  <Code2 className="h-4 w-4" /> 5-Language Coding &amp; SQL Arena
                 </span>
-                <h2 className="mt-1 text-3xl font-semibold">Practice Preview</h2>
+                <h2 className="mt-1 text-3xl font-semibold">Practice &amp; Study Sheets</h2>
               </div>
               <button
                 type="button"
@@ -659,7 +1085,7 @@ export default function Home() {
               </button>
             </div>
             <p className="mt-2 text-sm text-apple-gray">
-              Solve {problems.length}+ Python, JavaScript, Rust &amp; DuckDB SQL challenges ({pythonProblems.length + sqlProblems.length} core + company interview banks).
+              Solve {problems.length.toLocaleString()}+ Python, JavaScript, Rust, Java &amp; DuckDB SQL challenges ({pythonProblems.length + sqlProblems.length} core + Blind 75, NeetCode 150, Striver A2Z &amp; company banks) with sequential 5-second runtime &amp; complexity analysis.
             </p>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -733,66 +1159,115 @@ export default function Home() {
           </div>
         </Reveal>
 
-        {/* Right Stack: Resume Studio Spotlight + Certifications */}
-        <div className="flex flex-col gap-6 lg:col-span-5">
-          <Reveal delay={0.08} className="rounded-3xl border border-apple-blue/25 bg-gradient-to-br from-[#eef6ff] via-white to-[#f4f0ff] p-7 shadow-sm">
+        {/* Right Stack: Calendar & Score + Resume Studio + Certifications */}
+        <div className="flex flex-col gap-5 lg:col-span-5">
+          <Reveal delay={0.05} className="rounded-3xl border border-[#059669]/25 bg-gradient-to-br from-[#ecfdf5] via-white to-[#e8f1fd] p-6 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white">
-                <FileText className="h-3.5 w-3.5" /> Free PDF Resume Studio
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white">
+                <Calendar className="h-3.5 w-3.5" /> Study Calendar &amp; Score
               </span>
-              <span className="rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[10.5px] font-bold text-[#248a3d]">
-                6 Pro Templates
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-apple-blue shadow-2xs">
+                Auto-Plan Week
               </span>
             </div>
-            <h3 className="mt-4 text-2xl font-semibold text-apple-text">
-              Build an ATS-Ready Resume in Minutes
+            <h3 className="mt-3 text-xl font-semibold text-apple-text">
+              Schedule Tasks, Video Meets &amp; Track Today’s Score
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-apple-gray sm:text-sm">
-              Combine Jake’s LaTeX classic, FlowCV aesthetics, and Teal JD keyword matching — and export clean vector PDFs synced straight with your Tech Journal skills.
+            <p className="mt-1.5 text-xs leading-relaxed text-apple-gray">
+              Google-style Month/Week/Day calendar with What I Did Today feed, Peak-Focus analytics, and Streak Freeze Shields.
             </p>
             <button
               type="button"
-              onClick={() => enterAppTarget('/my-learning?tab=resume')}
-              className="btn btn-primary mt-5 w-full justify-between !py-2.5 text-xs"
+              onClick={() => enterAppTarget('/calendar')}
+              className="btn btn-dark mt-4 w-full justify-between !py-2.5 text-xs"
             >
               <span className="inline-flex items-center gap-1.5">
                 {!user && <Lock className="h-3.5 w-3.5" />}
-                {user ? 'Open Resume Studio (PDF)' : 'Sign In & Build Resume (PDF)'}
+                {user ? 'Open Study Calendar' : 'Sign In & Open Calendar'}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </Reveal>
 
-          <Reveal delay={0.14} className="rounded-3xl bg-apple-text p-7 text-white sm:p-8">
+          <Reveal delay={0.1} className="rounded-3xl border border-apple-blue/25 bg-gradient-to-br from-[#eef6ff] via-white to-[#f4f0ff] p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white">
+                <FileText className="h-3.5 w-3.5" /> Resume Studio &amp; Offers
+              </span>
+              <span className="rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[10.5px] font-bold text-[#248a3d]">
+                6 Pro Templates
+              </span>
+            </div>
+            <h3 className="mt-3 text-xl font-semibold text-apple-text">
+              ATS Vector PDFs, Kanban Job CRM &amp; 4-Yr Equity Comparator
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-apple-gray">
+              Import Proof Projects directly, score bullets with Google XYZ coaching, track interviews, and benchmark competing offers.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => enterAppTarget('/my-learning?tab=resume')}
+                className="btn btn-primary justify-between !px-3.5 !py-2.5 text-xs"
+              >
+                <span className="inline-flex items-center gap-1">
+                  {!user && <Lock className="h-3 w-3" />}
+                  Resume PDF
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => enterAppTarget('/my-learning?tab=jobs')}
+                className="btn border border-black/10 bg-white justify-between !px-3.5 !py-2.5 text-xs text-apple-text"
+              >
+                <span className="inline-flex items-center gap-1">
+                  {!user && <Lock className="h-3 w-3" />}
+                  Offers &amp; CRM
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.14} className="rounded-3xl bg-apple-text p-6 text-white sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#2997ff]">
-                  <Award className="h-3.5 w-3.5" /> Certifications &amp; Mock Exams
+                  <Award className="h-3.5 w-3.5" /> Certifications, Arena &amp; Vault
                 </span>
-                <h3 className="mt-1.5 text-2xl font-semibold">SnowPro COF-C03 &amp; More</h3>
-                <p className="mt-2 text-sm text-white/70">
-                  Domain-weighted exam banks, instant analytics, printable certificates, and verified portfolios.
+                <h3 className="mt-1.5 text-xl font-semibold">SnowPro COF-C03, Leagues &amp; Verified Portfolio</h3>
+                <p className="mt-1.5 text-xs text-white/70">
+                  Domain-weighted exam banks, 7-axis skill radar, Mistake Ledger, and public verified portfolios.
                 </p>
               </div>
               <Flame className="h-6 w-6 shrink-0 text-[#ff9500]" />
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => enterAppTarget('/certifications')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-apple-text transition hover:bg-white/90"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-text transition hover:bg-white/90"
               >
                 {!user && <Lock className="h-3 w-3" />}
-                Explore Exams
+                Mock Exams
+              </button>
+              <button
+                type="button"
+                onClick={() => enterAppTarget('/my-learning?tab=arena')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+              >
+                {!user && <Lock className="h-3 w-3" />}
+                Sport Arena
               </button>
               <button
                 type="button"
                 onClick={() => enterAppTarget('/portfolio')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
               >
                 {!user && <Lock className="h-3 w-3" />}
-                Verified Portfolio
+                Portfolio
               </button>
             </div>
           </Reveal>
@@ -800,7 +1275,7 @@ export default function Home() {
       </section>
 
       {/* =================================================================
-          5. FINAL LAUNCH GATE / CTA BANNER
+          7. FINAL LAUNCH GATE / CTA BANNER
       ================================================================= */}
       <section className="holo-dark-panel overflow-hidden rounded-[2.25rem] border border-white/10 p-8 text-white sm:p-12">
         <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
@@ -810,12 +1285,12 @@ export default function Home() {
               {user ? `Ready to continue (${days}d streak)` : '100% Free Student Account · Takes 15 Seconds'}
             </span>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
-              {user ? 'Your workspace is waiting.' : 'Sign in once. Unlock the full engineering platform.'}
+              {user ? 'Your workspace is waiting.' : 'Sign in once. Unlock every single tool.'}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
               {user
-                ? 'Jump into My Learning, resume your active course, practice coding/SQL, or export your ATS PDF resume.'
-                : 'Other application pages — Courses, Practice IDE, Company Prep, Certifications, Roadmaps, and Resume Studio — unlock immediately after signing in.'}
+                ? 'Jump into My Learning, Study Calendar, 20,000 Project Ideas, 5-Language Practice IDE, Company Prep, or ATS Resume Studio.'
+                : 'Everything showcased on this homepage — Study Calendar & Productivity Score, 20,000 Projects, 13 Project Courses, 5-Language IDE with 5s Analysis, Skill Radar, AI Mock Interviewer, Certifications, and ATS Resume Studio — unlocks immediately at sign in.'}
             </p>
           </div>
 

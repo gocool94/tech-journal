@@ -148,23 +148,30 @@ export default function Layout() {
               <button
                 type="button"
                 onClick={() => scrollToHomeSection('app-tour')}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
               >
-                Interactive Demo
+                Live Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToHomeSection('platform-suite')}
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+              >
+                All Features
               </button>
               <button
                 type="button"
                 onClick={() => scrollToHomeSection('features')}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
               >
-                How It Works
+                Workflow
               </button>
               <button
                 type="button"
                 onClick={() => scrollToHomeSection('tracks')}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-apple-gray transition hover:text-apple-text"
               >
-                Curriculum
+                Courses &amp; Projects
               </button>
               <button
                 type="button"
