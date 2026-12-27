@@ -27,7 +27,8 @@ import { java } from '../lib/javaLang';
 import { buildRustStarter } from '../lib/rustHarness';
 import { buildJavaStarter } from '../lib/javaHarness';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
-import ComplexityBadgeBar from './ComplexityBadgeBar';
+import ComplexityBadgeBar, { LoadingOptionToggle } from './ComplexityBadgeBar';
+import { useStagedEvaluation } from '../lib/stagedRun';
 import LanguageSelector from './LanguageSelector';
 import { progress } from '../lib/progress';
 
@@ -99,6 +100,7 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
   const [startedAt, setStartedAt] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [busy, setBusy] = useState(false);
+  const sampleStaged = useStagedEvaluation();
 
   const companyMeta = useMemo(
     () => COMPANY_BLUEPRINTS.find((c) => c.id === companyId) ?? COMPANY_BLUEPRINTS[0],
@@ -187,9 +189,11 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
   const runSampleCheck = async () => {
     if (!activeProblem || busy) return;
     setBusy(true);
-    const out = await evaluateProblem(activeProblem, activeCode, activeLang, false);
-    setSampleResults((prev) => ({ ...prev, [activeProblem.id]: out }));
-    setBusy(false);
+    const { cancelled } = await sampleStaged.runWithStaging(
+      () => evaluateProblem(activeProblem, activeCode, activeLang, false),
+      (out) => setSampleResults((prev) => ({ ...prev, [activeProblem.id]: out })),
+    );
+    if (!cancelled) setBusy(false);
   };
 
   const switchLang = (nextLang: Lang) => {
@@ -425,15 +429,18 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
                   onChange={(nextLang) => switchLang(nextLang)}
                 />
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void runSampleCheck()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-1 text-xs font-semibold text-white hover:bg-apple-bluehover disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-                Run Sample
-              </button>
+              <div className="flex items-center gap-2">
+                <LoadingOptionToggle compact />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void runSampleCheck()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-1 text-xs font-semibold text-white hover:bg-apple-bluehover disabled:opacity-50"
+                >
+                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                  Run Sample
+                </button>
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-black/[0.08]">
@@ -456,10 +463,13 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
                     <ComplexityBadgeBar
                       runtimeMs={currentSample.runtimeMs}
                       complexity={analyzeCodeComplexity(activeCode, isSql ? 'sql' : activeLang)}
+                      staging={sampleStaged}
                     />
-                    <p className="font-semibold text-apple-text">
-                      Sample check: {currentSample.results.filter((r) => r.pass).length} / {currentSample.results.length} passed (Full suite graded on Finish)
-                    </p>
+                    {!sampleStaged.active && (
+                      <p className="font-semibold text-apple-text">
+                        Sample check: {currentSample.results.filter((r) => r.pass).length} / {currentSample.results.length} passed (Full suite graded on Finish)
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

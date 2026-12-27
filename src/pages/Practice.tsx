@@ -82,7 +82,8 @@ import {
   recordProblemSubmission,
   type ProblemSubmission,
 } from '../lib/submissions';
-import ComplexityBadgeBar from '../components/ComplexityBadgeBar';
+import ComplexityBadgeBar, { LoadingOptionToggle } from '../components/ComplexityBadgeBar';
+import { useStagedEvaluation } from '../lib/stagedRun';
 import LanguageSelector from '../components/LanguageSelector';
 import { buildRustStarter, formatRustSignature, inferRustSignature } from '../lib/rustHarness';
 import { buildJavaStarter, formatJavaSignature, inferJavaSignature } from '../lib/javaHarness';
@@ -1558,6 +1559,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
   const [sqlOutput, setSqlOutput] = useState<SqlRunOutput | null>(null);
   const [running, setRunning] = useState(false);
+  const staged = useStagedEvaluation();
   const [runMode, setRunMode] = useState<'run' | 'submit'>('submit');
 
   const [leftTab, setLeftTab] = useState<'description' | 'cases' | 'trace' | 'status' | 'submissions' | 'peers'>('description');
@@ -1596,6 +1598,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
             ? buildJavaStarter(problem.fn.py, pyParamNames, problem.tests)
             : problem.starter.py;
     setCode(localStorage.getItem(draftKey) ?? fallback);
+    staged.cancel();
     setCodeOutput(null);
     setSqlOutput(null);
     setConsoleTab('testcase');
@@ -1646,10 +1649,15 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     if (isSql) {
       const datasets = problem.sqlTests ?? [];
       const cases = isSubmit ? datasets : datasets.slice(0, 1);
-      const out = await runSqlProblem(code, cases, problem.orderMatters !== false);
-      setSqlOutput(out);
+      const { result: out, cancelled } = await staged.runWithStaging(
+        () => runSqlProblem(code, cases, problem.orderMatters !== false),
+        (res) => {
+          setSqlOutput(res);
+          setActiveCaseIdx(0);
+        },
+      );
+      if (cancelled) return;
       setRunning(false);
-      setActiveCaseIdx(0);
       const passedCount = out.results.filter((r) => r.pass).length;
       const totalCount = out.results.length;
       const passedAll = !out.fatal && totalCount > 0 && passedCount === totalCount;
@@ -1676,17 +1684,22 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
     const fn = lang === 'js' ? (problem.fn.js ?? problem.fn.py) : problem.fn.py;
     const cases = isSubmit ? problem.tests : problem.tests.slice(0, 3);
-    const out =
-      lang === 'js'
-        ? await runJavaScript(code, fn, cases)
-        : lang === 'rs'
-          ? await runRust(code, problem.fn.py, pyParamNames, cases)
-          : lang === 'java'
-            ? await runJava(code, problem.fn.py, pyParamNames, cases)
-            : await runPython(code, fn, cases);
-    setCodeOutput(out);
+    const { result: out, cancelled } = await staged.runWithStaging(
+      () =>
+        lang === 'js'
+          ? runJavaScript(code, fn, cases)
+          : lang === 'rs'
+            ? runRust(code, problem.fn.py, pyParamNames, cases)
+            : lang === 'java'
+              ? runJava(code, problem.fn.py, pyParamNames, cases)
+              : runPython(code, fn, cases),
+      (res) => {
+        setCodeOutput(res);
+        setActiveCaseIdx(0);
+      },
+    );
+    if (cancelled) return;
     setRunning(false);
-    setActiveCaseIdx(0);
     const cPassed = out.results.filter((r) => r.pass).length;
     const cTotal = out.results.length;
     const cAll = !out.fatal && cTotal > 0 && cPassed === cTotal;
@@ -1722,6 +1735,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
   });
 
   const reset = () => {
+    staged.cancel();
     localStorage.removeItem(draftKey);
     const fallback = isSql
       ? problem.starterSql || ''
@@ -2622,11 +2636,14 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 </button>
               </div>
 
-              {hasOutput && !hasFatal && (
-                <span className={`text-xs font-bold ${allPassed ? 'text-[#2cbb5d]' : 'text-[#ef4743]'}`}>
-                  {allPassed ? `Accepted (${passedCount}/${totalCount})` : `Wrong Answer (${passedCount}/${totalCount})`}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                <LoadingOptionToggle compact />
+                {hasOutput && !hasFatal && !staged.active && (
+                  <span className={`text-xs font-bold ${allPassed ? 'text-[#2cbb5d]' : 'text-[#ef4743]'}`}>
+                    {allPassed ? `Accepted (${passedCount}/${totalCount})` : `Wrong Answer (${passedCount}/${totalCount})`}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
@@ -2698,7 +2715,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                     )}
                   </div>
                 )
-              ) : running ? (
+              ) : running && !hasOutput ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-apple-gray">
                   <Loader2 className="h-5 w-5 animate-spin text-apple-blue" />
                   <p className="font-medium text-apple-text">
@@ -2728,29 +2745,36 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 </div>
               ) : isSql && sqlOutput ? (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {allPassed ? (
-                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
-                        <CheckCircle2 className="h-5 w-5" />
-                        {runMode === 'submit' ? 'Accepted' : 'Sample Dataset Passed'}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
-                        <XCircle className="h-5 w-5" /> Wrong Answer
-                      </span>
-                    )}
-                    <span className="text-xs text-apple-gray">
-                      {passedCount} / {totalCount} datasets matched
+                  {staged.active ? (
+                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-apple-blue">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Evaluating SQL &amp; Complexity...
                     </span>
-                  </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {allPassed ? (
+                        <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
+                          <CheckCircle2 className="h-5 w-5" />
+                          {runMode === 'submit' ? 'Accepted' : 'Sample Dataset Passed'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
+                          <XCircle className="h-5 w-5" /> Wrong Answer
+                        </span>
+                      )}
+                      <span className="text-xs text-apple-gray">
+                        {passedCount} / {totalCount} datasets matched
+                      </span>
+                    </div>
+                  )}
 
                   <ComplexityBadgeBar
                     runtimeMs={sqlOutput.runtimeMs}
                     complexity={analyzeCodeComplexity(code, 'sql')}
+                    staging={staged}
                   />
 
                   <div className="flex flex-wrap gap-1.5">
-                    {sqlOutput.results.map((r, idx) => (
+                    {sqlOutput.results.slice(0, staged.active ? staged.stage + 1 : sqlOutput.results.length).map((r, idx) => (
                       <button
                         key={idx}
                         type="button"
@@ -2799,29 +2823,36 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                 </div>
               ) : codeOutput ? (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {allPassed ? (
-                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
-                        <CheckCircle2 className="h-5 w-5" />
-                        {runMode === 'submit' ? 'Accepted' : 'Sample Cases Passed'}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
-                        <XCircle className="h-5 w-5" /> Wrong Answer
-                      </span>
-                    )}
-                    <span className="text-xs text-apple-gray">
-                      {passedCount} / {totalCount} testcases passed
+                  {staged.active ? (
+                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-apple-blue">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Evaluating Test Cases &amp; Complexity...
                     </span>
-                  </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {allPassed ? (
+                        <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#2cbb5d]">
+                          <CheckCircle2 className="h-5 w-5" />
+                          {runMode === 'submit' ? 'Accepted' : 'Sample Cases Passed'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#ef4743]">
+                          <XCircle className="h-5 w-5" /> Wrong Answer
+                        </span>
+                      )}
+                      <span className="text-xs text-apple-gray">
+                        {passedCount} / {totalCount} testcases passed
+                      </span>
+                    </div>
+                  )}
 
                   <ComplexityBadgeBar
                     runtimeMs={codeOutput.runtimeMs}
                     complexity={analyzeCodeComplexity(code, lang)}
+                    staging={staged}
                   />
 
                   <div className="flex flex-wrap gap-1.5">
-                    {codeOutput.results.map((r, idx) => (
+                    {codeOutput.results.slice(0, staged.active ? staged.stage + 1 : codeOutput.results.length).map((r, idx) => (
                       <button
                         key={idx}
                         type="button"

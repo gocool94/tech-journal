@@ -31,7 +31,8 @@ import { buildJavaStarter } from '../lib/javaHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable, type SqlTestCase } from '../lib/sqlRunner';
 import { progress } from '../lib/progress';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
-import ComplexityBadgeBar from './ComplexityBadgeBar';
+import ComplexityBadgeBar, { LoadingOptionToggle } from './ComplexityBadgeBar';
+import { useStagedEvaluation } from '../lib/stagedRun';
 import LanguageSelector from './LanguageSelector';
 
 type Lang = 'py' | 'js' | 'rs' | 'java';
@@ -198,6 +199,7 @@ export default function DsaTopicProblemsStudio({
   }, [topicSlug]);
   const [code, setCode] = useState('');
   const [running, setRunning] = useState(false);
+  const staged = useStagedEvaluation();
   const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
   const [sqlOutput, setSqlOutput] = useState<SqlRunOutput | null>(null);
   const [showSolution, setShowSolution] = useState(false);
@@ -255,6 +257,7 @@ export default function DsaTopicProblemsStudio({
 
   useEffect(() => {
     if (!activeQuestion) return;
+    staged.cancel();
     setCode(localStorage.getItem(draftKey) ?? starterCode);
     setCodeOutput(null);
     setSqlOutput(null);
@@ -290,12 +293,11 @@ export default function DsaTopicProblemsStudio({
     setSqlOutput(null);
 
     if (activeQuestion.kind === 'sql') {
-      const res = await runSqlProblem(
-        code,
-        activeQuestion.sqlTests ?? [],
-        activeQuestion.orderMatters ?? true,
+      const { result: res, cancelled } = await staged.runWithStaging(
+        () => runSqlProblem(code, activeQuestion.sqlTests ?? [], activeQuestion.orderMatters ?? true),
+        (r) => setSqlOutput(r),
       );
-      setSqlOutput(res);
+      if (cancelled) return;
       setRunning(false);
       if (!res.fatal && res.results.length > 0 && res.results.every((r) => r.pass)) {
         if (activeQuestion.isCoreExercise) {
@@ -312,16 +314,18 @@ export default function DsaTopicProblemsStudio({
         ? activeQuestion.fn.js ?? activeQuestion.fn.py
         : activeQuestion.fn.py;
 
-    const res =
-      effectiveLang === 'js'
-        ? await runJavaScript(code, fnName, activeQuestion.tests)
-        : effectiveLang === 'rs'
-          ? await runRust(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
-          : effectiveLang === 'java'
-            ? await runJava(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
-            : await runPython(code, fnName, activeQuestion.tests);
-
-    setCodeOutput(res);
+    const { result: res, cancelled } = await staged.runWithStaging(
+      () =>
+        effectiveLang === 'js'
+          ? runJavaScript(code, fnName, activeQuestion.tests)
+          : effectiveLang === 'rs'
+            ? runRust(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
+            : effectiveLang === 'java'
+              ? runJava(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
+              : runPython(code, fnName, activeQuestion.tests),
+      (r) => setCodeOutput(r),
+    );
+    if (cancelled) return;
     setRunning(false);
 
     if (!res.fatal && res.results.length > 0 && res.results.every((r) => r.pass)) {
@@ -662,15 +666,18 @@ export default function DsaTopicProblemsStudio({
           </div>
 
           <div className="rounded-2xl bg-apple-bg p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-apple-gray">
                 Verification Results
               </span>
-              {hasOutput && !activeFatal && (
-                <span className={`text-xs font-semibold ${allPassed ? 'text-[#248a3d]' : 'text-[#c93400]'}`}>
-                  {passedCount} / {totalCount} passed
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                <LoadingOptionToggle compact />
+                {hasOutput && !activeFatal && !staged.active && (
+                  <span className={`text-xs font-semibold ${allPassed ? 'text-[#248a3d]' : 'text-[#c93400]'}`}>
+                    {passedCount} / {totalCount} passed
+                  </span>
+                )}
+              </div>
             </div>
 
             {!hasOutput && !running && (
@@ -685,7 +692,7 @@ export default function DsaTopicProblemsStudio({
               </p>
             )}
 
-            {running && (
+            {running && !hasOutput && (
               <p className="mt-2 text-xs text-apple-gray">
                 {isSql
                   ? 'Executing query in DuckDB WebAssembly...'
@@ -706,9 +713,10 @@ export default function DsaTopicProblemsStudio({
                 <ComplexityBadgeBar
                   runtimeMs={isSql ? sqlOutput?.runtimeMs : codeOutput?.runtimeMs}
                   complexity={analyzeCodeComplexity(code, isSql ? 'sql' : effectiveLang)}
+                  staging={staged}
                 />
 
-                {allPassed && (
+                {allPassed && !staged.active && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#e8f5e9] px-4 py-2.5 text-xs font-semibold text-[#248a3d]">
                     <span className="flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4" />
@@ -772,7 +780,7 @@ export default function DsaTopicProblemsStudio({
                   </div>
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-3">
-                    {codeOutput?.results.map((r) => (
+                    {codeOutput?.results.slice(0, staged.active ? staged.stage + 1 : codeOutput.results.length).map((r) => (
                       <div key={r.index} className="rounded-xl bg-white p-3 text-xs">
                         <div className="flex items-center gap-1.5 font-semibold">
                           {r.pass ? (

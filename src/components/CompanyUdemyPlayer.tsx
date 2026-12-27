@@ -63,7 +63,8 @@ import { java } from '../lib/javaLang';
 import { buildRustStarter } from '../lib/rustHarness';
 import { buildJavaStarter } from '../lib/javaHarness';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
-import ComplexityBadgeBar from './ComplexityBadgeBar';
+import ComplexityBadgeBar, { LoadingOptionToggle } from './ComplexityBadgeBar';
+import { useStagedEvaluation } from '../lib/stagedRun';
 import LanguageSelector from './LanguageSelector';
 import HldInteractiveSandbox from './HldInteractiveSandbox';
 import VideoPlayer from './VideoPlayer';
@@ -831,6 +832,7 @@ export default function CompanyUdemyPlayer({
   const [ideLang, setIdeLang] = useState<IdeLang>(() => (localStorage.getItem('tj:lang') as IdeLang) || 'py');
   const [code, setCode] = useState('');
   const [running, setRunning] = useState(false);
+  const staged = useStagedEvaluation();
   const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
   const [sqlOutput, setSqlOutput] = useState<SqlRunOutput | null>(null);
   const [showSolution, setShowSolution] = useState(false);
@@ -866,6 +868,7 @@ export default function CompanyUdemyPlayer({
     activeProblem && ideLang === 'js' && !(activeProblem.fn.js && activeProblem.starter.js) ? 'py' : ideLang;
 
   useEffect(() => {
+    staged.cancel();
     setCodeOutput(null);
     setSqlOutput(null);
     setShowSolution(false);
@@ -997,8 +1000,11 @@ export default function CompanyUdemyPlayer({
     if (isSqlIde && activeProblem) {
       const datasets = activeProblem.sqlTests ?? [];
       const cases = isSubmit ? datasets : datasets.slice(0, 1);
-      const out = await runSqlProblem(code, cases, activeProblem.orderMatters !== false);
-      setSqlOutput(out);
+      const { result: out, cancelled } = await staged.runWithStaging(
+        () => runSqlProblem(code, cases, activeProblem.orderMatters !== false),
+        (r) => setSqlOutput(r),
+      );
+      if (cancelled) return;
       setRunning(false);
       if (isSubmit && !out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
         progress.recordAttempt(activeProblem.id, true);
@@ -1011,15 +1017,18 @@ export default function CompanyUdemyPlayer({
       const pNames = activeProblem.params ?? extractParamNames(activeProblem.starter.py, activeProblem.tests[0]?.input.length ?? 0);
       const cases = isSubmit ? activeProblem.tests : activeProblem.tests.slice(0, 2);
       const fn = effectiveIdeLang === 'js' ? (activeProblem.fn.js ?? activeProblem.fn.py) : activeProblem.fn.py;
-      const out =
-        effectiveIdeLang === 'js'
-          ? await runJavaScript(code, fn, cases)
-          : effectiveIdeLang === 'rs'
-            ? await runRust(code, activeProblem.fn.py, pNames, cases)
-            : effectiveIdeLang === 'java'
-              ? await runJava(code, activeProblem.fn.py, pNames, cases)
-              : await runPython(code, fn, cases);
-      setCodeOutput(out);
+      const { result: out, cancelled } = await staged.runWithStaging(
+        () =>
+          effectiveIdeLang === 'js'
+            ? runJavaScript(code, fn, cases)
+            : effectiveIdeLang === 'rs'
+              ? runRust(code, activeProblem.fn.py, pNames, cases)
+              : effectiveIdeLang === 'java'
+                ? runJava(code, activeProblem.fn.py, pNames, cases)
+                : runPython(code, fn, cases),
+        (r) => setCodeOutput(r),
+      );
+      if (cancelled) return;
       setRunning(false);
       if (isSubmit && !out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
         progress.recordAttempt(activeProblem.id, true);
@@ -1030,15 +1039,18 @@ export default function CompanyUdemyPlayer({
 
     if (isSandboxIde) {
       const sandboxCases = [{ input: [], expected: true }];
-      const out =
-        ideLang === 'js'
-          ? await runJavaScript(code, 'verify', sandboxCases)
-          : ideLang === 'rs'
-            ? await runRust(code, 'verify', [], sandboxCases)
-            : ideLang === 'java'
-              ? await runJava(code, 'verify', [], sandboxCases)
-              : await runPython(code, 'verify', sandboxCases);
-      setCodeOutput(out);
+      const { result: out, cancelled } = await staged.runWithStaging(
+        () =>
+          ideLang === 'js'
+            ? runJavaScript(code, 'verify', sandboxCases)
+            : ideLang === 'rs'
+              ? runRust(code, 'verify', [], sandboxCases)
+              : ideLang === 'java'
+                ? runJava(code, 'verify', [], sandboxCases)
+                : runPython(code, 'verify', sandboxCases),
+        (r) => setCodeOutput(r),
+      );
+      if (cancelled) return;
       setRunning(false);
       if (isSubmit && !out.fatal && out.results.every((r) => r.pass)) {
         setItemDone(activeItem, true);
@@ -1050,15 +1062,18 @@ export default function CompanyUdemyPlayer({
       const pr = activeLesson.practice;
       const pNames = extractParamNames(pr.starter.py, pr.tests[0]?.input.length ?? 0);
       const fn = ideLang === 'rs' ? (pr.fn.rs ?? pr.fn.py) : ideLang === 'java' ? pr.fn.py : pr.fn[ideLang];
-      const out =
-        ideLang === 'js'
-          ? await runJavaScript(code, fn, pr.tests)
-          : ideLang === 'rs'
-            ? await runRust(code, fn, pNames, pr.tests)
-            : ideLang === 'java'
-              ? await runJava(code, fn, pNames, pr.tests)
-              : await runPython(code, fn, pr.tests);
-      setCodeOutput(out);
+      const { result: out, cancelled } = await staged.runWithStaging(
+        () =>
+          ideLang === 'js'
+            ? runJavaScript(code, fn, pr.tests)
+            : ideLang === 'rs'
+              ? runRust(code, fn, pNames, pr.tests)
+              : ideLang === 'java'
+                ? runJava(code, fn, pNames, pr.tests)
+                : runPython(code, fn, pr.tests),
+        (r) => setCodeOutput(r),
+      );
+      if (cancelled) return;
       setRunning(false);
       if (!out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
         setItemDone(activeItem, true);
@@ -1229,6 +1244,7 @@ export default function CompanyUdemyPlayer({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <LoadingOptionToggle compact />
           {(activeLesson?.practice && (effectiveIdeLang === 'py' || effectiveIdeLang === 'js')) || (activeProblem?.solutionPy && !isSqlIde && effectiveIdeLang === 'py') ? (
             <button
               type="button"
@@ -1302,8 +1318,9 @@ export default function CompanyUdemyPlayer({
               <ComplexityBadgeBar
                 runtimeMs={codeOutput.runtimeMs}
                 complexity={analyzeCodeComplexity(code, effectiveIdeLang)}
+                staging={staged}
               />
-              {isSandboxIde ? (
+              {!staged.active && (isSandboxIde ? (
                 <p className="font-semibold text-[#16a34a]">
                   Sandbox executed cleanly ({codeOutput.results[0]?.pass ? 'Verified ✓' : 'Check output below'})
                 </p>
@@ -1312,7 +1329,7 @@ export default function CompanyUdemyPlayer({
                   Passed {codeOutput.results.filter((r) => r.pass).length} / {codeOutput.results.length} test cases
                   {codeOutput.results.every((r) => r.pass) ? ` · Saved to ${company.name} Readiness!` : ''}
                 </p>
-              )}
+              ))}
 
               {codeOutput.logs.length > 0 && (
                 <pre className="overflow-x-auto rounded-xl bg-[#141417] p-2.5 font-mono text-[11px] text-[#e5e5ea]">
@@ -1322,7 +1339,7 @@ export default function CompanyUdemyPlayer({
 
               {!isSandboxIde && (
                 <div className="grid gap-1.5 sm:grid-cols-2">
-                  {codeOutput.results.map((r) => (
+                  {codeOutput.results.slice(0, staged.active ? staged.stage + 1 : codeOutput.results.length).map((r) => (
                     <div
                       key={r.index}
                       className={`rounded-xl border px-3 py-2 font-mono text-[11px] ${
@@ -1343,10 +1360,13 @@ export default function CompanyUdemyPlayer({
               <ComplexityBadgeBar
                 runtimeMs={sqlOutput.runtimeMs}
                 complexity={analyzeCodeComplexity(code, 'sql')}
+                staging={staged}
               />
-              <p className="font-semibold text-[#008c7a]">
-                Passed {sqlOutput.results.filter((r) => r.pass).length} / {sqlOutput.results.length} SQL datasets!
-              </p>
+              {!staged.active && (
+                <p className="font-semibold text-[#008c7a]">
+                  Passed {sqlOutput.results.filter((r) => r.pass).length} / {sqlOutput.results.length} SQL datasets!
+                </p>
+              )}
             </div>
           )}
         </div>
