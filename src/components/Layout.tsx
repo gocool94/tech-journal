@@ -29,6 +29,7 @@ const nav = [
   { to: '/learn', label: 'Courses', end: true },
   { to: '/my-learning', label: 'My Learning' },
   { to: '/calendar', label: 'Calendar' },
+  { to: '/projects', label: 'Projects' },
   { to: '/practice', label: 'Practice' },
   { to: '/quiz', label: 'Quiz' },
   { to: '/certifications', label: 'Certifications' },
@@ -112,7 +113,7 @@ export default function Layout() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className="relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors 2xl:px-3.5"
+                  className="relative shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors 2xl:px-3.5"
                 >
                   {({ isActive }) => (
                     <>
@@ -357,7 +358,7 @@ export default function Layout() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease }}
         className={`relative z-10 w-full flex-1 ${
-          pathname.startsWith('/practice/') || pathname.startsWith('/my-learning') || pathname.startsWith('/calendar')
+          pathname.startsWith('/practice/') || pathname.startsWith('/my-learning') || pathname.startsWith('/calendar') || pathname.startsWith('/projects')
             ? 'bg-[#f4f5f7]/85 px-3 pt-20 pb-8 backdrop-blur-sm sm:px-5 lg:px-6'
             : 'px-4 pt-20 pb-16 sm:px-8 lg:px-12'
         }`}

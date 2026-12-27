@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowDown,
@@ -2677,16 +2678,24 @@ export default function ResumeBuilder({
           {/* STUDIO TAB 4: CAPSTONE PROOF-OF-WORK BUILDER -> XYZ BULLET SYNC */}
           {studioTab === 'proof' && (
             <div className="space-y-5 rounded-3xl border border-black/[0.07] bg-white p-5 shadow-sm sm:p-6">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#008c7a]">
-                  <Sparkles className="h-3 w-3" /> Proof-of-Work &amp; XYZ Bullet Generator
-                </span>
-                <h3 className="mt-1.5 text-lg font-bold text-apple-text">
-                  Capstone Project Verifier
-                </h3>
-                <p className="text-xs text-apple-gray">
-                  Turn shipped projects + benchmark numbers into recruiter-grade Google XYZ bullets and sync directly into your live PDF resume.
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#008c7a]">
+                    <Sparkles className="h-3 w-3" /> Proof-of-Work &amp; XYZ Bullet Generator
+                  </span>
+                  <h3 className="mt-1.5 text-lg font-bold text-apple-text">
+                    Capstone Project Verifier
+                  </h3>
+                  <p className="text-xs text-apple-gray">
+                    Turn shipped projects + benchmark numbers into recruiter-grade Google XYZ bullets and sync directly into your live PDF resume.
+                  </p>
+                </div>
+                <Link
+                  to="/projects"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3.5 py-1.5 text-xs font-bold text-apple-blue hover:bg-[#dbeafe]"
+                >
+                  Browse 10,000 Project Ideas →
+                </Link>
               </div>
 
               <form onSubmit={addCapstoneProject} className="space-y-2.5 rounded-2xl border border-black/[0.08] bg-apple-bg/45 p-4">
