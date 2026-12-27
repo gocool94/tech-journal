@@ -55,8 +55,9 @@ import { useSeo } from '../lib/seo';
 const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 const ResumeBuilder = lazy(() => import('../components/ResumeBuilder'));
 const JobPipelineTracker = lazy(() => import('../components/JobPipelineTracker'));
+const LearningCalendar = lazy(() => import('../components/LearningCalendar'));
 
-type PortalTab = 'overview' | 'resume' | 'jobs' | 'recall' | 'library';
+type PortalTab = 'overview' | 'calendar' | 'resume' | 'jobs' | 'recall' | 'library';
 
 interface SimpleRoadmap {
   id: string;
@@ -134,7 +135,7 @@ export default function MyLearning() {
   const rawTab = searchParams.get('tab');
   const rawMode = searchParams.get('mode');
   const portalTab: PortalTab =
-    rawTab === 'resume' || rawTab === 'jobs' || rawTab === 'recall' || rawTab === 'library'
+    rawTab === 'calendar' || rawTab === 'resume' || rawTab === 'jobs' || rawTab === 'recall' || rawTab === 'library'
       ? rawTab
       : 'overview';
 
@@ -559,6 +560,7 @@ export default function MyLearning() {
       <nav aria-label="My Learning Workspace Tabs" className="no-print flex flex-wrap items-center gap-2 rounded-3xl border border-black/[0.07] bg-white p-2 shadow-xs">
         {([
           { id: 'overview', label: 'Overview & Momentum', icon: Compass, badge: null },
+          { id: 'calendar', label: 'Study Calendar', icon: Calendar, badge: 'Time-Block' },
           { id: 'resume', label: 'Create Resume (PDF)', icon: FileText, badge: 'Free PDF' },
           { id: 'jobs', label: 'Jobs & Offers CRM', icon: Briefcase, badge: null },
           { id: 'recall', label: 'Daily Recall (SM-2)', icon: Brain, badge: null },
@@ -610,6 +612,13 @@ export default function MyLearning() {
             userId={user?.id}
             onOpenFullConfidenceKit={() => setSearchParams({ tab: 'resume', mode: 'confidence' }, { replace: true })}
           />
+          <Suspense fallback={null}>
+            <LearningCalendar
+              variant="compact"
+              userId={user?.id}
+              onOpenFullCalendar={() => switchPortalTab('calendar')}
+            />
+          </Suspense>
           <LearningMomentumHub userId={user?.id} onOpenResumeBuilder={() => switchPortalTab('resume')} />
 
           {/* SECTION 2: INTERACTIVE 2027 CAREER PLANNER BANNER */}
@@ -1019,6 +1028,18 @@ export default function MyLearning() {
         </section>
       )}
         </>
+      )}
+
+      {portalTab === 'calendar' && (
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center rounded-3xl border border-black/[0.06] bg-white p-12">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-apple-line border-t-apple-blue" />
+            </div>
+          }
+        >
+          <LearningCalendar variant="full" userId={user?.id} />
+        </Suspense>
       )}
 
       {portalTab === 'resume' && (
