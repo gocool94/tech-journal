@@ -5,13 +5,16 @@ import {
   Circle,
   Copy,
   Download,
+  ExternalLink,
   FileCode2,
   FolderGit2,
+  GitBranch,
   Lock,
   Rocket,
   Sparkles,
 } from 'lucide-react';
 import type { LessonProjectSpec } from '../data/sharedPractices';
+import { normalizeGitHubRepoUrl } from '../lib/projectWorkspaceHelpers';
 
 interface ProjectStudioCardProps {
   lessonId: string;
@@ -36,7 +39,11 @@ export default function ProjectStudioCard({
   onJumpToPractice,
 }: ProjectStudioCardProps) {
   const checkKey = `tj:project-checks:${lessonId}`;
+  const ghKey = `tj:project-github:${lessonId}`;
   const [doneIds, setDoneIds] = useState<string[]>([]);
+  const [githubUrl, setGithubUrl] = useState('');
+  const [githubDraft, setGithubDraft] = useState('');
+  const [githubErr, setGithubErr] = useState<string | null>(null);
   const [activeFileIdx, setActiveFileIdx] = useState(0);
   const [copied, setCopied] = useState(false);
 
@@ -46,10 +53,14 @@ export default function ProjectStudioCard({
     try {
       const raw = JSON.parse(localStorage.getItem(checkKey) || '[]');
       setDoneIds(Array.isArray(raw) ? raw.map(String) : []);
+      const savedGh = localStorage.getItem(ghKey) || '';
+      setGithubUrl(savedGh);
+      setGithubDraft(savedGh);
+      setGithubErr(null);
     } catch {
       setDoneIds([]);
     }
-  }, [checkKey]);
+  }, [checkKey, ghKey]);
 
   const toggleDeliverable = (id: string) => {
     if (!canParticipate) {
@@ -225,9 +236,12 @@ export default function ProjectStudioCard({
 
           <div className="rounded-2xl border border-apple-line/70 bg-apple-bg/50 p-4">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
-              <Sparkles className="h-3.5 w-3.5" /> Portfolio Upgrade Ideas
+              <Sparkles className="h-3.5 w-3.5" /> What to Expect &amp; Portfolio Extensions
             </p>
-            <ul className="mt-2 space-y-1.5 text-xs text-apple-gray">
+            <p className="mt-1.5 text-xs text-apple-gray">
+              Expected outcome: complete all {project.deliverables.length} build deliverables using {project.architectureStack.slice(0, 3).join(', ')}, verify edge-case behavior below, and attach your GitHub repository.
+            </p>
+            <ul className="mt-2.5 space-y-1.5 text-xs text-apple-gray">
               {project.extensionChallenges.map((ext) => (
                 <li key={ext} className="flex items-start gap-2">
                   <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-apple-blue" />
@@ -235,6 +249,80 @@ export default function ProjectStudioCard({
                 </li>
               ))}
             </ul>
+          </div>
+
+          {/* Solved GitHub Link Share Card */}
+          <div
+            className={`rounded-2xl border p-4 ${
+              doneCount >= project.deliverables.length
+                ? 'border-[#86efac] bg-[#f0fdf4]'
+                : 'border-slate-200 bg-slate-50/70'
+            }`}
+          >
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#15803d]">
+              <GitBranch className="h-3.5 w-3.5" />{' '}
+              {doneCount >= project.deliverables.length
+                ? 'Solved! Share GitHub Repository Link'
+                : `Complete ${project.deliverables.length} Steps to Unlock GitHub Share`}
+            </p>
+            {doneCount >= project.deliverables.length ? (
+              <div className="mt-2.5 space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={githubDraft}
+                    onChange={(e) => {
+                      setGithubDraft(e.target.value);
+                      setGithubErr(null);
+                    }}
+                    placeholder="https://github.com/you/project-repo"
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-apple-text outline-none focus:border-apple-blue"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const valid = normalizeGitHubRepoUrl(githubDraft);
+                      if (!valid) {
+                        setGithubErr('Enter a valid https://github.com/... repo URL');
+                        return;
+                      }
+                      setGithubUrl(valid);
+                      try {
+                        localStorage.setItem(ghKey, valid);
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                    className="rounded-xl bg-[#15803d] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+                  >
+                    Save Link
+                  </button>
+                </div>
+                {githubErr && <p className="text-[11px] font-semibold text-[#d91b42]">{githubErr}</p>}
+                {githubUrl && (
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-apple-blue hover:underline"
+                  >
+                    {githubUrl} <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                <a
+                  href={`https://github.com/search?q=${encodeURIComponent(`${project.title} ${project.architectureStack[0] || ''}`)}&type=repositories`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#166534] hover:underline"
+                >
+                  Browse Reference Implementations on GitHub <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            ) : (
+              <p className="mt-1 text-[11px] text-apple-gray">
+                Check off every deliverable milestone above once built to unlock your GitHub link submission and reference solutions.
+              </p>
+            )}
           </div>
         </div>
 

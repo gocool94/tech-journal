@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowRight,
   CheckCircle2,
@@ -19,8 +18,9 @@ import { lessonKey, useProgress } from '../lib/progress';
 import { recordCourseUsage, resetCourseUsage, sortTopicsByUsage, useCourseUsage } from '../lib/courseUsage';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
-import { Reveal, ThreeBannerStage, Tilt3DCard, ease } from '../components/motion';
+import { Reveal, ThreeBannerStage, Tilt3DCard } from '../components/motion';
 import { CourseTileScene } from '../components/TileVisualBanner';
+import { ProjectIdeasExplorer } from './ProjectIdeas';
 
 const levelStyle = {
   Beginner: 'bg-[#e8f5e9] text-[#248a3d]',
@@ -59,6 +59,7 @@ export default function Learn() {
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const exploreProjectsView = searchParams.get('view') === 'projects';
   const [projectsOnly, setProjectsOnly] = useState<boolean>(() => searchParams.get('projects') === '1');
   const [domainFilter, setDomainFilter] = useState<'All' | TrackDomain>('All');
   const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
@@ -119,6 +120,64 @@ export default function Learn() {
         subtitle="Every technology track takes you from Basic foundations to Intermediate architecture and Advanced production — pairing matched topic videos with Basic-to-Hard practice problems inside every lesson."
       />
 
+      {/* COURSES TAB STUDIO MODE BAR: COURSES vs PROJECT COURSES vs EXPLORE 20,000 PROJECTS */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-xs backdrop-blur sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setProjectsOnly(false);
+              setSearchParams({}, { replace: true });
+            }}
+            className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              !exploreProjectsView && !projectsOnly
+                ? 'bg-apple-text text-white shadow-xs'
+                : 'bg-slate-100 text-apple-gray hover:text-apple-text'
+            }`}
+          >
+            All Courses ({learnTopics.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setProjectsOnly(true);
+              setSearchParams({ projects: '1' }, { replace: true });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              !exploreProjectsView && projectsOnly
+                ? 'bg-[#5b21b6] text-white shadow-xs'
+                : 'bg-[#ede9fe] text-[#5b21b6] hover:bg-[#ddd6fe]'
+            }`}
+          >
+            <FolderGit2 className="h-3.5 w-3.5" /> Project Courses ({projectCoursesCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setProjectsOnly(false);
+              setSearchParams({ view: 'projects' }, { replace: true });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              exploreProjectsView
+                ? 'bg-apple-blue text-white shadow-xs'
+                : 'bg-[#e8f1fd] text-apple-blue hover:bg-[#dbeafe]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" /> Explore 20,000 Projects
+          </button>
+        </div>
+
+        <span className="text-xs font-medium text-apple-gray">
+          {exploreProjectsView
+            ? 'Click any project card to open its interactive solve page with knowledge content & GitHub share'
+            : 'Switch tabs anytime to browse guided tracks or 20,000 buildable projects'}
+        </span>
+      </section>
+
+      {exploreProjectsView ? (
+        <ProjectIdeasExplorer embedded />
+      ) : (
+        <>
       {/* Why this solves the random-video problem */}
       <section className="grid gap-4 md:grid-cols-3">
         {flowSteps.map((s, i) => (
@@ -455,6 +514,8 @@ export default function Learn() {
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

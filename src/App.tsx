@@ -48,6 +48,7 @@ const About = lazyRetry(() => import('./pages/About'));
 const MyLearning = lazyRetry(() => import('./pages/MyLearning'));
 const CalendarPage = lazyRetry(() => import('./pages/CalendarPage'));
 const ProjectIdeas = lazyRetry(() => import('./pages/ProjectIdeas'));
+const ProjectWorkspace = lazyRetry(() => import('./pages/ProjectWorkspace'));
 const Admin = lazyRetry(() => import('./pages/Admin'));
 const Portfolio = lazyRetry(() => import('./pages/Portfolio'));
 const Privacy = lazyRetry(() => import('./pages/Privacy'));
@@ -194,6 +195,7 @@ export default function App() {
             <Route path="/my-learning" element={<MyLearning />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/projects" element={<ProjectIdeas />} />
+            <Route path="/projects/:projectId" element={<ProjectWorkspace />} />
             <Route path="/practice" element={<Practice />} />
             <Route path="/practice/:id" element={<Practice />} />
             <Route path="/quiz" element={<Quiz />} />
