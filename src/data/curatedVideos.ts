@@ -333,6 +333,9 @@ export function resolveCourseFallbackVideo(topicSlug: string, lessonId: string, 
   if (/rag|llm|ai|vector|eval|vllm|agent/.test(s)) return 'https://www.youtube.com/watch?v=2kUNLAnXuUE';
   if (/sql|data-modeling/.test(s)) return 'https://www.youtube.com/watch?v=Ww71knvhQ-s';
   if (/rust/.test(s)) return 'https://www.youtube.com/watch?v=qP7LzZqGh30';
+  if (/\bjava\b/.test(s)) return 'https://www.youtube.com/watch?v=A74TOX803D0';
+  if (/javascript|typescript/.test(s)) return 'https://www.youtube.com/watch?v=PkZNo7MFNFg';
+  if (/golang|\bgo\b/.test(s)) return 'https://www.youtube.com/watch?v=yyUHQIec83I';
   if (/interview/.test(s)) return 'https://www.youtube.com/watch?v=KLlXCFG5TnA';
   if (/python/.test(s)) return 'https://www.youtube.com/watch?v=rfscVS0vtbw';
   return 'https://www.youtube.com/watch?v=KLlXCFG5TnA';

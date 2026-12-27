@@ -73,8 +73,9 @@ import {
   type StudySheetId,
 } from '../data/problems';
 import externalExtraBankRaw from '../data/externalExtraBank.json';
-import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
+import { loadPython, runJava, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { rust } from '../lib/rustLang';
+import { java } from '../lib/javaLang';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
 import {
   getSubmissionsForProblem,
@@ -82,14 +83,16 @@ import {
   type ProblemSubmission,
 } from '../lib/submissions';
 import ComplexityBadgeBar from '../components/ComplexityBadgeBar';
+import LanguageSelector from '../components/LanguageSelector';
 import { buildRustStarter, formatRustSignature, inferRustSignature } from '../lib/rustHarness';
+import { buildJavaStarter, formatJavaSignature, inferJavaSignature } from '../lib/javaHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable } from '../lib/sqlRunner';
 import { progress, streak, useProgress } from '../lib/progress';
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { ease } from '../components/motion';
 
-type Lang = 'py' | 'js' | 'rs';
+type Lang = 'py' | 'js' | 'rs' | 'java';
 type TrackFilter = 'all' | 'python' | 'sql' | 'company' | 'pr-labs';
 type StatusFilter = 'All' | 'Todo' | 'Solved';
 
@@ -616,7 +619,7 @@ function ProblemCatalog() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <p className="text-xs text-apple-gray">
-            Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript, Rust</strong> &amp;{' '}
+            Zero-setup browser engines for <strong className="text-apple-text">Python, JavaScript, Rust, Java</strong> &amp;{' '}
             <strong className="text-[#008c7a]">Interactive SQL</strong>
           </p>
           <button
@@ -1543,7 +1546,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
   const supportsJs = !isSql && Boolean(problem.fn.js && problem.starter.js);
   const availableLangs: Lang[] = useMemo(
-    () => (isSql ? [] : supportsJs ? ['py', 'js', 'rs'] : ['py', 'rs']),
+    () => (isSql ? [] : supportsJs ? ['py', 'js', 'rs', 'java'] : ['py', 'rs', 'java']),
     [isSql, supportsJs],
   );
   const [preferredLang, setPreferredLang] = useState<Lang>(
@@ -1569,9 +1572,16 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
 
   const draftKey = isSql ? `tj:sql:${problem.id}` : `tj:code:${problem.id}:${lang}`;
   const pyParamNames = useMemo(() => (isSql ? [] : getParamNames(problem, 'py')), [isSql, problem]);
-  const paramNames = useMemo(() => (isSql ? [] : getParamNames(problem, lang === 'rs' ? 'py' : lang)), [isSql, problem, lang]);
+  const paramNames = useMemo(
+    () => (isSql ? [] : getParamNames(problem, lang === 'rs' || lang === 'java' ? 'py' : lang)),
+    [isSql, problem, lang],
+  );
   const rustSignature = useMemo(
     () => (isSql ? '' : formatRustSignature(inferRustSignature(problem.fn.py, pyParamNames, problem.tests))),
+    [isSql, problem.fn.py, pyParamNames, problem.tests],
+  );
+  const javaSignature = useMemo(
+    () => (isSql ? '' : formatJavaSignature(inferJavaSignature(problem.fn.py, pyParamNames, problem.tests))),
     [isSql, problem.fn.py, pyParamNames, problem.tests],
   );
 
@@ -1582,7 +1592,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         ? (problem.starter.js ?? problem.starter.py)
         : lang === 'rs'
           ? buildRustStarter(problem.fn.py, pyParamNames, problem.tests)
-          : problem.starter.py;
+          : lang === 'java'
+            ? buildJavaStarter(problem.fn.py, pyParamNames, problem.tests)
+            : problem.starter.py;
     setCode(localStorage.getItem(draftKey) ?? fallback);
     setCodeOutput(null);
     setSqlOutput(null);
@@ -1620,6 +1632,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
     if (isSql) return [sqlLang()];
     if (lang === 'js') return [javascript()];
     if (lang === 'rs') return [rust()];
+    if (lang === 'java') return [java()];
     return [python()];
   }, [isSql, lang]);
 
@@ -1668,7 +1681,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         ? await runJavaScript(code, fn, cases)
         : lang === 'rs'
           ? await runRust(code, problem.fn.py, pyParamNames, cases)
-          : await runPython(code, fn, cases);
+          : lang === 'java'
+            ? await runJava(code, problem.fn.py, pyParamNames, cases)
+            : await runPython(code, fn, cases);
     setCodeOutput(out);
     setRunning(false);
     setActiveCaseIdx(0);
@@ -1714,7 +1729,9 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
         ? (problem.starter.js ?? problem.starter.py)
         : lang === 'rs'
           ? buildRustStarter(problem.fn.py, pyParamNames, problem.tests)
-          : problem.starter.py;
+          : lang === 'java'
+            ? buildJavaStarter(problem.fn.py, pyParamNames, problem.tests)
+            : problem.starter.py;
     setCode(fallback);
     setCodeOutput(null);
     setSqlOutput(null);
@@ -2261,7 +2278,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (!isSql && (sub.lang === 'py' || sub.lang === 'js' || sub.lang === 'rs')) {
+                                  if (!isSql && (sub.lang === 'py' || sub.lang === 'js' || sub.lang === 'rs' || sub.lang === 'java')) {
                                     setPreferredLang(sub.lang);
                                   }
                                   onChange(sub.code);
@@ -2399,11 +2416,14 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                           <pre className="mt-1 overflow-x-auto font-mono text-xs text-[#c93400]">
                             {rustSignature}
                           </pre>
+                          <pre className="mt-1 overflow-x-auto font-mono text-xs text-[#b45309]">
+                            {javaSignature}
+                          </pre>
                         </div>
                         <div className="rounded-2xl border border-black/[0.06] bg-[#f8f9fa] p-4 text-xs leading-relaxed text-apple-gray">
                           <p className="font-semibold text-apple-text">Evaluation Environment</p>
                           <p className="mt-1">
-                            Python 3 runs inside Pyodide (WASM), JavaScript in an isolated Web Worker, and Rust compiles &amp; executes cleanly via the stable Rust Playground compiler with `serde_json` preloaded.
+                            Python 3 runs in Pyodide (WASM), JavaScript in an isolated Web Worker, Rust via stable Rust Playground (`serde_json`), and Java 17+ via Codapi sandbox.
                           </p>
                         </div>
                         {problem.solutionPy && (
@@ -2486,7 +2506,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (!isSql && (sub.lang === 'py' || sub.lang === 'js' || sub.lang === 'rs')) {
+                                  if (!isSql && (sub.lang === 'py' || sub.lang === 'js' || sub.lang === 'rs' || sub.lang === 'java')) {
                                     setPreferredLang(sub.lang);
                                   }
                                   onChange(sub.code);
@@ -2538,26 +2558,11 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   {isSql ? 'Query' : 'Code'}
                 </span>
                 <span className="h-3.5 w-[1px] bg-black/10" />
-                {isSql ? (
-                  <span className="rounded-lg bg-[#e6f7f5] px-2.5 py-1 text-xs font-semibold text-[#008c7a]">
-                    DuckDB SQL
-                  </span>
-                ) : (
-                  <div className="flex rounded-xl bg-apple-bg p-0.5">
-                    {availableLangs.map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => setPreferredLang(l)}
-                        className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                          lang === l ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
-                        }`}
-                      >
-                        {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <LanguageSelector
+                  value={isSql ? 'sql' : lang}
+                  options={isSql ? ['sql'] : availableLangs}
+                  onChange={(nextLang) => setPreferredLang(nextLang)}
+                />
               </div>
 
               <div className="flex items-center gap-3">

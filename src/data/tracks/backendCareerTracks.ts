@@ -1,5 +1,6 @@
 import { buildTrack, type LearnTopic } from '../sharedPractices';
 import { rustTopic } from './rustTrack';
+import { languageTracks } from './languageTracks';
 
 export const backendCareerTracks: LearnTopic[] = [
   buildTrack({
@@ -1206,4 +1207,5 @@ def dedupe_key(evt: TrackingEvent) -> str:
     ],
   }),
   rustTopic,
+  ...languageTracks,
 ];

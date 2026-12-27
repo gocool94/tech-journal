@@ -23,15 +23,18 @@ import {
 import { getProblemsForCourseLesson } from '../data/dsaTopicProblems';
 import type { Difficulty, Problem } from '../data/problems';
 import type { Lesson } from '../data/sharedPractices';
-import { loadPython, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
+import { loadPython, runJava, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { rust } from '../lib/rustLang';
+import { java } from '../lib/javaLang';
 import { buildRustStarter } from '../lib/rustHarness';
+import { buildJavaStarter } from '../lib/javaHarness';
 import { loadDuckDB, runSqlProblem, type SqlRunOutput, type SqlTable, type SqlTestCase } from '../lib/sqlRunner';
 import { progress } from '../lib/progress';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
 import ComplexityBadgeBar from './ComplexityBadgeBar';
+import LanguageSelector from './LanguageSelector';
 
-type Lang = 'py' | 'js' | 'rs';
+type Lang = 'py' | 'js' | 'rs' | 'java';
 
 interface TopicQuestion {
   id: string;
@@ -178,10 +181,21 @@ export default function DsaTopicProblemsStudio({
   const [diffFilter, setDiffFilter] = useState<'All' | Difficulty>('All');
   const [selectedId, setSelectedId] = useState<string>(() => questions[0]?.id ?? '');
   const [lang, setLang] = useState<Lang>(() => {
+    if (topicSlug === 'rust') return 'rs';
+    if (topicSlug === 'java') return 'java';
+    if (topicSlug === 'javascript-ts') return 'js';
+    if (topicSlug === 'python') return 'py';
     const saved = localStorage.getItem('tj:lang');
-    if (saved === 'js' || saved === 'rs' || saved === 'py') return saved;
-    return topicSlug === 'rust' ? 'rs' : 'py';
+    if (saved === 'js' || saved === 'rs' || saved === 'py' || saved === 'java') return saved;
+    return 'py';
   });
+
+  useEffect(() => {
+    if (topicSlug === 'rust') setLang('rs');
+    else if (topicSlug === 'java') setLang('java');
+    else if (topicSlug === 'javascript-ts') setLang('js');
+    else if (topicSlug === 'python') setLang('py');
+  }, [topicSlug]);
   const [code, setCode] = useState('');
   const [running, setRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState<RunOutput | null>(null);
@@ -210,8 +224,8 @@ export default function DsaTopicProblemsStudio({
   const isSql = activeQuestion?.kind === 'sql';
 
   const availableLangs = useMemo<Lang[]>(() => {
-    if (!activeQuestion || activeQuestion.kind === 'sql') return ['py', 'rs'];
-    return activeQuestion.fn.js && activeQuestion.starter.js ? ['py', 'js', 'rs'] : ['py', 'rs'];
+    if (!activeQuestion || activeQuestion.kind === 'sql') return ['py', 'rs', 'java'];
+    return activeQuestion.fn.js && activeQuestion.starter.js ? ['py', 'js', 'rs', 'java'] : ['py', 'rs', 'java'];
   }, [activeQuestion]);
 
   const effectiveLang: Lang = availableLangs.includes(lang) ? lang : 'py';
@@ -232,6 +246,9 @@ export default function DsaTopicProblemsStudio({
     if (effectiveLang === 'js') return activeQuestion.starter.js ?? activeQuestion.starter.py;
     if (effectiveLang === 'rs') {
       return buildRustStarter(activeQuestion.fn.py, paramNames, activeQuestion.tests);
+    }
+    if (effectiveLang === 'java') {
+      return buildJavaStarter(activeQuestion.fn.py, paramNames, activeQuestion.tests);
     }
     return activeQuestion.starter.py;
   }, [activeQuestion, effectiveLang, paramNames]);
@@ -300,7 +317,9 @@ export default function DsaTopicProblemsStudio({
         ? await runJavaScript(code, fnName, activeQuestion.tests)
         : effectiveLang === 'rs'
           ? await runRust(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
-          : await runPython(code, fnName, activeQuestion.tests);
+          : effectiveLang === 'java'
+            ? await runJava(code, activeQuestion.fn.py, paramNames, activeQuestion.tests)
+            : await runPython(code, fnName, activeQuestion.tests);
 
     setCodeOutput(res);
     setRunning(false);
@@ -323,7 +342,17 @@ export default function DsaTopicProblemsStudio({
         : activeQuestion?.solutionPy;
 
   const extensions = useMemo(
-    () => [isSql ? sqlLang() : effectiveLang === 'js' ? javascript() : effectiveLang === 'rs' ? rust() : python()],
+    () => [
+      isSql
+        ? sqlLang()
+        : effectiveLang === 'js'
+          ? javascript()
+          : effectiveLang === 'rs'
+            ? rust()
+            : effectiveLang === 'java'
+              ? java()
+              : python(),
+    ],
     [isSql, effectiveLang],
   );
 
@@ -563,26 +592,11 @@ export default function DsaTopicProblemsStudio({
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
           <div className="overflow-hidden rounded-2xl border border-apple-line shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-apple-line bg-apple-bg px-4 py-2.5">
-              {isSql ? (
-                <span className="rounded-full bg-[#e6f7f5] px-3 py-1 text-xs font-semibold text-[#008c7a]">
-                  DuckDB SQL
-                </span>
-              ) : (
-                <div className="flex rounded-full bg-white p-0.5">
-                  {availableLangs.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => setLang(l)}
-                      className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
-                        effectiveLang === l ? 'bg-apple-text text-white' : 'text-apple-gray hover:text-apple-text'
-                      }`}
-                    >
-                      {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <LanguageSelector
+                value={isSql ? 'sql' : effectiveLang}
+                options={isSql ? ['sql'] : availableLangs}
+                onChange={(nextLang) => setLang(nextLang)}
+              />
 
               <div className="flex flex-wrap items-center gap-2">
                 {solutionText && (

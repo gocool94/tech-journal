@@ -3,7 +3,7 @@ import { saveCloudWorkspaceSlice } from './workspaceSync';
 export interface ProblemSubmission {
   id: string;
   problemId: string;
-  lang: 'py' | 'js' | 'rs' | 'sql';
+  lang: 'py' | 'js' | 'rs' | 'java' | 'sql';
   mode: 'run' | 'submit';
   passedCount: number;
   totalCount: number;

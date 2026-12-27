@@ -85,6 +85,72 @@ export default function CourseLogoBadge({ slug, size = 'md' }: CourseLogoBadgePr
           </svg>
         );
 
+      case 'java':
+        return (
+          <svg viewBox="0 0 40 40" className="h-full w-full" aria-label="Java logo">
+            <rect width="40" height="40" rx="11" fill="#FFF7ED" />
+            <motion.path
+              d="M16 14c-1.4-1.8 1.5-3.2 0-5M21 13.5c-1.4-1.8 1.5-3.2 0-5M25 14c-1.2-1.4 1.2-2.6 0-4"
+              fill="none"
+              stroke="#EA580C"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              animate={{ y: [0, -1.6, 0], opacity: [0.55, 1, 0.55] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <path d="M12 18h14v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-5z" fill="#EA580C" />
+            <path d="M26 19.5h2.4a2.5 2.5 0 0 1 0 5H26" fill="none" stroke="#EA580C" strokeWidth="1.8" />
+            <ellipse cx="19" cy="31.2" rx="8.5" ry="1.6" fill="#1D4ED8" opacity="0.75" />
+          </svg>
+        );
+
+      case 'javascript-ts':
+        return (
+          <svg viewBox="0 0 40 40" className="h-full w-full" aria-label="JavaScript and TypeScript logo">
+            <rect width="40" height="40" rx="11" fill="#FEFCE8" />
+            <motion.rect
+              x="7.5"
+              y="9"
+              width="13"
+              height="13"
+              rx="3"
+              fill="#F7DF1E"
+              animate={{ y: [0, -1, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <text x="14" y="18.2" textAnchor="middle" fill="#1D1D1F" fontSize="7.2" fontWeight="900" fontFamily="system-ui">JS</text>
+            <motion.rect
+              x="19.5"
+              y="18"
+              width="13"
+              height="13"
+              rx="3"
+              fill="#3178C6"
+              animate={{ y: [0, 1, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <text x="26" y="27.2" textAnchor="middle" fill="#FFFFFF" fontSize="7.2" fontWeight="900" fontFamily="system-ui">TS</text>
+          </svg>
+        );
+
+      case 'golang':
+        return (
+          <svg viewBox="0 0 40 40" className="h-full w-full" aria-label="Go logo">
+            <rect width="40" height="40" rx="11" fill="#ECFEFF" />
+            <motion.g
+              animate={{ x: [0, 1.5, 0] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <line x1="7" y1="16" x2="12" y2="16" stroke="#00ADD8" strokeWidth="1.8" strokeLinecap="round" />
+              <line x1="6" y1="20" x2="11" y2="20" stroke="#00ADD8" strokeWidth="1.8" strokeLinecap="round" />
+              <line x1="8" y1="24" x2="12" y2="24" stroke="#00ADD8" strokeWidth="1.8" strokeLinecap="round" />
+              <text x="24" y="24.5" textAnchor="middle" fill="#00ADD8" fontSize="13.5" fontWeight="900" fontFamily="system-ui">
+                Go
+              </text>
+            </motion.g>
+          </svg>
+        );
+
       case 'python-dsa-105':
         return (
           <svg viewBox="0 0 40 40" className="h-full w-full" aria-label="105 Days DSA logo">

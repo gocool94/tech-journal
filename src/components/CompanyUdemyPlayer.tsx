@@ -56,17 +56,20 @@ import {
 } from '../data/curatedVideos';
 import { useCourses } from '../lib/videosCsv';
 import { lessonKey, progress } from '../lib/progress';
-import { runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
+import { runJava, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { runSqlProblem, type SqlRunOutput } from '../lib/sqlRunner';
 import { rust } from '../lib/rustLang';
+import { java } from '../lib/javaLang';
 import { buildRustStarter } from '../lib/rustHarness';
+import { buildJavaStarter } from '../lib/javaHarness';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
 import ComplexityBadgeBar from './ComplexityBadgeBar';
+import LanguageSelector from './LanguageSelector';
 import HldInteractiveSandbox from './HldInteractiveSandbox';
 import VideoPlayer from './VideoPlayer';
 import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
 
-type IdeLang = 'py' | 'js' | 'rs';
+type IdeLang = 'py' | 'js' | 'rs' | 'java';
 
 type TopicBucketKey =
   | 'foundations'
@@ -239,6 +242,9 @@ function buildSandboxStarter(title: string, hint: string, lang: IdeLang, isLld: 
   }
   if (lang === 'rs') {
     return `// ${title}\n// ${hint}\n\npub fn verify() -> bool {\n    println!("Ready to test: ${title.replace(/"/g, "'")}");\n    true\n}\n`;
+  }
+  if (lang === 'java') {
+    return `import java.util.*;\n\n// ${title}\n// Hint: ${hint}\n\npublic class Solution {\n    public static boolean verify() {\n        System.out.println("Ready to test: ${title.replace(/"/g, "'")}");\n        return true;\n    }\n}\n`;
   }
   return isLld
     ? `# ${title}\n# Design Focus: ${hint}\n\nclass DesignEngine:\n    def __init__(self):\n        # Initialize core data structures & synchronization locks\n        pass\n\ndef verify():\n    engine = DesignEngine()\n    print("Engine ready:", engine is not None)\n    return True\n`
@@ -891,7 +897,9 @@ export default function CompanyUdemyPlayer({
           ? (activeProblem.starter.js ?? activeProblem.starter.py)
           : effectiveIdeLang === 'rs'
             ? buildRustStarter(activeProblem.fn.py, pNames, activeProblem.tests)
-            : activeProblem.starter.py;
+            : effectiveIdeLang === 'java'
+              ? buildJavaStarter(activeProblem.fn.py, pNames, activeProblem.tests)
+              : activeProblem.starter.py;
       setCode(localStorage.getItem(key) ?? starter);
       return;
     }
@@ -915,7 +923,9 @@ export default function CompanyUdemyPlayer({
         ideLang === 'rs'
           ? (activeLesson.practice.starter.rs ??
             buildRustStarter(activeLesson.practice.fn.rs ?? activeLesson.practice.fn.py, pNames, activeLesson.practice.tests))
-          : activeLesson.practice.starter[ideLang];
+          : ideLang === 'java'
+            ? buildJavaStarter(activeLesson.practice.fn.py, pNames, activeLesson.practice.tests)
+            : activeLesson.practice.starter[ideLang];
       setCode(localStorage.getItem(key) ?? starter);
     }
   }, [activeItem, activeProblem, activeLesson, ideLang, effectiveIdeLang, isSqlIde]);
@@ -950,14 +960,23 @@ export default function CompanyUdemyPlayer({
           ? activeProblem.starter.js
           : effectiveIdeLang === 'rs'
             ? buildRustStarter(activeProblem.fn.py, pNames, activeProblem.tests)
-            : activeProblem.starter.py,
+            : effectiveIdeLang === 'java'
+              ? buildJavaStarter(activeProblem.fn.py, pNames, activeProblem.tests)
+              : activeProblem.starter.py,
       );
     } else if (activeItem.kind === 'leetcode') {
       setCode(buildSandboxStarter(activeItem.lc.title, activeItem.lc.hint, ideLang, false));
     } else if (activeItem.kind === 'lld') {
       setCode(buildSandboxStarter(activeItem.lld.title, activeItem.lld.coreClasses.join(', '), ideLang, true));
     } else if (activeLesson?.practice) {
-      setCode(activeLesson.practice.starter[ideLang] ?? activeLesson.practice.starter.py);
+      const pNames = extractParamNames(activeLesson.practice.starter.py, activeLesson.practice.tests[0]?.input.length ?? 0);
+      setCode(
+        ideLang === 'java'
+          ? buildJavaStarter(activeLesson.practice.fn.py, pNames, activeLesson.practice.tests)
+          : ideLang === 'rs'
+            ? (activeLesson.practice.starter.rs ?? buildRustStarter(activeLesson.practice.fn.py, pNames, activeLesson.practice.tests))
+            : (activeLesson.practice.starter[ideLang] ?? activeLesson.practice.starter.py),
+      );
     }
   };
 
@@ -965,6 +984,7 @@ export default function CompanyUdemyPlayer({
     if (isSqlIde) return [sqlLang()];
     if (effectiveIdeLang === 'js') return [javascript()];
     if (effectiveIdeLang === 'rs') return [rust()];
+    if (effectiveIdeLang === 'java') return [java()];
     return [python()];
   }, [effectiveIdeLang, isSqlIde]);
 
@@ -996,7 +1016,9 @@ export default function CompanyUdemyPlayer({
           ? await runJavaScript(code, fn, cases)
           : effectiveIdeLang === 'rs'
             ? await runRust(code, activeProblem.fn.py, pNames, cases)
-            : await runPython(code, fn, cases);
+            : effectiveIdeLang === 'java'
+              ? await runJava(code, activeProblem.fn.py, pNames, cases)
+              : await runPython(code, fn, cases);
       setCodeOutput(out);
       setRunning(false);
       if (isSubmit && !out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
@@ -1013,7 +1035,9 @@ export default function CompanyUdemyPlayer({
           ? await runJavaScript(code, 'verify', sandboxCases)
           : ideLang === 'rs'
             ? await runRust(code, 'verify', [], sandboxCases)
-            : await runPython(code, 'verify', sandboxCases);
+            : ideLang === 'java'
+              ? await runJava(code, 'verify', [], sandboxCases)
+              : await runPython(code, 'verify', sandboxCases);
       setCodeOutput(out);
       setRunning(false);
       if (isSubmit && !out.fatal && out.results.every((r) => r.pass)) {
@@ -1025,13 +1049,15 @@ export default function CompanyUdemyPlayer({
     if (activeLesson?.practice) {
       const pr = activeLesson.practice;
       const pNames = extractParamNames(pr.starter.py, pr.tests[0]?.input.length ?? 0);
-      const fn = ideLang === 'rs' ? (pr.fn.rs ?? pr.fn.py) : pr.fn[ideLang];
+      const fn = ideLang === 'rs' ? (pr.fn.rs ?? pr.fn.py) : ideLang === 'java' ? pr.fn.py : pr.fn[ideLang];
       const out =
         ideLang === 'js'
           ? await runJavaScript(code, fn, pr.tests)
           : ideLang === 'rs'
             ? await runRust(code, fn, pNames, pr.tests)
-            : await runPython(code, fn, pr.tests);
+            : ideLang === 'java'
+              ? await runJava(code, fn, pNames, pr.tests)
+              : await runPython(code, fn, pr.tests);
       setCodeOutput(out);
       setRunning(false);
       if (!out.fatal && out.results.length > 0 && out.results.every((r) => r.pass)) {
@@ -1188,35 +1214,29 @@ export default function CompanyUdemyPlayer({
                 : 'In-Place Practice IDE'}
           </span>
 
-          {!isSqlIde && (
-            <div className="flex rounded-full bg-apple-bg p-0.5">
-              {(['py', 'js', 'rs'] as IdeLang[])
-                .filter((l) => !(activeProblem && l === 'js' && !(activeProblem.fn.js && activeProblem.starter.js)))
-                .map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setIdeLang(l)}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                      effectiveIdeLang === l ? 'bg-white text-apple-text shadow-2xs' : 'text-apple-gray'
-                    }`}
-                  >
-                    {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
-                  </button>
-                ))}
-            </div>
-          )}
+          <LanguageSelector
+            compact
+            value={isSqlIde ? 'sql' : effectiveIdeLang}
+            options={
+              isSqlIde
+                ? ['sql']
+                : activeProblem && !(activeProblem.fn.js && activeProblem.starter.js)
+                  ? ['py', 'rs', 'java']
+                  : ['py', 'js', 'rs', 'java']
+            }
+            onChange={(nextLang) => setIdeLang(nextLang)}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(activeLesson?.practice && effectiveIdeLang !== 'rs') || (activeProblem?.solutionPy && !isSqlIde && effectiveIdeLang === 'py') ? (
+          {(activeLesson?.practice && (effectiveIdeLang === 'py' || effectiveIdeLang === 'js')) || (activeProblem?.solutionPy && !isSqlIde && effectiveIdeLang === 'py') ? (
             <button
               type="button"
               onClick={() => {
                 setShowSolution(true);
                 if (activeProblem?.solutionPy && effectiveIdeLang === 'py') {
                   setCode(activeProblem.solutionPy);
-                } else if (activeLesson?.practice) {
+                } else if (activeLesson?.practice && (effectiveIdeLang === 'py' || effectiveIdeLang === 'js')) {
                   setCode(activeLesson.practice.solution[effectiveIdeLang]);
                 }
               }}
@@ -1800,7 +1820,7 @@ export default function CompanyUdemyPlayer({
                           <Code2 className="h-3.5 w-3.5" /> Hands-On Lesson Exercise
                         </span>
                         <code className="rounded-lg bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-apple-text ring-1 ring-black/[0.06]">
-                          fn: {activeLesson.practice.fn[ideLang === 'rs' ? 'py' : ideLang]}()
+                          fn: {ideLang === 'js' ? activeLesson.practice.fn.js : activeLesson.practice.fn.py}()
                         </code>
                       </div>
 

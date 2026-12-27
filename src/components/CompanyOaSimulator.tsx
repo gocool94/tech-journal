@@ -20,15 +20,18 @@ import {
 } from 'lucide-react';
 import { problems, type Problem } from '../data/problems';
 import { COMPANY_BLUEPRINTS, type CompanyId } from '../data/companyPrep';
-import { runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
+import { runJava, runJavaScript, runPython, runRust, show, type RunOutput } from '../lib/runner';
 import { runSqlProblem, type SqlRunOutput } from '../lib/sqlRunner';
 import { rust } from '../lib/rustLang';
+import { java } from '../lib/javaLang';
 import { buildRustStarter } from '../lib/rustHarness';
+import { buildJavaStarter } from '../lib/javaHarness';
 import { analyzeCodeComplexity } from '../lib/complexityAnalyzer';
 import ComplexityBadgeBar from './ComplexityBadgeBar';
+import LanguageSelector from './LanguageSelector';
 import { progress } from '../lib/progress';
 
-type Lang = 'py' | 'js' | 'rs';
+type Lang = 'py' | 'js' | 'rs' | 'java';
 
 function pickOaProblems(companyId: CompanyId, count: 2 | 3, includeSql: boolean): Problem[] {
   const tagged = problems.filter((p) => p.companies?.includes(companyId));
@@ -139,7 +142,9 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
         ? await runJavaScript(codeStr, fn, cases)
         : langChoice === 'rs'
           ? await runRust(codeStr, p.fn.py, pNames, cases)
-          : await runPython(codeStr, fn, cases);
+          : langChoice === 'java'
+            ? await runJava(codeStr, p.fn.py, pNames, cases)
+            : await runPython(codeStr, fn, cases);
     },
     [],
   );
@@ -196,7 +201,9 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
         ? activeProblem.starter.js ?? activeProblem.starter.py
         : nextLang === 'rs'
           ? buildRustStarter(activeProblem.fn.py, pNames, activeProblem.tests)
-          : activeProblem.starter.py;
+          : nextLang === 'java'
+            ? buildJavaStarter(activeProblem.fn.py, pNames, activeProblem.tests)
+            : activeProblem.starter.py;
     setCodes((prev) => ({ ...prev, [activeProblem.id]: starter }));
   };
 
@@ -204,6 +211,7 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
     if (isSql) return [sqlLang()];
     if (activeLang === 'js') return [javascript()];
     if (activeLang === 'rs') return [rust()];
+    if (activeLang === 'java') return [java()];
     return [python()];
   }, [isSql, activeLang]);
 
@@ -404,26 +412,18 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
           <div className="space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/[0.06] bg-[#fafafa] px-3.5 py-2">
               <div className="flex items-center gap-2">
-                {isSql ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f5] px-2.5 py-0.5 text-xs font-semibold text-[#008c7a]">
-                    <Database className="h-3.5 w-3.5" /> DuckDB SQL
-                  </span>
-                ) : (
-                  <div className="flex rounded-full bg-apple-bg p-0.5">
-                    {(['py', 'js', 'rs'] as Lang[]).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => switchLang(l)}
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          activeLang === l ? 'bg-white text-apple-text shadow-2xs' : 'text-apple-gray'
-                        }`}
-                      >
-                        {l === 'py' ? 'Python 3' : l === 'js' ? 'JavaScript' : 'Rust'}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <LanguageSelector
+                  compact
+                  value={isSql ? 'sql' : activeLang}
+                  options={
+                    isSql
+                      ? ['sql']
+                      : activeProblem.fn.js && activeProblem.starter.js
+                        ? ['py', 'js', 'rs', 'java']
+                        : ['py', 'rs', 'java']
+                  }
+                  onChange={(nextLang) => switchLang(nextLang)}
+                />
               </div>
               <button
                 type="button"

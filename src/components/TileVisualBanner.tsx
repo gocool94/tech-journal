@@ -37,6 +37,30 @@ function getCourseTheme(slug: string): ThemePalette {
         accent: '#CE412B',
         tag: 'SYSTEMS · RUST',
       };
+    case 'java':
+      return {
+        bg: 'from-[#fff7ed] via-[#fffbeb] to-[#eff6ff]',
+        glowA: 'bg-[#EA580C]/25',
+        glowB: 'bg-[#1D4ED8]/20',
+        accent: '#EA580C',
+        tag: 'JVM · JAVA',
+      };
+    case 'javascript-ts':
+      return {
+        bg: 'from-[#fefce8] via-[#f8fafc] to-[#eff6ff]',
+        glowA: 'bg-[#FACC15]/30',
+        glowB: 'bg-[#3178C6]/25',
+        accent: '#2563EB',
+        tag: 'JS & TYPESCRIPT',
+      };
+    case 'golang':
+      return {
+        bg: 'from-[#ecfeff] via-[#f0fdfa] to-[#e0f2fe]',
+        glowA: 'bg-[#00ADD8]/25',
+        glowB: 'bg-[#0284C7]/20',
+        accent: '#0891B2',
+        tag: 'CONCURRENCY · GO',
+      };
     case 'python-dsa-105':
       return {
         bg: 'from-[#e8f1fd] via-[#f5f3ff] to-[#eef6ff]',

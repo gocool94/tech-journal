@@ -9,7 +9,7 @@ export interface ComplexityEstimate {
  * Strip comments and string literals so static loop/allocation heuristics
  * only inspect executable code written by the learner.
  */
-function stripCommentsAndStrings(raw: string, lang: 'py' | 'js' | 'rs'): string {
+function stripCommentsAndStrings(raw: string, lang: 'py' | 'js' | 'rs' | 'java'): string {
   let out = raw;
   if (lang === 'py') {
     out = out.replace(/#.*$/gm, '');
@@ -107,7 +107,7 @@ function analyzeSqlComplexity(code: string): ComplexityEstimate {
  */
 export function analyzeCodeComplexity(
   rawCode: string,
-  lang: 'py' | 'js' | 'rs' | 'sql',
+  lang: 'py' | 'js' | 'rs' | 'java' | 'sql',
 ): ComplexityEstimate {
   if (!rawCode.trim()) {
     return { time: 'O(1)', timeReason: 'No active code', space: 'O(1)', spaceReason: 'Constant memory' };
@@ -121,14 +121,14 @@ export function analyzeCodeComplexity(
   const lines = code.split('\n');
   const loopDepth = maxLoopNestingDepth(lines);
 
-  const hasSort = /\.sort\s*\(|sorted\s*\(|\.sort_unstable/.test(code);
+  const hasSort = /\.sort\s*\(|sorted\s*\(|\.sort_unstable|Arrays\.sort|Collections\.sort/.test(code);
   const hasHeap = /\b(heapq|heappush|heappop|BinaryHeap|PriorityQueue|MinPriorityQueue)\b/.test(code);
   const hasBinarySearchSplit =
-    /\b(bisect_left|bisect_right|binary_search)\b/.test(code) ||
+    /\b(bisect_left|bisect_right|binary_search|binarySearch)\b/.test(code) ||
     (/while\b/.test(code) && /(\/\/\s*2|>>\s*1|Math\.floor\([^)]*\/\s*2)/.test(code));
 
   // Recursion check: count self calls matching defined function name
-  const fnMatch = code.match(/(?:def|function|pub\s+fn|fn)\s+([A-Za-z_]\w*)/);
+  const fnMatch = code.match(/(?:def|function|pub\s+fn|fn|public\s+static\s+[A-Za-z0-9_<>\[\]]+)\s+([A-Za-z_]\w*)/);
   const fnName = fnMatch?.[1];
   let selfCallCount = 0;
   if (fnName) {
@@ -141,9 +141,10 @@ export function analyzeCodeComplexity(
   const has2DTable =
     /\[\s*\[[^\]]*\]\s*for\s+/.test(code) ||
     /Array\.from\s*\([^)]*=>\s*Array/.test(code) ||
-    /vec!\[\s*vec!\[/.test(code);
+    /vec!\[\s*vec!\[/.test(code) ||
+    /new\s+(?:int|long|boolean|double)\s*\[\s*[^\]]+\s*\]\s*\[\s*[^\]]+\s*\]/.test(code);
   const hasCollectionAlloc =
-    /\b(defaultdict|Counter|dict|set|deque|OrderedDict|HashMap|HashSet|BTreeMap|VecDeque|Vec::|vec!|new Map|new Set|new Array)\b/.test(
+    /\b(defaultdict|Counter|dict|set|deque|OrderedDict|HashMap|HashSet|BTreeMap|TreeMap|ArrayList|ArrayDeque|LinkedList|StringBuilder|VecDeque|Vec::|vec!|new Map|new Set|new Array|new int\[|new long\[|new String\[)\b/.test(
       code,
     ) ||
     /(?:^|[=\s])\{\s*\}/.test(code) ||

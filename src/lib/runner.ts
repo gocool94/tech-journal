@@ -1,5 +1,6 @@
 import type { TestCase } from '../data/problems';
 import { buildRustHarnessProgram } from './rustHarness';
+import { buildJavaHarnessProgram } from './javaHarness';
 
 export interface TestResult {
   index: number;
@@ -153,6 +154,50 @@ export async function runPython(code: string, fn: string, tests: TestCase[]): Pr
   return { results, logs, runtimeMs };
 }
 
+function parseHarnessStdout(
+  stdout: string,
+  tests: TestCase[],
+  t0: number,
+): RunOutput {
+  const logs: string[] = [];
+  const byIndex = new Map<number, unknown>();
+
+  for (const line of stdout.split('\n')) {
+    const m = line.match(/^__TJ_RES__:(\d+):(.*)$/);
+    if (m) {
+      try {
+        byIndex.set(Number(m[1]), JSON.parse(m[2]));
+      } catch {
+        byIndex.set(Number(m[1]), m[2]);
+      }
+    } else if (line.trim()) {
+      logs.push(line);
+    }
+  }
+
+  const results: TestResult[] = tests.map((t, index) => {
+    if (!byIndex.has(index)) {
+      return {
+        index,
+        pass: false,
+        input: t.input,
+        expected: t.expected,
+        error: 'No output produced for test case',
+      };
+    }
+    const got = byIndex.get(index);
+    return {
+      index,
+      pass: JSON.stringify(got) === JSON.stringify(t.expected),
+      input: t.input,
+      expected: t.expected,
+      got,
+    };
+  });
+
+  return { results, logs, runtimeMs: performance.now() - t0 };
+}
+
 /* ---------------- Rust (Official Rust Playground Compiler API) ---------------- */
 
 export async function runRust(
@@ -202,21 +247,6 @@ export async function runRust(
 
     const stdout = payload.stdout ?? '';
     const stderr = payload.stderr ?? '';
-    const logs: string[] = [];
-    const byIndex = new Map<number, unknown>();
-
-    for (const line of stdout.split('\n')) {
-      const m = line.match(/^__TJ_RES__:(\d+):(.*)$/);
-      if (m) {
-        try {
-          byIndex.set(Number(m[1]), JSON.parse(m[2]));
-        } catch {
-          byIndex.set(Number(m[1]), m[2]);
-        }
-      } else if (line.trim()) {
-        logs.push(line);
-      }
-    }
 
     if (!payload.success) {
       const cleanErr = stderr
@@ -226,38 +256,82 @@ export async function runRust(
         .trim();
       return {
         results: [],
-        logs,
+        logs: stdout ? stdout.split('\n').filter((l) => !l.startsWith('__TJ_RES__:')) : [],
         fatal: cleanErr || 'Rust compilation or runtime error.',
       };
     }
 
-    const results: TestResult[] = tests.map((t, index) => {
-      if (!byIndex.has(index)) {
-        return {
-          index,
-          pass: false,
-          input: t.input,
-          expected: t.expected,
-          error: 'No output produced for test case',
-        };
-      }
-      const got = byIndex.get(index);
-      return {
-        index,
-        pass: JSON.stringify(got) === JSON.stringify(t.expected),
-        input: t.input,
-        expected: t.expected,
-        got,
-      };
-    });
-
-    const runtimeMs = performance.now() - t0;
-    return { results, logs, runtimeMs };
+    return parseHarnessStdout(stdout, tests, t0);
   } catch (e) {
     return {
       results: [],
       logs: [],
       fatal: `Could not reach Rust compiler service: ${(e as Error).message}`,
+    };
+  }
+}
+
+/* ---------------- Java (Codapi Sandbox Compiler API) ---------------- */
+
+export async function runJava(
+  code: string,
+  fnName: string,
+  paramNames: string[],
+  tests: TestCase[],
+): Promise<RunOutput> {
+  if (/\bclass\s+Main\b/.test(code)) {
+    return {
+      results: [],
+      logs: [],
+      fatal: 'Define your method inside class Solution — the test runner provides class Main automatically.',
+    };
+  }
+
+  const wrappedCode = buildJavaHarnessProgram(code, fnName, paramNames, tests);
+
+  try {
+    const t0 = performance.now();
+    const response = await fetch('https://api.codapi.org/v1/exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sandbox: 'java',
+        command: 'run',
+        files: { '': wrappedCode },
+      }),
+    });
+
+    if (!response.ok) {
+      return {
+        results: [],
+        logs: [],
+        fatal: `Java compiler service returned HTTP ${response.status}. Try again shortly.`,
+      };
+    }
+
+    const payload = (await response.json()) as {
+      ok: boolean;
+      stdout?: string;
+      stderr?: string;
+    };
+
+    const stdout = payload.stdout ?? '';
+    const stderr = payload.stderr ?? '';
+
+    if (!payload.ok) {
+      return {
+        results: [],
+        logs: stdout ? stdout.split('\n').filter((l) => !l.startsWith('__TJ_RES__:')) : [],
+        fatal: stderr.trim() || 'Java compilation or runtime error.',
+      };
+    }
+
+    return parseHarnessStdout(stdout, tests, t0);
+  } catch (e) {
+    return {
+      results: [],
+      logs: [],
+      fatal: `Could not reach Java compiler service: ${(e as Error).message}`,
     };
   }
 }
