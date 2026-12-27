@@ -19,6 +19,7 @@ import { openAuthModal, useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { useSeo } from '../lib/seo';
 import { resolveCourseFallbackVideo } from '../data/curatedVideos';
+import { findCategoryForCourseSlug } from '../data/projectCategoryMap';
 import VideoPlayer from '../components/VideoPlayer';
 import { ease } from '../components/motion';
 import DsaStreakHub, { recordDsaCompletionDate } from '../components/DsaStreakHub';
@@ -112,6 +113,7 @@ export default function Course() {
 
   const completedCount = topic.lessons.filter((l) => p.lessons.includes(lessonKey(topic.slug, l.id))).length;
   const pct = Math.round((completedCount / topic.lessons.length) * 100);
+  const mappedCategory = useMemo(() => findCategoryForCourseSlug(topic.slug), [topic.slug]);
 
   return (
     <div className="py-6 sm:py-8">
@@ -365,6 +367,16 @@ export default function Course() {
                 {unitLabel} {lesson.number}: {lesson.title}
               </h1>
               <p className="relative mt-2 max-w-3xl text-sm leading-relaxed text-white/75 sm:text-base">{lesson.summary}</p>
+              {mappedCategory && (
+                <div className="relative mt-4 flex flex-wrap items-center gap-2">
+                  <Link
+                    to={`/projects?cat=${mappedCategory.slug}`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold text-[#56ccf2] backdrop-blur transition hover:bg-white/25"
+                  >
+                    Explore 1,000 Mapped {mappedCategory.name} Projects →
+                  </Link>
+                </div>
+              )}
             </div>
 
             {/* Matched Topic YouTube Video */}

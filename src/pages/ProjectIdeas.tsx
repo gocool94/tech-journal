@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
   BookmarkCheck,
@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   Code2,
+  Compass,
   Copy,
   FileText,
   FolderGit2,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
+import { PROJECT_CATEGORY_MAPPINGS } from '../data/projectCategoryMap';
 import {
   findNextFreeSlot,
   loadLearningCalendar,
@@ -105,19 +107,29 @@ function diffBadgeClass(d: 'B' | 'I' | 'A'): string {
 
 export default function ProjectIdeas() {
   useSeo({
-    title: '10,000 Unique Project Ideas Across 20 Engineering Categories',
+    title: '20,000 Unique Project Ideas Mapped Across 20 Engineering Categories',
     description:
-      'Explore 10,000 unique, hands-on engineering project ideas across DSA, Python, Rust, Java, Go, SQL, Snowflake, AI/RAG, System Design, Cloud, Security & Fintech.',
+      'Explore 20,000 unique, hands-on engineering project ideas mapped to Tech Journal courses & roadmaps across Backend Python, DSA, Rust, Java, Go, SQL, Snowflake, AI/RAG & Cloud.',
     path: '/projects',
   });
 
   const user = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [dataset, setDataset] = useState<ProjectIdeasDataset | null>(() => cachedDataset);
   const [loading, setLoading] = useState(!cachedDataset);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const initialCatParam = searchParams.get('cat');
+  const resolveCategoryParam = (raw: string | null): number | 'ALL' => {
+    if (!raw) return 'ALL';
+    const num = Number(raw);
+    if (Number.isInteger(num) && num >= 0 && num < PROJECT_CATEGORY_MAPPINGS.length) return num;
+    const bySlug = PROJECT_CATEGORY_MAPPINGS.find((m) => m.slug === raw || m.name.toLowerCase() === raw.toLowerCase());
+    return bySlug ? bySlug.index : 'ALL';
+  };
+
   const [prog, setProg] = useState<ProjectProgressState>(() => loadProjectProgress(user?.id));
-  const [selectedCategory, setSelectedCategory] = useState<number | 'ALL'>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<number | 'ALL'>(() => resolveCategoryParam(initialCatParam));
   const [selectedTopic, setSelectedTopic] = useState<string>('ALL');
   const [diffFilter, setDiffFilter] = useState<'ALL' | 'B' | 'I' | 'A'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'SAVED' | 'DONE'>('ALL');
@@ -128,6 +140,23 @@ export default function ProjectIdeas() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    const resolved = resolveCategoryParam(searchParams.get('cat'));
+    setSelectedCategory(resolved);
+    setSelectedTopic('ALL');
+  }, [searchParams]);
+
+  const chooseCategory = (next: number | 'ALL') => {
+    setSelectedCategory(next);
+    setSelectedTopic('ALL');
+    if (next === 'ALL') {
+      setSearchParams({}, { replace: true });
+    } else {
+      const mapping = PROJECT_CATEGORY_MAPPINGS[next];
+      setSearchParams({ cat: mapping ? mapping.slug : String(next) }, { replace: true });
+    }
+  };
+
+  useEffect(() => {
     setProg(loadProjectProgress(user?.id));
   }, [user?.id]);
 
@@ -135,7 +164,7 @@ export default function ProjectIdeas() {
     if (cachedDataset) return;
     let cancelled = false;
     setLoading(true);
-    fetch('/data/project-ideas-10k.json')
+    fetch('/data/project-ideas-20k.json')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<ProjectIdeasDataset>;
@@ -148,7 +177,7 @@ export default function ProjectIdeas() {
       })
       .catch(() => {
         if (cancelled) return;
-        setLoadError('Unable to load the 10,000 Project Ideas catalog right now. Please refresh.');
+        setLoadError('Unable to load the 20,000 Project Ideas catalog right now. Please refresh.');
         setLoading(false);
       });
     return () => {
@@ -319,20 +348,26 @@ export default function ProjectIdeas() {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#56ccf2]">
-              <FolderGit2 className="h-3.5 w-3.5" /> 10,000 Unique Learning Project Blueprints
+              <FolderGit2 className="h-3.5 w-3.5" /> 20,000 Unique Mapped Learning Project Blueprints
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-4xl">
-              Learn by Building Real Systems — 10,000 Unique Project Ideas
+              Learn by Building Real Systems — 20,000 Unique Project Ideas
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
-              Every project is uniquely scoped across 20 engineering domains with exact CS fundamentals you will master, concrete tech stacks, 3 build milestones, and ready-to-use Google XYZ resume bullets.
+              1,000 unique projects per category mapped directly to Tech Journal courses &amp; roadmaps — including Backend Python (Django, FastAPI, Flask, Celery, gRPC), AI/RAG, Rust, Java, SQL, Snowflake &amp; Cloud.
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5">
               <Link
                 to="/learn?projects=1"
                 className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-2 text-xs font-bold text-white hover:bg-apple-bluehover"
               >
-                <FolderGit2 className="h-3.5 w-3.5" /> 8 Guided Project Courses (Basic → Capstone) →
+                <FolderGit2 className="h-3.5 w-3.5" /> 13 Guided Project Courses (Basic → Capstone) →
+              </Link>
+              <Link
+                to="/learn/backend-python-projects"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+              >
+                Backend Python (All Frameworks) →
               </Link>
             </div>
           </div>
@@ -340,7 +375,7 @@ export default function ProjectIdeas() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:shrink-0">
             <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Catalog</p>
-              <p className="mt-1 text-xl font-bold">{dataset ? dataset.total.toLocaleString() : '10,000'}</p>
+              <p className="mt-1 text-xl font-bold">{dataset ? dataset.total.toLocaleString() : '20,000'}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Categories</p>
@@ -367,7 +402,7 @@ export default function ProjectIdeas() {
       {loading ? (
         <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 rounded-3xl border border-black/[0.07] bg-white p-12">
           <Loader2 className="h-8 w-8 animate-spin text-apple-blue" />
-          <p className="text-xs font-semibold text-apple-gray">Loading 10,000 unique project blueprints...</p>
+          <p className="text-xs font-semibold text-apple-gray">Loading 20,000 unique project blueprints...</p>
         </div>
       ) : loadError || !dataset ? (
         <div className="rounded-3xl border border-[#fecdd3] bg-[#fff1f2] p-8 text-center text-sm font-semibold text-[#d91b42]">
@@ -385,7 +420,7 @@ export default function ProjectIdeas() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 10,000 projects by topic, skill, stack (e.g., LSM, Snowflake, RAG, WebRTC)..."
+                  placeholder="Search 20,000 projects by topic, skill, stack (e.g., Django, Celery, LSM, Snowflake, RAG)..."
                   className="w-full rounded-2xl border border-black/[0.08] bg-apple-bg/50 py-2.5 pl-10 pr-4 text-xs font-medium text-apple-text outline-none focus:border-apple-blue focus:bg-white sm:text-sm"
                 />
               </div>
@@ -442,10 +477,7 @@ export default function ProjectIdeas() {
             <div className="flex flex-wrap gap-1.5 border-t border-black/[0.06] pt-3.5">
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedCategory('ALL');
-                  setSelectedTopic('ALL');
-                }}
+                onClick={() => chooseCategory('ALL')}
                 className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
                   selectedCategory === 'ALL'
                     ? 'bg-apple-blue text-white shadow-xs'
@@ -460,10 +492,7 @@ export default function ProjectIdeas() {
                   <button
                     key={catName}
                     type="button"
-                    onClick={() => {
-                      setSelectedCategory(idx);
-                      setSelectedTopic('ALL');
-                    }}
+                    onClick={() => chooseCategory(idx)}
                     className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
                       active
                         ? 'bg-apple-text text-white shadow-xs'
@@ -475,6 +504,48 @@ export default function ProjectIdeas() {
                 );
               })}
             </div>
+
+            {/* MAPPED COURSES & ROADMAPS BAR FOR SELECTED CATEGORY */}
+            {selectedCategory !== 'ALL' && PROJECT_CATEGORY_MAPPINGS[selectedCategory] && (() => {
+              const mp = PROJECT_CATEGORY_MAPPINGS[selectedCategory];
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#bfdbfe] bg-[#f0f7ff] px-4 py-3 text-xs">
+                  <div className="flex items-center gap-2 font-bold text-apple-text">
+                    <Compass className="h-4 w-4 text-apple-blue" />
+                    <span>Mapped Learning Paths for {mp.name}:</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Link
+                      to={`/learn/${mp.projectCourseSlug}`}
+                      className="inline-flex items-center gap-1 rounded-full bg-apple-blue px-3 py-1 text-[11px] font-bold text-white hover:bg-apple-bluehover"
+                    >
+                      Project Course: {mp.projectCourseTitle} →
+                    </Link>
+                    {mp.relatedCourses.map((rc) => (
+                      <Link
+                        key={rc.slug}
+                        to={`/learn/${rc.slug}`}
+                        className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-apple-text ring-1 ring-black/[0.08] hover:text-apple-blue"
+                      >
+                        Course: {rc.label}
+                      </Link>
+                    ))}
+                    <Link
+                      to={`/roadmap/${mp.roadmapId}`}
+                      className="rounded-full bg-[#f3e8ff] px-3 py-1 text-[11px] font-bold text-[#6d28d9] hover:bg-[#e9d5ff]"
+                    >
+                      {mp.roadmapLabel}
+                    </Link>
+                    <Link
+                      to={mp.practicePath}
+                      className="rounded-full bg-[#e6f7f5] px-3 py-1 text-[11px] font-bold text-[#008c7a] hover:opacity-90"
+                    >
+                      Practice Lab →
+                    </Link>
+                  </div>
+                </div>
+              );
+            })()}
           </section>
 
           {/* RESULTS HEADER + PAGINATION */}

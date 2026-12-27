@@ -22,6 +22,7 @@ function getCourseTheme(slug: string): ThemePalette {
       };
     case 'python':
     case 'python-projects':
+    case 'backend-python-projects':
     case 'dsa-python':
       return {
         bg: 'from-[#e8f2fc] via-[#f4f8ff] to-[#fef9e7]',
@@ -40,6 +41,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'SYSTEMS · RUST',
       };
     case 'java':
+    case 'java-spring-projects':
       return {
         bg: 'from-[#fff7ed] via-[#fffbeb] to-[#eff6ff]',
         glowA: 'bg-[#EA580C]/25',
@@ -64,6 +66,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'CONCURRENCY · GO',
       };
     case 'python-dsa-105':
+    case 'dsa-visualizer-projects':
       return {
         bg: 'from-[#e8f1fd] via-[#f5f3ff] to-[#eef6ff]',
         glowA: 'bg-[#0071E3]/25',
@@ -121,6 +124,7 @@ function getCourseTheme(slug: string): ThemePalette {
     case 'rag-systems':
     case 'ai-agents':
     case 'machine-learning':
+    case 'ml-mlops-projects':
     case 'data-science-ml':
     case 'mlops':
     case 'llms-local-finetuning':
@@ -145,6 +149,7 @@ function getCourseTheme(slug: string): ThemePalette {
       };
     case 'terraform-iac':
     case 'system-design':
+    case 'system-design-lld-projects':
     case 'interview':
       return {
         bg: 'from-[#f3e8ff] via-[#f5f3ff] to-[#eef2ff]',
@@ -203,6 +208,7 @@ function isDarkCourseTheme(slug: string): boolean {
     'duckdb-polars',
     'ai-engineering',
     'ai-projects',
+    'ml-mlops-projects',
     'gen-ai',
     'gen-ai-engineering',
     'rag-systems',

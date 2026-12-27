@@ -28,13 +28,22 @@ function normalizeSlug(slug: string): string {
     case 'linux-networking-cs':
       return 'linux';
     case 'python-projects':
+    case 'backend-python-projects':
       return 'python';
     case 'fastapi-projects':
       return 'fastapi-backend';
     case 'ai-projects':
       return 'ai-engineering';
+    case 'ml-mlops-projects':
+      return 'machine-learning';
     case 'react-typescript-projects':
       return 'javascript-ts';
+    case 'java-spring-projects':
+      return 'java';
+    case 'dsa-visualizer-projects':
+      return 'python-dsa-105';
+    case 'system-design-lld-projects':
+      return 'system-design';
     case 'sql-analytics-projects':
       return 'sql';
     case 'snowflake-de-projects':

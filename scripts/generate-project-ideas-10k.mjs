@@ -10,7 +10,7 @@ const OUT_PATH = path.resolve(__dirname, '../public/data/project-ideas-10k.json'
  * 20 Engineering Categories x 20 Distinct Core Mechanisms x 25 Real-World Contexts
  * = 10,000 strictly unique, learner-focused engineering project ideas.
  */
-const CATEGORY_SPECS = [
+export const CATEGORY_SPECS = [
   {
     name: 'Data Structures & Algorithms',
     cores: [
@@ -1053,66 +1053,66 @@ const CATEGORY_SPECS = [
   },
 ];
 
-// Generate strictly 10,000 unique projects (20 categories x 20 cores x 25 contexts)
-const categories = CATEGORY_SPECS.map((c) => c.name);
-const seenTitles = new Set();
-const projects = [];
-let idxCounter = 0;
+export function buildBatchProjects(specs = CATEGORY_SPECS, startId = 1) {
+  const categories = specs.map((c) => c.name);
+  const seenTitles = new Set();
+  const projects = [];
+  let idxCounter = startId - 1;
 
-const articleFor = (word) => (/^[aeiou]/i.test(word.trim()) ? 'an' : 'a');
-const lowerFirst = (str) => (str ? str.charAt(0).toLowerCase() + str.slice(1) : str);
+  const articleFor = (word) => (/^[aeiou]/i.test(word.trim()) ? 'an' : 'a');
+  const lowerFirst = (str) => (str ? str.charAt(0).toLowerCase() + str.slice(1) : str);
 
-for (let cIdx = 0; cIdx < CATEGORY_SPECS.length; cIdx++) {
-  const catSpec = CATEGORY_SPECS[cIdx];
-  for (let coreIdx = 0; coreIdx < catSpec.cores.length; coreIdx++) {
-    const core = catSpec.cores[coreIdx];
-    for (let ctxIdx = 0; ctxIdx < catSpec.contexts.length; ctxIdx++) {
-      const ctxItem = catSpec.contexts[ctxIdx];
-      idxCounter += 1;
-      const title = `${core.titleStem} for ${ctxItem.ctx}`;
-      if (seenTitles.has(title)) {
-        throw new Error(`Duplicate project title detected: ${title}`);
+  for (let cIdx = 0; cIdx < specs.length; cIdx++) {
+    const catSpec = specs[cIdx];
+    for (let coreIdx = 0; coreIdx < catSpec.cores.length; coreIdx++) {
+      const core = catSpec.cores[coreIdx];
+      for (let ctxIdx = 0; ctxIdx < catSpec.contexts.length; ctxIdx++) {
+        const ctxItem = catSpec.contexts[ctxIdx];
+        idxCounter += 1;
+        const title = `${core.titleStem} for ${ctxItem.ctx}`;
+        if (seenTitles.has(title)) {
+          throw new Error(`Duplicate project title detected: ${title}`);
+        }
+        seenTitles.add(title);
+
+        const stackChoice = core.stacks[(coreIdx + ctxIdx) % core.stacks.length];
+        const diffCode = ctxItem.diff === 'Beginner' ? 'B' : ctxItem.diff === 'Advanced' ? 'A' : 'I';
+        const stemLower = core.titleStem.toLowerCase();
+        const scaleClean = lowerFirst(ctxItem.scale);
+        const problem = `Build ${articleFor(stemLower)} ${stemLower} tailored to ${ctxItem.ctx.toLowerCase()} (${scaleClean}).`;
+        const milestones = [
+          `Design core ${core.topic.toLowerCase()} architecture & data contracts for ${ctxItem.ctx}`,
+          `Implement ${stackChoice.join(' + ')} prototype achieving: ${scaleClean}`,
+          `Add automated tests, benchmark report & README architecture notes`,
+        ];
+        const xyz = `Engineered ${title} (${stackChoice.join(', ')}) delivering ${scaleClean}, mastering ${lowerFirst(core.skill)}.`;
+
+        projects.push({
+          id: `p-${String(idxCounter).padStart(5, '0')}`,
+          t: title,
+          c: cIdx,
+          tp: core.topic,
+          d: diffCode,
+          h: ctxItem.hrs,
+          p: problem,
+          l: core.skill,
+          s: stackChoice,
+          m: milestones,
+          xyz,
+        });
       }
-      seenTitles.add(title);
-
-      const stackChoice = core.stacks[(coreIdx + ctxIdx) % core.stacks.length];
-      const diffCode = ctxItem.diff === 'Beginner' ? 'B' : ctxItem.diff === 'Advanced' ? 'A' : 'I';
-      const stemLower = core.titleStem.toLowerCase();
-      const scaleClean = lowerFirst(ctxItem.scale);
-      const problem = `Build ${articleFor(stemLower)} ${stemLower} tailored to ${ctxItem.ctx.toLowerCase()} (${scaleClean}).`;
-      const milestones = [
-        `Design core ${core.topic.toLowerCase()} architecture & data contracts for ${ctxItem.ctx}`,
-        `Implement ${stackChoice.join(' + ')} prototype achieving: ${scaleClean}`,
-        `Add automated tests, benchmark report & README architecture notes`,
-      ];
-      const xyz = `Engineered ${title} (${stackChoice.join(', ')}) delivering ${scaleClean}, mastering ${lowerFirst(core.skill)}.`;
-
-      projects.push({
-        id: `p-${String(idxCounter).padStart(5, '0')}`,
-        t: title,
-        c: cIdx,
-        tp: core.topic,
-        d: diffCode,
-        h: ctxItem.hrs,
-        p: problem,
-        l: core.skill,
-        s: stackChoice,
-        m: milestones,
-        xyz,
-      });
     }
   }
+  return { categories, projects, seenTitles };
 }
 
-fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
-const payload = {
-  version: 1,
-  total: projects.length,
-  categories,
-  projects,
-};
-fs.writeFileSync(OUT_PATH, JSON.stringify(payload));
-const stat = fs.statSync(OUT_PATH);
-console.log(
-  `Generated ${projects.length} unique projects (${seenTitles.size} unique titles) across ${categories.length} categories -> ${(stat.size / (1024 * 1024)).toFixed(2)} MB at ${OUT_PATH}`,
-);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const { categories, projects, seenTitles } = buildBatchProjects(CATEGORY_SPECS, 1);
+  fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+  fs.writeFileSync(OUT_PATH, JSON.stringify({ version: 1, total: projects.length, categories, projects }));
+  const stat = fs.statSync(OUT_PATH);
+  console.log(
+    `Generated ${projects.length} unique projects (${seenTitles.size} unique titles) across ${categories.length} categories -> ${(stat.size / (1024 * 1024)).toFixed(2)} MB at ${OUT_PATH}`,
+  );
+}

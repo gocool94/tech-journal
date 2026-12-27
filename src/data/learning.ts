@@ -24,6 +24,7 @@ import { aiTracks } from './tracks/aiTracks';
 import { cloudDevopsTracks } from './tracks/cloudDevopsTracks';
 import { backendCareerTracks } from './tracks/backendCareerTracks';
 import { projectCourses } from './tracks/projectCourses';
+import { extraProjectCourses } from './tracks/extraProjectCourses';
 import { dsa105Track } from './tracks/dsa105';
 import { aiEngineeringTrack } from './tracks/aiEngineeringTrack';
 import { COURSE_CONTENT_BY_SLUG } from './tracks/labs/domainLabData';
@@ -93,6 +94,7 @@ export const learnTopics: LearnTopic[] = enrichStructuredTopics([
   pythonTopic,
   aiEngineeringTrack,
   ...projectCourses,
+  ...extraProjectCourses,
   ...dataEngTracks,
   ...analyticsTracks,
   ...aiTracks,

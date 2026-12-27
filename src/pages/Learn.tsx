@@ -213,7 +213,7 @@ export default function Learn() {
               to="/projects"
               className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-apple-blue/25 bg-[#f0f7ff] px-3.5 py-1.5 text-xs font-bold text-apple-blue hover:bg-[#dbeafe]"
             >
-              10,000 Project Ideas →
+              20,000 Mapped Projects →
             </Link>
           </div>
 
