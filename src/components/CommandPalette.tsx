@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CornerDownLeft, Search, X } from 'lucide-react';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
-import { useAuth, openAuthModal } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { recordCourseUsage } from '../lib/courseUsage';
 import { CERTIFICATIONS } from '../data/certifications';
@@ -31,12 +30,18 @@ const GROUP_BADGE: Record<Item['group'], string> = {
 };
 
 const pages: Item[] = [
-  { title: 'Dashboard', group: 'Page', to: '/' },
+  { title: 'Home Dashboard', group: 'Page', to: '/' },
+  { title: 'Study Calendar & Personalized Productivity Score', group: 'Page', to: '/calendar' },
+  { title: '20,000 Unique Mapped Project Ideas', group: 'Page', to: '/projects' },
+  { title: 'My Learning Workspace (Resume, AI Mock, Radar & Vault)', group: 'Page', to: '/my-learning' },
+  { title: 'ATS PDF Resume Studio', group: 'Page', to: '/my-learning?tab=resume' },
+  { title: 'Mistake Ledger & 7-Axis Skill Radar', group: 'Page', to: '/my-learning?tab=mastery' },
+  { title: 'Live AI Mock Interviewer & 60s Pitch', group: 'Page', to: '/my-learning?tab=interview' },
   { title: 'Company & Role Interview Prep (Google, Amazon, Meta, Stripe, Uber, AI Labs)', group: 'Page', to: '/interview-prep' },
-  { title: 'My Learning & Watch History', group: 'Page', to: '/my-learning' },
-  { title: 'Courses', group: 'Page', to: '/learn' },
-  { title: 'Practice Coding Arena', group: 'Page', to: '/practice' },
+  { title: 'Courses & 13 Build-Only Project Tracks', group: 'Page', to: '/learn' },
+  { title: '5-Language Coding & DuckDB SQL Arena', group: 'Page', to: '/practice' },
   { title: 'Certifications Hub (Snowflake, Databricks, AWS, Microsoft, dbt, Kubernetes)', group: 'Page', to: '/certifications' },
+  { title: 'Topic Quizzes', group: 'Page', to: '/quiz' },
   { title: 'Blogs', group: 'Page', to: '/blogs' },
   { title: 'Trainings', group: 'Page', to: '/trainings' },
 ];
@@ -51,7 +56,6 @@ export default function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const user = useAuth();
   const { topics: learnTopics } = useCourses();
 
   const closePalette = useCallback(() => {
@@ -63,20 +67,12 @@ export default function CommandPalette() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (!user) {
-          openAuthModal('signin', '/my-learning');
-          return;
-        }
         setOpen((o) => !o);
       } else if (e.key === 'Escape') {
         closePalette();
       }
     };
     const onOpen = () => {
-      if (!user) {
-        openAuthModal('signin', '/my-learning');
-        return;
-      }
       setOpen(true);
     };
     window.addEventListener('keydown', onKey);
@@ -85,7 +81,7 @@ export default function CommandPalette() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('tj:search', onOpen);
     };
-  }, [closePalette, user]);
+  }, [closePalette]);
 
   // Always close search bar immediately upon any navigation / URL change
   useEffect(() => {
@@ -142,7 +138,7 @@ export default function CommandPalette() {
       ...posts.map((p) => ({ title: p.title, group: 'Blog' as const, to: `/blogs/${p.slug}` })),
       ...pages,
     ],
-    [learnTopics, user],
+    [learnTopics],
   );
 
   const results = useMemo(() => {

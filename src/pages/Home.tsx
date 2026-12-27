@@ -15,7 +15,6 @@ import {
   FolderGit2,
   GraduationCap,
   Layers,
-  Lock,
   Mic,
   Play,
   PlayCircle,
@@ -383,11 +382,7 @@ export default function Home() {
   const heroScale = useTransform(scrollYProgress, [0, 1], [1, 0.975]);
 
   const enterAppTarget = (targetRoute: string) => {
-    if (user) {
-      navigate(targetRoute);
-    } else {
-      openAuthModal('signin', targetRoute);
-    }
+    navigate(targetRoute);
   };
 
   const activeWorkflow = workflowSteps[activeWorkflowIdx] ?? workflowSteps[0];
@@ -422,8 +417,8 @@ export default function Home() {
             <span className="flex h-2 w-2 animate-pulse rounded-full bg-[#30d158]" />
             <span>
               {user
-                ? `Signed in as ${user.name} · Full Learning OS Unlocked`
-                : 'Complete Engineering OS · Try All 8 Live Previews Below Before Signing In'}
+                ? `Synced Workspace · ${user.name} (${days}d streak)`
+                : '100% Open Student Workspace · Every Tool & Instance Ready to Use'}
             </span>
           </motion.div>
 
@@ -465,74 +460,54 @@ export default function Home() {
             ))}
           </motion.div>
 
-          {/* Primary Sign-In Gate CTAs vs Direct Workspace Launch */}
+          {/* Direct Workspace Launch CTAs + Optional Cloud Sync */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.75, ease }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
+            className="mt-8 flex flex-wrap items-center justify-center gap-3"
           >
-            {user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => navigate('/my-learning')}
-                  className="btn btn-primary shadow-lg shadow-apple-blue/25"
-                >
-                  <Rocket className="h-4 w-4" />
-                  Open My Learning
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/calendar')}
-                  className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
-                >
-                  <Calendar className="h-4 w-4 text-apple-blue" />
-                  Study Calendar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/projects')}
-                  className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
-                >
-                  <FolderGit2 className="h-4 w-4 text-[#059669]" />
-                  20K Project Ideas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/practice/${nextProblem.id}`)}
-                  className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
-                >
-                  <Code2 className="h-4 w-4 text-[#008c7a]" />
-                  5-Lang IDE
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signin', '/my-learning')}
-                  className="btn btn-primary shadow-lg shadow-apple-blue/25"
-                >
-                  <Play className="h-4 w-4" />
-                  Sign In to Launch App
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signup', '/my-learning')}
-                  className="btn btn-dark shadow-sm"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  Create Free Account
-                </button>
-                <a
-                  href="#platform-suite"
-                  className="btn border border-black/10 bg-white text-apple-text shadow-sm hover:bg-apple-bg"
-                >
-                  <Sparkles className="h-4 w-4 text-apple-blue" />
-                  Explore All 16 Features
-                </a>
-              </>
+            <button
+              type="button"
+              onClick={() => navigate('/my-learning')}
+              className="btn btn-primary shadow-lg shadow-apple-blue/25"
+            >
+              <Rocket className="h-4 w-4" />
+              Open My Learning
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/learn')}
+              className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+            >
+              <GraduationCap className="h-4 w-4 text-apple-blue" />
+              Browse {learnTopics.length} Courses
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/projects')}
+              className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+            >
+              <FolderGit2 className="h-4 w-4 text-[#059669]" />
+              20K Project Ideas
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/practice/${nextProblem.id}`)}
+              className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+            >
+              <Code2 className="h-4 w-4 text-[#008c7a]" />
+              5-Lang IDE
+            </button>
+            {!user && (
+              <button
+                type="button"
+                onClick={() => openAuthModal('signup', '/my-learning')}
+                className="btn btn-dark shadow-xs"
+              >
+                <UserPlus className="h-4 w-4" />
+                Save Progress Free
+              </button>
             )}
 
             <a
@@ -582,8 +557,7 @@ export default function Home() {
             onClick={() => enterAppTarget('/my-learning')}
             className="btn btn-dark !px-5 !py-2.5 text-xs sm:text-sm"
           >
-            {!user && <Lock className="h-3.5 w-3.5" />}
-            {user ? 'Open Full Workspace' : 'Sign In & Unlock All 16'}
+            Open Full Workspace
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -637,8 +611,7 @@ export default function Home() {
 
                   <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs font-semibold text-apple-text">
                     <span className="inline-flex items-center gap-1.5 group-hover:text-apple-blue">
-                      {!user && <Lock className="h-3 w-3 text-apple-gray" />}
-                      {user ? 'Launch Module' : 'Sign In to Open'}
+                      Launch Module
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-apple-gray transition group-hover:translate-x-0.5 group-hover:text-apple-blue" />
                   </div>
@@ -719,11 +692,9 @@ export default function Home() {
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#56ccf2]">
                     <Sparkles className="h-3.5 w-3.5" /> Stage {activeWorkflow.step} · {activeWorkflow.badge}
                   </span>
-                  {!user && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#30d158]/20 px-3 py-1 text-[11px] font-bold text-[#7ee787]">
-                      <Lock className="h-3 w-3" /> Unlocks immediately after Sign In
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#30d158]/20 px-3 py-1 text-[11px] font-bold text-[#7ee787]">
+                    Instant Browser Access
+                  </span>
                 </div>
 
                 <h3 className="mt-5 text-2xl font-semibold sm:text-4xl">{activeWorkflow.title}</h3>
@@ -763,8 +734,7 @@ export default function Home() {
                   onClick={() => enterAppTarget(activeWorkflow.route)}
                   className="btn btn-primary !py-2.5 text-xs sm:text-sm"
                 >
-                  {!user && <Lock className="h-3.5 w-3.5" />}
-                  {user ? `Open ${activeWorkflow.badge}` : `Sign In to Open ${activeWorkflow.badge}`}
+                  Open {activeWorkflow.badge}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -777,7 +747,7 @@ export default function Home() {
       <section className="w-full py-2">
         <ScrollWords
           className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.15]"
-          text="20,000 buildable projects, 13 hands-on project courses, Google-style calendar analytics, 5-language coding IDE with 5s complexity reveal, mistake remediation, AI mock interviews, and ATS resume design—all unlocked free at sign in."
+          text="20,000 buildable projects, 13 hands-on project courses, Google-style calendar analytics, 5-language coding IDE with 5s complexity reveal, mistake remediation, AI mock interviews, and ATS resume design—all ready for every student right now."
         />
       </section>
 
@@ -819,9 +789,8 @@ export default function Home() {
             <button
               type="button"
               onClick={() => enterAppTarget('/projects')}
-              className="btn border border-black/10 bg-white !px-4 !py-2.5 text-xs text-apple-text shadow-xs hover:bg-apple-bg sm:text-sm"
+              className="btn border border-slate-200 bg-white !px-4 !py-2.5 text-xs text-apple-text shadow-xs hover:bg-slate-50 sm:text-sm"
             >
-              {!user && <Lock className="h-3.5 w-3.5" />}
               20,000 Project Ideas
             </button>
             <button
@@ -829,8 +798,7 @@ export default function Home() {
               onClick={() => enterAppTarget('/learn')}
               className="btn btn-dark !px-5 !py-2.5 text-xs sm:text-sm"
             >
-              {!user && <Lock className="h-3.5 w-3.5" />}
-              {user ? `Explore All ${learnTopics.length} Tracks` : `Sign In for All ${learnTopics.length} Tracks`}
+              Explore All {learnTopics.length} Tracks
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -901,14 +869,14 @@ export default function Home() {
                     <div className="mt-6 pt-2">
                       <div className="mb-3 flex items-center justify-between text-xs">
                         <span className="text-apple-gray">
-                          {user ? `${done}/${count} lessons` : `${count} interactive lessons`}
+                          {done > 0 ? `${done}/${count} lessons` : `${count} interactive lessons`}
                         </span>
-                        {user && <span className="font-semibold text-apple-text">{pct}%</span>}
+                        {done > 0 && <span className="font-semibold text-apple-text">{pct}%</span>}
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-apple-bg">
                         <div
                           className="h-full rounded-full bg-apple-blue transition-all duration-500"
-                          style={{ width: `${user ? pct : 18}%` }}
+                          style={{ width: `${done > 0 ? pct : 18}%` }}
                         />
                       </div>
                       <button
@@ -917,8 +885,7 @@ export default function Home() {
                         className="mt-4 inline-flex w-full items-center justify-between rounded-2xl bg-apple-bg px-4 py-2.5 text-xs font-semibold text-apple-text transition group-hover:bg-apple-blue group-hover:text-white"
                       >
                         <span className="inline-flex items-center gap-1.5">
-                          {!user && <Lock className="h-3.5 w-3.5" />}
-                          {user ? (done > 0 ? 'Continue Course' : 'Start Lesson 1') : 'Sign In to Start'}
+                          {done > 0 ? 'Continue Course' : 'Start Lesson 1'}
                         </span>
                         <ArrowRight className="h-4 w-4" />
                       </button>
@@ -949,8 +916,7 @@ export default function Home() {
                 className="mt-6 inline-flex w-full items-center justify-between rounded-2xl bg-apple-blue px-4 py-3 text-xs font-semibold text-white transition hover:bg-apple-bluehover"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  {!user && <Lock className="h-3.5 w-3.5" />}
-                  {user ? `Expand All ${learnTopics.length} Courses` : 'Sign In & Unlock All'}
+                  Explore All {learnTopics.length} Courses
                 </span>
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -974,7 +940,6 @@ export default function Home() {
               onClick={() => enterAppTarget('/projects')}
               className="btn btn-primary !px-4 !py-2 text-xs"
             >
-              {!user && <Lock className="h-3.5 w-3.5" />}
               Open 20,000 Project Bank <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -997,7 +962,6 @@ export default function Home() {
                   <p className="mt-1 line-clamp-2 text-[11px] text-apple-gray">{pc.blurb}</p>
                 </div>
                 <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-apple-blue">
-                  {!user && <Lock className="h-3 w-3" />}
                   Start Building →
                 </span>
               </button>
@@ -1023,9 +987,8 @@ export default function Home() {
             <button
               type="button"
               onClick={() => enterAppTarget('/my-learning?tab=interview')}
-              className="btn border border-black/10 bg-white !px-4 !py-2 text-xs text-apple-text"
+              className="btn border border-slate-200 bg-white !px-4 !py-2 text-xs text-apple-text"
             >
-              {!user && <Lock className="h-3.5 w-3.5" />}
               AI Mock Interviewer
             </button>
             <button
@@ -1033,7 +996,6 @@ export default function Home() {
               onClick={() => enterAppTarget('/interview-prep')}
               className="btn btn-dark !px-4 !py-2 text-xs"
             >
-              {!user && <Lock className="h-3.5 w-3.5" />}
               Open Company Prep <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -1080,7 +1042,6 @@ export default function Home() {
                 onClick={() => enterAppTarget('/practice')}
                 className="btn btn-primary !px-4 !py-2 text-xs"
               >
-                {!user && <Lock className="h-3.5 w-3.5" />}
                 Open IDE <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -1139,7 +1100,6 @@ export default function Home() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {!user && <Lock className="h-3.5 w-3.5 text-apple-gray" />}
                       <span
                         className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
                           pr.difficulty === 'Easy'
@@ -1181,10 +1141,7 @@ export default function Home() {
               onClick={() => enterAppTarget('/calendar')}
               className="btn btn-dark mt-4 w-full justify-between !py-2.5 text-xs"
             >
-              <span className="inline-flex items-center gap-1.5">
-                {!user && <Lock className="h-3.5 w-3.5" />}
-                {user ? 'Open Study Calendar' : 'Sign In & Open Calendar'}
-              </span>
+              <span>Open Study Calendar</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </Reveal>
@@ -1210,21 +1167,15 @@ export default function Home() {
                 onClick={() => enterAppTarget('/my-learning?tab=resume')}
                 className="btn btn-primary justify-between !px-3.5 !py-2.5 text-xs"
               >
-                <span className="inline-flex items-center gap-1">
-                  {!user && <Lock className="h-3 w-3" />}
-                  Resume PDF
-                </span>
+                <span>Resume PDF</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => enterAppTarget('/my-learning?tab=jobs')}
-                className="btn border border-black/10 bg-white justify-between !px-3.5 !py-2.5 text-xs text-apple-text"
+                className="btn border border-slate-200 bg-white justify-between !px-3.5 !py-2.5 text-xs text-apple-text"
               >
-                <span className="inline-flex items-center gap-1">
-                  {!user && <Lock className="h-3 w-3" />}
-                  Offers &amp; CRM
-                </span>
+                <span>Offers &amp; CRM</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -1250,7 +1201,6 @@ export default function Home() {
                 onClick={() => enterAppTarget('/certifications')}
                 className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-text transition hover:bg-white/90"
               >
-                {!user && <Lock className="h-3 w-3" />}
                 Mock Exams
               </button>
               <button
@@ -1258,7 +1208,6 @@ export default function Home() {
                 onClick={() => enterAppTarget('/my-learning?tab=arena')}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
               >
-                {!user && <Lock className="h-3 w-3" />}
                 Sport Arena
               </button>
               <button
@@ -1266,7 +1215,6 @@ export default function Home() {
                 onClick={() => enterAppTarget('/portfolio')}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
               >
-                {!user && <Lock className="h-3 w-3" />}
                 Portfolio
               </button>
             </div>
@@ -1282,45 +1230,33 @@ export default function Home() {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/20 px-3 py-1 text-xs font-bold text-[#7ee787]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              {user ? `Ready to continue (${days}d streak)` : '100% Free Student Account · Takes 15 Seconds'}
+              {user ? `Cloud Sync Active (${days}d streak)` : '100% Free & Open for All Students'}
             </span>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
-              {user ? 'Your workspace is waiting.' : 'Sign in once. Unlock every single tool.'}
+              Your engineering studio is ready right now.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              {user
-                ? 'Jump into My Learning, Study Calendar, 20,000 Project Ideas, 5-Language Practice IDE, Company Prep, or ATS Resume Studio.'
-                : 'Everything showcased on this homepage — Study Calendar & Productivity Score, 20,000 Projects, 13 Project Courses, 5-Language IDE with 5s Analysis, Skill Radar, AI Mock Interviewer, Certifications, and ATS Resume Studio — unlocks immediately at sign in.'}
+              Start learning immediately — open My Learning, schedule your Study Calendar, pick from 20,000 Projects, practice in the 5-Language IDE, or export an ATS PDF resume. Create a free account anytime to sync progress across devices.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {user ? (
+            <button
+              type="button"
+              onClick={() => navigate('/my-learning')}
+              className="btn btn-primary !px-6 !py-3.5 text-sm shadow-lg shadow-apple-blue/30"
+            >
+              Launch Workspace <ArrowRight className="h-4 w-4" />
+            </button>
+            {!user && (
               <button
                 type="button"
-                onClick={() => navigate('/my-learning')}
-                className="btn btn-primary !px-6 !py-3.5 text-sm shadow-lg shadow-apple-blue/30"
+                onClick={() => openAuthModal('signup', '/my-learning')}
+                className="btn border border-white/25 bg-white/10 !px-6 !py-3.5 text-sm text-white hover:bg-white/20"
               >
-                Go to My Learning <ArrowRight className="h-4 w-4" />
+                <UserPlus className="h-4 w-4" />
+                Save Progress Free
               </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signup', '/my-learning')}
-                  className="btn btn-primary !px-6 !py-3.5 text-sm shadow-lg shadow-apple-blue/30"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  Create Account &amp; Enter App
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signin', '/my-learning')}
-                  className="btn border border-white/25 bg-white/10 !px-6 !py-3.5 text-sm text-white hover:bg-white/20"
-                >
-                  Sign In
-                </button>
-              </>
             )}
           </div>
         </div>

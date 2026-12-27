@@ -163,7 +163,7 @@ export default function Learn() {
         </div>
 
         {/* Domain pills, Level pills & Search */}
-        <div className="flex flex-col gap-3 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-xs backdrop-blur sm:p-5">
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
             <button
               type="button"

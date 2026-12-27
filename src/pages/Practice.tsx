@@ -30,7 +30,6 @@ import {
   Layers,
   List,
   Loader2,
-  Lock,
   Play,
   RotateCcw,
   Search,
@@ -2961,17 +2960,16 @@ export default function Practice() {
   return (
     <div className="space-y-3">
       {!user && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-apple-blue/25 bg-[#f0f7ff] px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2 text-apple-text">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-2.5 text-xs shadow-2xs">
+          <div className="flex items-center gap-2 text-apple-gray">
+            <UserCheck className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
             <span>
-              <strong>Preview Mode:</strong> Browse all {problems.length} problems and test solutions live.{' '}
-              <strong>Sign in free</strong> to sync solved progress across devices.
+              <strong className="text-apple-text">Open Practice Sandbox:</strong> Solve all {problems.length.toLocaleString()}+ challenges &amp; track submissions locally. Optional free sign-in syncs across devices.
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1 text-xs">
-              <UserCheck className="h-3.5 w-3.5" /> Sign In
+            <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-primary !px-3.5 !py-1 text-xs">
+              Sync Free
             </button>
           </div>
         </div>

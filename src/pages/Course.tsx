@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Lock,
   PanelLeftOpen,
   PlayCircle,
   UserCheck,
@@ -118,12 +117,12 @@ export default function Course() {
   return (
     <div className="py-6 sm:py-8">
       {/* Top Course Breadcrumb, Distraction-Free Syllabus Toggle & Progress Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-5 py-4 sm:px-7">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white/95 px-5 py-4 shadow-xs backdrop-blur sm:px-7">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => setSyllabusOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-apple-text px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-blue"
+            className="inline-flex items-center gap-1.5 rounded-full bg-apple-text px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-apple-blue"
           >
             <PanelLeftOpen className="h-3.5 w-3.5" />
             Syllabus ({lesson.number}/{topic.lessons.length})
@@ -138,24 +137,28 @@ export default function Course() {
           <span className="text-xs font-semibold text-apple-gray">
             {completedCount} of {topic.lessons.length} completed ({pct}%)
           </span>
-          <div className="h-2 w-28 overflow-hidden rounded-full bg-white">
-            <div className="h-full rounded-full bg-apple-blue transition-all duration-500" style={{ width: `${pct}%` }} />
+          <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100">
+            <motion.div
+              className="h-full rounded-full bg-apple-blue"
+              initial={{ width: 0 }}
+              animate={{ width: `${pct}%` }}
+              transition={{ duration: 0.45, ease }}
+            />
           </div>
         </div>
       </div>
 
-      {/* Sign-In Notice for Saving Practice & Completion */}
+      {/* Optional Sync Banner when browsing as guest */}
       {!user && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3.5 text-xs">
-          <div className="flex items-center gap-2.5 text-apple-text">
-            <Lock className="h-4 w-4 shrink-0 text-apple-blue" />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-2.5 text-xs shadow-2xs">
+          <div className="flex items-center gap-2 text-apple-gray">
+            <UserCheck className="h-4 w-4 shrink-0 text-apple-blue" />
             <span>
-              <strong>Local Preview Mode:</strong> Watch all topic videos and run code/SQL tests freely.{' '}
-              <strong>Sign in free</strong> to sync solved progress across devices.
+              <strong className="text-apple-text">Instant Open Access:</strong> Progress saves automatically in your browser. Sign in free anytime to sync across devices.
             </span>
           </div>
-          <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1.5 text-xs">
-            <UserCheck className="h-3.5 w-3.5" /> Sign In
+          <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-primary !px-3.5 !py-1 text-xs">
+            Sync Free
           </button>
         </div>
       )}
@@ -344,10 +347,6 @@ export default function Course() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (!user) {
-                      openAuthModal('signin');
-                      return;
-                    }
                     progress.toggleLesson(currentKey);
                     if (!isLessonDone) recordCourseUsage(topic.slug, 2);
                     if (isDsaTrack && !isLessonDone) recordDsaCompletionDate(lesson.id);
@@ -405,7 +404,7 @@ export default function Course() {
                 <ProjectStudioCard
                   lessonId={`${topic.slug}:${lesson.id}`}
                   project={lesson.project}
-                  canParticipate={Boolean(user)}
+                  canParticipate={true}
                   onRequireAuth={() => openAuthModal('signin')}
                   onJumpToPractice={() => {
                     document.getElementById('topic-problems-studio')?.scrollIntoView({ behavior: 'smooth' });
@@ -431,7 +430,7 @@ export default function Course() {
                   onGoNextLesson={
                     nextLesson ? () => navigate(`/learn/${topic.slug}/${nextLesson.id}`) : undefined
                   }
-                  canParticipate={Boolean(user)}
+                  canParticipate={true}
                   onRequireAuth={() => openAuthModal('signin')}
                 />
               </Suspense>

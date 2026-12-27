@@ -14,7 +14,6 @@ import {
   FolderGit2,
   Gauge,
   Layers,
-  Lock,
   Pause,
   Play,
   Radar,
@@ -315,7 +314,7 @@ const COMPANY_DEMO = {
 } as const;
 
 export default function HomeInteractiveShowcase({
-  isSignedIn,
+  isSignedIn: _isSignedIn,
   onEnterFeature,
 }: {
   isSignedIn: boolean;
@@ -426,7 +425,6 @@ export default function HomeInteractiveShowcase({
                 onClick={() => onEnterFeature(activeMeta.route)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-bluehover"
               >
-                {!isSignedIn && <Lock className="h-3 w-3" />}
                 {activeMeta.ctaLabel}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>

@@ -345,17 +345,16 @@ export default function MyLearning() {
   return (
     <div className="w-full space-y-7 py-2 pb-16 sm:space-y-8 sm:py-4">
       {!user && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-apple-blue/25 bg-[#f0f7ff] px-5 py-3.5 text-xs">
-          <div className="flex items-center gap-2.5 text-apple-text">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/95 px-5 py-3 text-xs shadow-2xs">
+          <div className="flex items-center gap-2.5 text-apple-gray">
             <User className="h-4 w-4 shrink-0 text-apple-blue" />
             <span>
-              <strong>Local Workspace Mode:</strong> Your 2027 Career Plan, drafts, and progress save right in this browser.{' '}
-              <strong>Sign in free</strong> to sync across devices.
+              <strong className="text-apple-text">Open Student Workspace:</strong> Everything saves locally right in your browser. Optional free sign-in syncs your calendar, resume &amp; progress to the cloud.
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !py-1.5 text-xs">
-              <UserCheck className="h-3.5 w-3.5" /> Sign In to Sync
+            <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-primary !px-3.5 !py-1.5 text-xs">
+              <UserCheck className="h-3.5 w-3.5" /> Sync to Cloud Free
             </button>
           </div>
         </div>
@@ -637,8 +636,11 @@ export default function MyLearning() {
         </div>
       </section>
 
-      {/* STUDIO NAVIGATION STRIP */}
-      <nav aria-label="My Learning Workspace Tabs" className="no-print flex flex-wrap items-center gap-1.5 rounded-3xl border border-black/[0.07] bg-white p-2 shadow-xs">
+      {/* STUDIO NAVIGATION STRIP WITH SPRING PILL */}
+      <nav
+        aria-label="My Learning Workspace Tabs"
+        className="no-print no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xs backdrop-blur-sm"
+      >
         {([
           { id: 'overview', label: 'Overview', icon: Compass, badge: null },
           { id: 'calendar', label: 'Calendar & Score', icon: Calendar, badge: `${todayReport.score}/100` },
@@ -657,17 +659,24 @@ export default function MyLearning() {
               key={tab.id}
               type="button"
               onClick={() => switchPortalTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${active
-                ? 'bg-apple-text text-white shadow-sm'
-                : 'text-apple-gray hover:bg-apple-bg/70 hover:text-apple-text'
-                }`}
+              className={`relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+                active ? 'text-white' : 'text-apple-gray hover:bg-slate-100/70 hover:text-apple-text'
+              }`}
             >
-              <Icon className={`h-4 w-4 ${active ? 'text-[#56ccf2]' : ''}`} />
-              <span>{tab.label}</span>
+              {active && (
+                <motion.span
+                  layoutId="mylearning-tab-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-apple-text shadow-sm"
+                />
+              )}
+              <Icon className={`relative z-10 h-4 w-4 ${active ? 'text-[#56ccf2]' : ''}`} />
+              <span className="relative z-10">{tab.label}</span>
               {tab.badge && (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-[#30d158] text-[#0b0d14]' : 'bg-[#e8f5e9] text-[#248a3d]'
-                    }`}
+                  className={`relative z-10 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    active ? 'bg-[#30d158] text-[#0b0d14]' : 'bg-[#e8f5e9] text-[#248a3d]'
+                  }`}
                 >
                   {tab.badge}
                 </span>
@@ -677,6 +686,15 @@ export default function MyLearning() {
         })}
       </nav>
 
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={portalTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease }}
+          className="space-y-6"
+        >
       {portalTab === 'overview' && (
         <>
           {/* CLEAN TODAY AT A GLANCE STRIP (Calm, Spacious, Links to Dedicated Tabs) */}
@@ -1452,6 +1470,8 @@ export default function MyLearning() {
           )}
         </section>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
