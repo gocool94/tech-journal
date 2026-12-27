@@ -12,6 +12,7 @@ import {
   BookOpen,
   Bookmark,
   BookmarkCheck,
+  Briefcase,
   CalendarPlus,
   Check,
   CheckCircle2,
@@ -35,6 +36,7 @@ import {
   Rocket,
   RotateCcw,
   Share2,
+  ShieldCheck,
   Sparkles,
   Terminal,
   XCircle,
@@ -601,12 +603,81 @@ export default function ProjectWorkspace() {
             {/* TAB 1: PROBLEM DESCRIPTION & WHAT TO EXPECT */}
             {specTab === 'overview' && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-                    Problem Description &amp; Objective to Solve
-                  </p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-apple-text">{blueprint.problemStatement}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/75 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+                        <Briefcase className="h-3.5 w-3.5" /> Problem Description &amp; Objective to Solve
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-apple-gray">
+                        Assigned by <strong className="text-apple-text">{blueprint.managerBrief.managerRole}</strong> · {blueprint.managerBrief.teamName}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 text-[10px] font-bold text-apple-blue">
+                      {blueprint.managerBrief.priorityBadge}
+                    </span>
+                  </div>
+
+                  {/* Engineering Manager Ticket Memo */}
+                  <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#6d28d9]">
+                      Manager Brief — Why Leadership Needs This Built
+                    </p>
+                    <p className="mt-1.5 text-xs italic leading-relaxed text-apple-text">
+                      {blueprint.managerBrief.ticketMemo}
+                    </p>
+                    <p className="mt-2.5 text-xs leading-relaxed text-apple-gray">
+                      {blueprint.managerBrief.businessContext}
+                    </p>
+                  </div>
+
+                  {/* What Your Manager Expects From You */}
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-apple-text">
+                      What Your Manager Expects From You (Employee Ownership)
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {blueprint.managerBrief.managerExpectations.map((exp) => (
+                        <div key={exp.title} className="rounded-xl border border-slate-200/80 bg-white p-3">
+                          <p className="text-xs font-bold text-apple-text">{exp.title}</p>
+                          <p className="mt-1 text-[11px] leading-relaxed text-apple-gray">{exp.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Edge Cases & PR Review Sign-Off */}
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#b45309]">
+                        Production Edge Cases to Handle
+                      </p>
+                      <ul className="mt-1.5 space-y-1 text-[11px] text-[#78350f]">
+                        {blueprint.managerBrief.edgeCasesToGuard.map((ec) => (
+                          <li key={ec} className="flex items-start gap-1.5">
+                            <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-[#b45309]" />
+                            <span>{ec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] p-3">
+                      <p className="flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-[#15803d]">
+                        <ShieldCheck className="h-3.5 w-3.5" /> PR Review Sign-Off Standards
+                      </p>
+                      <ul className="mt-1.5 space-y-1 text-[11px] text-[#166534]">
+                        {blueprint.managerBrief.prReviewCriteria.map((pr) => (
+                          <li key={pr} className="flex items-start gap-1.5">
+                            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#15803d]" />
+                            <span>{pr}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
                     {blueprint.stack.map((tech) => (
                       <span
                         key={tech}

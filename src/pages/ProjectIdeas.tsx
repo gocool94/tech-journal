@@ -447,7 +447,7 @@ export function ProjectIdeasExplorer({ embedded = false }: { embedded?: boolean 
                         {proj.t}
                       </h3>
 
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-apple-gray">
+                      <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-apple-gray">
                         {proj.p}
                       </p>
 

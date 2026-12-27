@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Briefcase,
   Check,
   CheckCircle2,
   Circle,
@@ -11,10 +12,11 @@ import {
   GitBranch,
   Lock,
   Rocket,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import type { LessonProjectSpec } from '../data/sharedPractices';
-import { normalizeGitHubRepoUrl } from '../lib/projectWorkspaceHelpers';
+import { buildCourseManagerBrief, normalizeGitHubRepoUrl } from '../lib/projectWorkspaceHelpers';
 
 interface ProjectStudioCardProps {
   lessonId: string;
@@ -127,6 +129,14 @@ export default function ProjectStudioCard({
   const pct = project.deliverables.length
     ? Math.round((doneCount / project.deliverables.length) * 100)
     : 0;
+  const managerBrief = buildCourseManagerBrief({
+    title: project.title,
+    tier: project.tier,
+    subtitle: project.subtitle,
+    problemStatement: project.problemStatement,
+    architectureStack: project.architectureStack,
+    deliverablesCount: project.deliverables.length,
+  });
 
   return (
     <div className="overflow-hidden rounded-3xl border border-[#c4b5fd]/60 bg-white shadow-sm">
@@ -164,7 +174,34 @@ export default function ProjectStudioCard({
         </div>
 
         <h3 className="mt-3 text-xl font-semibold text-apple-text sm:text-2xl">{project.title}</h3>
-        <p className="mt-1.5 max-w-4xl text-sm leading-relaxed text-apple-gray">{project.problemStatement}</p>
+        <div className="mt-3 space-y-3 rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
+              <Briefcase className="h-3.5 w-3.5" /> Problem Description &amp; Objective to Solve · {managerBrief.managerRole}
+            </span>
+            <span className="rounded-full bg-[#e8f1fd] px-2.5 py-0.5 text-[10px] font-bold text-apple-blue">
+              {managerBrief.priorityBadge}
+            </span>
+          </div>
+          <p className="text-xs italic leading-relaxed text-apple-text">{managerBrief.ticketMemo}</p>
+          <p className="text-xs leading-relaxed text-apple-gray sm:text-sm">{managerBrief.businessContext}</p>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            {managerBrief.managerExpectations.map((exp) => (
+              <div key={exp.title} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+                <p className="text-[11px] font-bold text-apple-text">{exp.title}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-apple-gray">{exp.detail}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-[11px] text-[#15803d]">
+            <span className="inline-flex items-center gap-1 font-bold">
+              <ShieldCheck className="h-3.5 w-3.5" /> PR Review Bar:
+            </span>
+            <span>{managerBrief.prReviewCriteria[0]}</span>
+          </div>
+        </div>
 
         <div className="mt-3.5 flex flex-wrap gap-1.5">
           {project.architectureStack.map((tech) => (

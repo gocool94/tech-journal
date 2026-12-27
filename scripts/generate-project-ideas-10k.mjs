@@ -1079,7 +1079,7 @@ export function buildBatchProjects(specs = CATEGORY_SPECS, startId = 1) {
         const diffCode = ctxItem.diff === 'Beginner' ? 'B' : ctxItem.diff === 'Advanced' ? 'A' : 'I';
         const stemLower = core.titleStem.toLowerCase();
         const scaleClean = lowerFirst(ctxItem.scale);
-        const problem = `Build ${articleFor(stemLower)} ${stemLower} tailored to ${ctxItem.ctx.toLowerCase()} (${scaleClean}).`;
+        const problem = `Your engineering manager has prioritized building ${articleFor(stemLower)} ${stemLower} for ${ctxItem.ctx.toLowerCase()} after existing workflows hit bottlenecks around ${scaleClean}. As the owner of this initiative, you are expected to design clear ${core.topic.toLowerCase()} contracts, build the ${stackChoice.join(' + ')} implementation with edge-case resilience, prove throughput via automated tests, and deliver production-ready documentation for code review sign-off.`;
         const milestones = [
           `Design core ${core.topic.toLowerCase()} architecture & data contracts for ${ctxItem.ctx}`,
           `Implement ${stackChoice.join(' + ')} prototype achieving: ${scaleClean}`,

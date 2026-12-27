@@ -33,6 +33,20 @@ export interface ProjectProgressState {
 
 export type SandboxMode = 'python' | 'javascript' | 'sql';
 
+export interface ManagerAssignmentBrief {
+  managerRole: string;
+  teamName: string;
+  priorityBadge: string;
+  ticketMemo: string;
+  businessContext: string;
+  managerExpectations: Array<{
+    title: string;
+    detail: string;
+  }>;
+  edgeCasesToGuard: string[];
+  prReviewCriteria: string[];
+}
+
 export interface EnrichedProjectSpec {
   id: string;
   title: string;
@@ -44,6 +58,7 @@ export interface EnrichedProjectSpec {
   stack: string[];
   mapping?: ProjectCategoryMapping;
   problemStatement: string;
+  managerBrief: ManagerAssignmentBrief;
   whatToExpect: {
     deliverables: string[];
     sampleInput: string;
@@ -340,6 +355,117 @@ function getTemplateForCategory(categoryIndex: number, stack: string[]): Categor
   };
 }
 
+const TEAM_PERSONA_BY_CATEGORY: Record<number, { managerRole: string; teamName: string; slaFocus: string }> = {
+  0: { managerRole: 'Staff Algorithms Manager', teamName: 'Core Search & Ranking', slaFocus: 'sub-millisecond algorithmic lookup & predictable worst-case bounds' },
+  1: { managerRole: 'Backend Platform Manager', teamName: 'Core API & Workers', slaFocus: 'idempotent APIs, tenant isolation, clean retries & fast migrations' },
+  2: { managerRole: 'Frontend Architecture Lead', teamName: 'Product UI & Experience', slaFocus: 'accessible responsive UI, abort-safe fetches & zero layout jank' },
+  3: { managerRole: 'Principal JVM Engineering Manager', teamName: 'Enterprise Services', slaFocus: 'thread-safe concurrency, bounded connection pools & resilient circuit breakers' },
+  4: { managerRole: 'Systems Infrastructure Lead', teamName: 'Low-Latency Storage & Runtime', slaFocus: 'zero-copy memory efficiency, safe error handling & deterministic latency' },
+  5: { managerRole: 'Cloud Runtime Manager', teamName: 'Distributed Microservices', slaFocus: 'context deadline propagation, graceful shutdowns & backpressure control' },
+  6: { managerRole: 'Analytics Engineering Manager', teamName: 'Metrics & Decision Science', slaFocus: 'grain-accurate joins, null-safe SQL & tie-deterministic window frames' },
+  7: { managerRole: 'Head of Cloud Data Platform', teamName: 'Snowflake & Warehousing', slaFocus: 'micro-partition pruning, zero spill warehouses & audit-ready governance' },
+  8: { managerRole: 'Director of Data Infrastructure', teamName: 'Streaming & Lakehouse ELT', slaFocus: 'exactly-once downstream merges, event-time watermarks & schema contracts' },
+  9: { managerRole: 'Applied AI Engineering Manager', teamName: 'LLM Agents & Hybrid RAG', slaFocus: 'grounded citations, structured tool schemas & offline eval regressions' },
+  10: { managerRole: 'MLOps Platform Lead', teamName: 'Model Training & Serving', slaFocus: 'reproducible feature stores, drift alerting & low-latency inference' },
+  11: { managerRole: 'Principal Distributed Systems Architect', teamName: 'Global Reliability & Scale', slaFocus: 'partition tolerance, multi-region failover & explicit capacity budgets' },
+  12: { managerRole: 'Senior Engineering Manager', teamName: 'Clean Domain Modeling', slaFocus: 'SOLID extensible abstractions, concurrency locks & unit-tested invariants' },
+  13: { managerRole: 'DevOps & SRE Manager', teamName: 'Cloud Infrastructure & IaC', slaFocus: 'least-privilege IAM, zero-downtime rollouts & reproducible Terraform modules' },
+  14: { managerRole: 'AppSec Engineering Lead', teamName: 'Security & Trust', slaFocus: 'constant-time verification, strict input validation & tamper-evident audit trails' },
+  15: { managerRole: 'Storage Engine Tech Lead', teamName: 'Databases & Internals', slaFocus: 'crash-safe WAL durability, bounded compaction & indexed point lookups' },
+  16: { managerRole: 'SaaS Product Engineering Manager', teamName: 'Full-Stack Applications', slaFocus: 'end-to-end type safety, secure auth boundaries & production observability' },
+  17: { managerRole: 'Edge & Mobile Engineering Lead', teamName: 'Offline-First Clients', slaFocus: 'optimistic sync queues, battery/bandwidth discipline & conflict resolution' },
+  18: { managerRole: 'Developer Experience Manager', teamName: 'Tooling, Compilers & CI', slaFocus: 'accurate diagnostics, fast incremental scans & clean CLI ergonomics' },
+  19: { managerRole: 'Fintech Core Ledger Manager', teamName: 'Payments & Risk Systems', slaFocus: 'double-entry accuracy, strict idempotency & zero silent rounding errors' },
+};
+
+export function buildManagerBrief(params: {
+  title: string;
+  categoryIndex: number;
+  categoryName: string;
+  topic: string;
+  difficultyLabel: string;
+  hours: number;
+  stack: string[];
+  coreProblem: string;
+  learnedSkill: string;
+  milestones: string[];
+}): ManagerAssignmentBrief {
+  const persona = TEAM_PERSONA_BY_CATEGORY[params.categoryIndex] ?? {
+    managerRole: 'Engineering Manager',
+    teamName: params.categoryName,
+    slaFocus: 'clean architecture, reliability & automated verification',
+  };
+  const stackStr = params.stack.join(' + ') || params.categoryName;
+  const priorityBadge =
+    params.difficultyLabel === 'Advanced'
+      ? 'P0 · Staff-Track Deliverable'
+      : params.difficultyLabel === 'Intermediate'
+        ? 'P1 · Core Sprint Ownership'
+        : 'P2 · Onboarding Production Ticket';
+
+  return {
+    managerRole: persona.managerRole,
+    teamName: `${persona.teamName} Team`,
+    priorityBadge,
+    ticketMemo: `"Hi — I’m assigning '${params.title}' directly to you this sprint (~${params.hours}h scope). Customers and downstream teams are running into scaling and reliability gaps around ${params.topic.toLowerCase()}. Treat this as a production ownership ticket: own the design end-to-end in ${stackStr}, protect every boundary condition, and attach clean verification proof before opening your PR for review."`,
+    businessContext: params.coreProblem,
+    managerExpectations: [
+      {
+        title: `1. Own ${params.topic} Architecture & Contracts`,
+        detail: `Do not hardcode one-off logic. Define explicit input/output schemas, typed errors, and modular boundaries targeting ${persona.slaFocus}.`,
+      },
+      {
+        title: `2. Prove Production Behavior in ${stackStr}`,
+        detail: params.milestones[1] || `Deliver clean, readable ${stackStr} code that solves the core workflow deterministically.`,
+      },
+      {
+        title: '3. Guard Edge Cases Without Silent Failures',
+        detail: `Ensure empty payloads, zero/negative limits, duplicate submissions, and tie-breaking produce predictable, documented behavior — never unhandled exceptions or corrupted state.`,
+      },
+      {
+        title: '4. Ship Tests, Benchmarks & Clear Documentation',
+        detail: `Your manager expects automated verification cases plus concise architecture notes explaining tradeoffs and how you mastered ${params.learnedSkill.toLowerCase()}.`,
+      },
+    ],
+    edgeCasesToGuard: [
+      'Empty datasets, null/missing optional fields, or degenerate threshold values (`0`, empty arrays)',
+      'Deterministic ordering on exact score/metric ties so repeated runs always match bit-for-bit',
+      'Input validation failures must return explicit structured status instead of crashing silently',
+    ],
+    prReviewCriteria: [
+      `Verification passes deterministically across happy paths AND boundary edge cases (${params.milestones[0] || 'schema verified'})`,
+      `Code is cleanly modularized in ${stackStr} with zero dead code or magic numbers`,
+      `README / commit summary clearly explains architecture decisions, measured results, and tradeoffs`,
+    ],
+  };
+}
+
+export function buildCourseManagerBrief(params: {
+  title: string;
+  tier: string;
+  subtitle: string;
+  problemStatement: string;
+  architectureStack: string[];
+  deliverablesCount: number;
+}): ManagerAssignmentBrief {
+  return buildManagerBrief({
+    title: params.title,
+    categoryIndex: 1,
+    categoryName: params.subtitle,
+    topic: params.subtitle,
+    difficultyLabel: params.tier.includes('Beginner') ? 'Beginner' : params.tier.includes('Advanced') || params.tier.includes('Capstone') ? 'Advanced' : 'Intermediate',
+    hours: params.deliverablesCount * 4,
+    stack: params.architectureStack,
+    coreProblem: params.problemStatement,
+    learnedSkill: `${params.architectureStack.slice(0, 3).join(', ')} production patterns`,
+    milestones: [
+      `Design modular architecture using ${params.architectureStack.slice(0, 3).join(' + ')}`,
+      params.problemStatement,
+      'Deliver verified test suite and clean repository README',
+    ],
+  });
+}
+
 export function buildProjectBlueprint(
   proj: ProjectIdeaItem,
   categoryName: string,
@@ -488,6 +614,19 @@ ${proj.m.map((step) => `- [x] ${step}`).join('\n')}
 - ${proj.xyz}
 `;
 
+  const managerBrief = buildManagerBrief({
+    title: proj.t,
+    categoryIndex: proj.c,
+    categoryName,
+    topic: proj.tp,
+    difficultyLabel: diffLabel,
+    hours: proj.h,
+    stack: proj.s,
+    coreProblem: proj.p,
+    learnedSkill: proj.l,
+    milestones: proj.m,
+  });
+
   return {
     id: proj.id,
     title: proj.t,
@@ -499,6 +638,7 @@ ${proj.m.map((step) => `- [x] ${step}`).join('\n')}
     stack: proj.s,
     mapping,
     problemStatement: proj.p,
+    managerBrief,
     whatToExpect: {
       deliverables: [
         `Working ${primaryStack} implementation solving: ${proj.tp}`,
