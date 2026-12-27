@@ -327,6 +327,14 @@ export default function ProjectIdeas() {
             <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
               Every project is uniquely scoped across 20 engineering domains with exact CS fundamentals you will master, concrete tech stacks, 3 build milestones, and ready-to-use Google XYZ resume bullets.
             </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Link
+                to="/learn?projects=1"
+                className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-2 text-xs font-bold text-white hover:bg-apple-bluehover"
+              >
+                <FolderGit2 className="h-3.5 w-3.5" /> 8 Guided Project Courses (Basic → Capstone) →
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:shrink-0">

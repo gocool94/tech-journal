@@ -21,6 +21,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'GOOGLE · L3–L5',
       };
     case 'python':
+    case 'python-projects':
     case 'dsa-python':
       return {
         bg: 'from-[#e8f2fc] via-[#f4f8ff] to-[#fef9e7]',
@@ -30,6 +31,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'PYTHON',
       };
     case 'rust':
+    case 'rust-go-systems-projects':
       return {
         bg: 'from-[#fff1ec] via-[#fff7f4] to-[#ffe6dc]',
         glowA: 'bg-[#CE412B]/25',
@@ -70,6 +72,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'ALGORITHMS',
       };
     case 'sql':
+    case 'sql-analytics-projects':
     case 'data-modeling':
     case 'data-quality':
       return {
@@ -80,6 +83,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'SQL & DATA',
       };
     case 'snowflake':
+    case 'snowflake-de-projects':
     case 'iceberg-lakehouse':
     case 'data-engineering':
       return {
@@ -111,6 +115,7 @@ function getCourseTheme(slug: string): ThemePalette {
         tag: 'ENGINE CORE',
       };
     case 'ai-engineering':
+    case 'ai-projects':
     case 'gen-ai':
     case 'gen-ai-engineering':
     case 'rag-systems':
@@ -130,6 +135,7 @@ function getCourseTheme(slug: string): ThemePalette {
     case 'kubernetes':
     case 'cloud':
     case 'cloud-data-engineering':
+    case 'cloud-devops-security-projects':
       return {
         bg: 'from-[#e8f3ff] via-[#eff6ff] to-[#e0f2fe]',
         glowA: 'bg-[#326CE5]/20',
@@ -157,6 +163,7 @@ function getCourseTheme(slug: string): ThemePalette {
       };
     case 'fastapi-backend':
     case 'fastapi-python-backend':
+    case 'fastapi-projects':
     case 'mobile-flutter-react-native':
       return {
         bg: 'from-[#e6fffa] via-[#f0fdfa] to-[#ccfbf1]',
@@ -164,6 +171,14 @@ function getCourseTheme(slug: string): ThemePalette {
         glowB: 'bg-[#14b8a6]/20',
         accent: '#009688',
         tag: 'FAST API',
+      };
+    case 'react-typescript-projects':
+      return {
+        bg: 'from-[#fefce8] via-[#fffbeb] to-[#eff6ff]',
+        glowA: 'bg-[#007ACC]/25',
+        glowB: 'bg-[#EAB308]/25',
+        accent: '#007ACC',
+        tag: 'REACT & TS',
       };
     case 'power-bi':
     case 'data-analyst':
@@ -187,6 +202,7 @@ function isDarkCourseTheme(slug: string): boolean {
     'linux-networking-cs',
     'duckdb-polars',
     'ai-engineering',
+    'ai-projects',
     'gen-ai',
     'gen-ai-engineering',
     'rag-systems',

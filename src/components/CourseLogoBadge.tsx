@@ -27,6 +27,22 @@ function normalizeSlug(slug: string): string {
       return 'fastapi-backend';
     case 'linux-networking-cs':
       return 'linux';
+    case 'python-projects':
+      return 'python';
+    case 'fastapi-projects':
+      return 'fastapi-backend';
+    case 'ai-projects':
+      return 'ai-engineering';
+    case 'react-typescript-projects':
+      return 'javascript-ts';
+    case 'sql-analytics-projects':
+      return 'sql';
+    case 'snowflake-de-projects':
+      return 'snowflake';
+    case 'rust-go-systems-projects':
+      return 'rust';
+    case 'cloud-devops-security-projects':
+      return 'kubernetes';
     default:
       return slug;
   }

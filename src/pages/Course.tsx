@@ -25,6 +25,7 @@ import DsaStreakHub, { recordDsaCompletionDate } from '../components/DsaStreakHu
 
 const DsaTrackPathOverview = lazy(() => import('../components/DsaTrackPathOverview'));
 const DsaTopicProblemsStudio = lazy(() => import('../components/DsaTopicProblemsStudio'));
+const ProjectStudioCard = lazy(() => import('../components/ProjectStudioCard'));
 const ThreeHeroShowcase = lazy(() => import('../components/ThreeHeroShowcase'));
 
 const levelStyle = {
@@ -386,26 +387,43 @@ export default function Course() {
               </div>
             </div>
 
+            {/* Interactive Multi-File Project Blueprint Studio (for Project Courses & Capstone tracks) */}
+            {lesson.project && (
+              <Suspense fallback={null}>
+                <ProjectStudioCard
+                  lessonId={`${topic.slug}:${lesson.id}`}
+                  project={lesson.project}
+                  canParticipate={Boolean(user)}
+                  onRequireAuth={() => openAuthModal('signin')}
+                  onJumpToPractice={() => {
+                    document.getElementById('topic-problems-studio')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                />
+              </Suspense>
+            )}
+
             {/* 6+ Topic-Matched Problems (Basic/Easy -> Medium -> Hard) + Live In-Page IDE */}
-            <Suspense fallback={null}>
-              <DsaTopicProblemsStudio
-                topicSlug={topic.slug}
-                lesson={lesson}
-                solvedIds={solvedProblemsSet}
-                isLessonDone={isLessonDone}
-                onMarkLessonDone={() => {
-                  progress.markLessonDone(currentKey);
-                  recordCourseUsage(topic.slug, 2);
-                  if (isDsaTrack) recordDsaCompletionDate(lesson.id);
-                }}
-                nextLesson={nextLesson}
-                onGoNextLesson={
-                  nextLesson ? () => navigate(`/learn/${topic.slug}/${nextLesson.id}`) : undefined
-                }
-                canParticipate={Boolean(user)}
-                onRequireAuth={() => openAuthModal('signin')}
-              />
-            </Suspense>
+            <div id="topic-problems-studio">
+              <Suspense fallback={null}>
+                <DsaTopicProblemsStudio
+                  topicSlug={topic.slug}
+                  lesson={lesson}
+                  solvedIds={solvedProblemsSet}
+                  isLessonDone={isLessonDone}
+                  onMarkLessonDone={() => {
+                    progress.markLessonDone(currentKey);
+                    recordCourseUsage(topic.slug, 2);
+                    if (isDsaTrack) recordDsaCompletionDate(lesson.id);
+                  }}
+                  nextLesson={nextLesson}
+                  onGoNextLesson={
+                    nextLesson ? () => navigate(`/learn/${topic.slug}/${nextLesson.id}`) : undefined
+                  }
+                  canParticipate={Boolean(user)}
+                  onRequireAuth={() => openAuthModal('signin')}
+                />
+              </Suspense>
+            </div>
 
             {/* Bottom Lesson Navigation Bar */}
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-apple-bg px-6 py-4">

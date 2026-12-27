@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -58,10 +58,17 @@ export default function Learn() {
     path: '/learn',
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [projectsOnly, setProjectsOnly] = useState<boolean>(() => searchParams.get('projects') === '1');
   const [domainFilter, setDomainFilter] = useState<'All' | TrackDomain>('All');
   const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState<number>(9);
+
+  const projectCoursesCount = useMemo(
+    () => learnTopics.filter((t) => Boolean(t.isProjectCourse)).length,
+    [learnTopics],
+  );
 
   const domainCounts = useMemo(() => {
     const counts = new Map<TrackDomain, number>();
@@ -73,6 +80,7 @@ export default function Learn() {
   const filteredTopics = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matched = learnTopics.filter((t) => {
+      if (projectsOnly && !t.isProjectCourse) return false;
       if (domainFilter !== 'All' && t.domain !== domainFilter) return false;
       if (levelFilter !== 'All' && t.level !== levelFilter) return false;
       if (!q) return true;
@@ -84,9 +92,9 @@ export default function Learn() {
       );
     });
     return sortTopicsByUsage(matched, usage);
-  }, [learnTopics, domainFilter, levelFilter, query, usage]);
+  }, [learnTopics, projectsOnly, domainFilter, levelFilter, query, usage]);
 
-  const isFiltering = domainFilter !== 'All' || levelFilter !== 'All' || query.trim() !== '';
+  const isFiltering = projectsOnly || domainFilter !== 'All' || levelFilter !== 'All' || query.trim() !== '';
 
   const displayedTopics = useMemo(() => {
     // Show all matches when actively filtering or searching; paginate initial unfiltered view at 9
@@ -159,14 +167,33 @@ export default function Learn() {
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
             <button
               type="button"
-              onClick={() => setDomainFilter('All')}
+              onClick={() => {
+                setProjectsOnly(false);
+                setDomainFilter('All');
+                setSearchParams({}, { replace: true });
+              }}
               className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                domainFilter === 'All'
+                !projectsOnly && domainFilter === 'All'
                   ? 'bg-apple-text text-white shadow-sm'
                   : 'bg-apple-bg text-apple-gray hover:text-apple-text'
               }`}
             >
               All Domains ({learnTopics.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !projectsOnly;
+                setProjectsOnly(next);
+                setSearchParams(next ? { projects: '1' } : {}, { replace: true });
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                projectsOnly
+                  ? 'bg-[#5b21b6] text-white shadow-sm'
+                  : 'bg-[#ede9fe] text-[#5b21b6] hover:bg-[#ddd6fe]'
+              }`}
+            >
+              <FolderGit2 className="h-3.5 w-3.5" /> Project Courses ({projectCoursesCount})
             </button>
             {TRACK_DOMAINS.map((d) => (
               <button
@@ -182,6 +209,12 @@ export default function Learn() {
                 {d} ({domainCounts.get(d) ?? 0})
               </button>
             ))}
+            <Link
+              to="/projects"
+              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-apple-blue/25 bg-[#f0f7ff] px-3.5 py-1.5 text-xs font-bold text-apple-blue hover:bg-[#dbeafe]"
+            >
+              10,000 Project Ideas →
+            </Link>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.05] pt-3">
@@ -221,9 +254,11 @@ export default function Learn() {
             <button
               type="button"
               onClick={() => {
+                setProjectsOnly(false);
                 setDomainFilter('All');
                 setLevelFilter('All');
                 setQuery('');
+                setSearchParams({}, { replace: true });
               }}
               className="btn btn-primary mt-4 text-xs"
             >

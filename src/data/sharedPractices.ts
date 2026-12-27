@@ -100,6 +100,7 @@ export interface LearnTopic {
   domain: TrackDomain;
   title: string;
   level: Level;
+  isProjectCourse?: boolean;
   blurb: string;
   outcomes: string[];
   playlistId?: string;
