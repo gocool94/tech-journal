@@ -41,7 +41,6 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import InterviewConfidenceHub from './InterviewConfidenceHub';
 import { lessonKey, useProgress } from '../lib/progress';
 import { useCourses } from '../lib/videosCsv';
 import { CERTIFICATIONS } from '../data/certifications';
@@ -666,12 +665,14 @@ function ResumePaper({ resume }: { resume: ResumeData }) {
 /* ==========================================================================
  * MAIN RESUME STUDIO WORKSPACE
  * ========================================================================== */
-export type ResumeStudioMode = 'content' | 'design' | 'ats' | 'confidence';
+export type ResumeStudioMode = 'content' | 'design' | 'ats';
 
 export default function ResumeBuilder({
   initialMode = 'content',
+  onOpenInterviewPrep,
 }: {
   initialMode?: ResumeStudioMode;
+  onOpenInterviewPrep?: () => void;
 }) {
   const user = useAuth();
   const p = useProgress();
@@ -1052,18 +1053,6 @@ export default function ResumeBuilder({
             </button>
             <button
               type="button"
-              onClick={() => setStudioTab(studioTab === 'confidence' ? 'content' : 'confidence')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
-                studioTab === 'confidence'
-                  ? 'bg-[#248a3d] text-white'
-                  : 'border border-[#248a3d]/30 bg-[#e8f5e9] text-[#248a3d] hover:bg-[#d8f0db]'
-              }`}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              {studioTab === 'confidence' ? 'Back to Resume Editor' : 'Interview Confidence & Date'}
-            </button>
-            <button
-              type="button"
               onClick={() => setCompareOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-apple-bg/70 px-3.5 py-2 text-xs font-semibold text-apple-text hover:bg-apple-bg"
             >
@@ -1232,53 +1221,25 @@ export default function ResumeBuilder({
           </div>
         )}
 
-        {postExportBanner && studioTab !== 'confidence' && (
+        {postExportBanner && onOpenInterviewPrep && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-apple-blue/25 bg-[#f0f7ff] px-4 py-3 text-xs">
             <div className="flex items-center gap-2 font-semibold text-apple-text">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#248a3d]" />
               <span>
-                Resume exported! Next step: lock in your next interview date &amp; practice talking points built directly from this resume.
+                Resume exported! Next step: open the dedicated Interview Prep tab to set your interview date &amp; rehearse talking points.
               </span>
             </div>
             <button
               type="button"
-              onClick={() => setStudioTab('confidence')}
+              onClick={onOpenInterviewPrep}
               className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-3.5 py-1.5 font-semibold text-white hover:bg-apple-bluehover"
             >
-              Build Interview Confidence <ArrowRight className="h-3.5 w-3.5" />
+              Open Interview Prep <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
       </div>
 
-      {studioTab === 'confidence' ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/[0.07] bg-white p-2 shadow-xs">
-            {([
-              ['content', 'Edit Sections', FileText],
-              ['design', 'Templates & Style', LayoutTemplate],
-              ['ats', `ATS & JD Match (${audit.score})`, Gauge],
-              ['confidence', 'Confidence & Interview Date', Calendar],
-            ] as const).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStudioTab(key)}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                  studioTab === key
-                    ? 'bg-apple-text text-white shadow-sm'
-                    : 'text-apple-gray hover:text-apple-text'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-          <InterviewConfidenceHub variant="studio" userId={user?.id} resumeOverride={activeResume} />
-        </div>
-      ) : (
-      <>
       {/* Mobile Edit/Preview Sticky Switcher */}
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-white p-2 lg:hidden">
         <button
@@ -1311,7 +1272,6 @@ export default function ResumeBuilder({
               ['content', 'Edit Sections', FileText],
               ['design', 'Templates & Style', LayoutTemplate],
               ['ats', `ATS & JD Match (${audit.score})`, Gauge],
-              ['confidence', 'Confidence & Date', Calendar],
             ] as const).map(([key, label, Icon]) => (
               <button
                 key={key}
@@ -2682,8 +2642,6 @@ export default function ResumeBuilder({
           </p>
         </div>
       </div>
-      </>
-      )}
     </section>
   );
 }

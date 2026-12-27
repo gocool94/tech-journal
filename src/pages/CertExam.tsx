@@ -39,6 +39,7 @@ import { CERT_COMPANIES, CERTIFICATIONS, getCertBySlug, type CertConfig } from '
 import { openAuthModal, useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 import { saveCloudWorkspaceSlice } from '../lib/workspaceSync';
+import { recordDailyActivity } from '../lib/dailyActivity';
 import CertificateCardModal from '../components/CertificateCard';
 import QueryProfileLab from '../components/QueryProfileLab';
 
@@ -610,6 +611,17 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
           // Non-blocking save
         }
       }
+
+      recordDailyActivity(
+        {
+          kind: 'cert-exam',
+          title: `${cert.examCode}: ${sessionTitle}`,
+          subtitle: `${sessionMode === 'proctored' ? 'Proctored Exam' : 'Practice Exam'} · ${passed ? 'Passed' : 'Completed'}`,
+          meta: `${pct}% (${score}/${total})`,
+          route: `/certifications/${cert.slug}`,
+        },
+        user?.id,
+      );
 
       setExamResult({ score, total, pct, passed, elapsedSec, integrity });
       setStage('report');

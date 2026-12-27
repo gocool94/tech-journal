@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { auth } from './auth';
+import { recordDailyActivity } from './dailyActivity';
 
 export interface WatchHistoryEntry {
   key: string; // `${courseSlug}:${lessonId}`
@@ -296,6 +297,16 @@ export const progress = {
       }),
     );
 
+    recordDailyActivity(
+      {
+        kind: updatedEntry.completed ? 'lesson-done' : 'lesson-watch',
+        title: `Lesson ${entry.lessonNumber}: ${entry.lessonTitle}`,
+        subtitle: entry.courseTitle,
+        route: `/learn/${entry.courseSlug}/${entry.lessonId}`,
+      },
+      activeUserId,
+    );
+
     void postBackendAction({
       action: 'record_watch',
       ...entry,
@@ -314,6 +325,17 @@ export const progress = {
 
     const found = state.history.find((h) => h.key === key);
     const parsed = parseLessonKey(key);
+    if (completed) {
+      recordDailyActivity(
+        {
+          kind: 'lesson-done',
+          title: found ? `Lesson ${found.lessonNumber}: ${found.lessonTitle}` : parsed.lessonId,
+          subtitle: found?.courseTitle ?? parsed.courseSlug,
+          route: `/learn/${found?.courseSlug ?? parsed.courseSlug}/${found?.lessonId ?? parsed.lessonId}`,
+        },
+        activeUserId,
+      );
+    }
     void postBackendAction({
       action: 'set_lesson_completed',
       courseSlug: found?.courseSlug ?? parsed.courseSlug,
@@ -335,6 +357,15 @@ export const progress = {
 
     const found = state.history.find((h) => h.key === key);
     const parsed = parseLessonKey(key);
+    recordDailyActivity(
+      {
+        kind: 'lesson-done',
+        title: found ? `Lesson ${found.lessonNumber}: ${found.lessonTitle}` : parsed.lessonId,
+        subtitle: found?.courseTitle ?? parsed.courseSlug,
+        route: `/learn/${found?.courseSlug ?? parsed.courseSlug}/${found?.lessonId ?? parsed.lessonId}`,
+      },
+      activeUserId,
+    );
     void postBackendAction({
       action: 'set_lesson_completed',
       courseSlug: found?.courseSlug ?? parsed.courseSlug,
@@ -348,12 +379,30 @@ export const progress = {
   },
 
   markSolved(id: string) {
+    recordDailyActivity(
+      {
+        kind: 'problem-solved',
+        title: id,
+        subtitle: 'Coding / SQL Solution Accepted',
+        route: `/practice/${id}`,
+      },
+      activeUserId,
+    );
     if (state.solved.includes(id)) return;
     set(withToday({ ...state, solved: [...state.solved, id] }));
     void postBackendAction({ action: 'mark_solved', problemId: id });
   },
 
   recordAttempt(id: string, passed: boolean) {
+    recordDailyActivity(
+      {
+        kind: passed ? 'problem-solved' : 'problem-attempt',
+        title: id,
+        subtitle: passed ? 'Coding / SQL Solution Accepted' : 'Practice Test Attempt',
+        route: `/practice/${id}`,
+      },
+      activeUserId,
+    );
     if (passed && !state.solved.includes(id)) {
       set(withToday({ ...state, solved: [...state.solved, id] }));
     } else if (!passed) {
@@ -369,6 +418,17 @@ export const progress = {
     );
     const next = { ...state, roadmapNodes: nextNodes };
     set(add.length > 0 ? withToday(next) : next);
+    if (add.length > 0) {
+      recordDailyActivity(
+        {
+          kind: 'roadmap',
+          title: `Completed ${add.length} Roadmap Topic${add.length === 1 ? '' : 's'}`,
+          subtitle: add.slice(0, 2).join(', '),
+          route: '/roadmap',
+        },
+        activeUserId,
+      );
+    }
     void postBackendAction({ action: 'set_roadmap_nodes', add, remove });
   },
 

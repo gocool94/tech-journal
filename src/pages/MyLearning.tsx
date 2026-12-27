@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -19,12 +19,15 @@ import {
   Layers,
   PlayCircle,
   Rocket,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Target,
   Trash2,
+  Trophy,
   User,
   UserCheck,
+  Video,
   X,
 } from 'lucide-react';
 import { openAuthModal, useAuth } from '../lib/auth';
@@ -49,6 +52,11 @@ import {
   type PlannerLevel,
   type PlannerRole,
 } from '../data/planner2027';
+import { loadLearningCalendar } from '../data/learningCalendar';
+import { loadInterviewPrepState } from '../data/interviewSchedule';
+import { loadLearningSportState } from '../data/learningSport';
+import { readAllSubmissions } from '../lib/submissions';
+import { computeDailyProductivityReport, toLocalDateKey, useDailyActivity } from '../lib/dailyActivity';
 import { Reveal, Tilt3DCard, Words, ease } from '../components/motion';
 import { useSeo } from '../lib/seo';
 
@@ -57,7 +65,7 @@ const ResumeBuilder = lazy(() => import('../components/ResumeBuilder'));
 const JobPipelineTracker = lazy(() => import('../components/JobPipelineTracker'));
 const LearningCalendar = lazy(() => import('../components/LearningCalendar'));
 
-type PortalTab = 'overview' | 'calendar' | 'resume' | 'jobs' | 'recall' | 'library';
+type PortalTab = 'overview' | 'calendar' | 'interview' | 'resume' | 'jobs' | 'arena' | 'recall' | 'library';
 
 interface SimpleRoadmap {
   id: string;
@@ -100,7 +108,7 @@ function findRecentProblemDrafts(solvedIds: Set<string>): SavedDraftMatch[] {
         if (lastColon > 0) {
           pid = rest.slice(0, lastColon);
           const l = rest.slice(lastColon + 1);
-          langLabel = l === 'js' ? 'JavaScript' : l === 'rs' ? 'Rust' : 'Python 3';
+          langLabel = l === 'js' ? 'JavaScript' : l === 'rs' ? 'Rust' : l === 'java' ? 'Java' : 'Python 3';
         }
       } else if (k.startsWith('tj:sql:')) {
         pid = k.slice('tj:sql:'.length);
@@ -123,26 +131,56 @@ function findRecentProblemDrafts(solvedIds: Set<string>): SavedDraftMatch[] {
 export default function MyLearning() {
   useSeo({
     title: 'My Learning',
-    description: 'Resume your active courses, coding drafts, career roadmaps, and personalized 2027 learning plan.',
+    description: 'Clean workspace for your study calendar, daily productivity score, interview prep, ATS resume studio, and 2027 career plan.',
     path: '/my-learning',
   });
 
   const user = useAuth();
   const p = useProgress();
+  const dailyStore = useDailyActivity(user?.id);
   const { topics } = useCourses();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawTab = searchParams.get('tab');
   const rawMode = searchParams.get('mode');
   const portalTab: PortalTab =
-    rawTab === 'calendar' || rawTab === 'resume' || rawTab === 'jobs' || rawTab === 'recall' || rawTab === 'library'
-      ? rawTab
-      : 'overview';
+    rawTab === 'resume' && rawMode === 'confidence'
+      ? 'interview'
+      : rawTab === 'calendar' ||
+          rawTab === 'interview' ||
+          rawTab === 'resume' ||
+          rawTab === 'jobs' ||
+          rawTab === 'arena' ||
+          rawTab === 'recall' ||
+          rawTab === 'library'
+        ? rawTab
+        : 'overview';
 
   const switchPortalTab = (next: PortalTab) => {
     if (next === 'overview') setSearchParams({}, { replace: true });
     else setSearchParams({ tab: next }, { replace: true });
   };
+
+  const [calState, setCalState] = useState(() => loadLearningCalendar(user?.id));
+  const [ivState, setIvState] = useState(() => loadInterviewPrepState(user?.id));
+  const [spState, setSpState] = useState(() => loadLearningSportState(user?.id));
+
+  useEffect(() => {
+    const syncAll = () => {
+      setCalState(loadLearningCalendar(user?.id));
+      setIvState(loadInterviewPrepState(user?.id));
+      setSpState(loadLearningSportState(user?.id));
+    };
+    syncAll();
+    window.addEventListener('tj:calendar-updated', syncAll);
+    window.addEventListener('tj:interview-schedule-updated', syncAll);
+    window.addEventListener('tj:workspace-synced', syncAll);
+    return () => {
+      window.removeEventListener('tj:calendar-updated', syncAll);
+      window.removeEventListener('tj:interview-schedule-updated', syncAll);
+      window.removeEventListener('tj:workspace-synced', syncAll);
+    };
+  }, [user?.id]);
 
   const [libraryTab, setLibraryTab] = useState<'courses' | 'history'>('courses');
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
@@ -190,6 +228,30 @@ export default function MyLearning() {
   const curatedPlan = useMemo(
     () => (plannerProfile ? buildCurated2027Plan(plannerProfile, topics) : null),
     [plannerProfile, topics],
+  );
+
+  const todayKey = useMemo(() => toLocalDateKey(new Date()), []);
+  const problemLookup = useMemo(() => {
+    const m = new Map<string, { title: string; category: string; difficulty: string }>();
+    for (const pr of problems) m.set(pr.id, { title: pr.title, category: pr.category, difficulty: pr.difficulty });
+    return m;
+  }, []);
+
+  const todayReport = useMemo(
+    () =>
+      computeDailyProductivityReport({
+        date: todayKey,
+        today: todayKey,
+        progressState: p,
+        calendarState: calState,
+        dailyStore,
+        submissionsMap: readAllSubmissions(),
+        interviewState: ivState,
+        sportState: spState,
+        plannerProfile,
+        problemLookup,
+      }),
+    [todayKey, p, calState, dailyStore, ivState, spState, plannerProfile, problemLookup],
   );
 
   const days = streak(p.days);
@@ -495,29 +557,36 @@ export default function MyLearning() {
               <Words text="Resume Your Learning." wordClassName="text-white" />
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              Everything you were working on — your last lesson, saved code drafts, career roadmap, 2027 target track, and interactive PDF resume studio — organized in one calm space.
+              Focused tabs for your Google-style Study Calendar, Daily Productivity Score, Interview Prep, ATS Resume Studio, and 2027 Career Plan — cleanly separated without clutter.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => switchPortalTab('resume')}
+                onClick={() => switchPortalTab('calendar')}
                 className="inline-flex items-center gap-2 rounded-full bg-apple-blue px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-bluehover"
               >
-                <FileText className="h-3.5 w-3.5" /> Create ATS Resume (PDF)
+                <Calendar className="h-3.5 w-3.5" /> Open Calendar ({todayReport.score}/100)
+              </button>
+              <button
+                type="button"
+                onClick={() => switchPortalTab('interview')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[#30d158]" /> Interview Prep
+              </button>
+              <button
+                type="button"
+                onClick={() => switchPortalTab('resume')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/15 hover:text-white"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#56ccf2]" /> Create Resume
               </button>
               <Link
                 to="/portfolio"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20"
-              >
-                <Award className="h-3.5 w-3.5 text-[#30d158]" /> Verified Portfolio
-              </Link>
-              <button
-                type="button"
-                onClick={openPlannerWizard}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/15 hover:text-white"
               >
-                <Rocket className="h-3.5 w-3.5 text-[#a78bfa]" /> 2027 Career Plan
-              </button>
+                <Award className="h-3.5 w-3.5 text-[#fbbf24]" /> Portfolio
+              </Link>
             </div>
           </div>
 
@@ -557,13 +626,15 @@ export default function MyLearning() {
       </section>
 
       {/* STUDIO NAVIGATION STRIP */}
-      <nav aria-label="My Learning Workspace Tabs" className="no-print flex flex-wrap items-center gap-2 rounded-3xl border border-black/[0.07] bg-white p-2 shadow-xs">
+      <nav aria-label="My Learning Workspace Tabs" className="no-print flex flex-wrap items-center gap-1.5 rounded-3xl border border-black/[0.07] bg-white p-2 shadow-xs">
         {([
-          { id: 'overview', label: 'Overview & Momentum', icon: Compass, badge: null },
-          { id: 'calendar', label: 'Study Calendar', icon: Calendar, badge: 'Time-Block' },
+          { id: 'overview', label: 'Overview', icon: Compass, badge: null },
+          { id: 'calendar', label: 'Calendar & Score', icon: Calendar, badge: `${todayReport.score}/100` },
+          { id: 'interview', label: 'Interview Prep', icon: ShieldCheck, badge: ivState.nextInterview ? ivState.nextInterview.companyName.split(' ')[0] : 'Mock AI' },
           { id: 'resume', label: 'Create Resume (PDF)', icon: FileText, badge: 'Free PDF' },
-          { id: 'jobs', label: 'Jobs & Offers CRM', icon: Briefcase, badge: null },
-          { id: 'recall', label: 'Daily Recall (SM-2)', icon: Brain, badge: null },
+          { id: 'jobs', label: 'Jobs CRM', icon: Briefcase, badge: null },
+          { id: 'arena', label: 'Arena & Focus', icon: Trophy, badge: null },
+          { id: 'recall', label: 'Daily Recall', icon: Brain, badge: null },
           { id: 'library', label: `Courses & History (${startedCourses.length})`, icon: GraduationCap, badge: null },
         ] as const).map((tab) => {
           const active = portalTab === tab.id;
@@ -573,7 +644,7 @@ export default function MyLearning() {
               key={tab.id}
               type="button"
               onClick={() => switchPortalTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              className={`inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
                 active
                   ? 'bg-apple-text text-white shadow-sm'
                   : 'text-apple-gray hover:bg-apple-bg/70 hover:text-apple-text'
@@ -597,29 +668,58 @@ export default function MyLearning() {
 
       {portalTab === 'overview' && (
         <>
-          <LearningSportArena
-            userId={user?.id}
-            onSwitchTab={(t) => {
-              if (t === 'confidence') {
-                setSearchParams({ tab: 'resume', mode: 'confidence' }, { replace: true });
-              } else {
-                switchPortalTab(t);
-              }
-            }}
-          />
-          <InterviewConfidenceHub
-            variant="overview"
-            userId={user?.id}
-            onOpenFullConfidenceKit={() => setSearchParams({ tab: 'resume', mode: 'confidence' }, { replace: true })}
-          />
-          <Suspense fallback={null}>
-            <LearningCalendar
-              variant="compact"
-              userId={user?.id}
-              onOpenFullCalendar={() => switchPortalTab('calendar')}
-            />
-          </Suspense>
-          <LearningMomentumHub userId={user?.id} onOpenResumeBuilder={() => switchPortalTab('resume')} />
+          {/* CLEAN TODAY AT A GLANCE STRIP (Calm, Spacious, Links to Dedicated Tabs) */}
+          <section className="grid gap-4 rounded-3xl border border-black/[0.07] bg-white p-5 shadow-xs sm:grid-cols-12 sm:items-center sm:p-6">
+            <div className="sm:col-span-5">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-0.5 text-[11px] font-bold text-apple-blue">
+                  <Calendar className="h-3.5 w-3.5" /> Today&apos;s Productivity
+                </span>
+                <span className="rounded-full bg-apple-bg px-2.5 py-0.5 text-[11px] font-bold text-apple-text">
+                  Grade {todayReport.grade} · {todayReport.statusLabel}
+                </span>
+              </div>
+              <div className="mt-2.5 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tracking-tight text-apple-text">{todayReport.score}</span>
+                <span className="text-xs font-semibold text-apple-gray">/ 100 · {todayReport.personalTargetLabel}</span>
+              </div>
+              <p className="mt-1 text-xs text-apple-gray">{todayReport.nextActionTip}</p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 sm:col-span-4">
+              <div className="rounded-2xl bg-apple-bg/60 p-3 text-center">
+                <p className="text-lg font-bold text-apple-text">{todayReport.learnedItems.length}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-apple-gray">Learnt Today</p>
+              </div>
+              <div className="rounded-2xl bg-apple-bg/60 p-3 text-center">
+                <p className="text-lg font-bold text-apple-text">
+                  {todayReport.counts.tasksDone}/{todayReport.counts.tasksTotal}
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-apple-gray">Tasks Done</p>
+              </div>
+              <div className="rounded-2xl bg-apple-bg/60 p-3 text-center">
+                <p className="text-lg font-bold text-apple-text">{todayReport.counts.meetingsTotal}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-apple-gray">Meetings</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 sm:col-span-3 sm:justify-end">
+              <button
+                type="button"
+                onClick={() => switchPortalTab('calendar')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-apple-text px-4 py-2 text-xs font-semibold text-white hover:bg-apple-blue"
+              >
+                <Video className="h-3.5 w-3.5" /> Open Calendar
+              </button>
+              <button
+                type="button"
+                onClick={() => switchPortalTab('interview')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-4 py-2 text-xs font-semibold text-apple-text hover:bg-apple-bg"
+              >
+                Interview Prep
+              </button>
+            </div>
+          </section>
 
           {/* SECTION 2: INTERACTIVE 2027 CAREER PLANNER BANNER */}
           <section>
@@ -1042,6 +1142,10 @@ export default function MyLearning() {
         </Suspense>
       )}
 
+      {portalTab === 'interview' && (
+        <InterviewConfidenceHub variant="studio" userId={user?.id} />
+      )}
+
       {portalTab === 'resume' && (
         <Suspense
           fallback={
@@ -1050,8 +1154,24 @@ export default function MyLearning() {
             </div>
           }
         >
-          <ResumeBuilder initialMode={rawMode === 'confidence' ? 'confidence' : 'content'} />
+          <ResumeBuilder onOpenInterviewPrep={() => switchPortalTab('interview')} />
         </Suspense>
+      )}
+
+      {portalTab === 'arena' && (
+        <div className="space-y-6">
+          <LearningSportArena
+            userId={user?.id}
+            onSwitchTab={(t) => {
+              if (t === 'confidence') {
+                switchPortalTab('interview');
+              } else {
+                switchPortalTab(t);
+              }
+            }}
+          />
+          <LearningMomentumHub userId={user?.id} onOpenResumeBuilder={() => switchPortalTab('resume')} />
+        </div>
       )}
 
       {portalTab === 'jobs' && (

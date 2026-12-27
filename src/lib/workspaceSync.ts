@@ -10,7 +10,8 @@ export type WorkspaceSliceName =
   | 'interviewSchedule'
   | 'learningSport'
   | 'jobPipeline'
-  | 'learningCalendar';
+  | 'learningCalendar'
+  | 'dailyActivity';
 
 export interface WorkspaceSnapshot {
   planner2027?: unknown;
@@ -23,6 +24,7 @@ export interface WorkspaceSnapshot {
   learningSport?: unknown;
   jobPipeline?: unknown;
   learningCalendar?: unknown;
+  dailyActivity?: unknown;
 }
 
 const timers = new Map<WorkspaceSliceName, number>();
@@ -129,6 +131,13 @@ export async function hydrateWorkspaceFromCloud(): Promise<void> {
       const calKey = `tj:learning-calendar:v1:${user.id}`;
       if (!localStorage.getItem(calKey)) {
         localStorage.setItem(calKey, JSON.stringify(st.learningCalendar));
+      }
+    }
+
+    if (st.dailyActivity && typeof st.dailyActivity === 'object') {
+      const daKey = `tj:daily-activity:v1:${user.id}`;
+      if (!localStorage.getItem(daKey)) {
+        localStorage.setItem(daKey, JSON.stringify(st.dailyActivity));
       }
     }
 
