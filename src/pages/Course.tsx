@@ -157,8 +157,8 @@ export default function Course() {
               <strong className="text-apple-text">Instant Open Access:</strong> Progress saves automatically in your browser. Sign in free anytime to sync across devices.
             </span>
           </div>
-          <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-primary !px-3.5 !py-1 text-xs">
-            Sync Free
+          <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !px-3.5 !py-1 text-xs">
+            Sign In
           </button>
         </div>
       )}

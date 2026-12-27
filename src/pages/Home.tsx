@@ -502,11 +502,11 @@ export default function Home() {
             {!user && (
               <button
                 type="button"
-                onClick={() => openAuthModal('signup', '/my-learning')}
+                onClick={() => openAuthModal('signin', '/my-learning')}
                 className="btn btn-dark shadow-xs"
               >
                 <UserPlus className="h-4 w-4" />
-                Save Progress Free
+                Sign In
               </button>
             )}
 
@@ -1251,11 +1251,11 @@ export default function Home() {
             {!user && (
               <button
                 type="button"
-                onClick={() => openAuthModal('signup', '/my-learning')}
+                onClick={() => openAuthModal('signin', '/my-learning')}
                 className="btn border border-white/25 bg-white/10 !px-6 !py-3.5 text-sm text-white hover:bg-white/20"
               >
                 <UserPlus className="h-4 w-4" />
-                Save Progress Free
+                Sign In
               </button>
             )}
           </div>

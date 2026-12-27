@@ -2968,8 +2968,8 @@ export default function Practice() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-primary !px-3.5 !py-1 text-xs">
-              Sync Free
+            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !px-3.5 !py-1 text-xs">
+              Sign In
             </button>
           </div>
         </div>

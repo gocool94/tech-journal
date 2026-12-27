@@ -353,8 +353,8 @@ export default function MyLearning() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => openAuthModal('signup')} className="btn btn-primary !px-3.5 !py-1.5 text-xs">
-              <UserCheck className="h-3.5 w-3.5" /> Sync to Cloud Free
+            <button type="button" onClick={() => openAuthModal('signin')} className="btn btn-primary !px-3.5 !py-1.5 text-xs">
+              <UserCheck className="h-3.5 w-3.5" /> Sign In
             </button>
           </div>
         </div>

@@ -335,16 +335,16 @@ export default function Layout() {
               Subscribe
             </a>
 
-            {/* Optional Cloud Sync / Account Pill */}
+            {/* Student Sign In / Profile Pill */}
             <button
               type="button"
-              onClick={() => openAuthModal(user ? 'signin' : 'signup')}
+              onClick={() => openAuthModal('signin')}
               className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition active:scale-95 sm:gap-2 sm:px-4 ${
                 user
                   ? 'border border-slate-200/90 bg-white text-apple-text shadow-xs hover:bg-slate-50'
                   : 'bg-apple-blue text-white shadow-sm shadow-apple-blue/20 hover:bg-apple-bluehover'
               }`}
-              title={user ? 'Manage synced student account' : 'Optional: Sign in free to sync progress across devices'}
+              title={user ? 'Manage student account' : 'Sign in to sync your progress across devices'}
             >
               {user ? (
                 <>
@@ -356,7 +356,7 @@ export default function Layout() {
               ) : (
                 <>
                   <User className="h-3.5 w-3.5 shrink-0" />
-                  <span>Sync Free</span>
+                  <span>Sign In</span>
                 </>
               )}
             </button>
