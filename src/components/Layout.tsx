@@ -476,10 +476,10 @@ export default function Layout() {
         <Outlet />
       </motion.main>
 
-      {/* Mobile Native-App Floating Bottom Dock */}
+      {/* Mobile & Tablet Floating Bottom Dock (fills gap below lg: 1024px) */}
       <nav
         aria-label="Mobile Quick Navigation"
-        className="no-print fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 items-center rounded-2xl border border-slate-200/90 bg-white/92 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl md:hidden"
+        className="no-print fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 items-center rounded-2xl border border-slate-200/90 bg-white/92 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl lg:hidden"
       >
         {mobileQuickDock.map((item) => {
           const Icon = item.icon;
@@ -503,7 +503,7 @@ export default function Layout() {
 
       {/* Clean Studio Footer */}
       <footer className="w-full border-t border-slate-200/80 bg-white/80 text-xs text-apple-gray backdrop-blur-sm">
-        <div className="w-full px-4 py-10 pb-24 sm:px-8 md:pb-10 lg:px-12">
+        <div className="w-full px-4 py-10 pb-24 sm:px-8 lg:px-12 lg:pb-10">
           <div className="flex flex-col justify-between gap-6 border-b border-slate-200/80 pb-8 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <img
