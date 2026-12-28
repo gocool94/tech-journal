@@ -40,27 +40,27 @@ import { ease } from './motion';
 const primaryNav = [
   { to: '/', label: 'Home', end: true, icon: HomeIcon },
   { to: '/learn', label: 'Courses', end: true, icon: GraduationCap },
+  { to: '/interview-prep', label: 'FAANG', icon: Briefcase },
+  { to: '/practice', label: 'Practise', icon: Code2 },
+  { to: '/certifications', label: 'Certifications', icon: Award },
   { to: '/projects', label: 'Projects', icon: FolderGit2 },
-  { to: '/practice', label: 'Practice', icon: Code2 },
-  { to: '/interview-prep', label: 'Company Prep', icon: Briefcase },
-  { to: '/calendar', label: 'Calendar', icon: Calendar },
-  { to: '/my-learning', label: 'My Learning', icon: Compass },
+  { to: '/trainings', label: 'Trainings', icon: Users },
 ];
 
 const studioMenuItems = [
+  {
+    to: '/calendar',
+    label: 'Study Calendar',
+    desc: 'Google-style tasks, meets & daily score',
+    icon: Calendar,
+    tint: 'bg-[#ecfdf5] text-[#059669]',
+  },
   {
     to: '/roadmap',
     label: 'Career Roadmaps',
     desc: 'Structured role & 105-day learning paths',
     icon: Target,
     tint: 'bg-[#e8f1fd] text-apple-blue',
-  },
-  {
-    to: '/certifications',
-    label: 'Certifications',
-    desc: 'SnowPro COF-C03, Databricks, AWS & K8s',
-    icon: Award,
-    tint: 'bg-[#e0f2fe] text-[#0284c7]',
   },
   {
     to: '/my-learning?tab=resume',
@@ -88,7 +88,7 @@ const studioMenuItems = [
     label: 'Topic Quizzes',
     desc: 'Rapid conceptual speed drills',
     icon: Sparkles,
-    tint: 'bg-[#ecfdf5] text-[#059669]',
+    tint: 'bg-[#e0f2fe] text-[#0284c7]',
   },
   {
     to: '/blogs',
@@ -98,10 +98,10 @@ const studioMenuItems = [
     tint: 'bg-slate-100 text-slate-700',
   },
   {
-    to: '/trainings',
-    label: 'Live Trainings',
-    desc: 'Cohort workshops & syllabi',
-    icon: Users,
+    to: '/portfolio',
+    label: 'Verified Portfolio',
+    desc: 'Public certificate & project showcase',
+    icon: Award,
     tint: 'bg-rose-50 text-rose-600',
   },
 ];
@@ -109,9 +109,8 @@ const studioMenuItems = [
 const mobileQuickDock = [
   { to: '/', label: 'Home', end: true, icon: HomeIcon },
   { to: '/learn', label: 'Courses', end: true, icon: GraduationCap },
+  { to: '/interview-prep', label: 'FAANG', icon: Briefcase },
   { to: '/projects', label: 'Projects', icon: FolderGit2 },
-  { to: '/practice', label: 'Practice', icon: Code2 },
-  { to: '/my-learning', label: 'Hub', icon: Compass },
 ];
 
 export default function Layout() {
@@ -128,6 +127,8 @@ export default function Layout() {
   const { topics: learnTopics } = useCourses();
   const days = streak(p.days);
   const totalLessons = learnTopics.reduce((n, t) => n + lessonCount(t), 0);
+  const firstName = user?.name?.trim().split(/\s+/)[0];
+  const learningLabel = firstName ? `${firstName} Learning` : 'My Learning';
 
   useEffect(() => {
     setOpen(false);
@@ -189,8 +190,8 @@ export default function Layout() {
             />
           </Link>
 
-          {/* Clean 7-Item Segmented Navigation + Animated Studio Apps Popover (Desktop lg+) */}
-          <div className="hidden items-center gap-1.5 lg:flex" ref={studioRef}>
+          {/* Ordered Primary Header Bar + Highlighted Separate $Firstname Learning Button + More Tools */}
+          <div className="hidden items-center gap-2 lg:flex" ref={studioRef}>
             <nav
               aria-label="Primary Workspace Navigation"
               className="flex items-center rounded-full border border-slate-200/90 bg-slate-100/75 p-1 shadow-inner"
@@ -200,7 +201,7 @@ export default function Layout() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className="relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors xl:px-3.5"
+                  className="relative shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors xl:px-3"
                 >
                   {({ isActive }) => (
                     <>
@@ -224,20 +225,34 @@ export default function Layout() {
               ))}
             </nav>
 
+            {/* Separate Highlighted $Firstname Learning Button */}
+            <NavLink
+              to="/my-learning"
+              className={({ isActive }) =>
+                `inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0071e3] via-[#6366f1] to-[#7c3aed] px-3.5 text-xs font-bold text-white shadow-md shadow-apple-blue/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 ${
+                  isActive ? 'ring-2 ring-apple-blue/40 ring-offset-2' : 'ring-1 ring-white/25'
+                }`
+              }
+            >
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#30d158]" />
+              <Compass className="h-3.5 w-3.5 shrink-0" />
+              <span>{learningLabel}</span>
+            </NavLink>
+
             {/* Studio Apps Launcher Button */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setStudioOpen((v) => !v)}
                 aria-expanded={studioOpen}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
                   studioOpen
                     ? 'border-apple-blue/40 bg-[#eff6ff] text-apple-blue shadow-xs'
                     : 'border-slate-200/90 bg-white text-apple-text shadow-xs hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5 text-apple-blue" />
-                <span>More Tools</span>
+                <span className="hidden xl:inline">More Tools</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-apple-gray transition-transform duration-200 ${
                     studioOpen ? 'rotate-180' : ''
@@ -296,15 +311,15 @@ export default function Layout() {
             <button
               type="button"
               onClick={openSearch}
-              className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-200/90 bg-white text-xs text-apple-gray shadow-xs transition hover:border-apple-blue/40 hover:text-apple-text md:w-44 md:justify-between md:px-3.5 2xl:w-52"
+              className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-200/90 bg-white text-xs text-apple-gray shadow-xs transition hover:border-apple-blue/40 hover:text-apple-text xl:w-40 xl:justify-between xl:px-3 2xl:w-48"
               aria-label="Search topics, projects, DSA days, and certifications"
-              title="Search courses, problems, company loops, certs (⌘K)"
+              title="Search courses, problems, FAANG, certs (⌘K)"
             >
               <span className="flex items-center gap-2 truncate">
                 <Search className="h-3.5 w-3.5 shrink-0 text-apple-blue" />
-                <span className="hidden truncate md:inline">Search anything...</span>
+                <span className="hidden truncate xl:inline">Search anything...</span>
               </span>
-              <kbd className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray md:inline">
+              <kbd className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-apple-gray xl:inline">
                 ⌘K
               </kbd>
             </button>
@@ -383,6 +398,18 @@ export default function Layout() {
               className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200/80 bg-white/96 backdrop-blur-2xl lg:hidden"
             >
               <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+                <NavLink
+                  to="/my-learning"
+                  className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-[#0071e3] via-[#6366f1] to-[#7c3aed] px-4 py-3 text-sm font-bold text-white shadow-md"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#30d158]" />
+                    <Compass className="h-4 w-4" />
+                    {learningLabel}
+                  </span>
+                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px]">Open Hub →</span>
+                </NavLink>
+
                 <div>
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-apple-gray">
                     Core Workspaces
@@ -499,6 +526,17 @@ export default function Layout() {
             </NavLink>
           );
         })}
+        <NavLink
+          to="/my-learning"
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center gap-0.5 rounded-xl bg-gradient-to-r from-[#0071e3] to-[#7c3aed] py-1.5 text-[10px] font-bold text-white shadow-xs transition ${
+              isActive ? 'ring-2 ring-apple-blue/40' : ''
+            }`
+          }
+        >
+          <Compass className="h-4 w-4" />
+          <span className="max-w-full truncate px-1">{firstName || 'Learning'}</span>
+        </NavLink>
       </nav>
 
       {/* Clean Studio Footer */}
@@ -522,8 +560,11 @@ export default function Layout() {
                   {item.label}
                 </Link>
               ))}
-              <Link to="/certifications" className="transition hover:text-apple-text">
-                Certifications
+              <Link to="/my-learning" className="font-semibold text-apple-blue transition hover:underline">
+                {learningLabel}
+              </Link>
+              <Link to="/calendar" className="transition hover:text-apple-text">
+                Calendar
               </Link>
               <Link to="/roadmap" className="transition hover:text-apple-text">
                 Roadmaps
