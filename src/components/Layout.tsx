@@ -170,8 +170,8 @@ export default function Layout() {
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           scrolled || open
-            ? 'border-b border-slate-200/80 bg-white/88 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-2xl backdrop-saturate-150'
-            : 'border-b border-black/[0.04] bg-white/70 backdrop-blur-xl'
+            ? 'border-b border-slate-200/80 bg-white/95 shadow-[0_8px_30px_rgba(15,23,42,0.06)] backdrop-blur-2xl backdrop-saturate-150'
+            : 'border-b border-black/[0.04] bg-white/90 backdrop-blur-xl'
         }`}
       >
         {/* Top Scroll Progress Indicator */}
@@ -267,7 +267,7 @@ export default function Layout() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.2, ease }}
-                    className="absolute right-0 top-12 z-50 w-[440px] rounded-3xl border border-slate-200/90 bg-white/96 p-3 shadow-2xl shadow-slate-900/12 backdrop-blur-2xl"
+                    className="absolute right-0 top-12 z-50 w-[440px] rounded-3xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/15"
                   >
                     <div className="flex items-center justify-between px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-apple-gray">
                       <span>Engineering Studio Apps</span>
@@ -395,7 +395,7 @@ export default function Layout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.28, ease }}
-              className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200/80 bg-white/96 backdrop-blur-2xl lg:hidden"
+              className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white shadow-xl lg:hidden"
             >
               <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
                 <NavLink
@@ -506,7 +506,7 @@ export default function Layout() {
       {/* Mobile & Tablet Floating Bottom Dock (fills gap below lg: 1024px) */}
       <nav
         aria-label="Mobile Quick Navigation"
-        className="no-print fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 items-center rounded-2xl border border-slate-200/90 bg-white/92 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl lg:hidden"
+        className="no-print fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 items-center rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.16)] lg:hidden"
       >
         {mobileQuickDock.map((item) => {
           const Icon = item.icon;
