@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Terminal } from 'lucide-react';
 import type { Problem } from '../data/problems';
 
 interface TraceFrame {
@@ -120,7 +120,7 @@ export default function CodeTraceVisualizer({ problem }: { problem: Problem }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-3">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6d28d9]">
-            <Sparkles className="h-3.5 w-3.5" /> Interactive Trace Visualizer
+            <Terminal className="h-3.5 w-3.5" /> Interactive Trace Visualizer
           </span>
           <p className="text-[11px] text-apple-gray">
             Step through sample pointers &amp; HashMap state ({problem.pattern ?? problem.topic})

@@ -27,7 +27,6 @@ import {
   PlayCircle,
   Search,
   ShieldCheck,
-  Sparkles,
   Sprout,
   Target,
   Terminal,
@@ -444,7 +443,7 @@ export default function InterviewPrep() {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
-                    <Sparkles className="h-3 w-3 text-[#56ccf2]" /> {company.shortTag}
+                    <Briefcase className="h-3 w-3 text-[#56ccf2]" /> {company.shortTag}
                   </span>
                   <span className="rounded-full bg-white/10 px-3 py-0.5 text-xs font-medium text-white/85">
                     {activeRole.targetLevel} · ~{activeRole.estimatedWeeks} Weeks

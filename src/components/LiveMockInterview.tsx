@@ -11,7 +11,6 @@ import {
   MicOff,
   Play,
   RotateCcw,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -507,7 +506,7 @@ export default function LiveMockInterview({
         <div className="rounded-3xl bg-[#0e121e] p-5 text-white sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#56ccf2]">
-              <Sparkles className="h-3.5 w-3.5" /> Interviewer Question {qIdx + 1} of {deck.length}
+              <MessageSquare className="h-3.5 w-3.5" /> Interviewer Question {qIdx + 1} of {deck.length}
             </span>
             <button
               type="button"

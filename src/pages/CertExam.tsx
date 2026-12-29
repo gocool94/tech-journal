@@ -27,7 +27,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
-  Sparkles,
   Table2,
   Tag,
   Target,
@@ -1687,7 +1686,7 @@ export function CertExam({ forcedSlug }: { forcedSlug?: string }) {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#56ccf2]">
-                <Sparkles className="h-3.5 w-3.5" /> {cert.company} · {cert.examCode}
+                <Award className="h-3.5 w-3.5" /> {cert.company} · {cert.examCode}
               </span>
               <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/85">
                 {cert.level}

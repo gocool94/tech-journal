@@ -5,6 +5,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  Calendar,
   Calendar as CalendarIcon,
   CalendarPlus,
   Check,
@@ -29,14 +30,13 @@ import {
   Search,
   Share2,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   StickyNote,
   Target,
   Trash2,
   TrendingUp,
   Users,
   Video,
-  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -1024,7 +1024,7 @@ export default function LearningCalendar({
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#f3e8ff] px-3 text-xs font-bold text-[#6d28d9] transition hover:bg-[#e9d5ff]"
               title="Auto-generate Mon-Sun focus blocks tailored to your weakest skill & pace"
             >
-              <Wand2 className="h-3.5 w-3.5" /> Auto-Plan Week
+              <SlidersHorizontal className="h-3.5 w-3.5" /> Auto-Plan Week
             </button>
 
             <div className="flex rounded-xl bg-apple-bg p-1">
@@ -1093,7 +1093,7 @@ export default function LearningCalendar({
                 onClick={() => applyTemplate(tpl)}
                 className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-semibold text-apple-text transition hover:border-apple-blue hover:bg-[#f0f7ff] hover:text-apple-blue"
               >
-                <Sparkles className="h-3 w-3 text-apple-blue" /> {tpl.label}
+                <Calendar className="h-3 w-3 text-apple-blue" /> {tpl.label}
               </button>
             ))}
             <span className="ml-1 hidden rounded-full bg-[#e8f5e9] px-2.5 py-1 text-[11px] font-bold text-[#248a3d] sm:inline-flex">
@@ -2599,7 +2599,7 @@ export default function LearningCalendar({
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3.5">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6d28d9]">
-                  <Wand2 className="h-3 w-3" /> Smart Weekly Scheduler
+                  <SlidersHorizontal className="h-3 w-3" /> Smart Weekly Scheduler
                 </span>
                 <h3 className="mt-1.5 text-lg font-bold text-apple-text">
                   Auto-Planned Study Blueprint ({proposals.length} Blocks)

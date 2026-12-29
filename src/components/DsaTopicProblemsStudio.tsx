@@ -17,7 +17,6 @@ import {
   Minimize2,
   Play,
   RotateCcw,
-  Sparkles,
   XCircle,
 } from 'lucide-react';
 import { getProblemsForCourseLesson } from '../data/dsaTopicProblems';
@@ -612,7 +611,7 @@ export default function DsaTopicProblemsStudio({
                     }}
                     className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-3 py-1 text-xs font-semibold text-[#15803d] hover:bg-[#bbf7d0]"
                   >
-                    <Sparkles className="h-3 w-3" /> Solution
+                    <Code2 className="h-3 w-3" /> Solution
                   </button>
                 )}
                 <button

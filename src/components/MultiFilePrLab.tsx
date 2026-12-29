@@ -5,7 +5,6 @@ import {
   FileCode2,
   GitPullRequest,
   Play,
-  Sparkles,
   Terminal,
   XCircle,
 } from 'lucide-react';
@@ -224,7 +223,7 @@ export default function MultiFilePrLab() {
           </div>
           {allPassed && (
             <p className="mt-1.5 flex items-start gap-1.5 leading-relaxed">
-              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#248a3d]" />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#248a3d]" />
               <span>
                 <strong>Staff Takeaway:</strong> {activeLab.takeaway}
               </span>

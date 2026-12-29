@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, CheckCircle2, Lock, Share2, Sparkles, Users } from 'lucide-react';
+import { Award, CheckCircle2, Code2, Lock, Share2, Users } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import type { Problem } from '../data/problems';
 
@@ -177,7 +177,7 @@ export default function PeerSolutionsPanel({
           <div className="rounded-2xl border border-black/[0.07] bg-[#f8fafc] p-3.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-bold text-apple-text">
-                <Sparkles className="h-3.5 w-3.5 text-[#7c3aed]" /> Staff Editorial Reference ({isSql ? 'SQL' : 'Python 3'})
+                <Code2 className="h-3.5 w-3.5 text-[#7c3aed]" /> Staff Editorial Reference ({isSql ? 'SQL' : 'Python 3'})
               </span>
               <span className="rounded-full bg-[#e8f5e9] px-2 py-0.5 text-[10px] font-bold text-[#248a3d]">
                 Verified Optimal

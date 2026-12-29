@@ -7,7 +7,6 @@ import {
   Hash,
   Plus,
   Search,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { loadLearningCalendar } from '../data/learningCalendar';
@@ -105,7 +104,7 @@ export default function KnowledgeVaultHub({ userId }: { userId?: string | null }
           </span>
           <div>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#248a3d]">
-              <Sparkles className="h-3 w-3" /> Second Brain · Obsidian / Notion Ready
+              <BookOpen className="h-3 w-3" /> Second Brain · Obsidian / Notion Ready
             </span>
             <h2 className="mt-1 text-xl font-bold text-apple-text">
               Unified Concept Vault &amp; Cheat Sheets ({allNotes.length})

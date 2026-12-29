@@ -10,10 +10,10 @@ import {
   FileCode2,
   FolderGit2,
   GitBranch,
+  ListChecks,
   Lock,
   Rocket,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import type { LessonProjectSpec } from '../data/sharedPractices';
 import { buildCourseManagerBrief, normalizeGitHubRepoUrl } from '../lib/projectWorkspaceHelpers';
@@ -273,7 +273,7 @@ export default function ProjectStudioCard({
 
           <div className="rounded-2xl border border-apple-line/70 bg-apple-bg/50 p-4">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-apple-blue">
-              <Sparkles className="h-3.5 w-3.5" /> What to Expect &amp; Portfolio Extensions
+              <ListChecks className="h-3.5 w-3.5" /> What to Expect &amp; Portfolio Extensions
             </p>
             <p className="mt-1.5 text-xs text-apple-gray">
               Expected outcome: complete all {project.deliverables.length} build deliverables using {project.architectureStack.slice(0, 3).join(', ')}, verify edge-case behavior below, and attach your GitHub repository.

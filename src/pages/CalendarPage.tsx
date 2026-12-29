@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar as CalendarIcon, Flame, ShieldCheck, Sparkles } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Flame, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useSeo } from '../lib/seo';
 
@@ -25,7 +25,7 @@ export default function CalendarPage() {
               <CalendarIcon className="h-3.5 w-3.5" /> Study &amp; Productivity Calendar
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[11px] font-bold text-[#248a3d]">
-              <Sparkles className="h-3 w-3" /> Tasks · Meetings · Daily Learning Score
+              <Clock className="h-3 w-3" /> Tasks · Meetings · Daily Learning Score
             </span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-apple-text sm:text-2xl">

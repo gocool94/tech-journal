@@ -5,7 +5,6 @@ import {
   Calendar,
   ExternalLink,
   Plus,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { loadResumesWorkspace } from '../data/resumeBuilder';
@@ -140,7 +139,7 @@ export default function JobPipelineTracker({ userId }: { userId?: string | null 
             </div>
             <div>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#248a3d]">
-                <Sparkles className="h-3 w-3" /> Teal-Style Job CRM · Cloud Synced
+                <Briefcase className="h-3 w-3" /> Teal-Style Job CRM · Cloud Synced
               </span>
               <h2 className="mt-1 text-2xl font-semibold text-apple-text">
                 Application Pipeline &amp; Resume Version Tracker

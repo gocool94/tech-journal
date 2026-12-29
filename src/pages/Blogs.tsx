@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Clock, Search, Sparkles, Tag } from 'lucide-react';
+import { ArrowRight, BookOpen, Clock, Search, Tag } from 'lucide-react';
 import { posts } from '../lib/blogs';
 import { useSeo } from '../lib/seo';
 import { Reveal } from '../components/motion';
@@ -70,7 +70,7 @@ export default function Blogs() {
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-blue shadow-sm">
-              <Sparkles className="h-3.5 w-3.5" /> Tech Journal Engineering Publication · {posts.length} Issues
+              <BookOpen className="h-3.5 w-3.5" /> Tech Journal Engineering Publication · {posts.length} Issues
             </span>
             <h1 className="mt-4 text-4xl font-semibold tracking-tight text-apple-text sm:text-5xl">
               Field notes for builders &amp; data engineers.

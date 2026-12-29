@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Cpu, Database, HardDrive, Layers, Sparkles } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Database,
+  HardDrive,
+  Layers,
+} from 'lucide-react';
 
 interface QueryProfileCase {
   id: string;
@@ -210,7 +218,7 @@ export default function QueryProfileLab({ examCode }: { examCode: string }) {
 
           <div className="space-y-2.5">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
-              <Sparkles className="h-3.5 w-3.5" /> Diagnose Root Cause
+              <Activity className="h-3.5 w-3.5" /> Diagnose Root Cause
             </p>
             <p className="text-xs font-semibold leading-relaxed text-apple-text sm:text-sm">
               {activeCase.question}

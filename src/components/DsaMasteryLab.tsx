@@ -5,6 +5,7 @@ import {
   Bug,
   CheckCircle2,
   Clock,
+  Code2,
   Cpu,
   Gauge,
   GitBranch,
@@ -15,7 +16,6 @@ import {
   RotateCcw,
   SkipBack,
   SkipForward,
-  Sparkles,
   Timer,
   XCircle,
 } from 'lucide-react';
@@ -287,7 +287,7 @@ export default function DsaMasteryLab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f1fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-              <Sparkles className="h-3.5 w-3.5" /> 5-Second Pattern Detector
+              <Code2 className="h-3.5 w-3.5" /> 5-Second Pattern Detector
             </span>
             <span className="rounded-full bg-apple-bg px-3 py-1 font-mono text-[11px] font-semibold text-apple-text">
               {meta.constraints}

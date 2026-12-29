@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bot, KeyRound, Loader2, Send, Sparkles } from 'lucide-react';
+import { KeyRound, Lightbulb, Loader2, MessageSquare, Send } from 'lucide-react';
 
 interface ChatTurn {
   role: 'user' | 'assistant';
@@ -81,7 +81,7 @@ export default function SocraticHintPanel({
     <div className="space-y-3 rounded-2xl border border-apple-blue/25 bg-[#f0f7ff]/65 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
-          <Bot className="h-4 w-4" /> Socratic AI Coach (Anti-Spoiler)
+          <MessageSquare className="h-4 w-4" /> Socratic AI Coach (Anti-Spoiler)
         </span>
         <button
           type="button"
@@ -122,7 +122,7 @@ export default function SocraticHintPanel({
             onClick={() => void askMentor(quick)}
             className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-apple-blue shadow-2xs hover:bg-[#e8f1fd]"
           >
-            <Sparkles className="mr-1 inline h-2.5 w-2.5" />
+            <Lightbulb className="mr-1 inline h-2.5 w-2.5" />
             {quick}
           </button>
         ))}

@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Download, Printer, Sparkles, Trophy, X } from 'lucide-react';
+import {
+  BarChart3,
+  Check,
+  Copy,
+  Download,
+  Printer,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { buildWeeklyDigestMarkdown, type WeeklyDigestSummary } from '../data/learningSport';
 
 function DigestPaperCard({ digest }: { digest: WeeklyDigestSummary }) {
@@ -240,7 +248,7 @@ export default function WeeklyDigestModal({
             <DigestPaperCard digest={digest} />
           </div>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-apple-gray">
-            <Sparkles className="h-3.5 w-3.5 text-apple-blue" />
+            <BarChart3 className="h-3.5 w-3.5 text-apple-blue" />
             Click <strong>Save PDF Digest</strong> and select <strong>Save as PDF</strong> for a clean 1-page printable scorecard.
           </p>
         </div>

@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, type ComponentType, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { ArrowLeft, Lock, Play, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowLeft, Lock, Play, ShieldCheck, UserPlus } from 'lucide-react';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import { openAuthModal, useAuth } from './lib/auth';
@@ -128,7 +128,7 @@ function RequireAuth() {
           <Lock className="h-7 w-7" />
         </div>
         <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#7ee787]">
-          <Sparkles className="h-3.5 w-3.5" /> Free Student Sign-In Required
+          <ShieldCheck className="h-3.5 w-3.5" /> Free Student Sign-In Required
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight sm:text-4xl">
           Sign in to enter Tech Journal

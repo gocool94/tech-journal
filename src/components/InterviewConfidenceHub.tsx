@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  FileText,
   Flame,
   MessageSquare,
   Mic,
@@ -14,7 +15,6 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Star,
   Target,
   Trash2,
@@ -809,7 +809,7 @@ export default function InterviewConfidenceHub({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-              <Sparkles className="h-3.5 w-3.5" /> Custom Questions From Your Resume ({kit.questions.length})
+              <FileText className="h-3.5 w-3.5" /> Custom Questions From Your Resume ({kit.questions.length})
             </span>
             <h4 className="mt-1 text-lg font-semibold text-apple-text">
               Practice &amp; Rate Confidence on What Interviewers Will Ask You

@@ -11,7 +11,6 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { TRACK_DOMAINS, lessonCount, type Level, type TrackDomain } from '../data/learning';
 import { lessonKey, useProgress } from '../lib/progress';
@@ -163,7 +162,7 @@ export default function Learn() {
                 : 'bg-[#e8f1fd] text-apple-blue hover:bg-[#dbeafe]'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" /> Explore 20,000 Projects
+            <FolderGit2 className="h-3.5 w-3.5" /> Explore 20,000 Projects
           </button>
         </div>
 

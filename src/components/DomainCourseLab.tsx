@@ -10,7 +10,7 @@ import {
   Layers,
   Lock,
   MessageSquareQuote,
-  Sparkles,
+  Terminal,
   XCircle,
 } from 'lucide-react';
 import type { Lesson } from '../data/learning';
@@ -202,7 +202,7 @@ export default function DomainCourseLab({
             {currentStage && (
               <div className="rounded-2xl border border-apple-blue/25 bg-[#f7faff] p-5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-apple-blue">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Terminal className="h-3.5 w-3.5" />
                   Stage {activeStage + 1} Deep Dive: {currentStage.label}
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-apple-text">{currentStage.detail}</p>

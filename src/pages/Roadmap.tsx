@@ -14,7 +14,6 @@ import {
   PlayCircle,
   RotateCcw,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import roadmapsData from '../data/roadmaps.json';
 import { progress, useProgress } from '../lib/progress';
@@ -363,7 +362,7 @@ export default function Roadmap() {
               <div className="min-w-0 lg:col-span-8">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#2997ff]">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Compass className="h-3.5 w-3.5" />
                     {activeRoadmap.category}
                   </span>
                   <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">

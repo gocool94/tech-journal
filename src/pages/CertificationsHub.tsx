@@ -10,7 +10,6 @@ import {
   Clock,
   Search,
   ShieldCheck,
-  Sparkles,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -255,7 +254,7 @@ export default function CertificationsHub() {
 
                 <div className="rounded-2xl bg-apple-bg/75 px-4 py-3 text-xs font-medium text-apple-text sm:max-w-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-apple-blue">
-                    <Sparkles className="h-3.5 w-3.5" /> Progression Guide
+                    <Award className="h-3.5 w-3.5" /> Progression Guide
                   </span>
                   <p className="mt-1 text-[11px] leading-relaxed text-apple-gray">{company.pathwayHint}</p>
                 </div>

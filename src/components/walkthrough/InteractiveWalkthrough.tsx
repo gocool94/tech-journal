@@ -11,6 +11,7 @@ import {
   Database,
   Gauge,
   Keyboard,
+  Layers,
   Lightbulb,
   Maximize2,
   Minimize2,
@@ -19,7 +20,6 @@ import {
   RotateCcw,
   Server,
   Shield,
-  Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -168,7 +168,7 @@ export default function InteractiveWalkthrough({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-apple-line/70 bg-gradient-to-r from-[#f8f5ef] via-white to-[#f3f7ff] px-5 py-3.5 sm:px-6">
         <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-apple-blue/10 text-apple-blue">
-            <Sparkles className="h-4 w-4" />
+            <Layers className="h-4 w-4" />
           </span>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-apple-blue">

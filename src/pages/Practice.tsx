@@ -35,7 +35,6 @@ import {
   Search,
   Send,
   Shuffle,
-  Sparkles,
   Swords,
   Table2,
   Terminal,
@@ -813,7 +812,7 @@ function ProblemCatalog() {
             <div className="flex items-center gap-2.5">
               <ChallengeLogoBadge kind="de" size="sm" />
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
-                <Sparkles className="h-3.5 w-3.5 text-[#30d158]" /> Job Track
+                <Code2 className="h-3.5 w-3.5 text-[#30d158]" /> Job Track
               </span>
             </div>
             <ArrowRight className="h-4 w-4 opacity-80 transition group-hover:translate-x-1" />
@@ -2080,7 +2079,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                   leftTab === 'trace' ? 'bg-white text-apple-text shadow-sm' : 'text-apple-gray hover:text-apple-text'
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#6d28d9]" /> Trace
+                <Code2 className="h-3.5 w-3.5 text-[#6d28d9]" /> Trace
               </button>
             )}
             <button
@@ -2622,7 +2621,7 @@ function ProblemWorkspace({ problemId }: { problemId: string }) {
                     onClick={() => onChange(problem.solutionPy!)}
                     className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-[#dcfce7]/80 px-2.5 py-1 text-xs font-semibold text-[#15803d] transition hover:bg-[#bbf7d0]"
                   >
-                    <Sparkles className="h-3 w-3" /> Solution
+                    <Code2 className="h-3 w-3" /> Solution
                   </button>
                 )}
                 <button

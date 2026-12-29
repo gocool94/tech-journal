@@ -21,7 +21,6 @@ import {
   Mic,
   Radar,
   Search,
-  Sparkles,
   Target,
   User,
   Users,
@@ -88,7 +87,7 @@ const studioMenuItems = [
     to: '/quiz',
     label: 'Topic Quizzes',
     desc: 'Rapid conceptual speed drills',
-    icon: Sparkles,
+    icon: CheckCircle2,
     tint: 'bg-[#e0f2fe] text-[#0284c7]',
   },
   {
@@ -716,7 +715,7 @@ export default function Layout() {
           <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
             <p>Copyright © {new Date().getFullYear()} {site.brand}. All rights reserved.</p>
             <p className="flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-apple-blue" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-apple-blue" />
               Open, distraction-free engineering mastery for every student.
             </p>
           </div>

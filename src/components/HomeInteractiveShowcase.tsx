@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
+  ArrowUpRight,
   Award,
   Briefcase,
   Calendar,
@@ -22,7 +23,6 @@ import {
   ShieldCheck,
   Terminal,
   Video,
-  Wand2,
 } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import { ease } from './motion';
@@ -730,7 +730,7 @@ export default function HomeInteractiveShowcase({
                           onClick={() => onEnterFeature('/my-learning?tab=resume')}
                           className="inline-flex items-center gap-1 rounded-full bg-[#7c3aed]/25 px-3 py-1 font-semibold text-[#ddd6fe] hover:bg-[#7c3aed]/40"
                         >
-                          <Wand2 className="h-3 w-3" /> Push to Resume XYZ
+                          <ArrowUpRight className="h-3 w-3" /> Push to Resume XYZ
                         </button>
                       </div>
                       <button
@@ -1182,7 +1182,7 @@ export default function HomeInteractiveShowcase({
                         }}
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#7c3aed] px-3 py-1 text-xs font-semibold text-white"
                       >
-                        <Wand2 className="h-3 w-3" />
+                        <ArrowUpRight className="h-3 w-3" />
                         {resumeUpgraded ? 'View Before' : 'Run XYZ Upgrade'}
                       </button>
                     </div>

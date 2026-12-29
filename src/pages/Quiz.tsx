@@ -18,7 +18,6 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   XCircle,
 } from 'lucide-react';
@@ -179,7 +178,7 @@ function QuizCatalog({ attempts }: { attempts: SavedAttempt[] }) {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e1f4fd] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0074a6]">
-              <Sparkles className="h-3.5 w-3.5" /> Vendor Certification Simulators · Company-Wise Hub
+              <Award className="h-3.5 w-3.5" /> Vendor Certification Simulators · Company-Wise Hub
             </span>
             <h2 className="mt-3 text-2xl font-semibold text-apple-text sm:text-3xl">
               Snowflake, Databricks, Microsoft, AWS, dbt &amp; Kubernetes Certifications
@@ -637,7 +636,7 @@ function ExamRunner({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#2997ff]">
-                  <Sparkles className="h-3.5 w-3.5" /> Tech Journal Certification Simulator
+                  <Award className="h-3.5 w-3.5" /> Tech Journal Certification Simulator
                 </span>
                 <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">{quiz.examTitle}</h1>
                 <p className="mt-1.5 text-xs text-white/70 sm:text-sm">

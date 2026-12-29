@@ -9,9 +9,9 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowUpRight,
-  BookOpen,
   Bookmark,
   BookmarkCheck,
+  BookOpen,
   Briefcase,
   CalendarPlus,
   Check,
@@ -29,6 +29,7 @@ import {
   GraduationCap,
   Layers,
   Lightbulb,
+  ListChecks,
   Loader2,
   Lock,
   Play,
@@ -37,7 +38,6 @@ import {
   RotateCcw,
   Share2,
   ShieldCheck,
-  Sparkles,
   Terminal,
   XCircle,
 } from 'lucide-react';
@@ -692,7 +692,7 @@ export default function ProjectWorkspace() {
                 {/* WHAT TO EXPECT */}
                 <div className="space-y-3 rounded-2xl border border-[#bfdbfe] bg-[#f0f7ff]/70 p-4">
                   <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-apple-blue">
-                    <Sparkles className="h-3.5 w-3.5" /> What To Expect (Expected Outputs &amp; Deliverables)
+                    <ListChecks className="h-3.5 w-3.5" /> What To Expect (Expected Outputs &amp; Deliverables)
                   </p>
                   <ul className="space-y-1.5 text-xs text-apple-text">
                     {blueprint.whatToExpect.deliverables.map((d) => (

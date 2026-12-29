@@ -30,7 +30,6 @@ import {
   PlayCircle,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Sprout,
   Terminal,
 } from 'lucide-react';
@@ -1792,7 +1791,7 @@ export default function CompanyUdemyPlayer({
                     {activeLesson.miniQuiz && activeLesson.miniQuiz.length > 0 && (
                       <div className="space-y-3 rounded-2xl border border-black/[0.06] bg-apple-bg/40 p-4">
                         <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-apple-blue">
-                          <Sparkles className="h-3.5 w-3.5" /> Concept Check
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Concept Check
                         </p>
                         {activeLesson.miniQuiz.map((q) => {
                           const chosen = miniQuizPick[q.id];

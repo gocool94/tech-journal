@@ -14,7 +14,7 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
-  Sparkles,
+  Terminal,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -291,7 +291,7 @@ export default function CompanyOaSimulator({ initialCompanyId = 'google' }: { in
         </div>
 
         <button type="button" onClick={startAssessment} className="btn btn-primary !px-6 !py-3 text-sm">
-          <Sparkles className="h-4 w-4" /> Start {durationMins}-Minute Timed OA
+          <Terminal className="h-4 w-4" /> Start {durationMins}-Minute Timed OA
         </button>
       </div>
     );

@@ -5,7 +5,7 @@ import {
   ChevronRight,
   Clock,
   Quote,
-  Sparkles,
+  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -172,7 +172,7 @@ export default function Trainings() {
             <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">What past bootcamp learners say</h2>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-apple-text shadow-sm">
-            <Sparkles className="h-3.5 w-3.5 text-apple-blue" /> Verified on LinkedIn
+            <ShieldCheck className="h-3.5 w-3.5 text-apple-blue" /> Verified on LinkedIn
           </span>
         </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Brain, CheckCircle2, Eye, RotateCw, Sparkles } from 'lucide-react';
+import { BookOpen, Brain, CheckCircle2, Eye, RotateCw } from 'lucide-react';
 import { getDueFlashcards, reviewSrsCard, type SrsCard } from '../data/flashcards';
 
 export default function FlashcardDeck({ userId }: { userId?: string | null }) {
@@ -52,7 +52,7 @@ export default function FlashcardDeck({ userId }: { userId?: string | null }) {
         >
           {deckData.dueCards.length > 0 ? (
             <>
-              <Sparkles className="h-3.5 w-3.5" /> {deckData.dueCards.length} cards due today
+              <BookOpen className="h-3.5 w-3.5" /> {deckData.dueCards.length} cards due today
             </>
           ) : (
             <>

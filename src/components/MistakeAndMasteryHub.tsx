@@ -15,7 +15,7 @@ import {
   Radar,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Target,
   Trash2,
 } from 'lucide-react';
 import {
@@ -684,7 +684,7 @@ export default function MistakeAndMasteryHub({
         <section className="space-y-6 rounded-3xl border border-black/[0.07] bg-white p-5 shadow-xs sm:p-7">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#008c7a]">
-              <Sparkles className="h-3.5 w-3.5" /> Pattern-First Mastery Grid
+              <Target className="h-3.5 w-3.5" /> Pattern-First Mastery Grid
             </span>
             <h2 className="mt-2 text-xl font-bold text-apple-text sm:text-2xl">
               Study Sheets &amp; 11 Core Coding/SQL Patterns

@@ -22,7 +22,6 @@ import {
   Rocket,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Target,
   Trash2,
   Trophy,
@@ -542,7 +541,7 @@ export default function MyLearning() {
                   onClick={handleSavePlanner}
                   className="btn btn-primary !px-6 !py-3 text-sm"
                 >
-                  <Sparkles className="h-4 w-4" /> Save &amp; Curate My 2027 Plan
+                  <Compass className="h-4 w-4" /> Save &amp; Curate My 2027 Plan
                 </button>
               </div>
             </motion.div>
@@ -561,7 +560,7 @@ export default function MyLearning() {
         <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#56ccf2] backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Compass className="h-3.5 w-3.5" />
               {user ? `Welcome back, ${user.name.split(' ')[0]}` : 'Personal Resume Hub'}
             </span>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-5xl">

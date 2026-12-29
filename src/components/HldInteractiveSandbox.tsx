@@ -15,7 +15,6 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Zap,
 } from 'lucide-react';
@@ -708,7 +707,7 @@ export default function HldInteractiveSandbox({ hld }: { hld: HldModule }) {
       {/* 3. Quick Fix-The-Bottleneck Drill */}
       <div className="space-y-2.5 rounded-2xl border border-black/[0.06] bg-white p-4">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6d28d9]">
-          <Sparkles className="h-3.5 w-3.5" /> 3. Architecture Bottleneck Drill
+          <Layers className="h-3.5 w-3.5" /> 3. Architecture Bottleneck Drill
         </p>
         <p className="text-xs font-semibold leading-relaxed text-apple-text">{bottleneckQuiz.prompt}</p>
         <div className="grid gap-2">

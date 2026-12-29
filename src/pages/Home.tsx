@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookOpen,
   Briefcase,
@@ -22,7 +23,6 @@ import {
   Radar,
   Rocket,
   ShieldCheck,
-  Sparkles,
   Target,
   Trophy,
   UserPlus,
@@ -456,7 +456,7 @@ export default function Home() {
                   transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
                   className="inline-flex"
                 >
-                  <Sparkles className="h-5 w-5 text-[#fde047] sm:h-8 sm:w-8" />
+                  <ArrowUpRight className="h-5 w-5 text-[#fde047] sm:h-8 sm:w-8" />
                 </motion.span>
               </motion.span>
             </motion.span>
@@ -560,7 +560,7 @@ export default function Home() {
                   href="#app-tour"
                   className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
                 >
-                  <Sparkles className="h-4 w-4 text-apple-blue" />
+                  <Play className="h-4 w-4 text-apple-blue" />
                   Explore Live Tour
                 </a>
               </>
@@ -748,7 +748,7 @@ export default function Home() {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#56ccf2]">
-                    <Sparkles className="h-3.5 w-3.5" /> Stage {activeWorkflow.step} · {activeWorkflow.badge}
+                    <Compass className="h-3.5 w-3.5" /> Stage {activeWorkflow.step} · {activeWorkflow.badge}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#30d158]/20 px-3 py-1 text-[11px] font-bold text-[#7ee787]">
                     Instant Browser Access

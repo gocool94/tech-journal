@@ -12,8 +12,8 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Timer,
+  TrendingUp,
   Trophy,
   Zap,
 } from 'lucide-react';
@@ -295,7 +295,7 @@ export default function LearningMomentumHub({
               {activeToday ? (
                 <CheckCircle2 className="h-4 w-4 text-[#248a3d]" />
               ) : (
-                <Sparkles className="h-4 w-4 text-[#ff9500]" />
+                <TrendingUp className="h-4 w-4 text-[#ff9500]" />
               )}
               Complete 1 coding or SQL problem today
             </span>
