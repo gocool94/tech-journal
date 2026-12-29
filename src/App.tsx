@@ -185,35 +185,35 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
-            <Route path="/roadmap" element={<Roadmap />} />
-            <Route path="/roadmap/:id" element={<Roadmap />} />
-            <Route path="/interview-prep" element={<InterviewPrep />} />
-            <Route path="/interview-prep/:companyId" element={<InterviewPrep />} />
-            <Route path="/learn" element={<Learn />} />
-            <Route path="/learn/:slug" element={<Course />} />
-            <Route path="/learn/:slug/:lessonId" element={<Course />} />
-            <Route path="/my-learning" element={<MyLearning />} />
-            <Route path="/calendar" element={<CalendarPage />} />
-            <Route path="/projects" element={<ProjectIdeas />} />
-            <Route path="/projects/:projectId" element={<ProjectWorkspace />} />
-            <Route path="/practice" element={<Practice />} />
-            <Route path="/practice/:id" element={<Practice />} />
-            <Route path="/quiz" element={<Quiz />} />
-            <Route path="/quiz/:slug" element={<Quiz />} />
-            <Route path="/certifications" element={<CertificationsHub />} />
-            <Route path="/certifications/:slug" element={<CertExam />} />
-            <Route path="/snowflake-exam" element={<SnowflakeExam />} />
-            <Route path="/blogs" element={<Blogs />} />
-            <Route path="/blogs/:slug" element={<BlogPostPage />} />
-            <Route path="/trainings" element={<Trainings />} />
-            <Route path="/resume" element={<Navigate to="/about" replace />} />
-            <Route path="/resume-builder" element={<Navigate to="/my-learning?tab=resume" replace />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
 
             <Route element={<RequireAuth />}>
+              <Route path="/roadmap" element={<Roadmap />} />
+              <Route path="/roadmap/:id" element={<Roadmap />} />
+              <Route path="/interview-prep" element={<InterviewPrep />} />
+              <Route path="/interview-prep/:companyId" element={<InterviewPrep />} />
+              <Route path="/learn" element={<Learn />} />
+              <Route path="/learn/:slug" element={<Course />} />
+              <Route path="/learn/:slug/:lessonId" element={<Course />} />
+              <Route path="/my-learning" element={<MyLearning />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/projects" element={<ProjectIdeas />} />
+              <Route path="/projects/:projectId" element={<ProjectWorkspace />} />
+              <Route path="/practice" element={<Practice />} />
+              <Route path="/practice/:id" element={<Practice />} />
+              <Route path="/quiz" element={<Quiz />} />
+              <Route path="/quiz/:slug" element={<Quiz />} />
+              <Route path="/certifications" element={<CertificationsHub />} />
+              <Route path="/certifications/:slug" element={<CertExam />} />
+              <Route path="/snowflake-exam" element={<SnowflakeExam />} />
+              <Route path="/blogs" element={<Blogs />} />
+              <Route path="/blogs/:slug" element={<BlogPostPage />} />
+              <Route path="/trainings" element={<Trainings />} />
+              <Route path="/resume" element={<Navigate to="/about" replace />} />
+              <Route path="/resume-builder" element={<Navigate to="/my-learning?tab=resume" replace />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/admin" element={<Admin />} />
             </Route>
             <Route path="*" element={<NotFound />} />

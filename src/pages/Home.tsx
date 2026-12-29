@@ -15,6 +15,7 @@ import {
   FolderGit2,
   GraduationCap,
   Layers,
+  Lock,
   Mic,
   Play,
   PlayCircle,
@@ -237,10 +238,10 @@ export default function Home() {
     {
       id: 'projects-20k',
       pillar: 'build',
-      tag: `${PROJECT_CATEGORY_MAPPINGS.length} Categories`,
-      title: '20,000 Unique Mapped Project Ideas',
-      metric: '1,000 Ideas / Category',
-      desc: 'Every idea includes interactive milestones, direct calendar scheduling, and one-click Google XYZ resume phrasing.',
+      tag: `${PROJECT_CATEGORY_MAPPINGS.length} Categories · Manager Briefs`,
+      title: '20,000 Interactive Projects + GitHub Share',
+      metric: 'Manager PRD · Sandbox · Repo Export',
+      desc: 'Explore inside Courses, read built-in Knowledge Content & What To Expect specs, verify code live, and share solved GitHub repos.',
       route: '/projects',
       icon: FolderGit2,
       accent: 'text-[#059669] bg-[#ecfdf5]',
@@ -325,10 +326,10 @@ export default function Home() {
     {
       id: 'company-prep',
       pillar: 'career',
-      tag: '9 Target Loops',
-      title: 'Company Roadmaps, HLD, LLD & 90m OAs',
+      tag: 'FAANG & 9 Loops',
+      title: 'FAANG Roadmaps, HLD, LLD & 90m OAs',
       metric: 'Google + AI Rounds Included',
-      desc: 'Unified Udemy-style interview prep players with Google AI engineering rounds, QPS capacity sandboxes, and machine coding.',
+      desc: 'Unified interview prep players for Google, Amazon, Meta & Snowflake with AI engineering rounds, QPS sandboxes, and machine coding.',
       route: '/interview-prep',
       icon: Briefcase,
       accent: 'text-[#7c3aed] bg-[#f3e8ff]',
@@ -382,8 +383,15 @@ export default function Home() {
   const heroScale = useTransform(scrollYProgress, [0, 1], [1, 0.975]);
 
   const enterAppTarget = (targetRoute: string) => {
-    navigate(targetRoute);
+    if (user) {
+      navigate(targetRoute);
+    } else {
+      openAuthModal('signin', targetRoute);
+    }
   };
+
+  const firstName = user?.name?.trim().split(/\s+/)[0];
+  const learningLabel = firstName ? `${firstName} Learning` : 'My Learning';
 
   const activeWorkflow = workflowSteps[activeWorkflowIdx] ?? workflowSteps[0];
 
@@ -417,15 +425,43 @@ export default function Home() {
             <span className="flex h-2 w-2 animate-pulse rounded-full bg-[#30d158]" />
             <span>
               {user
-                ? `Synced Workspace · ${user.name} (${days}d streak)`
-                : '100% Open Student Workspace · Every Tool & Instance Ready to Use'}
+                ? `${learningLabel} Active · ${user.name} (${days}d streak)`
+                : 'Your Engineering Learning Partner · Sign In Free to Unlock Every Workspace'}
             </span>
           </motion.div>
 
-          <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.08] tracking-tight sm:mt-6 sm:text-6xl lg:text-[4.65rem] lg:leading-[1.04]">
-            <Words text="Plan, Build, Practice & Get Hired." delay={0.05} />
+          <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.12] tracking-tight sm:mt-6 sm:text-6xl lg:text-[4.55rem] lg:leading-[1.08]">
+            <Words text="Plan, Build, Practice & Get" delay={0.05} />{' '}
+            <motion.span
+              initial={{ opacity: 0, scale: 0.85, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.42 }}
+              className="relative inline-flex items-center align-baseline"
+            >
+              <motion.span
+                aria-hidden="true"
+                animate={{ opacity: [0.55, 0.95, 0.55], scale: [0.97, 1.05, 0.97] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute -inset-x-2.5 -inset-y-1 rounded-2xl bg-gradient-to-r from-[#0071e3]/30 via-[#7c3aed]/30 to-[#10b981]/30 blur-md"
+              />
+              <motion.span
+                animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: 'linear' }}
+                style={{ backgroundSize: '220% 220%' }}
+                className="relative inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#0071e3] via-[#6366f1] to-[#10b981] px-4 py-0.5 text-white shadow-lg shadow-apple-blue/25 ring-1 ring-white/30"
+              >
+                <span>Hired.</span>
+                <motion.span
+                  animate={{ rotate: [0, 14, -10, 0], scale: [1, 1.2, 1] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="inline-flex"
+                >
+                  <Sparkles className="h-5 w-5 text-[#fde047] sm:h-8 sm:w-8" />
+                </motion.span>
+              </motion.span>
+            </motion.span>
             <br />
-            <Words text="Every tool in one unified OS." wordClassName="gradient-text" delay={0.35} />
+            <Words text="Your complete engineering learning partner." wordClassName="gradient-text" delay={0.45} />
           </h1>
 
           <motion.p
@@ -434,7 +470,7 @@ export default function Home() {
             transition={{ duration: 0.7, delay: 0.55, ease }}
             className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-apple-gray sm:text-xl"
           >
-            {learnTopics.length}+ guided &amp; project courses, 20,000 category-mapped project ideas, Google-style study calendar with personalized productivity score, 5-language IDE with 5s staged analysis, skill radar, AI mock interviews, and ATS PDF resume studio.
+            From beginner lessons to FAANG offers: {learnTopics.length}+ courses &amp; 13 project tracks, 20,000 interactive manager-assigned projects with built-in knowledge &amp; GitHub sharing, Google-style study calendar, 5-language IDE, skill radar, and ATS PDF resume studio.
           </motion.p>
 
           {/* Animated Live Telemetry Stat Pills */}
@@ -460,54 +496,74 @@ export default function Home() {
             ))}
           </motion.div>
 
-          {/* Direct Workspace Launch CTAs + Optional Cloud Sync */}
+          {/* Primary Sign-In Gate CTAs vs Signed-In Direct Launch */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.75, ease }}
             className="mt-8 flex flex-wrap items-center justify-center gap-3"
           >
-            <button
-              type="button"
-              onClick={() => navigate('/my-learning')}
-              className="btn btn-primary shadow-lg shadow-apple-blue/25"
-            >
-              <Rocket className="h-4 w-4" />
-              Open My Learning
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/learn')}
-              className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
-            >
-              <GraduationCap className="h-4 w-4 text-apple-blue" />
-              Browse {learnTopics.length} Courses
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/projects')}
-              className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
-            >
-              <FolderGit2 className="h-4 w-4 text-[#059669]" />
-              20K Project Ideas
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate(`/practice/${nextProblem.id}`)}
-              className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
-            >
-              <Code2 className="h-4 w-4 text-[#008c7a]" />
-              5-Lang IDE
-            </button>
-            {!user && (
-              <button
-                type="button"
-                onClick={() => openAuthModal('signin', '/my-learning')}
-                className="btn btn-dark shadow-xs"
-              >
-                <UserPlus className="h-4 w-4" />
-                Sign In
-              </button>
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/my-learning')}
+                  className="btn btn-primary shadow-lg shadow-apple-blue/25"
+                >
+                  <Rocket className="h-4 w-4" />
+                  Open {learningLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/learn')}
+                  className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+                >
+                  <GraduationCap className="h-4 w-4 text-apple-blue" />
+                  Browse {learnTopics.length} Courses
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/projects')}
+                  className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+                >
+                  <FolderGit2 className="h-4 w-4 text-[#059669]" />
+                  20K Projects
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/practice/${nextProblem.id}`)}
+                  className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+                >
+                  <Code2 className="h-4 w-4 text-[#008c7a]" />
+                  5-Lang IDE
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('signin', '/my-learning')}
+                  className="btn btn-primary shadow-lg shadow-apple-blue/25"
+                >
+                  <Play className="h-4 w-4" />
+                  Sign In to Launch App
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('signup', '/my-learning')}
+                  className="btn btn-dark shadow-xs"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Create Free Account
+                </button>
+                <a
+                  href="#app-tour"
+                  className="btn border border-slate-200 bg-white text-apple-text shadow-xs hover:bg-slate-50"
+                >
+                  <Sparkles className="h-4 w-4 text-apple-blue" />
+                  Explore Live Tour
+                </a>
+              </>
             )}
 
             <a
@@ -557,7 +613,8 @@ export default function Home() {
             onClick={() => enterAppTarget('/my-learning')}
             className="btn btn-dark !px-5 !py-2.5 text-xs sm:text-sm"
           >
-            Open Full Workspace
+            {!user && <Lock className="h-3.5 w-3.5" />}
+            {user ? `Open ${learningLabel}` : 'Sign In & Unlock All 16'}
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -611,7 +668,8 @@ export default function Home() {
 
                   <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs font-semibold text-apple-text">
                     <span className="inline-flex items-center gap-1.5 group-hover:text-apple-blue">
-                      Launch Module
+                      {!user && <Lock className="h-3 w-3 text-apple-gray" />}
+                      {user ? 'Launch Module' : 'Sign In to Open'}
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-apple-gray transition group-hover:translate-x-0.5 group-hover:text-apple-blue" />
                   </div>
@@ -1230,33 +1288,46 @@ export default function Home() {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/20 px-3 py-1 text-xs font-bold text-[#7ee787]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              {user ? `Cloud Sync Active (${days}d streak)` : '100% Free & Open for All Students'}
+              {user ? `Workspace Synced (${days}d streak)` : '100% Free Student Account · Login Required to Enter App'}
             </span>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
-              Your engineering studio is ready right now.
+              {user ? `${learningLabel} is ready.` : 'Sign in once. Unlock every workspace.'}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              Start learning immediately — open My Learning, schedule your Study Calendar, pick from 20,000 Projects, practice in the 5-Language IDE, or export an ATS PDF resume. Create a free account anytime to sync progress across devices.
+              {user
+                ? 'Jump straight into Courses, FAANG loops, Practise IDE, Certifications, 20,000 Projects, Study Calendar, and ATS PDF Resume Studio.'
+                : 'Your complete engineering learning partner: every course, 20,000 manager-brief projects, 5-language IDE, Google-style study calendar, skill radar, FAANG prep, certifications, and ATS PDF resume studio unlock right after signing in.'}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/my-learning')}
-              className="btn btn-primary !px-6 !py-3.5 text-sm shadow-lg shadow-apple-blue/30"
-            >
-              Launch Workspace <ArrowRight className="h-4 w-4" />
-            </button>
-            {!user && (
+            {user ? (
               <button
                 type="button"
-                onClick={() => openAuthModal('signin', '/my-learning')}
-                className="btn border border-white/25 bg-white/10 !px-6 !py-3.5 text-sm text-white hover:bg-white/20"
+                onClick={() => navigate('/my-learning')}
+                className="btn btn-primary !px-6 !py-3.5 text-sm shadow-lg shadow-apple-blue/30"
               >
-                <UserPlus className="h-4 w-4" />
-                Sign In
+                Go to {learningLabel} <ArrowRight className="h-4 w-4" />
               </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('signin', '/my-learning')}
+                  className="btn btn-primary !px-6 !py-3.5 text-sm shadow-lg shadow-apple-blue/30"
+                >
+                  <Lock className="h-4 w-4" />
+                  Sign In to Enter App
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('signup', '/my-learning')}
+                  className="btn border border-white/25 bg-white/10 !px-6 !py-3.5 text-sm text-white hover:bg-white/20"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Create Free Account
+                </button>
+              </>
             )}
           </div>
         </div>

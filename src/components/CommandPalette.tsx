@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CornerDownLeft, Search, X } from 'lucide-react';
 import { problems } from '../data/problems';
 import { posts } from '../lib/blogs';
+import { openAuthModal, useAuth } from '../lib/auth';
 import { useCourses } from '../lib/videosCsv';
 import { recordCourseUsage } from '../lib/courseUsage';
 import { CERTIFICATIONS } from '../data/certifications';
@@ -56,6 +57,7 @@ export default function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const user = useAuth();
   const { topics: learnTopics } = useCourses();
 
   const closePalette = useCallback(() => {
@@ -67,12 +69,20 @@ export default function CommandPalette() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (!user) {
+          openAuthModal('signin', '/my-learning');
+          return;
+        }
         setOpen((o) => !o);
       } else if (e.key === 'Escape') {
         closePalette();
       }
     };
     const onOpen = () => {
+      if (!user) {
+        openAuthModal('signin', '/my-learning');
+        return;
+      }
       setOpen(true);
     };
     window.addEventListener('keydown', onKey);
@@ -81,7 +91,7 @@ export default function CommandPalette() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('tj:search', onOpen);
     };
-  }, [closePalette]);
+  }, [closePalette, user]);
 
   // Always close search bar immediately upon any navigation / URL change
   useEffect(() => {

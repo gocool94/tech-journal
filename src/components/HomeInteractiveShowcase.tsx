@@ -14,6 +14,7 @@ import {
   FolderGit2,
   Gauge,
   Layers,
+  Lock,
   Pause,
   Play,
   Radar,
@@ -47,8 +48,8 @@ const STATIONS: Array<{
   },
   {
     id: 'projects',
-    label: '20K Projects',
-    tagline: '13 Courses · 20 Categories',
+    label: '20K Projects & Briefs',
+    tagline: 'Manager PRD · Built-In Knowledge · GitHub',
     route: '/projects',
     ctaLabel: 'Browse 20,000 Projects',
     icon: FolderGit2,
@@ -79,10 +80,10 @@ const STATIONS: Array<{
   },
   {
     id: 'company',
-    label: 'Company & Mock AI',
-    tagline: '9 Loops · 90m OA · Pitch',
+    label: 'FAANG & Mock AI',
+    tagline: '9 Loops · Google AI · Pitch',
     route: '/interview-prep',
-    ctaLabel: 'Explore Company Prep',
+    ctaLabel: 'Explore FAANG Prep',
     icon: Briefcase,
   },
   {
@@ -314,7 +315,7 @@ const COMPANY_DEMO = {
 } as const;
 
 export default function HomeInteractiveShowcase({
-  isSignedIn: _isSignedIn,
+  isSignedIn,
   onEnterFeature,
 }: {
   isSignedIn: boolean;
@@ -425,7 +426,8 @@ export default function HomeInteractiveShowcase({
                 onClick={() => onEnterFeature(activeMeta.route)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-apple-bluehover"
               >
-                {activeMeta.ctaLabel}
+                {!isSignedIn && <Lock className="h-3 w-3" />}
+                {isSignedIn ? activeMeta.ctaLabel : `Sign In to ${activeMeta.ctaLabel}`}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>

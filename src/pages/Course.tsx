@@ -347,6 +347,10 @@ export default function Course() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (!user) {
+                      openAuthModal('signin');
+                      return;
+                    }
                     progress.toggleLesson(currentKey);
                     if (!isLessonDone) recordCourseUsage(topic.slug, 2);
                     if (isDsaTrack && !isLessonDone) recordDsaCompletionDate(lesson.id);
@@ -404,7 +408,7 @@ export default function Course() {
                 <ProjectStudioCard
                   lessonId={`${topic.slug}:${lesson.id}`}
                   project={lesson.project}
-                  canParticipate={true}
+                  canParticipate={Boolean(user)}
                   onRequireAuth={() => openAuthModal('signin')}
                   onJumpToPractice={() => {
                     document.getElementById('topic-problems-studio')?.scrollIntoView({ behavior: 'smooth' });
@@ -430,7 +434,7 @@ export default function Course() {
                   onGoNextLesson={
                     nextLesson ? () => navigate(`/learn/${topic.slug}/${nextLesson.id}`) : undefined
                   }
-                  canParticipate={true}
+                  canParticipate={Boolean(user)}
                   onRequireAuth={() => openAuthModal('signin')}
                 />
               </Suspense>
